@@ -95,9 +95,9 @@ probability that one transition loses where another takes cells goes back to cel
 same potentials for both, not to cells that only share its own potential.
 A bin can hold at most one patch per cell left in it. Where failed patch attempts leave
 fewer cells than that, the expected count it cannot hold is moved, before each MuST pass, to
-the bins of the transition that can, in proportion to their potentials: every probability
-there rises by the same multiple of its potential, as clumpy's rescale of the transition
-probabilities does. One warning at the end of the allocation says how many cells of expected
+the bins of the transition that can, in proportion to the potentials of their cells that can
+still change, allocated or not: every such cell keeps the same probability per unit of
+potential. One warning at the end of the allocation says up to how many cells of expected
 change were moved, and by how many cells the quota was missed where no cell left could form a
 patch. Within a bin, a cell of high potential can still get a probability above 1, as can the
 sum over the transitions that compete for a cell; they are rescaled for that draw, which
@@ -118,15 +118,11 @@ that the patch cells follow the potentials, which the grower's deterministic cho
 neighbours defeats, and the pivots would no longer follow the potentials.
 
 As no two patches of one transition may touch, the cells next to a patch cannot change any
-more. Where the potentials are high over contiguous areas, an
-unbiased sample of them puts change in adjacent cells; avoidance cannot, so these areas
-receive less change than their potentials prescribe, and the rest moves to lower potentials.
-This follows from avoiding aggregation, not from the update. In the Fig. 2 ensemble of
-evoland-experiments (\code{2026-09-paper-figures/010-fig2-ensembles.r}: 8 100 cells, potentials
-of a neighbourhood-driven process, patches of 1.0 to 1.1 cells), half of uSAM's changed cells
-in the top 5 \% of true probability touch another change of the same transition; nearly every
-cell of the bins of highest potential is attempted, and they receive 0.82 to 0.91 of their
-expected count. uPAM puts 31 \% of the change in the top 5 \%, uSAM 34 \%.
+more. Where the potentials are high over contiguous areas, an unbiased sample of them puts
+change in adjacent cells; uPAM cannot, so these areas receive less change than their
+potentials prescribe, and the rest moves to lower potentials. This follows from keeping
+patches apart, not from the update, and grows with the share of change that falls on
+contiguous cells of high potential.
 
 \strong{Differences from the reference CLUMPY.} Checked against clumpy's patch grower on 2000
 scenarios (evoland-experiments, \code{2026-09-paper-figures/010-verify-clumpy.r}):

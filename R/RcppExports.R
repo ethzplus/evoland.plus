@@ -99,20 +99,21 @@ grow_patch_cpp <- function(landscape, ant_landscape, probs, nbr_above, nbr_below
 #' @param pivot,trans,size IntegerVectors of equal length: 1-based cells used
 #'   as pivots of allocated patches, the 1-based transition (column of
 #'   `potential`) of each patch, and its size, in cells.
-#' @param removed 1-based cells that leave the pool (allocated or failed),
-#'   applied after the patches.
+#' @param removed,allocated_to IntegerVectors of equal length: 1-based cells
+#'   that leave the pool, applied after the patches, and the 1-based transition
+#'   each was allocated to, 0 for a cell of a failed patch.
 #' @param area_mean NumericVector (per transition) of the mean patch area
-#'   E(sigma), cells: a bin holds at most E(sigma) cells per cell left in it.
+#'   E(sigma), cells: a bin holds at most one patch per cell left in it.
 #' @return List with `leaf` (1-based joint bin of each cell, 0 for a cell
 #'   without potential), `bin` (integer matrix like `potential`: 1-based bin of
 #'   each cell for each transition, 0 where it has no potential),
 #'   `probability` (matrix like `potential`: potential times the update factor
 #'   of its bin, 0 for a cell out of the pool), `expected` (list per
 #'   transition of the remaining expected count of each bin) and `moved` (the
-#'   expected count moved between bins, cells).
+#'   expected count that left bins over capacity, cells).
 #' @keywords internal
-urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, size, removed, area_mean) {
-    .Call(`_evoland_plus_urn_bins_cpp`, potential, quota, n_bins, min_expected, pivot, trans, size, removed, area_mean)
+urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, size, removed, allocated_to, area_mean) {
+    .Call(`_evoland_plus_urn_bins_cpp`, potential, quota, n_bins, min_expected, pivot, trans, size, removed, allocated_to, area_mean)
 }
 
 #' Run the CLUMPY allocation routine (C++)

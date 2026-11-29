@@ -327,7 +327,8 @@ expect_equal(
 # cells left and N_v of them still due to change; a cell's probability is its own potential
 # times N_v over the potentials of the N cells. `potential` is a cells x transitions matrix,
 # a vector for one transition; patches are of transition `trans`, columns of `potential`, and
-# have `area_mean` cells on average.
+# have `area_mean` cells on average. Removed cells were allocated to `allocated_to`, 0 for a
+# failed patch; by default, the pivots to their transition and the other cells to none.
 urn <- function(
   potential,
   quota,
@@ -337,7 +338,8 @@ urn <- function(
   removed = pivot,
   trans = rep(1L, length(pivot)),
   min_expected = 0,
-  area_mean = 1
+  area_mean = 1,
+  allocated_to = c(0L, trans)[match(removed, pivot, nomatch = 0L) + 1L]
 ) {
   evoland.plus:::urn_bins_cpp(
     as.matrix(potential),
@@ -348,6 +350,7 @@ urn <- function(
     trans,
     size,
     removed,
+    allocated_to,
     rep_len(area_mean, length(quota))
   )
 }
@@ -383,7 +386,15 @@ expect_equal(after[["expected"]], c(2, 3))
 expect_equal(after[["probability"]], c(0, 0, rep(2 / 8, 8L), 0, 0, 0, rep(3 / 7, 7L)))
 # a patch of 3 cells from a pivot in the second bin, spilling into the first, counts as 3 cells
 # of the second bin; its other cells leave the first bin as failed cells do
-spilled <- urn1(two_strata, 8, n_bins = 10L, pivot = 11L, size = 3L, removed = c(1:2, 11L))
+spilled <- urn1(
+  two_strata,
+  8,
+  n_bins = 10L,
+  pivot = 11L,
+  size = 3L,
+  removed = c(1:2, 11L),
+  allocated_to = c(1L, 1L, 1L)
+)
 expect_equal(spilled[["expected"]], c(2, 3))
 expect_equal(spilled[["probability"]][c(3L, 12L)], c(0.2 * 2 / 1.6, 0.6 * 3 / 5.4))
 # the expected counts are scaled to the quota, here half the sum of the potentials
@@ -417,14 +428,29 @@ expect_equal(
   urn1(two_strata, 8, n_bins = 10L, removed = 11:17, area_mean = 2)[c("expected", "moved")],
   list(expected = c(2, 6), moved = 0)
 )
-# The excess goes to the bins with room in proportion to their potential mass, so that their
-# probabilities keep the ratios of the potentials; a bin that cannot hold its share passes the
-# rest on. Ten cells each at 0.1, 0.3 and 0.6 expect 1, 3 and 6; eight cells at 0.6 and five
-# at 0.3 failed. The 4 cells the third bin cannot hold go 1.6 and 2.4 to the others by their
-# masses 1 and 1.5; the second can hold 5 and passes 0.4 on to the first.
+# The excess goes to the bins with room in proportion to the potential mass of their cells that
+# can still change, allocated or not, so that each of those cells gets the same probability per
+# unit of potential. Ten cells each at 0.1, 0.3 and 0.6 expect 1, 3 and 6; two cells at 0.3
+# were allocated and eight at 0.6 failed. The 4 cells the third bin cannot hold go 1 and 3 to
+# the others, by the masses 1 and 3 of all their cells: both then expect twice their potentials
+# in all (2 of 1, and 2 + 4 of 3), and the 8 cells left at 0.3 get 0.5 each. By the masses of
+# the cells left in the pool, 1 and 2.4, the second bin would have got less than its due.
 three_strata <- rep(c(0.1, 0.3, 0.6), each = 10L)
+owed <- urn1(
+  three_strata,
+  10,
+  n_bins = 10L,
+  pivot = 11:12,
+  size = c(1L, 1L),
+  removed = c(11:12, 21:28)
+)
+expect_equal(owed[c("expected", "moved")], list(expected = c(2, 4, 2), moved = 4))
+expect_equal(owed[["probability"]][c(1L, 13L)], c(0.2, 0.5))
+# A bin that cannot hold its share passes the rest on. Five cells at 0.3 failed as well: the 4
+# go 1.6 and 2.4 to the others, by masses 1 and 1.5; the second can hold 5 and passes 0.4 on
+# to the first. The 4 cells count as moved once.
 cascade <- urn1(three_strata, 10, n_bins = 10L, removed = c(11:15, 21:28))
-expect_equal(cascade[c("expected", "moved")], list(expected = c(3, 5, 2), moved = 4.4))
+expect_equal(cascade[c("expected", "moved")], list(expected = c(3, 5, 2), moved = 4))
 expect_equal(
   cascade[["probability"]],
   c(rep(0.3, 10L), rep(c(0, 1), each = 5L), rep(c(0, 1), c(8L, 2L)))

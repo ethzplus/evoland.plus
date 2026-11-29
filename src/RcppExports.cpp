@@ -82,8 +82,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // urn_bins_cpp
-List urn_bins_cpp(NumericMatrix potential, NumericVector quota, int n_bins, NumericVector min_expected, IntegerVector pivot, IntegerVector trans, IntegerVector size, IntegerVector removed, NumericVector area_mean);
-RcppExport SEXP _evoland_plus_urn_bins_cpp(SEXP potentialSEXP, SEXP quotaSEXP, SEXP n_binsSEXP, SEXP min_expectedSEXP, SEXP pivotSEXP, SEXP transSEXP, SEXP sizeSEXP, SEXP removedSEXP, SEXP area_meanSEXP) {
+List urn_bins_cpp(NumericMatrix potential, NumericVector quota, int n_bins, NumericVector min_expected, IntegerVector pivot, IntegerVector trans, IntegerVector size, IntegerVector removed, IntegerVector allocated_to, NumericVector area_mean);
+RcppExport SEXP _evoland_plus_urn_bins_cpp(SEXP potentialSEXP, SEXP quotaSEXP, SEXP n_binsSEXP, SEXP min_expectedSEXP, SEXP pivotSEXP, SEXP transSEXP, SEXP sizeSEXP, SEXP removedSEXP, SEXP allocated_toSEXP, SEXP area_meanSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -95,8 +95,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< IntegerVector >::type trans(transSEXP);
     Rcpp::traits::input_parameter< IntegerVector >::type size(sizeSEXP);
     Rcpp::traits::input_parameter< IntegerVector >::type removed(removedSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type allocated_to(allocated_toSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type area_mean(area_meanSEXP);
-    rcpp_result_gen = Rcpp::wrap(urn_bins_cpp(potential, quota, n_bins, min_expected, pivot, trans, size, removed, area_mean));
+    rcpp_result_gen = Rcpp::wrap(urn_bins_cpp(potential, quota, n_bins, min_expected, pivot, trans, size, removed, allocated_to, area_mean));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -177,7 +178,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_evoland_plus_sample_lognorm_area_cpp", (DL_FUNC) &_evoland_plus_sample_lognorm_area_cpp, 2},
     {"_evoland_plus_sample_normal_area_cpp", (DL_FUNC) &_evoland_plus_sample_normal_area_cpp, 2},
     {"_evoland_plus_grow_patch_cpp", (DL_FUNC) &_evoland_plus_grow_patch_cpp, 13},
-    {"_evoland_plus_urn_bins_cpp", (DL_FUNC) &_evoland_plus_urn_bins_cpp, 9},
+    {"_evoland_plus_urn_bins_cpp", (DL_FUNC) &_evoland_plus_urn_bins_cpp, 10},
     {"_evoland_plus_allocate_clumpy_cpp", (DL_FUNC) &_evoland_plus_allocate_clumpy_cpp, 17},
     {"_evoland_plus_greedy_fill_cpp", (DL_FUNC) &_evoland_plus_greedy_fill_cpp, 4},
     {"_evoland_plus_distance_neighbors_chunked_cpp", (DL_FUNC) &_evoland_plus_distance_neighbors_chunked_cpp, 6},

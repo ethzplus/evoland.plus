@@ -74,22 +74,16 @@
 //     meant to stay (N_u - s, App. E.2.3), which assumes there are enough of
 //     them; where patches crowd, failures outnumber them and the expected
 //     count exceeds what the bin can hold (in the urn, N_v > N).  Before each
-//     pass, that excess is moved to the transition's bins that can hold it, in
-//     proportion to their potential mass, which raises every probability there
-//     by the same multiple of its potential.  This keeps the ratios between
-//     all other cells and does not depend on where the bins are cut; per cell,
-//     it is what clumpy's alternating rescale of P(v|u) converges to
-//     (bayes_adjustment), and how unequal-probability sampling treats units
-//     whose inclusion probability would exceed 1.  Moving the excess to the
-//     bins next in potential instead would keep it at higher potentials, but
-//     over-allocate those bins by an amount that depends on the cuts.  Either
-//     way the crowded bins fall short, by what aggregation avoidance excludes:
-//     in the Fig. 2 ensemble of evoland-experiments
-//     (2026-09-paper-figures/010-fig2-ensembles.r), nearly every cell of the bins
-//     of highest potential of arable -> urban is attempted, and the fifth of
-//     its expected count there receives 0.82 of it.  Without the move, that
-//     expected count was lost: the quota stayed open, and only the overshoot of
-//     the last patch of every other bin made up for it, partly.
+//     pass, that excess is moved to the transition's bins that can hold it,
+//     in proportion to the potential mass of their cells that can still
+//     change, allocated or not (JointBins::spill()).  This gives every such
+//     cell the same inclusion probability per unit of potential, so the ratios
+//     between them hold and the result does not depend on where the bins are
+//     cut, as unequal-probability sampling treats units whose inclusion
+//     probability would exceed 1.  Moving the excess to the bins next in
+//     potential instead would keep it at higher potentials, but over-allocate
+//     those bins by an amount that depends on the cuts.  The crowded bins
+//     still fall short, by the cells that aggregation avoidance excludes.
 // Within a bin, a cell of above-average potential can still get a probability
 // above 1, as can the sum over the transitions of a cell they compete for.
 // MuST then rescales the cell's probabilities for the draw; nothing is lost, as
@@ -417,7 +411,8 @@ struct ProbabilityOverflow {
 
 // What uPAM could not allocate as expected: the expected count moved out of
 // bins that could no longer hold it (JointBins::spill(), summed over the
-// passes), and the quota left unallocated once no patch could be formed.
+// passes, so that a count moved again in a later pass is counted again), and
+// the quota left unallocated once no patch could be formed.
 struct UpamShortfall {
   double moved = 0.0, unmet = 0.0; // cells
 
@@ -428,7 +423,7 @@ struct UpamShortfall {
     };
     std::string message;
     if (moved >= 0.5) {
-      message += cells(moved) +
+      message += "up to " + cells(moved) +
                  " of expected change moved to cells of other potentials, as "
                  "the cells of their own potentials had all been allocated or "
                  "had failed in patch attempts";
@@ -455,8 +450,8 @@ struct MustDraw {
 // past the last sum.  The reference clumpy calls this test GART.
 //
 // Where the probabilities sum above 1, they are rescaled to sum to 1 for the
-// draw, by scaling xi instead, and the draw is counted in `overflow`; sums
-// within round-off of 1 are left alone.
+// draw, by scaling xi instead, and the draw is counted in `overflow` unless it
+// is null; sums within round-off of 1 are left alone.
 // Only such cells evaluate their probabilities twice.
 //
 // xi comes from R's generator.  To replay another implementation's draws
@@ -467,7 +462,7 @@ struct MustDraw {
 // https://github.com/mmyrte/evoland-experiments/blob/548cedf60340b3ab176b6637e97438702c9dc1b8/2026-09-paper-figures/010-verify-clumpy.r#L154-L159
 template <typename ProbabilityFn>
 static MustDraw must_draw(int n_trans, ProbabilityFn probability,
-                          ProbabilityOverflow &overflow) {
+                          ProbabilityOverflow *overflow) {
   const double xi = R::unif_rand();
   int drawn = -1;
   double eta = 0.0;
@@ -477,8 +472,10 @@ static MustDraw must_draw(int n_trans, ProbabilityFn probability,
   }
   if (eta <= 1.0 + 1e-12) return {drawn, eta};
 
-  ++overflow.n_draws;
-  overflow.max_sum = std::max(overflow.max_sum, eta);
+  if (overflow != nullptr) {
+    ++overflow->n_draws;
+    overflow->max_sum = std::max(overflow->max_sum, eta);
+  }
   const double scaled_xi = xi * eta;
   double rescaled_eta = 0.0;
   for (int q = 0; q < n_trans; ++q) {
@@ -541,7 +538,7 @@ IntegerVector must_cpp(NumericMatrix P, IntegerVector states) {
       const double p = P(i, column);
       return (ISNAN(p) || p < 0.0) ? 0.0 : p;
     };
-    const int q = must_draw(n_states, probability, overflow).q;
+    const int q = must_draw(n_states, probability, &overflow).q;
     // the last column is "stay", also where a row sums below the uniform
     drawn[i] = states[q < 0 ? n_states - 1 : q];
   }
@@ -694,7 +691,7 @@ static void allocate_usam_class(Allocation &alloc, int from_class,
     auto probability = [&](int q) {
       return alloc.pivot_probability(cell, trans[q]);
     };
-    const int q = must_draw((int)trans.size(), probability, alloc.overflow).q;
+    const int q = must_draw((int)trans.size(), probability, &alloc.overflow).q;
     if (q >= 0) {
       alloc.landscape.land[cell] = alloc.transitions[trans[q]].to_class;
     }
@@ -807,35 +804,49 @@ public:
     if (b >= 0) urn.expected[b] -= size;
   }
 
-  // The slot leaves the pool, and so its bin of every transition.
-  void remove(int slot) {
-    const int leaf = leaf_of_slot_[slot];
-    if (leaf < 0) return;
-    for (int q = 0; q < n_trans_; ++q) {
-      const double p = potential(slot, q);
-      Urn &urn = urns_[q];
-      const int b = urn.bin_of_leaf[leaf];
-      if (b < 0 || p <= 0.0) continue;
-      --urn.n_cells[b];
-      // reset rather than subtract the last potential, so round-off cannot
-      // leave a positive mass in an empty bin
-      urn.mass[b] = urn.n_cells[b] > 0 ? urn.mass[b] - p : 0.0;
+  // The slots of one patch attempt leave the pool, and so their bin of every
+  // transition.  The transitions other than `allocated_to`, the one the patch
+  // was allocated to (-1: none, as the patch failed), can no longer count on
+  // them.
+  void remove(const std::vector<int> &slots, int allocated_to) {
+    for (int slot : slots) {
+      const int leaf = leaf_of_slot_[slot];
+      if (leaf < 0) continue;
+      for (int q = 0; q < n_trans_; ++q) {
+        const double p = potential(slot, q);
+        Urn &urn = urns_[q];
+        const int b = urn.bin_of_leaf[leaf];
+        if (b < 0 || p <= 0.0) continue;
+        --urn.n_cells[b];
+        // reset rather than subtract the last potential, so round-off cannot
+        // leave a positive mass in an empty bin
+        urn.mass[b] = urn.n_cells[b] > 0 ? urn.mass[b] - p : 0.0;
+        if (q != allocated_to) urn.owed[b] -= p;
+      }
     }
   }
 
   // Where a bin of transition q expects more than its cells could hold if
   // each became the pivot of a patch of E(sigma) cells, move the excess to the
-  // other bins in proportion to their potential mass, and repeat while that
-  // fills further bins.  Bins that cannot hold their share are left out, so
-  // the excess stays where no bin has room.  Returns the cells moved.
+  // bins that can, and repeat while that fills further bins; the excess stays
+  // where no bin has room.  The bound is per pivot, not per cell, as a patch
+  // counts against its pivot's bin wherever its other cells lie.
+  //
+  // Once some cells cannot change, the inclusion probability that keeps the
+  // quota and the ratios of the potentials is lambda * p for every cell that
+  // still can, allocated or not: a bin is owed a share of the excess in
+  // proportion to the potential mass of those cells (`owed`), not of the cells
+  // left in the pool, which would short bins of high potential by what they
+  // have already allocated.  Returns the expected count that left bins over
+  // capacity.
   double spill(int q) {
     Urn &urn = urns_[q];
     const double area = area_[q];
     const size_t n_bins = urn.expected.size();
+    const std::vector<double> before = urn.expected;
     std::vector<char> is_full(n_bins, 0);
-    double moved = 0.0;
     for (;;) {
-      double excess = 0.0, open_mass = 0.0;
+      double excess = 0.0, open_owed = 0.0;
       for (size_t b = 0; b < n_bins; ++b) {
         const double capacity = urn.n_cells[b] * area;
         // a margin, so that round-off in a full bin does not move cells again
@@ -843,18 +854,23 @@ public:
           excess += urn.expected[b] - capacity;
           is_full[b] = 1;
         }
-        if (!is_full[b]) open_mass += urn.mass[b];
+        if (!is_full[b] && urn.n_cells[b] > 0) open_owed += urn.owed[b];
       }
-      if (excess <= 0.0 || open_mass <= 0.0) return moved;
+      if (excess <= 0.0 || open_owed <= 0.0) break;
       for (size_t b = 0; b < n_bins; ++b) {
         if (is_full[b]) {
           urn.expected[b] = std::min(urn.expected[b], urn.n_cells[b] * area);
-        } else {
-          urn.expected[b] += excess * urn.mass[b] / open_mass;
+        } else if (urn.n_cells[b] > 0) {
+          urn.expected[b] += excess * urn.owed[b] / open_owed;
         }
       }
-      moved += excess;
     }
+    // net of what a cascade passed on, so that it is not counted twice
+    double moved = 0.0;
+    for (size_t b = 0; b < n_bins; ++b) {
+      moved += std::max(0.0, before[b] - urn.expected[b]);
+    }
+    return moved;
   }
 
   const std::vector<double> &expected(int q) const { return urns_[q].expected; }
@@ -865,6 +881,8 @@ private:
     std::vector<int> bin_of_leaf; // -1: the transition is never drawn
     std::vector<int> n_cells;     // per bin: cells in the pool
     std::vector<double> mass;     // per bin: their potentials, summed
+    std::vector<double> owed;     // per bin: potentials of the cells not
+                                  // lost to failures or other transitions
     std::vector<double> expected; // per bin: cells still to transition
   };
 
@@ -946,6 +964,7 @@ private:
     Urn &urn = urns_[q];
     urn.n_cells.push_back(0);
     urn.mass.push_back(0.0);
+    urn.owed.push_back(0.0);
     urn.expected.push_back(0.0);
     return (int)urn.mass.size() - 1;
   }
@@ -1112,6 +1131,7 @@ private:
       Urn &urn = urns_[q];
       for (size_t b = 0; b < urn.mass.size(); ++b) {
         urn.expected[b] = urn.mass[b] * quota[q] / total[q];
+        urn.owed[b] = urn.mass[b];
       }
     }
   }
@@ -1172,15 +1192,18 @@ public:
 
   // Take the cells of an attempted patch out of the pool and out of their
   // bins (sampling without replacement); cells that are not in the pool
-  // (other classes, failed patches) are skipped.
+  // (other classes, failed patches) are skipped.  `allocated_to` is the
+  // transition q the patch was allocated to, -1 for a failed patch.
   void remove_cells(const std::vector<int> &cells,
-                    const std::vector<int> &slot_of_cell) {
+                    const std::vector<int> &slot_of_cell, int allocated_to) {
+    std::vector<int> slots;
     for (int cell : cells) {
       const int s = slot_of_cell[cell];
       if (s < 0 || !in_pool_[s]) continue;
       in_pool_[s] = 0;
-      bins_.remove(s);
+      slots.push_back(s);
     }
+    bins_.remove(slots, allocated_to);
   }
 
   // Move the expected counts that bins can no longer hold to bins that can
@@ -1258,13 +1281,12 @@ static int batch_cap(int batch_size, int n_cells) {
 static double must_pass(const UpamClass &cls,
                         std::vector<Candidate> &candidates) {
   candidates.clear();
-  ProbabilityOverflow rescaled;
   double mass = 0.0;
   for (int s : cls.pool()) {
     auto probability = [&](int q) {
       return cls.in_quota(q) ? cls.pivot_probability(s, q) : 0.0;
     };
-    const MustDraw draw = must_draw(cls.n_trans(), probability, rescaled);
+    const MustDraw draw = must_draw(cls.n_trans(), probability, nullptr);
     mass += draw.sum;
     if (draw.q >= 0) candidates.push_back({s, draw.q});
   }
@@ -1287,7 +1309,7 @@ static void grow_batch(Allocation &alloc, UpamClass &cls,
                                 cls.trans[candidate.q], attempted);
     ++n_attempted;
     if (size > 0) cls.allocated(candidate.slot, candidate.q, size);
-    cls.remove_cells(attempted, slot_of_cell);
+    cls.remove_cells(attempted, slot_of_cell, size > 0 ? candidate.q : -1);
   }
 }
 
@@ -1351,23 +1373,25 @@ static void allocate_upam_class(Allocation &alloc, int from_class,
 //' @param pivot,trans,size IntegerVectors of equal length: 1-based cells used
 //'   as pivots of allocated patches, the 1-based transition (column of
 //'   `potential`) of each patch, and its size, in cells.
-//' @param removed 1-based cells that leave the pool (allocated or failed),
-//'   applied after the patches.
+//' @param removed,allocated_to IntegerVectors of equal length: 1-based cells
+//'   that leave the pool, applied after the patches, and the 1-based transition
+//'   each was allocated to, 0 for a cell of a failed patch.
 //' @param area_mean NumericVector (per transition) of the mean patch area
-//'   E(sigma), cells: a bin holds at most E(sigma) cells per cell left in it.
+//'   E(sigma), cells: a bin holds at most one patch per cell left in it.
 //' @return List with `leaf` (1-based joint bin of each cell, 0 for a cell
 //'   without potential), `bin` (integer matrix like `potential`: 1-based bin of
 //'   each cell for each transition, 0 where it has no potential),
 //'   `probability` (matrix like `potential`: potential times the update factor
 //'   of its bin, 0 for a cell out of the pool), `expected` (list per
 //'   transition of the remaining expected count of each bin) and `moved` (the
-//'   expected count moved between bins, cells).
+//'   expected count that left bins over capacity, cells).
 //' @keywords internal
 // [[Rcpp::export]]
 List urn_bins_cpp(NumericMatrix potential, NumericVector quota, int n_bins,
                   NumericVector min_expected, IntegerVector pivot,
                   IntegerVector trans, IntegerVector size,
-                  IntegerVector removed, NumericVector area_mean) {
+                  IntegerVector removed, IntegerVector allocated_to,
+                  NumericVector area_mean) {
   const int n_slots = potential.nrow();
   const int n_trans = potential.ncol();
   std::vector<double> clamped((size_t)n_slots * n_trans);
@@ -1386,10 +1410,11 @@ List urn_bins_cpp(NumericMatrix potential, NumericVector quota, int n_bins,
     bins.allocate(pivot[i] - 1, trans[i] - 1, (double)size[i]);
   }
   std::vector<char> in_pool(n_slots, 1);
-  for (int cell : removed) {
-    if (!in_pool[cell - 1]) continue;
-    in_pool[cell - 1] = 0;
-    bins.remove(cell - 1);
+  for (int i = 0; i < removed.size(); ++i) {
+    const int slot = removed[i] - 1;
+    if (!in_pool[slot]) continue;
+    in_pool[slot] = 0;
+    bins.remove({slot}, allocated_to[i] - 1);
   }
   double moved = 0.0;
   for (int q = 0; q < n_trans; ++q) moved += bins.spill(q);
