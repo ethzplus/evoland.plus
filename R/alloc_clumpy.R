@@ -17,8 +17,8 @@
 #'   probabilities as the pool shrinks (see below). Each pivot grows into a patch (Mazy App.
 #'   3.I.3). Patches are allocated until the quota,
 #'   `round(rate * n_anterior)` cells, is used up, so the changed cells reach it and exceed it by
-#'   less than the last patch. They fall short only where the cells of the anterior class run
-#'   out, or patches fail (see `avoid_aggregation`).
+#'   less than the last patch. They fall short only where no cell left with a potential can form
+#'   a patch, which a warning reports.
 #'
 #' Multi-pixel patches require uPAM; "uSAM with patches larger than one pixel" is not a valid
 #' method, hence the automatic selection rather than a user switch.
@@ -49,9 +49,15 @@
 #' patches, leave the pool and their bin of every transition. Because the bins are joint, the
 #' probability that one transition loses where another takes cells goes back to cells with the
 #' same potentials for both, not to cells that only share its own potential.
-#' Where the update raises the probabilities of a cell to a sum above 1, which happens where
-#' cells of high potential are left in a bin that lost cells without using up its expected
-#' count, they are rescaled to sum to 1 for that draw, and a warning says how often.
+#' A bin can hold at most one patch per cell left in it. Where failed patch attempts leave
+#' fewer cells than that, the expected count it cannot hold is moved, before each MuST pass, to
+#' the bins of the transition that can, in proportion to their potentials: every probability
+#' there rises by the same multiple of its potential, as clumpy's rescale of the transition
+#' probabilities does. One warning at the end of the allocation says how many cells of expected
+#' change were moved, and by how many cells the quota was missed where no cell left could form a
+#' patch. Within a bin, a cell of high potential can still get a probability above 1, as can the
+#' sum over the transitions that compete for a cell; they are rescaled for that draw, which
+#' loses nothing, as the other cells of its bins keep their expected counts.
 #' The probabilities are recomputed for every MuST pass, so `batch_size` sets how many pivots
 #' share one update.
 #'
@@ -66,6 +72,17 @@
 #' change this: counting each cell of a patch against its own bin would steer the pivots so
 #' that the patch cells follow the potentials, which the grower's deterministic choice of
 #' neighbours defeats, and the pivots would no longer follow the potentials.
+#'
+#' With `avoid_aggregation`, no two patches of one transition may touch, so the cells next to a
+#' patch cannot change any more. Where the potentials are high over contiguous areas, an
+#' unbiased sample of them puts change in adjacent cells; avoidance cannot, so these areas
+#' receive less change than their potentials prescribe, and the rest moves to lower potentials.
+#' This follows from avoiding aggregation, not from the update. In the Fig. 2 ensemble of
+#' evoland-experiments (`2026-09-paper-figures/010-fig2-ensembles.r`: 8 100 cells, potentials
+#' of a neighbourhood-driven process, patches of 1.0 to 1.1 cells), half of uSAM's changed cells
+#' in the top 5 % of true probability touch another change of the same transition; nearly every
+#' cell of the bins of highest potential is attempted, and they receive 0.82 to 0.91 of their
+#' expected count. uPAM puts 31 % of the change in the top 5 %, uSAM 34 %.
 #'
 #' **Differences from the reference CLUMPY.** Checked against clumpy's patch grower on 2000
 #' scenarios (evoland-experiments, `2026-09-paper-figures/010-verify-clumpy.r`):
@@ -102,9 +119,10 @@
 #'   allocates nothing (clumpy `GaussianPatcher` semantics, Mazy App. 3.D.1.2: merging lowers the
 #'   quantity of change and shifts the patch sizes towards larger patches). Land that had the
 #'   target class before the period does not count as a patch: patches may grow next to it, so
-#'   existing areas expand with avoidance on. Failed patches remove their cells from the pool, so
-#'   where patches crowd, the quota can be left slightly unmet. `FALSE` lets same-period patches
-#'   merge and keeps patches that run out of neighbours. Ignored for the mono-pixel uSAM path.
+#'   existing areas expand with avoidance on. Failed patches remove their cells from the pool;
+#'   where patches crowd, the change expected of those cells moves to cells of lower potential
+#'   (see above). `FALSE` lets same-period patches merge and keeps patches that run out of
+#'   neighbours. Ignored for the mono-pixel uSAM path.
 #' @param batch_size Integer; uPAM pivots attempted per MuST pass, i.e. between two updates of
 #'   the probabilities. `0` (default) auto-scales to ~1% of each class's source pool, bounding
 #'   the number of MuST passes so large rasters stay tractable; `> 0` is an explicit cap (1 =

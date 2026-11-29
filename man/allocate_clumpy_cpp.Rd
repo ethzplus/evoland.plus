@@ -71,10 +71,12 @@ anterior class for the update of the probabilities (>= 1); fewer where
 the quotas allow fewer than ten patches per bin.}
 }
 \value{
-IntegerVector (length n_cells) of the posterior LULC state.  Where
-the probabilities of a cell sum above 1 (uPAM update factors above 1 on
-cells of high potential), they are rescaled to sum to 1 for that draw,
-and one warning gives the number of such cell draws and the largest sum.
+IntegerVector (length n_cells) of the posterior LULC state.  One
+warning at most: for uSAM, the number of cells whose potentials summed
+above 1 (rescaled to sum to 1 for their draw) and the largest sum; for
+uPAM, the expected change moved to cells of other potentials, because the
+cells of its own had all been allocated or had failed in patch attempts,
+and the quota left unallocated.
 }
 \description{
 Allocates LULC change for a single period.  See the header of

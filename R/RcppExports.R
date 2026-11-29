@@ -83,9 +83,9 @@ grow_patch_cpp <- function(landscape, ant_landscape, probs, nbr_above, nbr_below
 #'
 #' Bins the potentials of the transitions from one anterior class as uPAM
 #' does, applies a sequence of allocated patches and of removals from the
-#' pool, and returns the probabilities the next MuST pass would use (before
-#' rarefaction).  For unit tests of the bookkeeping; [allocate_clumpy_cpp()]
-#' does the same inside.
+#' pool, moves the expected counts that bins can no longer hold, and returns
+#' the probabilities the next MuST pass would use (before rarefaction).  For
+#' unit tests of the bookkeeping; [allocate_clumpy_cpp()] does the same inside.
 #'
 #' @param potential NumericMatrix (cells x transitions) of the potentials
 #'   P(v|u,z) of the cells of the anterior class; NaN and negative values
@@ -100,15 +100,18 @@ grow_patch_cpp <- function(landscape, ant_landscape, probs, nbr_above, nbr_below
 #'   `potential`) of each patch, and its size, in cells.
 #' @param removed 1-based cells that leave the pool (allocated or failed),
 #'   applied after the patches.
+#' @param area_mean NumericVector (per transition) of the mean patch area
+#'   E(sigma), cells: a bin holds at most E(sigma) cells per cell left in it.
 #' @return List with `leaf` (1-based joint bin of each cell, 0 for a cell
 #'   without potential), `bin` (integer matrix like `potential`: 1-based bin of
 #'   each cell for each transition, 0 where it has no potential),
 #'   `probability` (matrix like `potential`: potential times the update factor
-#'   of its bin, 0 for a cell out of the pool) and `expected` (list per
-#'   transition of the remaining expected count of each bin).
+#'   of its bin, 0 for a cell out of the pool), `expected` (list per
+#'   transition of the remaining expected count of each bin) and `moved` (the
+#'   expected count moved between bins, cells).
 #' @keywords internal
-urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, size, removed) {
-    .Call(`_evoland_plus_urn_bins_cpp`, potential, quota, n_bins, min_expected, pivot, trans, size, removed)
+urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, size, removed, area_mean) {
+    .Call(`_evoland_plus_urn_bins_cpp`, potential, quota, n_bins, min_expected, pivot, trans, size, removed, area_mean)
 }
 
 #' Run the CLUMPY allocation routine (C++)
@@ -152,10 +155,12 @@ urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, s
 #' @param n_bins uPAM only: maximum number of joint bins of potential per
 #'   anterior class for the update of the probabilities (>= 1); fewer where
 #'   the quotas allow fewer than ten patches per bin.
-#' @return IntegerVector (length n_cells) of the posterior LULC state.  Where
-#'   the probabilities of a cell sum above 1 (uPAM update factors above 1 on
-#'   cells of high potential), they are rescaled to sum to 1 for that draw,
-#'   and one warning gives the number of such cell draws and the largest sum.
+#' @return IntegerVector (length n_cells) of the posterior LULC state.  One
+#'   warning at most: for uSAM, the number of cells whose potentials summed
+#'   above 1 (rescaled to sum to 1 for their draw) and the largest sum; for
+#'   uPAM, the expected change moved to cells of other potentials, because the
+#'   cells of its own had all been allocated or had failed in patch attempts,
+#'   and the quota left unallocated.
 #' @keywords internal
 allocate_clumpy_cpp <- function(landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, rarefy, shuffle, avoid_aggregation, area_dist, n_bins = 100L) {
     .Call(`_evoland_plus_allocate_clumpy_cpp`, landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, rarefy, shuffle, avoid_aggregation, area_dist, n_bins)

@@ -315,7 +315,9 @@ expect_true(all(is.na(usam_posterior[101:140])))
 
 # a potential of 1 changes every cell, whatever is drawn; no potential changes none
 expect_equal(n_changed(1L, 5L, potential = 1, rate = 1, method = 0L), 25L)
-expect_equal(n_changed(1L, 5L, potential = 0, rate = 0.3), 0L)
+# (where uPAM cannot meet a quota, it says so)
+expect_warning(no_potential <- n_changed(1L, 5L, potential = 0, rate = 0.3), "not met by 8 cells")
+expect_equal(no_potential, 0L)
 # only cells that carry a potential can change
 set.seed(9L)
 expect_equal(
@@ -327,7 +329,8 @@ expect_equal(
 # Mazy & Longaretti (2023), App. D.1, E.2.2: an urn per bin, here a bin of potential, with N
 # cells left and N_v of them still due to change; a cell's probability is its own potential
 # times N_v over the potentials of the N cells. `potential` is a cells x transitions matrix,
-# a vector for one transition; patches are of transition `trans`, columns of `potential`.
+# a vector for one transition; patches are of transition `trans`, columns of `potential`, and
+# have `area_mean` cells on average.
 urn <- function(
   potential,
   quota,
@@ -336,7 +339,8 @@ urn <- function(
   size = integer(0),
   removed = pivot,
   trans = rep(1L, length(pivot)),
-  min_expected = 0
+  min_expected = 0,
+  area_mean = 1
 ) {
   evoland.plus:::urn_bins_cpp(
     as.matrix(potential),
@@ -346,16 +350,19 @@ urn <- function(
     pivot,
     trans,
     size,
-    removed
+    removed,
+    rep_len(area_mean, length(quota))
   )
 }
-# the bins, probabilities and expected counts of a single transition
+# the bins, probabilities and expected counts of a single transition, and the expected count
+# moved between its bins
 urn1 <- function(...) {
   bins <- urn(...)
   list(
     bin = bins[["bin"]][, 1L],
     probability = bins[["probability"]][, 1L],
-    expected = bins[["expected"]][[1L]]
+    expected = bins[["expected"]][[1L]],
+    moved = bins[["moved"]]
   )
 }
 # 10 cells at 0.2 and 10 at 0.6, quota 8: two bins, as equal potentials are never split,
@@ -363,7 +370,7 @@ urn1 <- function(...) {
 two_strata <- rep(c(0.2, 0.6), each = 10L)
 expect_equal(
   urn1(two_strata, 8, n_bins = 10L),
-  list(bin = rep(1:2, each = 10L), probability = two_strata, expected = c(2, 6))
+  list(bin = rep(1:2, each = 10L), probability = two_strata, expected = c(2, 6), moved = 0)
 )
 # three cells of the second bin allocated, two of the first failed: 3 balls of state v among 7
 # in the second, 2 among 8 in the first
@@ -401,6 +408,29 @@ expect_equal(
 expect_equal(
   urn1(two_strata, 8, n_bins = 10L, pivot = 1L, size = 2L)[["probability"]],
   c(0, rep(0, 9L), rep(0.6, 10L))
+)
+# A bin holds at most one patch per cell left. Seven cells of the second bin failed: its 3
+# cells can hold 3 of the 6 cells it expects, and the other 3 go to the first bin, the only
+# one that has room. With patches of 2 cells, the 3 cells can hold all 6.
+expect_equal(
+  urn1(two_strata, 8, n_bins = 10L, removed = 11:17)[c("expected", "moved")],
+  list(expected = c(5, 3), moved = 3)
+)
+expect_equal(
+  urn1(two_strata, 8, n_bins = 10L, removed = 11:17, area_mean = 2)[c("expected", "moved")],
+  list(expected = c(2, 6), moved = 0)
+)
+# The excess goes to the bins with room in proportion to their potential mass, so that their
+# probabilities keep the ratios of the potentials; a bin that cannot hold its share passes the
+# rest on. Ten cells each at 0.1, 0.3 and 0.6 expect 1, 3 and 6; eight cells at 0.6 and five
+# at 0.3 failed. The 4 cells the third bin cannot hold go 1.6 and 2.4 to the others by their
+# masses 1 and 1.5; the second can hold 5 and passes 0.4 on to the first.
+three_strata <- rep(c(0.1, 0.3, 0.6), each = 10L)
+cascade <- urn1(three_strata, 10, n_bins = 10L, removed = c(11:15, 21:28))
+expect_equal(cascade[c("expected", "moved")], list(expected = c(3, 5, 2), moved = 4.4))
+expect_equal(
+  cascade[["probability"]],
+  c(rep(0.3, 10L), rep(c(0, 1), each = 5L), rep(c(0, 1), c(8L, 2L)))
 )
 
 # With several transitions from one class, the bins are joint (App. D.3.4): cells with the
@@ -533,16 +563,14 @@ allocate_row <- function(avoid_aggregation) {
   )
 }
 expect_equal(allocate_row(avoid_aggregation = FALSE), c(2L, 2L, 2L, 2L, 2L))
-# Failed patches leave the bin without using up its expected count, so the 3 cells still due
-# are drawn from fewer cells at a potential of 1: 1.5 for cells 4 and 5 once the patch from 3
-# failed, 3 for cell 5 once the one from 4 failed too. Such probabilities are rescaled to 1, with
-# one warning.
+# The patch from 4 fails too, as its second cell, 3, touches the first patch; cell 5 then grows
+# into 4, and one warning says that the quota is not met.
 expect_warning(
   row_avoiding <- allocate_row(avoid_aggregation = TRUE),
-  "of 3 cell draws summed above 1 \\(at most 3\\)"
+  "uPAM: the quota was not met by 1 cell,"
 )
 expect_equal(row_avoiding, c(2L, 2L, 1L, 2L, 2L))
-# where the probabilities stay below 1, nothing is said
+# where every bin can hold its expected count, nothing is said
 expect_silent(allocate_square(40L, 0.05, 0.05, area_mean = 6))
 
 ## relabeling ####

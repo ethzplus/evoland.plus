@@ -12,7 +12,8 @@ urn_bins_cpp(
   pivot,
   trans,
   size,
-  removed
+  removed,
+  area_mean
 )
 }
 \arguments{
@@ -34,20 +35,24 @@ as pivots of allocated patches, the 1-based transition (column of
 
 \item{removed}{1-based cells that leave the pool (allocated or failed),
 applied after the patches.}
+
+\item{area_mean}{NumericVector (per transition) of the mean patch area
+E(sigma), cells: a bin holds at most E(sigma) cells per cell left in it.}
 }
 \value{
 List with \code{leaf} (1-based joint bin of each cell, 0 for a cell
 without potential), \code{bin} (integer matrix like \code{potential}: 1-based bin of
 each cell for each transition, 0 where it has no potential),
 \code{probability} (matrix like \code{potential}: potential times the update factor
-of its bin, 0 for a cell out of the pool) and \code{expected} (list per
-transition of the remaining expected count of each bin).
+of its bin, 0 for a cell out of the pool), \code{expected} (list per
+transition of the remaining expected count of each bin) and \code{moved} (the
+expected count moved between bins, cells).
 }
 \description{
 Bins the potentials of the transitions from one anterior class as uPAM
 does, applies a sequence of allocated patches and of removals from the
-pool, and returns the probabilities the next MuST pass would use (before
-rarefaction).  For unit tests of the bookkeeping; \code{\link[=allocate_clumpy_cpp]{allocate_clumpy_cpp()}}
-does the same inside.
+pool, moves the expected counts that bins can no longer hold, and returns
+the probabilities the next MuST pass would use (before rarefaction).  For
+unit tests of the bookkeeping; \code{\link[=allocate_clumpy_cpp]{allocate_clumpy_cpp()}} does the same inside.
 }
 \keyword{internal}
