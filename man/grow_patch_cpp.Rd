@@ -17,8 +17,7 @@ grow_patch_cpp(
   from_class,
   to_class,
   elongation,
-  ncol,
-  avoid_aggregation = FALSE
+  ncol
 )
 }
 \arguments{
@@ -39,18 +38,18 @@ grow_patch_cpp(
 \item{elongation}{Target elongation in [0, 1] (0 = isometric).}
 
 \item{ncol}{Raster column count.}
-
-\item{avoid_aggregation}{If TRUE, the patch is all-or-nothing and fails if it
-would merge with another patch or cannot reach \code{target_area}.}
 }
 \value{
 1-based integer vector of allocated cell indices (incl. pivot), or
 empty if the patch failed / the pivot is not an available \code{from_class} cell.
 }
 \description{
-The patch grower of \code{\link[=allocate_clumpy_cpp]{allocate_clumpy_cpp()}}, for tests and comparisons.  On
-success the allocated cells are written back into \code{landscape} (set to
-\code{to_class}); on failure nothing is committed.  Neighbor vectors are 1-based
-with 0 == no neighbor, as produced by \code{\link[=raster_neighbors_cpp]{raster_neighbors_cpp()}}.
+The patch grower of \code{\link[=allocate_clumpy_cpp]{allocate_clumpy_cpp()}}, for tests and comparisons.  The
+patch is all-or-nothing: it fails if it would touch another patch of the
+transition (a \code{from_class} cell of \code{ant_landscape} that is \code{to_class} in
+\code{landscape}) or cannot reach \code{target_area}.  On success the allocated cells
+are written back into \code{landscape} (set to \code{to_class}); on failure nothing is
+committed.  Neighbor vectors are 1-based with 0 == no neighbor, as produced
+by \code{\link[=raster_neighbors_cpp]{raster_neighbors_cpp()}}.
 }
 \keyword{internal}

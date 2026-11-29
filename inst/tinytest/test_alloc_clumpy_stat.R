@@ -16,8 +16,17 @@ within_binomial <- function(frequency, p, n) {
   abs(frequency - p) <= z_max * sqrt(p * (1 - p) / n)
 }
 
-# 150 000 cells of class 1 in three strata of potential, in random order over the raster, and a
-# transition 1 -> 2 demanded at their mean
+# The cells of class 1 on a checkerboard of nrow x ncol cells, the others of class 3, so that
+# no two cells of class 1 touch. uPAM patches never merge, so a mono-pixel patch fails next to
+# another one; on the checkerboard none does, and the update is seen on its own.
+checkerboard <- function(nrow, ncol) {
+  is_class_1 <- (rep(seq_len(nrow), each = ncol) + rep(seq_len(ncol), times = nrow)) %% 2L == 0L
+  list(landscape = ifelse(is_class_1, 1L, 3L), cells = which(is_class_1))
+}
+board <- checkerboard(300L, 1000L)
+
+# 150 000 cells of class 1 in three strata of potential, in random order over the board, and a
+# transition 1 -> 2 demanded at their mean; the posterior of the cells of class 1
 strata <- c(0.02, 0.1, 0.5)
 n_stratum <- 50000L
 set.seed(1L)
@@ -25,12 +34,12 @@ potential <- sample(rep(strata, each = n_stratum))
 allocate_strata <- function(seed, method, batch_size = 0L, area_mean = 1, rarefy = TRUE) {
   set.seed(seed)
   evoland.plus:::allocate_clumpy_cpp(
-    landscape = rep(1L, length(potential)),
+    landscape = board[["landscape"]],
     nrow = 300L,
-    ncol = 500L,
+    ncol = 1000L,
     trans_from = 1L,
     trans_to = 2L,
-    prob_cell = list(seq_along(potential)),
+    prob_cell = list(board[["cells"]]),
     prob_value = list(potential),
     area_mean = area_mean,
     area_var = 0,
@@ -40,9 +49,8 @@ allocate_strata <- function(seed, method, batch_size = 0L, area_mean = 1, rarefy
     batch_size = batch_size,
     rarefy = rarefy,
     shuffle = TRUE,
-    avoid_aggregation = FALSE,
     area_dist = 1L
-  )
+  )[board[["cells"]]]
 }
 # share of changed cells per stratum
 changed_by_stratum <- function(posterior) {
@@ -77,7 +85,6 @@ two_way <- evoland.plus:::allocate_clumpy_cpp(
   batch_size = 0L,
   rarefy = TRUE,
   shuffle = TRUE,
-  avoid_aggregation = FALSE,
   area_dist = 1L
 )
 expect_true(all(within_binomial(
@@ -115,12 +122,12 @@ set.seed(1L)
 continuous <- stats::runif(150000L, 0, 0.6)
 set.seed(2L)
 upam_continuous <- evoland.plus:::allocate_clumpy_cpp(
-  landscape = rep(1L, 150000L),
+  landscape = board[["landscape"]],
   nrow = 300L,
-  ncol = 500L,
+  ncol = 1000L,
   trans_from = 1L,
   trans_to = 2L,
-  prob_cell = list(1:150000),
+  prob_cell = list(board[["cells"]]),
   prob_value = list(continuous),
   area_mean = 1,
   area_var = 0,
@@ -130,9 +137,8 @@ upam_continuous <- evoland.plus:::allocate_clumpy_cpp(
   batch_size = 0L,
   rarefy = TRUE,
   shuffle = TRUE,
-  avoid_aggregation = FALSE,
   area_dist = 1L
-)
+)[board[["cells"]]]
 expect_true(all(within_expected(upam_continuous == 2L, continuous, deciles(continuous))))
 
 # two transitions from one class (Mazy & Longaretti 2023, App. D.3.4) share joint bins of their
@@ -141,12 +147,12 @@ set.seed(1L)
 continuous_two <- list(stats::runif(150000L, 0, 0.4), stats::runif(150000L, 0, 0.2))
 set.seed(3L)
 upam_two_way <- evoland.plus:::allocate_clumpy_cpp(
-  landscape = rep(1L, 150000L),
+  landscape = board[["landscape"]],
   nrow = 300L,
-  ncol = 500L,
+  ncol = 1000L,
   trans_from = c(1L, 1L),
   trans_to = c(2L, 3L),
-  prob_cell = list(1:150000, 1:150000),
+  prob_cell = rep(list(board[["cells"]]), 2L),
   prob_value = continuous_two,
   area_mean = c(1, 1),
   area_var = c(0, 0),
@@ -156,9 +162,8 @@ upam_two_way <- evoland.plus:::allocate_clumpy_cpp(
   batch_size = 0L,
   rarefy = TRUE,
   shuffle = TRUE,
-  avoid_aggregation = FALSE,
   area_dist = 1L
-)
+)[board[["cells"]]]
 expect_true(all(within_expected(
   upam_two_way == 2L,
   continuous_two[[1L]],
@@ -178,14 +183,15 @@ expect_true(all(within_expected(
 set.seed(1L)
 is_high <- stats::runif(40000L) < 0.5
 crossed <- list(ifelse(is_high, 0.6, 0.02), stats::runif(40000L, 0, 0.3))
+board_crossed <- checkerboard(200L, 400L)
 set.seed(5L)
 upam_crossed <- evoland.plus:::allocate_clumpy_cpp(
-  landscape = rep(1L, 40000L),
+  landscape = board_crossed[["landscape"]],
   nrow = 200L,
-  ncol = 200L,
+  ncol = 400L,
   trans_from = c(1L, 1L),
   trans_to = c(2L, 3L),
-  prob_cell = list(1:40000, 1:40000),
+  prob_cell = rep(list(board_crossed[["cells"]]), 2L),
   prob_value = crossed,
   area_mean = c(1, 1),
   area_var = c(0, 0),
@@ -195,9 +201,8 @@ upam_crossed <- evoland.plus:::allocate_clumpy_cpp(
   batch_size = 0L,
   rarefy = TRUE,
   shuffle = TRUE,
-  avoid_aggregation = FALSE,
   area_dist = 1L
-)
+)[board_crossed[["cells"]]]
 expect_true(all(within_binomial(
   tapply(upam_crossed == 3L, is_high, mean),
   tapply(crossed[[2L]], is_high, mean),
@@ -207,10 +212,10 @@ expect_true(all(within_binomial(
 # With patches, a patch counts as cells of its pivot's bin (App. E.2.3), so it is the pivots
 # that follow the potentials. They are seen in the cells where every patch lies in the block of
 # its pivot: blocks of 9 x 9 cells of class 1, walled by class 3 and with a potential each,
-# patches of 4 cells. Where patches avoid each other, the cells of failed patches leave the pool
-# without using up their bin's expected count, which raises the probability of the cells left
-# there; without the update, blocks of high potential, where patches crowd and fail, were
-# allocated less than their potential.
+# patches of 4 cells. The cells of failed patches leave the pool without using up their bin's
+# expected count, which raises the probability of the cells left there; without the update,
+# blocks of high potential, where patches crowd and fail, were allocated less than their
+# potential.
 block_row <- rep(0:299, each = 500L)
 block_col <- rep(0:499, times = 300L)
 is_wall <- block_row %% 10L == 0L | block_col %% 10L == 0L
@@ -219,34 +224,31 @@ set.seed(1L)
 block_potential <- stats::runif(30L * 50L, 0.02, 0.3)[
   (block_row[block_cells] %/% 10L) * 50L + block_col[block_cells] %/% 10L + 1L
 ]
-for (avoid_aggregation in c(TRUE, FALSE)) {
-  set.seed(4L)
-  upam_blocks <- evoland.plus:::allocate_clumpy_cpp(
-    landscape = ifelse(is_wall, 3L, 1L),
-    nrow = 300L,
-    ncol = 500L,
-    trans_from = 1L,
-    trans_to = 2L,
-    prob_cell = list(block_cells),
-    prob_value = list(block_potential),
-    area_mean = 4,
-    area_var = 0,
-    elongation = 0.5,
-    target_rate = mean(block_potential),
-    method = 1L,
-    batch_size = 0L,
-    rarefy = TRUE,
-    shuffle = TRUE,
-    avoid_aggregation = avoid_aggregation,
-    area_dist = 1L
-  )
-  expect_true(all(within_expected(
-    upam_blocks[block_cells] == 2L,
-    block_potential,
-    deciles(block_potential),
-    area = 4
-  )))
-}
+set.seed(4L)
+upam_blocks <- evoland.plus:::allocate_clumpy_cpp(
+  landscape = ifelse(is_wall, 3L, 1L),
+  nrow = 300L,
+  ncol = 500L,
+  trans_from = 1L,
+  trans_to = 2L,
+  prob_cell = list(block_cells),
+  prob_value = list(block_potential),
+  area_mean = 4,
+  area_var = 0,
+  elongation = 0.5,
+  target_rate = mean(block_potential),
+  method = 1L,
+  batch_size = 0L,
+  rarefy = TRUE,
+  shuffle = TRUE,
+  area_dist = 1L
+)
+expect_true(all(within_expected(
+  upam_blocks[block_cells] == 2L,
+  block_potential,
+  deciles(block_potential),
+  area = 4
+)))
 
 # rarefaction ####
 # Mazy eqs. 3.11 and 3.12, Fig. 3.2: a pivot grows into a patch of E(sigma) cells on average,
@@ -291,7 +293,6 @@ allocate_patches <- function(seed, elongation) {
     batch_size = 0L,
     rarefy = TRUE,
     shuffle = TRUE,
-    avoid_aggregation = TRUE,
     area_dist = 1L
   )
   ifelse(posterior == 2L, 1L, NA_integer_) |>

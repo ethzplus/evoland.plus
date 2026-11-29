@@ -56,10 +56,13 @@ sample_normal_area_cpp <- function(area_mean, area_var) {
 
 #' Grow a single land-use patch from a pivot cell (C++)
 #'
-#' The patch grower of [allocate_clumpy_cpp()], for tests and comparisons.  On
-#' success the allocated cells are written back into `landscape` (set to
-#' `to_class`); on failure nothing is committed.  Neighbor vectors are 1-based
-#' with 0 == no neighbor, as produced by [raster_neighbors_cpp()].
+#' The patch grower of [allocate_clumpy_cpp()], for tests and comparisons.  The
+#' patch is all-or-nothing: it fails if it would touch another patch of the
+#' transition (a `from_class` cell of `ant_landscape` that is `to_class` in
+#' `landscape`) or cannot reach `target_area`.  On success the allocated cells
+#' are written back into `landscape` (set to `to_class`); on failure nothing is
+#' committed.  Neighbor vectors are 1-based with 0 == no neighbor, as produced
+#' by [raster_neighbors_cpp()].
 #'
 #' @param landscape IntegerVector of current LULC values (NA_INTEGER = no-data).
 #' @param ant_landscape IntegerVector of anterior (immutable) LULC values.
@@ -70,13 +73,11 @@ sample_normal_area_cpp <- function(area_mean, area_var) {
 #' @param from_class,to_class Source/target LULC classes.
 #' @param elongation Target elongation in \[0, 1\] (0 = isometric).
 #' @param ncol Raster column count.
-#' @param avoid_aggregation If TRUE, the patch is all-or-nothing and fails if it
-#'   would merge with another patch or cannot reach `target_area`.
 #' @return 1-based integer vector of allocated cell indices (incl. pivot), or
 #'   empty if the patch failed / the pivot is not an available `from_class` cell.
 #' @keywords internal
-grow_patch_cpp <- function(landscape, ant_landscape, probs, nbr_above, nbr_below, nbr_left, nbr_right, pivot, target_area, from_class, to_class, elongation, ncol, avoid_aggregation = FALSE) {
-    .Call(`_evoland_plus_grow_patch_cpp`, landscape, ant_landscape, probs, nbr_above, nbr_below, nbr_left, nbr_right, pivot, target_area, from_class, to_class, elongation, ncol, avoid_aggregation)
+grow_patch_cpp <- function(landscape, ant_landscape, probs, nbr_above, nbr_below, nbr_left, nbr_right, pivot, target_area, from_class, to_class, elongation, ncol) {
+    .Call(`_evoland_plus_grow_patch_cpp`, landscape, ant_landscape, probs, nbr_above, nbr_below, nbr_left, nbr_right, pivot, target_area, from_class, to_class, elongation, ncol)
 }
 
 #' Joint bins of the uPAM urns (C++)
@@ -118,11 +119,11 @@ urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, s
 #'
 #' @description
 #' Allocates LULC change for a single period.  See the header of
-#' `src/alloc_clumpy.cpp` for the uSAM and uPAM methods and the meaning of
-#' `rarefy`, `avoid_aggregation` and `area_dist`.  The anterior reference is
-#' snapshotted internally from `landscape`, so a cell is eligible as a pivot
-#' only while it still equals its original source class (prevents a cell
-#' changing twice in one time step).
+#' `src/alloc_clumpy.cpp` for the uSAM and uPAM methods, the meaning of
+#' `rarefy` and `area_dist`, and uPAM patches, which never merge.  The anterior
+#' reference is snapshotted internally from `landscape`, so a cell is eligible
+#' as a pivot only while it still equals its original source class (prevents a
+#' cell changing twice in one time step).
 #'
 #' @param landscape IntegerVector of the anterior LULC state (row-major,
 #'   1-based class ids, NA_INTEGER for no-data).  Not modified; a copy is
@@ -149,8 +150,6 @@ urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, s
 #' @param rarefy If TRUE, divide pivot probabilities by `area_mean` (the
 #'   1/E(sigma) factor) so the allocated quantity of change matches the target.
 #' @param shuffle uPAM only: if TRUE, randomise pivot processing order.
-#' @param avoid_aggregation uPAM only: if TRUE, patches that would merge fail
-#'   and allocate nothing (clumpy GaussianPatcher semantics).
 #' @param area_dist Patch-area distribution: 0 = log-normal, 1 = normal.
 #' @param n_bins uPAM only: maximum number of joint bins of potential per
 #'   anterior class for the update of the probabilities (>= 1); fewer where
@@ -162,8 +161,8 @@ urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, s
 #'   cells of its own had all been allocated or had failed in patch attempts,
 #'   and the quota left unallocated.
 #' @keywords internal
-allocate_clumpy_cpp <- function(landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, rarefy, shuffle, avoid_aggregation, area_dist, n_bins = 100L) {
-    .Call(`_evoland_plus_allocate_clumpy_cpp`, landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, rarefy, shuffle, avoid_aggregation, area_dist, n_bins)
+allocate_clumpy_cpp <- function(landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, rarefy, shuffle, area_dist, n_bins = 100L) {
+    .Call(`_evoland_plus_allocate_clumpy_cpp`, landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, rarefy, shuffle, area_dist, n_bins)
 }
 
 #' Greedy rank-and-fill walk

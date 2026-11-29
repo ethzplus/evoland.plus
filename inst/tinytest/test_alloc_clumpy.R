@@ -160,15 +160,15 @@ patch_empty <- evoland.plus:::grow_patch_cpp(
 )
 expect_length(patch_empty, 0L)
 
-# avoid_aggregation: a patch that would touch an existing patch fails entirely.
+# A patch that would touch another patch of its transition fails entirely.
 # 1x4 row [1,1,2,1] (cell 3 is an existing class-2 patch, originally class 1).
 nbr14 <- evoland.plus:::raster_neighbors_cpp(1L, 4L)
 land_adj <- as.integer(c(1L, 1L, 2L, 1L))
 ant_adj <- as.integer(c(1L, 1L, 1L, 1L))
 probs_adj <- rep(1.0, 4L)
 
-# With avoid_aggregation = TRUE, growing from cell 1 toward area 3 hits cell 3
-# (a foreign patch) and fails -> nothing allocated.
+# Growing from cell 1 toward area 3 hits cell 3 (a foreign patch) and fails -> nothing
+# allocated.
 patch_agg <- evoland.plus:::grow_patch_cpp(
   landscape = land_adj,
   ant_landscape = ant_adj,
@@ -182,16 +182,16 @@ patch_agg <- evoland.plus:::grow_patch_cpp(
   from_class = 1L,
   to_class = 2L,
   elongation = 0.0,
-  ncol = 4L,
-  avoid_aggregation = TRUE
+  ncol = 4L
 )
 expect_length(patch_agg, 0L)
 
-# With avoid_aggregation = FALSE, it grows as far as it can (cells 1 and 2).
-land_adj2 <- as.integer(c(1L, 1L, 2L, 1L))
-patch_noagg <- evoland.plus:::grow_patch_cpp(
-  landscape = land_adj2,
-  ant_landscape = ant_adj,
+# So does a patch that runs out of cells of its class before its area: cell 3 is land of class
+# 3 since before the period, which is no patch, but leaves cells 1 and 2 for a patch of 3.
+land_short <- as.integer(c(1L, 1L, 3L, 1L))
+patch_short <- evoland.plus:::grow_patch_cpp(
+  landscape = land_short,
+  ant_landscape = land_short,
   probs = probs_adj,
   nbr_above = nbr14$above,
   nbr_below = nbr14$below,
@@ -202,10 +202,10 @@ patch_noagg <- evoland.plus:::grow_patch_cpp(
   from_class = 1L,
   to_class = 2L,
   elongation = 0.0,
-  ncol = 4L,
-  avoid_aggregation = FALSE
+  ncol = 4L
 )
-expect_equal(sort(patch_noagg), c(1L, 2L))
+expect_length(patch_short, 0L)
+expect_equal(land_short, c(1L, 1L, 3L, 1L))
 
 # allocate_clumpy_cpp ####
 # one transition 1 -> 2 on a square of class 1 unless said otherwise; potentials are recycled
@@ -220,7 +220,6 @@ allocate_square <- function(
   trans_to = 2L,
   batch_size = 0L,
   rarefy = TRUE,
-  avoid_aggregation = TRUE,
   elongation = 0,
   area_dist = 1L, # normal: with a variance of 0, every patch has exactly area_mean cells
   extra_trans_to = integer(0)
@@ -243,7 +242,6 @@ allocate_square <- function(
     batch_size = batch_size,
     rarefy = rarefy,
     shuffle = TRUE,
-    avoid_aggregation = avoid_aggregation,
     area_dist = area_dist
   )
 }
@@ -303,7 +301,6 @@ usam_posterior <- evoland.plus:::allocate_clumpy_cpp(
   batch_size = 0L,
   rarefy = TRUE,
   shuffle = TRUE,
-  avoid_aggregation = FALSE,
   area_dist = 0L
 )
 set.seed(99L)
@@ -477,20 +474,6 @@ expect_equal(
   vapply(seeds, n_changed, numeric(1), n_side = 40L, potential = 0.05, rate = 0.05, area_mean = 6),
   rep(84, 20L)
 )
-# the same when patches may merge
-expect_equal(
-  vapply(
-    seeds,
-    n_changed,
-    numeric(1),
-    n_side = 40L,
-    potential = 0.05,
-    rate = 0.05,
-    area_mean = 6,
-    avoid_aggregation = FALSE
-  ),
-  rep(84, 20L)
-)
 # a quota of a single patch: with 400 cells at potential 0.01 and patches of 4 cells, a MuST
 # pass selects no pivot with probability exp(-1); the pass is repeated until one is
 expect_equal(
@@ -524,8 +507,8 @@ expect_true(all(vapply(
 
 ## uPAM: patches ####
 # Mazy sec. 3.2.4 and App. 3.D.1.2: patches of one period must not merge, or the patch sizes
-# shift towards larger patches. With avoid_aggregation and patches of exactly 6 cells at a
-# density where patches crowd (a tenth of the map), every rook-connected patch has 6 cells.
+# shift towards larger patches. With patches of exactly 6 cells at a density where patches
+# crowd (a tenth of the map), every rook-connected patch has 6 cells.
 set.seed(3L)
 crowded <- allocate_square(40L, 0.1, 0.1, area_mean = 6)
 expect_equal(
@@ -533,16 +516,13 @@ expect_equal(
   data.frame(patch_count = 27L, patch_area_mean = 6, patch_area_variance = 0)
 )
 expect_equal(sum(crowded == 2L), 27L * 6L)
-# without it patches merge, and the same count of cells sits in fewer, larger patches
-set.seed(3L)
-merged <- allocate_square(40L, 0.1, 0.1, area_mean = 6, avoid_aggregation = FALSE)
-expect_true(rook_patches(merged, 40L)[["patch_area_mean"]] > 6)
 
 # a 1 x 5 row with potential 1 (every cell is a pivot, taken left to right), patches of 2
-# cells and all cells demanded: without avoidance the patches tile the row; with it, the patch
-# from cell 3 would touch the first one, fails and leaves cell 3 unchanged
-allocate_row <- function(avoid_aggregation) {
-  evoland.plus:::allocate_clumpy_cpp(
+# cells and all cells demanded: the patch from cell 3 would touch the first one, fails and
+# leaves cell 3 unchanged. The patch from 4 fails too, as its second cell, 3, touches the first
+# patch; cell 5 then grows into 4, and one warning says that the quota is not met.
+expect_warning(
+  row_posterior <- evoland.plus:::allocate_clumpy_cpp(
     landscape = rep(1L, 5L),
     nrow = 1L,
     ncol = 5L,
@@ -558,18 +538,11 @@ allocate_row <- function(avoid_aggregation) {
     batch_size = 1L,
     rarefy = FALSE,
     shuffle = FALSE,
-    avoid_aggregation = avoid_aggregation,
     area_dist = 1L
-  )
-}
-expect_equal(allocate_row(avoid_aggregation = FALSE), c(2L, 2L, 2L, 2L, 2L))
-# The patch from 4 fails too, as its second cell, 3, touches the first patch; cell 5 then grows
-# into 4, and one warning says that the quota is not met.
-expect_warning(
-  row_avoiding <- allocate_row(avoid_aggregation = TRUE),
+  ),
   "uPAM: the quota was not met by 1 cell,"
 )
-expect_equal(row_avoiding, c(2L, 2L, 1L, 2L, 2L))
+expect_equal(row_posterior, c(2L, 2L, 1L, 2L, 2L))
 # where every bin can hold its expected count, nothing is said
 expect_silent(allocate_square(40L, 0.05, 0.05, area_mean = 6))
 

@@ -6,7 +6,6 @@
 \usage{
 alloc_clumpy_spec(
   area_dist = c("lognormal", "normal"),
-  avoid_aggregation = TRUE,
   batch_size = 0L,
   default_elongation = 0.5,
   n_bins = 100L
@@ -15,16 +14,6 @@ alloc_clumpy_spec(
 \arguments{
 \item{area_dist}{Character; patch-area distribution, \code{"lognormal"} (default) or \code{"normal"}
 (Gaussian with sd = \code{sqrt(patch_size_variance)}, clamped to >= 1).}
-
-\item{avoid_aggregation}{Logical; if \code{TRUE} (default), a uPAM patch that would merge with
-another patch allocated in the same period, or cannot reach its drawn area, fails and
-allocates nothing (clumpy \code{GaussianPatcher} semantics, Mazy App. 3.D.1.2: merging lowers the
-quantity of change and shifts the patch sizes towards larger patches). Land that had the
-target class before the period does not count as a patch: patches may grow next to it, so
-existing areas expand with avoidance on. Failed patches remove their cells from the pool;
-where patches crowd, the change expected of those cells moves to cells of lower potential
-(see above). \code{FALSE} lets same-period patches merge and keeps patches that run out of
-neighbours. Ignored for the mono-pixel uSAM path.}
 
 \item{batch_size}{Integer; uPAM pivots attempted per MuST pass, i.e. between two updates of
 the probabilities. \code{0} (default) auto-scales to ~1\% of each class's source pool, bounding
@@ -73,6 +62,15 @@ The per-cell pivot probability is divided by the mean patch area (the 1/E(sigma)
 Mazy Fig. 3.2) so that the allocated quantity of change matches the target transition rate;
 without it allocation over-shoots by roughly the mean patch size.
 
+\strong{Patches do not merge.} A uPAM patch that would touch another patch of its transition
+allocated in the same period, or cannot reach its drawn area, fails and allocates nothing
+(clumpy \code{GaussianPatcher} semantics, Mazy App. 3.D.1.2: merging lowers the quantity of change
+and shifts the patch sizes towards larger patches). Land that had the target class before the
+period does not count as a patch: patches may grow next to it, so existing areas expand.
+Failed patches remove their cells from the pool; where patches crowd, the change expected of
+those cells moves to cells of lower potential (see below). The mono-pixel changes of uSAM
+may touch.
+
 \strong{Updating the probabilities.} uPAM draws pivots in repeated MuST passes from a pool that
 shrinks. With potentials that stay fixed, a cell's potential would act as a hazard rate: by
 the end, cells of low potential are allocated more often than their potential, and cells of
@@ -108,7 +106,7 @@ The probabilities are recomputed for every MuST pass, so \code{batch_size} sets 
 share one update.
 
 \strong{What uPAM is unbiased about.} The pivot cells are drawn in proportion to the potentials,
-and so are the patch sizes and elongations if same-step patches do not merge (Mazy App. 3.B.2,
+and so are the patch sizes and elongations, as the patches do not merge (Mazy App. 3.B.2,
 3.D.1.2). The other cells of a patch are not drawn: the grower adds the neighbour with the
 best score, potential over distance to the target elongation. The allocated cells as a whole
 follow the potentials only where these vary slowly over the extent of a patch (Mazy App.
@@ -119,8 +117,8 @@ change this: counting each cell of a patch against its own bin would steer the p
 that the patch cells follow the potentials, which the grower's deterministic choice of
 neighbours defeats, and the pivots would no longer follow the potentials.
 
-With \code{avoid_aggregation}, no two patches of one transition may touch, so the cells next to a
-patch cannot change any more. Where the potentials are high over contiguous areas, an
+As no two patches of one transition may touch, the cells next to a patch cannot change any
+more. Where the potentials are high over contiguous areas, an
 unbiased sample of them puts change in adjacent cells; avoidance cannot, so these areas
 receive less change than their potentials prescribe, and the rest moves to lower potentials.
 This follows from avoiding aggregation, not from the update. In the Fig. 2 ensemble of
@@ -140,8 +138,6 @@ moments about that patch's own centroid (Mazy eqs. 3.I.6-3.I.8); the thesis (App
 and clumpy keep the centroid of the patch without the candidate, for speed;
 \item patch areas are rounded to the nearest cell, where clumpy grows to the next larger one
 (half a cell above the prescribed mean on average);
-\item without \code{avoid_aggregation}, a patch that runs out of neighbours of its class is kept as
-grown, where clumpy discards it;
 \item the probabilities are updated on bins of the potential (Mazy & Longaretti 2023, App. D.3,
 E.2.3), where clumpy re-estimates the density of the remaining pool in the space of the
 explanatory variables (App. D.4).
