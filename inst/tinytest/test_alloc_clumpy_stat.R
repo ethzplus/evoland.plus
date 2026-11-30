@@ -17,8 +17,9 @@ within_binomial <- function(frequency, p, n) {
 }
 
 # The cells of class 1 on a checkerboard of nrow x ncol cells, the others of class 3, so that
-# no two cells of class 1 touch. uPAM patches never merge, so a mono-pixel patch fails next to
-# another one; on the checkerboard none does, and the update is seen on its own.
+# no two cells of class 1 touch. With avoid_aggregation, uPAM patches never merge, so a
+# mono-pixel patch fails next to another one; on the checkerboard none does, and the update is
+# seen on its own.
 checkerboard <- function(nrow, ncol) {
   is_class_1 <- (rep(seq_len(nrow), each = ncol) + rep(seq_len(ncol), times = nrow)) %% 2L == 0L
   list(landscape = ifelse(is_class_1, 1L, 3L), cells = which(is_class_1))
@@ -49,6 +50,7 @@ allocate_strata <- function(seed, method, batch_size = 0L, area_mean = 1, rarefy
     batch_size = batch_size,
     rarefy = rarefy,
     shuffle = TRUE,
+    avoid_aggregation = TRUE,
     area_dist = 1L
   )[board[["cells"]]]
 }
@@ -85,6 +87,7 @@ two_way <- evoland.plus:::allocate_clumpy_cpp(
   batch_size = 0L,
   rarefy = TRUE,
   shuffle = TRUE,
+  avoid_aggregation = FALSE,
   area_dist = 1L
 )
 expect_true(all(within_binomial(
@@ -137,6 +140,7 @@ upam_continuous <- evoland.plus:::allocate_clumpy_cpp(
   batch_size = 0L,
   rarefy = TRUE,
   shuffle = TRUE,
+  avoid_aggregation = TRUE,
   area_dist = 1L
 )[board[["cells"]]]
 expect_true(all(within_expected(upam_continuous == 2L, continuous, deciles(continuous))))
@@ -162,6 +166,7 @@ upam_two_way <- evoland.plus:::allocate_clumpy_cpp(
   batch_size = 0L,
   rarefy = TRUE,
   shuffle = TRUE,
+  avoid_aggregation = TRUE,
   area_dist = 1L
 )[board[["cells"]]]
 expect_true(all(within_expected(
@@ -201,6 +206,7 @@ upam_crossed <- evoland.plus:::allocate_clumpy_cpp(
   batch_size = 0L,
   rarefy = TRUE,
   shuffle = TRUE,
+  avoid_aggregation = TRUE,
   area_dist = 1L
 )[board_crossed[["cells"]]]
 expect_true(all(within_binomial(
@@ -212,10 +218,10 @@ expect_true(all(within_binomial(
 # With patches, a patch counts as cells of its pivot's bin (App. E.2.3), so it is the pivots
 # that follow the potentials. They are seen in the cells where every patch lies in the block of
 # its pivot: blocks of 9 x 9 cells of class 1, walled by class 3 and with a potential each,
-# patches of 4 cells. The cells of failed patches leave the pool without using up their bin's
-# expected count, which raises the probability of the cells left there; without the update,
-# blocks of high potential, where patches crowd and fail, were allocated less than their
-# potential.
+# patches of 4 cells. Where patches avoid each other, the cells of failed patches leave the pool
+# without using up their bin's expected count, which raises the probability of the cells left
+# there; without the update, blocks of high potential, where patches crowd and fail, were
+# allocated less than their potential.
 block_row <- rep(0:299, each = 500L)
 block_col <- rep(0:499, times = 300L)
 is_wall <- block_row %% 10L == 0L | block_col %% 10L == 0L
@@ -224,31 +230,70 @@ set.seed(1L)
 block_potential <- stats::runif(30L * 50L, 0.02, 0.3)[
   (block_row[block_cells] %/% 10L) * 50L + block_col[block_cells] %/% 10L + 1L
 ]
-set.seed(4L)
-upam_blocks <- evoland.plus:::allocate_clumpy_cpp(
-  landscape = ifelse(is_wall, 3L, 1L),
-  nrow = 300L,
-  ncol = 500L,
-  trans_from = 1L,
-  trans_to = 2L,
-  prob_cell = list(block_cells),
-  prob_value = list(block_potential),
-  area_mean = 4,
-  area_var = 0,
-  elongation = 0.5,
-  target_rate = mean(block_potential),
-  method = 1L,
-  batch_size = 0L,
-  rarefy = TRUE,
-  shuffle = TRUE,
-  area_dist = 1L
-)
-expect_true(all(within_expected(
-  upam_blocks[block_cells] == 2L,
-  block_potential,
-  deciles(block_potential),
-  area = 4
-)))
+for (avoid_aggregation in c(TRUE, FALSE)) {
+  set.seed(4L)
+  upam_blocks <- evoland.plus:::allocate_clumpy_cpp(
+    landscape = ifelse(is_wall, 3L, 1L),
+    nrow = 300L,
+    ncol = 500L,
+    trans_from = 1L,
+    trans_to = 2L,
+    prob_cell = list(block_cells),
+    prob_value = list(block_potential),
+    area_mean = 4,
+    area_var = 0,
+    elongation = 0.5,
+    target_rate = mean(block_potential),
+    method = 1L,
+    batch_size = 0L,
+    rarefy = TRUE,
+    shuffle = TRUE,
+    avoid_aggregation = avoid_aggregation,
+    area_dist = 1L
+  )
+  expect_true(all(within_expected(
+    upam_blocks[block_cells] == 2L,
+    block_potential,
+    deciles(block_potential),
+    area = 4
+  )))
+}
+
+# Aggregation avoidance displaces change where cells of high potential are dense relative to
+# the quota. Mono-pixel patches on 100 x 100 cells, the left half at 0.5 and the right half at
+# 0.05: an unbiased sample changes half the cells on the left, and many of them touch. With
+# avoidance, no two changed cells may touch, so the left half gets about 0.37, far beyond the
+# binomial error of 0.007, and the rest goes to the right half, with a warning that it was
+# moved. Without it, the same pivots and update place the change as the potentials prescribe,
+# and as no patch fails, nothing is moved.
+dense_col <- rep(1:100, times = 100L)
+dense <- ifelse(dense_col <= 50L, 0.5, 0.05)
+allocate_dense <- function(avoid_aggregation) {
+  set.seed(7L)
+  evoland.plus:::allocate_clumpy_cpp(
+    landscape = rep(1L, 10000L),
+    nrow = 100L,
+    ncol = 100L,
+    trans_from = 1L,
+    trans_to = 2L,
+    prob_cell = list(1:10000),
+    prob_value = list(dense),
+    area_mean = 1,
+    area_var = 0,
+    elongation = 0,
+    target_rate = mean(dense),
+    method = 1L,
+    batch_size = 0L,
+    rarefy = TRUE,
+    shuffle = TRUE,
+    avoid_aggregation = avoid_aggregation,
+    area_dist = 1L
+  )
+}
+expect_silent(merging <- allocate_dense(avoid_aggregation = FALSE))
+expect_true(all(within_binomial(tapply(merging == 2L, dense, mean), c(0.05, 0.5), 5000L)))
+expect_warning(avoiding <- allocate_dense(avoid_aggregation = TRUE), "moved to cells of other")
+expect_false(within_binomial(mean(avoiding[dense == 0.5] == 2L), 0.5, 5000L))
 
 # rarefaction ####
 # Mazy eqs. 3.11 and 3.12, Fig. 3.2: a pivot grows into a patch of E(sigma) cells on average,
@@ -293,6 +338,7 @@ allocate_patches <- function(seed, elongation) {
     batch_size = 0L,
     rarefy = TRUE,
     shuffle = TRUE,
+    avoid_aggregation = TRUE,
     area_dist = 1L
   )
   ifelse(posterior == 2L, 1L, NA_integer_) |>

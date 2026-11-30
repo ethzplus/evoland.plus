@@ -84,6 +84,9 @@
 //     potential instead would keep it at higher potentials, but over-allocate
 //     those bins by an amount that depends on the cuts.  The crowded bins
 //     still fall short, by the cells that aggregation avoidance excludes.
+//     Without avoidance no patch fails, as every pivot is drawn from the
+//     pool, so a bin overflows only where its cells go to patches grown from
+//     other bins or to other transitions, and little is moved.
 // Within a bin, a cell of above-average potential can still get a probability
 // above 1, as can the sum over the transitions of a cell they compete for.
 // MuST then rescales the cell's probabilities for the draw; nothing is lost, as
@@ -98,11 +101,12 @@
 // standard errors in one pass, 0.4 with the default 1 % batches and 0.2 with
 // batches of 100 pivots (mono-pixel, 150 000 cells).
 //
-// uPAM patches of one transition never merge within a period, as in clumpy's
+// Aggregation avoidance (`avoid_aggregation`, uPAM only) follows clumpy's
 // GaussianPatcher: a patch that would touch another patch of its transition
 // from the same period, or cannot reach its drawn area, fails and allocates
-// nothing; see grow_patch().  uSAM's mono-pixel patches may touch (thesis sec.
-// 3.4.1).
+// nothing; see grow_patch().  Without it, patches of one transition may merge,
+// and a patch that runs out of cells is kept as grown.  uSAM's mono-pixel
+// patches may touch either way (thesis sec. 3.4.1).
 //
 // Patch areas (`area_dist`) are log-normal or normal with mean area_mean and
 // variance area_var, rounded to whole cells; the normal is clamped to >= 1, as
@@ -293,6 +297,7 @@ struct Landscape {
 struct PatchSpec {
   int pivot, area, from_class, to_class;
   double elongation;
+  bool avoid_aggregation;
 };
 
 // Grow a patch from its pivot (thesis App. 3.I): add neighbors one at a time
@@ -321,12 +326,16 @@ struct PatchSpec {
 // follow them as a whole only where they vary slowly over a patch (thesis App.
 // 3.A.2: patch scale << scale of the explanatory variables).
 //
-// Patches of one period must not merge (thesis sec. 3.2.4, App. 3.D.1.2),
-// which would lower the quantity of change and shift the patch sizes to
-// larger ones: the patch fails if a border cell belongs to another patch of
-// the transition from this period, or if it runs out of available cells
-// before its area.  Land that had `to_class` before the period is no patch:
-// growing next to it extends existing areas (3.I.3.1).
+// With `avoid_aggregation`, patches of one period must not merge (thesis sec.
+// 3.2.4, App. 3.D.1.2), which would lower the quantity of change and shift
+// the patch sizes to larger ones: the patch fails if a border cell belongs to
+// another patch of the transition from this period, or if it runs out of
+// available cells before its area.  Land that had `to_class` before the
+// period is no patch: growing next to it extends existing areas (3.I.3.1).
+// Without it, a patch may touch others of its transition, and one that runs
+// out of available cells is kept as grown, where the thesis and clumpy fail
+// it; only a pivot that is not available fails.  Merged patches are no
+// longer independent draws of size and elongation, but no pivot is lost.
 //
 // Returns the number of cells committed, 0 for a failed patch or a pivot that
 // is not available.  `attempted` receives the cells of the patch either way,
@@ -363,7 +372,8 @@ static int grow_patch(Landscape &landscape, PotentialFn potential,
         if (neighbor >= 0 && !in_patch.count(neighbor)) border.insert(neighbor);
       }
     }
-    if (std::any_of(border.begin(), border.end(), is_foreign)) {
+    if (spec.avoid_aggregation &&
+        std::any_of(border.begin(), border.end(), is_foreign)) {
       return fail(patch);
     }
 
@@ -380,14 +390,19 @@ static int grow_patch(Landscape &landscape, PotentialFn potential,
         best = cell;
       }
     }
-    if (best < 0) return fail(patch);
+    if (best < 0) {
+      if (spec.avoid_aggregation) return fail(patch);
+      break;
+    }
     patch.push_back(best);
     in_patch.insert(best);
     moments.add(best);
   }
 
-  for (int neighbor : landscape.neighbors[patch.back()]) {
-    if (neighbor >= 0 && is_foreign(neighbor)) return fail(patch);
+  if (spec.avoid_aggregation) {
+    for (int neighbor : landscape.neighbors[patch.back()]) {
+      if (neighbor >= 0 && is_foreign(neighbor)) return fail(patch);
+    }
   }
   for (int cell : patch) land[cell] = spec.to_class;
   attempted = patch;
@@ -572,13 +587,10 @@ int sample_normal_area_cpp(double area_mean, double area_var) {
 
 //' Grow a single land-use patch from a pivot cell (C++)
 //'
-//' The patch grower of [allocate_clumpy_cpp()], for tests and comparisons.  The
-//' patch is all-or-nothing: it fails if it would touch another patch of the
-//' transition (a `from_class` cell of `ant_landscape` that is `to_class` in
-//' `landscape`) or cannot reach `target_area`.  On success the allocated cells
-//' are written back into `landscape` (set to `to_class`); on failure nothing is
-//' committed.  Neighbor vectors are 1-based with 0 == no neighbor, as produced
-//' by [raster_neighbors_cpp()].
+//' The patch grower of [allocate_clumpy_cpp()], for tests and comparisons.  On
+//' success the allocated cells are written back into `landscape` (set to
+//' `to_class`); on failure nothing is committed.  Neighbor vectors are 1-based
+//' with 0 == no neighbor, as produced by [raster_neighbors_cpp()].
 //'
 //' @param landscape IntegerVector of current LULC values (NA_INTEGER = no-data).
 //' @param ant_landscape IntegerVector of anterior (immutable) LULC values.
@@ -589,6 +601,11 @@ int sample_normal_area_cpp(double area_mean, double area_var) {
 //' @param from_class,to_class Source/target LULC classes.
 //' @param elongation Target elongation in \[0, 1\] (0 = isometric).
 //' @param ncol Raster column count.
+//' @param avoid_aggregation If TRUE, the patch is all-or-nothing: it fails if it
+//'   would touch another patch of the transition (a `from_class` cell of
+//'   `ant_landscape` that is `to_class` in `landscape`) or cannot reach
+//'   `target_area`.  If FALSE, it may touch other patches and stops where it
+//'   runs out of `from_class` cells.
 //' @return 1-based integer vector of allocated cell indices (incl. pivot), or
 //'   empty if the patch failed / the pivot is not an available `from_class` cell.
 //' @keywords internal
@@ -598,7 +615,8 @@ grow_patch_cpp(IntegerVector landscape, const IntegerVector &ant_landscape,
                const NumericVector &probs, const IntegerVector &nbr_above,
                const IntegerVector &nbr_below, const IntegerVector &nbr_left,
                const IntegerVector &nbr_right, int pivot, int target_area,
-               int from_class, int to_class, double elongation, int ncol) {
+               int from_class, int to_class, double elongation, int ncol,
+               bool avoid_aggregation = false) {
   const int n = (int)landscape.size();
   Landscape grid{std::vector<int>(landscape.begin(), landscape.end()),
                  std::vector<int>(ant_landscape.begin(), ant_landscape.end()),
@@ -612,8 +630,8 @@ grow_patch_cpp(IntegerVector landscape, const IntegerVector &ant_landscape,
     return (cell >= 0 && cell < probs.size()) ? probs[cell] : 0.0;
   };
   std::vector<int> cells;
-  const PatchSpec spec{pivot - 1, target_area, from_class, to_class,
-                       elongation};
+  const PatchSpec spec{pivot - 1, target_area, from_class,
+                       to_class,  elongation,  avoid_aggregation};
   if (grow_patch(grid, potential, spec, cells) == 0) return IntegerVector(0);
   const int n_cells = (int)cells.size();
   IntegerVector cells_1based(n_cells);
@@ -641,7 +659,7 @@ struct Allocation {
   Landscape landscape;
   std::vector<Transition> transitions; // indexed by t, as the arguments
   AreaDistribution area_distribution;
-  bool rarefy;
+  bool rarefy, avoid_aggregation;
   ProbabilityOverflow overflow; // uSAM
   UpamShortfall shortfall;
 
@@ -675,8 +693,12 @@ struct Allocation {
   int grow(int pivot, int t, std::vector<int> &attempted) {
     const Transition &trans = transitions[t];
     const PatchSpec spec{
-        pivot, draw_area(trans.area_mean, trans.area_var, area_distribution),
-        trans.from_class, trans.to_class, trans.elongation};
+        pivot,
+        draw_area(trans.area_mean, trans.area_var, area_distribution),
+        trans.from_class,
+        trans.to_class,
+        trans.elongation,
+        avoid_aggregation};
     return grow_patch(
         landscape, [&](int cell) { return trans.potential.at(cell); }, spec,
         attempted);
@@ -1451,11 +1473,11 @@ static Method allocation_method(int code) {
 //'
 //' @description
 //' Allocates LULC change for a single period.  See the header of
-//' `src/alloc_clumpy.cpp` for the uSAM and uPAM methods, the meaning of
-//' `rarefy` and `area_dist`, and uPAM patches, which never merge.  The anterior
-//' reference is snapshotted internally from `landscape`, so a cell is eligible
-//' as a pivot only while it still equals its original source class (prevents a
-//' cell changing twice in one time step).
+//' `src/alloc_clumpy.cpp` for the uSAM and uPAM methods and the meaning of
+//' `rarefy`, `avoid_aggregation` and `area_dist`.  The anterior reference is
+//' snapshotted internally from `landscape`, so a cell is eligible as a pivot
+//' only while it still equals its original source class (prevents a cell
+//' changing twice in one time step).
 //'
 //' @param landscape IntegerVector of the anterior LULC state (row-major,
 //'   1-based class ids, NA_INTEGER for no-data).  Not modified; a copy is
@@ -1482,6 +1504,10 @@ static Method allocation_method(int code) {
 //' @param rarefy If TRUE, divide pivot probabilities by `area_mean` (the
 //'   1/E(sigma) factor) so the allocated quantity of change matches the target.
 //' @param shuffle uPAM only: if TRUE, randomise pivot processing order.
+//' @param avoid_aggregation uPAM only: if TRUE, patches that would touch another
+//'   patch of their transition from this period, or cannot reach their area,
+//'   fail and allocate nothing (clumpy GaussianPatcher semantics); if FALSE,
+//'   they may merge, and a patch that runs out of cells is kept as grown.
 //' @param area_dist Patch-area distribution: 0 = log-normal, 1 = normal.
 //' @param n_bins uPAM only: maximum number of joint bins of potential per
 //'   anterior class for the update of the probabilities (>= 1); fewer where
@@ -1499,7 +1525,7 @@ IntegerVector allocate_clumpy_cpp(
     IntegerVector trans_to, List prob_cell, List prob_value,
     NumericVector area_mean, NumericVector area_var, NumericVector elongation,
     NumericVector target_rate, int method, int batch_size, bool rarefy,
-    bool shuffle, int area_dist, int n_bins = 100) {
+    bool shuffle, bool avoid_aggregation, int area_dist, int n_bins = 100) {
   const int n_cells = (int)landscape.size();
   const int n_trans = (int)trans_from.size();
   if (n_bins < 1) stop("n_bins must be at least 1");
@@ -1512,6 +1538,7 @@ IntegerVector allocate_clumpy_cpp(
                    {},
                    area_distribution(area_dist),
                    rarefy,
+                   avoid_aggregation,
                    {},
                    {}};
   alloc.transitions.reserve(n_trans);

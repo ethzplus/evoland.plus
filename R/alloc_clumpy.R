@@ -27,14 +27,15 @@
 #' Mazy Fig. 3.2) so that the allocated quantity of change matches the target transition rate;
 #' without it allocation over-shoots by roughly the mean patch size.
 #'
-#' **Patches do not merge.** A uPAM patch that would touch another patch of its transition
-#' allocated in the same period, or cannot reach its drawn area, fails and allocates nothing
-#' (clumpy `GaussianPatcher` semantics, Mazy App. 3.D.1.2: merging lowers the quantity of change
-#' and shifts the patch sizes towards larger patches). Land that had the target class before the
-#' period does not count as a patch: patches may grow next to it, so existing areas expand.
-#' Failed patches remove their cells from the pool; where patches crowd, the change expected of
-#' those cells moves to cells of lower potential (see below). The mono-pixel changes of uSAM
-#' may touch.
+#' **Aggregation avoidance.** With `avoid_aggregation` (the default), a uPAM patch that would
+#' touch another patch of its transition allocated in the same period, or cannot reach its drawn
+#' area, fails and allocates nothing (clumpy `GaussianPatcher` semantics, Mazy App. 3.D.1.2:
+#' merging lowers the quantity of change and shifts the patch sizes towards larger patches). Land
+#' that had the target class before the period does not count as a patch: patches may grow next
+#' to it, so existing areas expand. Failed patches remove their cells from the pool; where
+#' patches crowd, the change expected of those cells moves to cells of lower potential (see
+#' below). Without it, patches of one transition may merge, and a patch that runs out of cells
+#' of its class is kept as grown. The mono-pixel changes of uSAM may touch either way.
 #'
 #' **Updating the probabilities.** uPAM draws pivots in repeated MuST passes from a pool that
 #' shrinks. With potentials that stay fixed, a cell's potential would act as a hazard rate: by
@@ -70,24 +71,29 @@
 #' The probabilities are recomputed for every MuST pass, so `batch_size` sets how many pivots
 #' share one update.
 #'
-#' **What uPAM is unbiased about.** The pivot cells are drawn in proportion to the potentials,
-#' and so are the patch sizes and elongations, as the patches do not merge (Mazy App. 3.B.2,
-#' 3.D.1.2). The other cells of a patch are not drawn: the grower adds the neighbour with the
-#' best score, potential over distance to the target elongation. The allocated cells as a whole
-#' follow the potentials only where these vary slowly over the extent of a patch (Mazy App.
-#' 3.A.2: patch scale much smaller than the scale of the explanatory variables). Where
-#' potentials vary from cell to cell, uPAM places change where the potentials are high in a
-#' cell's neighbourhood, not cell by cell; with mono-pixel patches, use uSAM. The update does not
-#' change this: counting each cell of a patch against its own bin would steer the pivots so
-#' that the patch cells follow the potentials, which the grower's deterministic choice of
-#' neighbours defeats, and the pivots would no longer follow the potentials.
+#' **What uPAM is unbiased about.** The pivot cells are drawn in proportion to the potentials.
+#' With `avoid_aggregation`, each patch is an independent draw from the distributions of patch
+#' size and elongation (Mazy App. 3.B.2, 3.D.1.2). The other cells of a patch are not drawn: the
+#' grower adds the neighbour with the best score, potential over distance to the target
+#' elongation. The allocated cells as a whole follow the potentials only where these vary slowly
+#' over the extent of a patch (Mazy App. 3.A.2: patch scale much smaller than the scale of the
+#' explanatory variables). Where potentials vary from cell to cell, uPAM places change where the
+#' potentials are high in a cell's neighbourhood, not cell by cell; with mono-pixel patches, use
+#' uSAM. The update does not change this: counting each cell of a patch against its own bin
+#' would steer the pivots so that the patch cells follow the potentials, which the grower's
+#' deterministic choice of neighbours defeats, and the pivots would no longer follow the
+#' potentials.
 #'
-#' As no two patches of one transition may touch, the cells next to a patch cannot change any
-#' more. Where the potentials are high over contiguous areas, an unbiased sample of them puts
-#' change in adjacent cells; uPAM cannot, so these areas receive less change than their
-#' potentials prescribe, and the rest moves to lower potentials. This follows from keeping
-#' patches apart, not from the update, and grows with the share of change that falls on
-#' contiguous cells of high potential.
+#' `avoid_aggregation` trades the independence of the patches against placement. With it, no two
+#' patches of one transition may touch, so the cells next to a patch cannot change any more.
+#' Where cells of high potential are contiguous and dense relative to the quota, an unbiased
+#' sample of them puts change in adjacent cells; uPAM cannot, so these areas receive less change
+#' than their potentials prescribe, and the rest moves to cells of lower potential. This follows
+#' from keeping patches apart, not from the update, and grows with the share of change that
+#' falls on contiguous cells of high potential. Without it, no patch fails and placement is not
+#' displaced, but adjacent patches of a transition merge: the realised patches are no longer
+#' independent draws from the size and elongation distributions, and are larger and shaped
+#' differently than these prescribe.
 #'
 #' **Differences from the reference CLUMPY.** Checked against clumpy's patch grower on 2000
 #' scenarios (evoland-experiments, `2026-09-paper-figures/010-verify-clumpy.r`):
@@ -98,6 +104,8 @@
 #'   and clumpy keep the centroid of the patch without the candidate, for speed;
 #' * patch areas are rounded to the nearest cell, where clumpy grows to the next larger one
 #'   (half a cell above the prescribed mean on average);
+#' * without `avoid_aggregation`, a patch that runs out of neighbours of its class is kept as
+#'   grown, where clumpy discards it;
 #' * the probabilities are updated on bins of the potential (Mazy & Longaretti 2023, App. D.3,
 #'   E.2.3), where clumpy re-estimates the density of the remaining pool in the space of the
 #'   explanatory variables (App. D.4).
@@ -117,6 +125,13 @@
 #'
 #' @param area_dist Character; patch-area distribution, `"lognormal"` (default) or `"normal"`
 #'   (Gaussian with sd = `sqrt(patch_size_variance)`, clamped to >= 1).
+#' @param avoid_aggregation Logical; if `TRUE` (default), uPAM patches of one transition from the
+#'   same period never touch: a patch that would, or that cannot reach its drawn area, fails.
+#'   Patch sizes and elongations are then independent draws from their distributions, but where
+#'   cells of high potential are dense relative to the quota, change is displaced to cells of
+#'   lower potential. `FALSE` lets patches merge: placement follows the potentials, but merged
+#'   patches are not independent draws, so the realised patches are larger and shaped differently
+#'   than the size and elongation distributions prescribe. Ignored for uSAM.
 #' @param batch_size Integer; uPAM pivots attempted per MuST pass, i.e. between two updates of
 #'   the probabilities. `0` (default) auto-scales to ~1% of each class's source pool, bounding
 #'   the number of MuST passes so large rasters stay tractable; `> 0` is an explicit cap (1 =
@@ -143,12 +158,14 @@
 #' @export
 alloc_clumpy_spec <- function(
   area_dist = c("lognormal", "normal"),
+  avoid_aggregation = TRUE,
   batch_size = 0L,
   default_elongation = 0.5,
   n_bins = 100L
 ) {
   area_dist <- match.arg(area_dist)
   stopifnot(
+    "avoid_aggregation must be TRUE or FALSE" = is_scalar_logical(avoid_aggregation),
     "batch_size must be a single integer" = is_scalar_integerish(batch_size),
     "default_elongation must be a number in [0, 1]" = {
       is_scalar_numeric(default_elongation) && default_elongation >= 0 && default_elongation <= 1
@@ -157,6 +174,7 @@ alloc_clumpy_spec <- function(
   )
   args <- list(
     area_dist = area_dist,
+    avoid_aggregation = avoid_aggregation,
     batch_size = as.integer(batch_size),
     default_elongation = default_elongation,
     n_bins = as.integer(n_bins)
@@ -221,6 +239,7 @@ alloc_clumpy_one_period <- function(ctx, args) {
     batch_size = args[["batch_size"]],
     rarefy = TRUE,
     shuffle = TRUE,
+    avoid_aggregation = args[["avoid_aggregation"]],
     # integer code used by allocate_clumpy_cpp: 0 = log-normal, 1 = normal
     area_dist = if (args[["area_dist"]] == "lognormal") 0L else 1L,
     n_bins = args[["n_bins"]]
