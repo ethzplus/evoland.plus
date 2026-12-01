@@ -1,22 +1,25 @@
-// CLUMPY allocation: Mazy (2022), https://theses.hal.science/tel-04382012v1,
-// Ch. 3 ("thesis"), and Mazy & Longaretti (2023),
-// doi:10.1016/j.envsoft.2023.105706 ("article").  R/alloc_clumpy.R prepares
-// the landscape, the sparse potentials and the patch parameters and calls
-// allocate_clumpy_cpp() once per period, so that pivot selection and patch
-// growth run without returning to R per patch.
+// CLUMPY allocation
 //
-// Methods:
+// Adapted from Francois-Rémy Mazy's thesis Ch. 3 and appendix:
+// https://doi.org/10.70675/57bd7118z5620z4b3bz9540z3498f40c4ce3
+// and Mazy & Longaretti's article on allocation:
+// https://doi.org10.1016/j.envsoft.2023.105706
+//
+// R/alloc_clumpy.R prepares the landscape, the sparse potentials and the patch
+// parameters and calls allocate_clumpy_cpp() once per period for pivot selection
+// and patch growth; all other exported functions are for validation using
+// tinytests only
+//
+// Methods (alloc_clumpy.R selects uSAM if all transitions are mono-pixel)
 //   uSAM (Unbiased Simple Allocation Method, thesis sec. 3.4.1): one MuST pass
 //     per anterior class; every cell that draws a change becomes a mono-pixel
-//     patch.  The quantity of change is met in expectation, and the patch
-//     parameters are ignored.
+//     patch.  The quantity of change is met in expectation (i.e. through
+//     rescaled transition potentials). Patch parameters are ignored.
 //   uPAM (Unbiased Patch Allocation Method, thesis sec. 3.4.2, Fig. 3.2;
 //     article sec. 4.2, Algorithm 2): MuST passes over the pool of cells not yet
 //     allocated or attempted.  A batch of the pivots drawn in a pass grows into
 //     patches, whose cells leave the pool (sampling without replacement), until
 //     every transition's quota is used up or no pivot can be drawn.
-// R selects uSAM where every transition is mono-pixel; `method` lets tests and
-// comparisons call either.
 //
 // Pivot probability (`rarefy`): the potential P(v|u,z) over the mean patch area
 // E(sigma) (thesis Fig. 3.2, eq. 3.11), as each pivot grows into E(sigma)
