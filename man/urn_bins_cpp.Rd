@@ -18,43 +18,40 @@ urn_bins_cpp(
 )
 }
 \arguments{
-\item{potential}{NumericMatrix (cells x transitions) of the potentials
-P(v|u,z) of the cells of the anterior class, finite and 0 or more.}
+\item{potential}{NumericMatrix (cells x transitions) of the potentials of
+the cells of the anterior class, finite and 0 or more.}
 
-\item{quota}{NumericVector (per transition) of the cells to allocate; the
-expected counts of a transition's bins are scaled to sum to it.}
+\item{quota}{NumericVector (per transition) of the cells to allocate.}
 
 \item{n_bins}{Maximum number of joint bins.}
 
 \item{min_expected}{NumericVector (per transition) of the cells a bin must
-expect; \code{\link[=allocate_clumpy_cpp]{allocate_clumpy_cpp()}} uses ten patches, 10 E(sigma).}
+expect; \code{\link[=allocate_clumpy_cpp]{allocate_clumpy_cpp()}} uses ten patches.}
 
 \item{pivot, trans, size}{IntegerVectors of equal length: 1-based cells used
 as pivots of allocated patches, the 1-based transition (column of
 \code{potential}) of each patch, and its size, in cells.}
 
 \item{removed, allocated_to}{IntegerVectors of equal length: 1-based cells
-that leave the pool, applied after the patches, and the 1-based transition
-each was allocated to, 0 for a cell of a failed patch.}
+that leave the pool, and the 1-based transition each was allocated to, 0
+for a cell of a failed patch.}
 
-\item{area_mean}{NumericVector (per transition) of the mean patch area
-E(sigma), cells: a bin holds at most one patch per cell left in it.}
+\item{area_mean}{NumericVector (per transition) of the mean patch area,
+cells, above 0.}
 }
 \value{
 List with \code{leaf} (1-based joint bin of each cell, 0 for a cell
 without potential), \code{bin} (integer matrix like \code{potential}: 1-based bin of
 each cell for each transition, 0 where it has no potential),
-\code{probability} (matrix like \code{potential}: potential times the update factor
-of its bin, 0 for a cell out of the pool), \code{expected} (list per
-transition of the remaining expected count of each bin) and \code{moved} (the
-expected count that left bins over capacity, cells).
+\code{probability} (matrix like \code{potential}: the pivot probability, 0 for a
+cell out of the pool), \code{expected} (list per transition of the remaining
+expected count of each bin) and \code{moved} (the expected count that left
+bins over capacity, cells).
 }
 \description{
-Bins the potentials of the transitions from one anterior class as uPAM
-does, applies a sequence of allocated patches and of removals from the
-pool, moves the expected counts that bins can no longer hold, and returns
-the probabilities the next MuST pass would use (before the division by the
-mean patch area).  For
-unit tests of the bookkeeping; \code{\link[=allocate_clumpy_cpp]{allocate_clumpy_cpp()}} does the same inside.
+The urns of \code{\link[=allocate_clumpy_cpp]{allocate_clumpy_cpp()}} for one anterior class: applies a
+sequence of allocated patches and then of removals from the pool, moves
+the expected counts that bins can no longer hold, and returns what the next
+MuST pass would see.
 }
 \keyword{internal}

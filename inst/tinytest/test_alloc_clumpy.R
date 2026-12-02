@@ -89,41 +89,24 @@ expect_equal(patch_stats(cbind(1:2, 1:2))[["patch_count"]], 1L)
 expect_equal(patch_stats(cbind(1:2, 1:2), directions = 4L)[["patch_count"]], 2L)
 expect_error(patch_stats(cbind(1, 1), directions = 6L), "directions must be 4 or 8")
 
-# raster_neighbors_cpp ####
-
-expect_equal(
-  evoland.plus:::raster_neighbors_cpp(3L, 4L), # 3-row, 4-col raster (12 cells)
-  list(
-    above = c(0L, 0L, 0L, 0L, 1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L),
-    below = c(5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 0L, 0L, 0L, 0L),
-    left = c(0L, 1L, 2L, 3L, 0L, 5L, 6L, 7L, 0L, 9L, 10L, 11L),
-    right = c(2L, 3L, 4L, 0L, 6L, 7L, 8L, 0L, 10L, 11L, 12L, 0L)
-  )
-)
-
 # grow_patch_cpp ####
 
-# 4x4 raster, all class 1, no obstacles
-n <- 16L
-landscape <- as.integer(rep(1L, n))
-ant_land <- as.integer(rep(1L, n))
-probs <- rep(0.8, n)
-nbrs <- evoland.plus:::raster_neighbors_cpp(4L, 4L)
-
+# 4x4 raster, all class 1, no obstacles; rook neighbors in row-major order, ties to the lowest
+# cell
+landscape <- rep(1L, 16L)
 patch <- evoland.plus:::grow_patch_cpp(
   landscape = landscape, # changes landscape by reference
-  ant_landscape = ant_land,
-  probs = probs,
-  nbr_above = nbrs$above,
-  nbr_below = nbrs$below,
-  nbr_left = nbrs$left,
-  nbr_right = nbrs$right,
+  ant_landscape = rep(1L, 16L),
+  nrow = 4L,
+  ncol = 4L,
+  cell = 1:16,
+  value = rep(0.8, 16L),
   pivot = 1L,
-  target_area = 4L,
+  area = 4L,
   from_class = 1L,
   to_class = 2L,
   elongation = 0.5,
-  ncol = 4L
+  avoid_aggregation = FALSE
 )
 expect_equal(patch, c(1L, 2L, 5L, 3L))
 expect_equal(
@@ -131,95 +114,42 @@ expect_equal(
   c(2L, 2L, 2L, 1L, 2L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L)
 )
 
-# Pivot with wrong class -> empty result
-landscape_wrong <- as.integer(rep(2L, n))
-patch_empty <- evoland.plus:::grow_patch_cpp(
-  landscape = landscape_wrong,
-  ant_landscape = ant_land,
-  probs = probs,
-  nbr_above = nbrs$above,
-  nbr_below = nbrs$below,
-  nbr_left = nbrs$left,
-  nbr_right = nbrs$right,
-  pivot = 1L,
-  target_area = 4L,
-  from_class = 1L,
-  to_class = 2L,
-  elongation = 0.5,
-  ncol = 4L
-)
-expect_length(patch_empty, 0L)
+# a 1 x 4 row of class 1, with `land` the current state and `ant` the anterior one
+grow_row <- function(land, ant, area, avoid_aggregation) {
+  evoland.plus:::grow_patch_cpp(
+    landscape = land,
+    ant_landscape = ant,
+    nrow = 1L,
+    ncol = 4L,
+    cell = 1:4,
+    value = rep(1, 4L),
+    pivot = 1L,
+    area = area,
+    from_class = 1L,
+    to_class = 2L,
+    elongation = 0,
+    avoid_aggregation = avoid_aggregation
+  )
+}
+# a pivot of another class: nothing
+expect_length(grow_row(rep(2L, 4L), rep(1L, 4L), 4L, avoid_aggregation = FALSE), 0L)
 
 # avoid_aggregation: a patch that would touch another patch of its transition fails entirely.
-# 1x4 row [1,1,2,1] (cell 3 is an existing class-2 patch, originally class 1).
-nbr14 <- evoland.plus:::raster_neighbors_cpp(1L, 4L)
-land_adj <- as.integer(c(1L, 1L, 2L, 1L))
-ant_adj <- as.integer(c(1L, 1L, 1L, 1L))
-probs_adj <- rep(1.0, 4L)
+# Cell 3 is an existing class-2 patch, originally class 1: growing from cell 1 toward area 3
+# hits it.
+expect_length(grow_row(c(1L, 1L, 2L, 1L), rep(1L, 4L), 3L, avoid_aggregation = TRUE), 0L)
 
-# With avoid_aggregation = TRUE, growing from cell 1 toward area 3 hits cell 3 (a foreign patch)
-# and fails -> nothing allocated.
-patch_agg <- evoland.plus:::grow_patch_cpp(
-  landscape = land_adj,
-  ant_landscape = ant_adj,
-  probs = probs_adj,
-  nbr_above = nbr14$above,
-  nbr_below = nbr14$below,
-  nbr_left = nbr14$left,
-  nbr_right = nbr14$right,
-  pivot = 1L,
-  target_area = 3L,
-  from_class = 1L,
-  to_class = 2L,
-  elongation = 0.0,
-  ncol = 4L,
-  avoid_aggregation = TRUE
-)
-expect_length(patch_agg, 0L)
-
-# With avoid_aggregation = FALSE, it touches the other patch and grows as far as it can (cells
-# 1 and 2), short of its area.
-land_adj2 <- as.integer(c(1L, 1L, 2L, 1L))
-patch_noagg <- evoland.plus:::grow_patch_cpp(
-  landscape = land_adj2,
-  ant_landscape = ant_adj,
-  probs = probs_adj,
-  nbr_above = nbr14$above,
-  nbr_below = nbr14$below,
-  nbr_left = nbr14$left,
-  nbr_right = nbr14$right,
-  pivot = 1L,
-  target_area = 3L,
-  from_class = 1L,
-  to_class = 2L,
-  elongation = 0.0,
-  ncol = 4L,
-  avoid_aggregation = FALSE
-)
-expect_equal(sort(patch_noagg), c(1L, 2L))
-expect_equal(land_adj2, c(2L, 2L, 2L, 1L))
+# Without it, the patch touches the other one and grows as far as it can (cells 1 and 2), short
+# of its area.
+land_adj <- c(1L, 1L, 2L, 1L)
+expect_equal(sort(grow_row(land_adj, rep(1L, 4L), 3L, avoid_aggregation = FALSE)), c(1L, 2L))
+expect_equal(land_adj, c(2L, 2L, 2L, 1L))
 
 # With avoidance, so does a patch that runs out of cells of its class before its area: cell 3 is
 # land of class 3 since before the period, which is no patch, but leaves cells 1 and 2 for a
 # patch of 3.
-land_short <- as.integer(c(1L, 1L, 3L, 1L))
-patch_short <- evoland.plus:::grow_patch_cpp(
-  landscape = land_short,
-  ant_landscape = land_short,
-  probs = probs_adj,
-  nbr_above = nbr14$above,
-  nbr_below = nbr14$below,
-  nbr_left = nbr14$left,
-  nbr_right = nbr14$right,
-  pivot = 1L,
-  target_area = 3L,
-  from_class = 1L,
-  to_class = 2L,
-  elongation = 0.0,
-  ncol = 4L,
-  avoid_aggregation = TRUE
-)
-expect_length(patch_short, 0L)
+land_short <- c(1L, 1L, 3L, 1L)
+expect_length(grow_row(land_short, land_short, 3L, avoid_aggregation = TRUE), 0L)
 expect_equal(land_short, c(1L, 1L, 3L, 1L))
 
 # allocate_clumpy_cpp ####

@@ -20,9 +20,6 @@ result.  A row summing above 1 is rescaled to sum to 1, with one warning
 for all such rows.
 }
 \description{
-Inverse-CDF multinomial draw of a final state per cell (Mazy 2022,
-Appendix 3.B).  This is the same test the reference \code{clumpy} implementation
-calls the "generalized allocation rejection test" (GART); the thesis itself
-only uses the MuST name, so we follow that here.
+The draw of \code{\link[=allocate_clumpy_cpp]{allocate_clumpy_cpp()}}, one row at a time.
 }
 \keyword{internal}

@@ -42,8 +42,8 @@ quota).}
 
 \item{avoid_aggregation}{uPAM only: if TRUE, patches that would touch another
 patch of their transition from this period, or cannot reach their area,
-fail and allocate nothing (clumpy GaussianPatcher semantics); if FALSE,
-they may merge, and a patch that runs out of cells is kept as grown.}
+fail and allocate nothing; if FALSE, they may merge, and a patch that runs
+out of cells is kept as grown.}
 
 \item{batch_size}{uPAM only: pivots attempted per MuST pass, between two
 updates of the probabilities. \verb{> 0} is an explicit cap (1 = strict uPAM);
