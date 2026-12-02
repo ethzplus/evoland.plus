@@ -193,7 +193,7 @@ alloc_clumpy_one_period <- function(ctx, args) {
       cells,
       on = "id_coord",
       nomatch = NULL,
-      .(id_trans, cell = as.integer(cell), value)
+      .(id_trans = as.integer(id_trans), cell = as.integer(cell), value = as.numeric(value))
     ] |>
     data.table::setorder(id_trans, cell)
 
