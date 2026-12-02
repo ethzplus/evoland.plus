@@ -1,122 +1,148 @@
 // CLUMPY allocation
 //
-// Adapted from Francois-Rémy Mazy's thesis Ch. 3 and appendix:
-// https://doi.org/10.70675/57bd7118z5620z4b3bz9540z3498f40c4ce3
-// and Mazy & Longaretti's article on allocation:
-// https://doi.org10.1016/j.envsoft.2023.105706
+// Adapted from Francois-Rémy Mazy's thesis, Ch. 3 and its appendices
+// ("thesis"): https://doi.org/10.70675/57bd7118z5620z4b3bz9540z3498f40c4ce3
+// and Mazy & Longaretti's article on allocation ("article"):
+// https://doi.org/10.1016/j.envsoft.2023.105706
 //
-// R/alloc_clumpy.R prepares the landscape, the sparse potentials and the patch
-// parameters and calls allocate_clumpy_cpp() once per period for pivot selection
-// and patch growth; all other exported functions are for validation using
-// tinytests only
+// R/alloc_clumpy.R prepares the landscape, the transitions and their
+// potentials and calls allocate_clumpy_cpp() once per period; the other
+// exported functions are thin wrappers for the tests.  The numbered sections
+// lead through the problem and its solution, and the code follows them,
+// except that the uPAM loop (4) comes after the parts it uses.
 //
-// Methods (alloc_clumpy.R selects uSAM if all transitions are mono-pixel)
-//   uSAM (Unbiased Simple Allocation Method, thesis sec. 3.4.1): one MuST pass
-//     per anterior class; every cell that draws a change becomes a mono-pixel
-//     patch.  The quantity of change is met in expectation (i.e. through
-//     rescaled transition potentials). Patch parameters are ignored.
-//   uPAM (Unbiased Patch Allocation Method, thesis sec. 3.4.2, Fig. 3.2;
-//     article sec. 4.2, Algorithm 2): MuST passes over the pool of cells not yet
-//     allocated or attempted.  A batch of the pivots drawn in a pass grows into
-//     patches, whose cells leave the pool (sampling without replacement), until
-//     every transition's quota is used up or no pivot can be drawn.
+// 1. The problem.  Every cell of the anterior map has a class.  A transition
+//    from class u to class v gives each cell of u a potential, the
+//    probability that the cell changes to v in the period, and a quota, the
+//    cells of u that are to change, round(rate * cells of u), computed in R.
+//    The allocator draws one posterior map.  It is unbiased when every cell
+//    changes with a probability proportional to its potential, so that, over
+//    realisations, change falls where the potentials put it.  A cell changes
+//    at most once per period, along a transition of its class.  R guarantees
+//    finite, positive potentials and valid patch parameters;
+//    allocate_clumpy_cpp() checks this contract once, on entry.
 //
-// Pivot probability: the potential P(v|u,z) over the mean patch area E(sigma)
-// (thesis Fig. 3.2, eq. 3.11), as each pivot grows into E(sigma) cells on
-// average.
+// 2. The multinomial draw (MuST, thesis App. 3.B.1) tests a cell once over
+//    the transitions of its class: one uniform number picks the transition
+//    in whose share of the cumulative probabilities it falls, or none, so
+//    that the cell stays.  Probabilities that sum above 1 are rescaled to sum
+//    to 1 for that draw.
 //
-// Updating the probabilities (uPAM).  Drawing pivots pass after pass from
-// potentials that stay fixed while the pool shrinks turns each potential p
-// into a hazard rate: a cell ends up allocated with probability about
-// 1 - exp(-c p), not p, which over-represents cells of low potential.  The
-// article updates P(v|u) and rho(z|u) after every patch (sec. 4.2; App. D.4
-// re-estimates rho(z|u) by kernel density in z).  Here the binned form is used
-// instead (App. D.3, E.2.2-E.2.3: an urn per bin, N_v balls of state v among
-// N), with bins of the potential in place of bins of z: cells with equal
-// potentials are exchangeable, which is all the urn argument needs, and the
-// update needs neither the predictors nor the fitted model.  The bins are joint
-// over the transitions from one class (App. D.3.4; cut_joint_bins()), so that a cell
-// taken by one transition gives the probability another loses back to cells
-// with the same potentials for both:
-//   * the cells with a potential are cut recursively, at the potential-mass
-//     median of the transition whose potentials spread most, never between
-//     equal potentials, into at most `n_bins` bins.  A transition expects at
-//     least ten patches, 10 E(sigma) cells, in each of its bins, because a bin
-//     expecting about one patch gets either a whole patch or none: where a cut
-//     would leave it less on a side, it keeps the uncut group as one bin.
-//     With one transition, the bins are of about equal potential mass;
-//   * per transition, each bin keeps its cells still in the pool, the sum of
-//     their potentials (mass), and the cells still expected to transition,
-//     initially its mass scaled so the bins sum to the quota (N_v = P(v|u,z) N,
-//     App. E.2.1);
-//   * the MuST probability of a cell is p * expected / mass of its bin (over
-//     E(sigma) for pivots).  Sharing the update in proportion to each cell's
-//     own potential, rather than as expected / cells, makes binning only
-//     coarsen the update, and the first pass draws from the potentials
-//     themselves (up to the quota scaling); sharing it equally gives every cell
-//     of a wide bin its mean, a bias of several times the potential in the
-//     lowest bins of a skewed distribution;
-//   * a successful patch of sigma cells takes sigma from the expected count of
-//     its pivot's bin: the urn of App. E.2.2 removes sigma balls of state v
-//     with the pivot.  Its other cells leave the pool and the mass of their
-//     own bins, as failed cells do (u balls, App. E.2.3), which raises the
-//     probability of the cells left there.  Counting each cell against its own
-//     bin instead would steer pivots to make the patch cells follow the
-//     potentials, which the grower's deterministic choice of neighbors
-//     defeats: on potentials that vary within a patch, it barely moved the
-//     cells and biased the pivots by a factor 2 to 0.6 across deciles;
-//   * a cell leaving the pool leaves its bin of every transition, and MuST
-//     stays one draw per cell over the transitions still in quota.  With bins
-//     per transition, a cell taken by A gave B's probability back to all cells
-//     of its bin of B, whatever their potential for A: with A at 0.6 on half
-//     the cells and 0.02 on the others and B independent of A, B was allocated
-//     on 0.121 and 0.180 of the halves instead of 0.150;
-//   * a bin cannot be allocated more than one patch per cell left in it,
-//     E(sigma) cells on average.  The urn charges failed cells to the cells
-//     meant to stay (N_u - s, App. E.2.3), which assumes there are enough of
-//     them; where patches crowd, failures outnumber them and the expected
-//     count exceeds what the bin can hold (in the urn, N_v > N).  Before each
-//     pass, that excess is moved to the transition's bins that can hold it,
-//     in proportion to the potential mass of their cells that can still
-//     change, allocated or not (Urns::spill()).  This gives every such
-//     cell the same inclusion probability per unit of potential, so the ratios
-//     between them hold and the result does not depend on where the bins are
-//     cut, as unequal-probability sampling treats units whose inclusion
-//     probability would exceed 1.  Moving the excess to the bins next in
-//     potential instead would keep it at higher potentials, but over-allocate
-//     those bins by an amount that depends on the cuts.  The crowded bins
-//     still fall short, by the cells that aggregation avoidance excludes.
-//     Without avoidance no patch fails, as every pivot is drawn from the
-//     pool, so a bin overflows only where its cells go to patches grown from
-//     other bins or to other transitions, and little is moved.
-// Within a bin, a cell of above-average potential can still get a probability
-// above 1, as can the sum over the transitions of a cell they compete for.
-// MuST then rescales the cell's probabilities for the draw; nothing is lost, as
-// the expected counts of its bins stay with the bins' other cells.
-// Probabilities are recomputed for every pass, so a batch of pivots shares
-// one update: strict uPAM (batch_size = 1) updates after every patch, as the
-// article does, and a pass that takes all candidates (batch_size < 0) relies
-// on the first pass alone where it meets the quota.  All are unbiased within
-// Monte Carlo error, but the fewer pivots share an update, the closer each
-// bin's allocation comes to its expected count: the spread of the count per
-// decile of potential around the sum of its potentials is about 0.9 binomial
-// standard errors in one pass, 0.4 with the default 1 % batches and 0.2 with
-// batches of 100 pivots (mono-pixel, 150 000 cells).
+// 3. uSAM (thesis sec. 3.4.1), which R selects where every transition changes
+//    single cells: one MuST pass over each anterior class, with the
+//    potentials as probabilities.  The quota is met in expectation only, and
+//    the patch parameters are ignored.
 //
-// Aggregation avoidance (`avoid_aggregation`, uPAM only) follows clumpy's
-// GaussianPatcher: a patch that would touch another patch of its transition
-// from the same period, or cannot reach its drawn area, fails and allocates
-// nothing; see grow_patch().  Without it, patches of one transition may merge,
-// and a patch that runs out of cells is kept as grown.  uSAM's mono-pixel
-// patches may touch either way (thesis sec. 3.4.1).
+// 4. uPAM (thesis sec. 3.4.2; article sec. 4.2, Algorithm 2) grows patches
+//    from pivot cells, which MuST draws, until each transition's quota is
+//    used up, so that it is met to within the last patch.  A pivot grows
+//    into the mean patch area on average, so a cell's potential divided by
+//    the mean patch area is its probability to be drawn as a pivot.  This
+//    converts expected cells, the unit of the quota and of the urns (5), into
+//    pivots, in Allocation::pivot_probability() and Urns::pivot_probability().
+//    Meeting the quota takes several MuST passes, each over the cells still
+//    in the pool; the cells of every patch attempted, grown or failed, leave
+//    it.  With fixed probabilities, a cell not drawn in one pass would be
+//    tested again in the next, so that its potential acted as a rate: cells
+//    of low potential would change more often than their potential, cells of
+//    high potential less often.  The urns update the probabilities between
+//    passes; a pass grows a batch of its candidates, in random order, before
+//    the next update (`batch_size`).
 //
-// Patch areas (`area_dist`) are log-normal or normal with mean area_mean and
-// variance area_var, rounded to whole cells; the normal is clamped to >= 1, as
-// clumpy's GaussianPatcher, whose `area_cov` was the standard deviation.
+// 5. An urn per bin.  Cells with equal potentials are exchangeable, so the
+//    cells with a potential are grouped into bins of similar potentials, and
+//    every bin is an urn (article App. D.3, E.2): it holds the cells of the
+//    bin still in the pool, the sum of their potentials (mass), and the cells
+//    still expected to change, at first its mass scaled so that the bins sum
+//    to the quota.  A cell's pivot probability is its potential times the
+//    bin's expected count over its mass, over the mean patch area (4).  Cells
+//    of a bin thus keep the ratios of their potentials, and the first pass
+//    draws from the potentials themselves.  A patch takes its size from the
+//    expected count of its pivot's bin, as it was drawn for the pivot,
+//    wherever its other cells lie; all cells attempted leave the pool and the
+//    mass of their bins, so failed patches raise the probability of the
+//    cells left in their bins.  A bin is to expect at least ten patches, as a
+//    bin that expects one or two gets a whole patch or none, and a class has
+//    at most `n_bins` bins.
 //
-// Random numbers come from R's generator only (R::unif_rand, R::rlnorm,
-// R::rnorm), so set.seed() replays a run.  Cell indices are `int`, as R's, so
-// a raster has at most INT_MAX cells.
+// 6. Joint bins.  The transitions from one class draw from the same cells,
+//    and a cell taken by one leaves the urns of all.  For what another
+//    transition loses there to go back to cells exchangeable with the cell
+//    taken, the bins are joint over the transitions of the class (article
+//    App. D.3.4): cells share a bin when their potentials are similar for
+//    every transition.  The cells are cut in two, again and again, at the
+//    potential-mass median of the transition whose potentials spread most,
+//    never between equal potentials; a transition that would expect fewer
+//    than ten patches on a side keeps the uncut group as one bin.  With one
+//    transition, the bins have about equal potential mass.
+//
+// 7. Capacity and spill.  A bin can take at most one patch per cell left in
+//    it.  Where its cells go to failed patches, to patches from other bins or
+//    to other transitions, its expected count can exceed that.  Before each
+//    pass, the excess moves to the transition's bins that can take it, in
+//    proportion to the potential mass of their cells that can still change,
+//    allocated or not (`owed`): every such cell then has the same probability
+//    per unit of potential, wherever the bins are cut.  A cell's probability
+//    can still exceed 1, as can its sum over the transitions; MuST rescales
+//    them, and what the cell cannot take stays with the rest of its bins.
+//
+// 8. Aggregation avoidance (`avoid_aggregation`, uPAM only).  Patches of one
+//    transition from the same period never touch (thesis sec. 3.2.4, App.
+//    3.D.1.2): a patch that would, or that cannot reach its area, fails and
+//    changes nothing.  Every patch is then an independent draw of area and
+//    elongation, but where cells of high potential are dense relative to the
+//    quota, the change they cannot take moves to lower potentials (7).  Land
+//    of the target class from before the period is no patch.  Without
+//    avoidance, patches may merge, and a patch that runs out of cells is
+//    kept as grown.
+//
+// 9. Patch growth (thesis App. 3.I).  A patch's area is drawn from a
+//    log-normal or normal distribution (`area_dist`), in whole cells and at
+//    least one.  From the pivot, the patch adds one neighbor at a time: the
+//    available border cell with the highest potential over its distance to
+//    the target elongation.  Only the pivot is drawn from the potentials, so
+//    the cells of a patch follow them only where they vary slowly over the
+//    extent of a patch (thesis App. 3.A.2).
+//
+// 10. Warnings, one at the end: for uSAM, the cell draws whose probabilities
+//    summed above 1 (2); for uPAM, the expected change moved between bins
+//    (7) and the quota left once no cell could form a patch.
+//
+// Random numbers come from R's generator only, so set.seed() replays an
+// allocation.  Cell indices are `int`, as R's, so a raster has at most
+// INT_MAX cells.
+//
+// Differences from the reference clumpy implementation
+// (https://github.com/mmyrte/clumpy), for comparing the two.  In the thesis'
+// notation, the potential is P(v|u,z) and the mean patch area E(sigma); the
+// pivot probability P(v|u,z) / E(sigma) is thesis Fig. 3.2, eq. 3.11.
+//   * MuST is clumpy's GART.  With clumpy's random numbers supplied through
+//     R's user-supplied generator (?RNGkind), uSAM draws the same map, see
+//     https://github.com/mmyrte/evoland-experiments/blob/548cedf60340b3ab176b6637e97438702c9dc1b8/2026-09-paper-figures/010-verify-clumpy/replay_rng.c
+//     and
+//     https://github.com/mmyrte/evoland-experiments/blob/548cedf60340b3ab176b6637e97438702c9dc1b8/2026-09-paper-figures/010-verify-clumpy.r#L154-L159
+//   * The urns are bins of the potential (article App. D.3, E.2.2-E.2.3),
+//     where clumpy updates P(v|u) and rho(z|u) after every patch, the latter
+//     by kernel density in z (App. D.4).  The update needs neither the
+//     predictors nor the fitted model.  The spill (7) covers N_v > N, which
+//     the urn of App. E.2.3 assumes does not happen.
+//   * Aggregation avoidance follows clumpy's GaussianPatcher; without it, a
+//     patch that runs out of cells is kept as grown, where clumpy discards
+//     it.
+//   * The patch grower has no connectedness step (thesis App. 3.I.3.2, steps
+//     iv-v): clumpy first adds, at random, a border cell with >= 3 of its 4
+//     rook neighbors in the patch, to avoid small holes.
+//   * The elongation of a candidate is exact: the moments are taken about
+//     the centroid of the patch with the candidate, as thesis eqs.
+//     3.I.6-3.I.8 define them; the thesis (App. 3.I.3.3) and clumpy keep the
+//     centroid of the patch without it.  Candidates that tie in exact
+//     arithmetic may be separated by round-off differently.  With the
+//     connectedness step and the elongation aligned, both grow the same patch
+//     (evoland-experiments, 2026-09-paper-figures/010-verify-clumpy).
+//   * Normal patch areas are rounded to the nearest cell; clumpy grows a
+//     patch while it is smaller than the real-valued draw, i.e. half a cell
+//     above the mean on average.  GaussianPatcher's `area_cov` was the
+//     standard deviation; here it is sqrt(patch_size_variance).
 
 #include "clumpy_geometry.h"
 #include <Rcpp.h>
@@ -134,7 +160,7 @@
 using namespace Rcpp;
 
 // ---------------------------------------------------------------------------
-// The problem: a landscape, transitions and their potentials
+// 1. The problem: a landscape, transitions and their potentials
 // ---------------------------------------------------------------------------
 
 // The potentials of one transition, read in place from its rows of the
@@ -160,7 +186,7 @@ struct Transition {
   Potentials potential;
 };
 
-// E(sigma), the mean patch area in cells, at least one cell.
+// The mean patch area in cells, at least one cell.
 static double expected_area(double area_mean) {
   return std::max(1.0, area_mean);
 }
@@ -183,7 +209,7 @@ struct Landscape {
 
   // The rook neighbors of a cell: above, below, left, right; -1 beyond the
   // edge.
-  // TODO rook_neighbors: Can we also look at queen neighbors, does that make
+  // TODO neighbors: Can we also look at queen neighbors, does that make
   // sense for the elongation calculus? Should we expand to triangle or hexagon
   // tesselations (Mazy 3.I.2)? Can 60 or 45 degree relationships be easily
   // summarised to primary and secondary moments, which are assumed to be
@@ -315,7 +341,7 @@ struct Allocation {
   }
 
   // The potential of a cell for transition t, in pivots: a pivot grows into
-  // E(sigma) cells on average.
+  // a patch of the mean patch area on average (header, 4).
   double pivot_probability(int cell, int t) const {
     return transitions[t].potential.at(cell) /
            expected_area(transitions[t].area_mean);
@@ -323,7 +349,7 @@ struct Allocation {
 };
 
 // ---------------------------------------------------------------------------
-// The multinomial draw (MuST)
+// 2. The multinomial draw (MuST)
 // ---------------------------------------------------------------------------
 
 // The transition drawn, -1 for "stay"; the sum of the probabilities; and
@@ -336,18 +362,11 @@ struct MustDraw {
 
 // Multinomial Sampling Test (MuST) of one cell over its transitions, the q-th
 // with probability `probability[q]` (thesis App. 3.B.1): with eta_w the
-// cumulative sum of the probabilities and one uniform xi, the cell takes the w
-// with eta_{w-1} <= xi < eta_w, and stays where xi is past the last sum.
-//
-// Where the probabilities sum above 1, they are rescaled to sum to 1 for the
-// draw, by scaling xi instead; sums within round-off of 1 are left alone.
-//
-// xi comes from R's generator.  To replay another implementation's draws
-// (numpy's in the reference clumpy), supply them through R's user-supplied
-// generator (?RNGkind), as in
-// https://github.com/mmyrte/evoland-experiments/blob/548cedf60340b3ab176b6637e97438702c9dc1b8/2026-09-paper-figures/010-verify-clumpy/replay_rng.c
-// and
-// https://github.com/mmyrte/evoland-experiments/blob/548cedf60340b3ab176b6637e97438702c9dc1b8/2026-09-paper-figures/010-verify-clumpy.r#L154-L159
+// cumulative sum of the probabilities and one uniform xi from R's generator,
+// the cell takes the w with eta_{w-1} <= xi < eta_w, and stays where xi is
+// past the last sum.  Where the probabilities sum above 1, they are rescaled
+// to sum to 1 for the draw, by scaling xi; sums within round-off of 1 are left
+// alone.
 static MustDraw must_draw(const std::vector<double> &probability) {
   const int n_trans = (int)probability.size();
   const double xi = R::unif_rand();
@@ -370,7 +389,7 @@ static MustDraw must_draw(const std::vector<double> &probability) {
 }
 
 // ---------------------------------------------------------------------------
-// uSAM
+// 3. uSAM
 // ---------------------------------------------------------------------------
 
 // One MuST pass over the cells of class `from_class`, mono-pixel patches.
@@ -391,26 +410,21 @@ static void allocate_usam_class(Allocation &alloc, int from_class,
 }
 
 // ---------------------------------------------------------------------------
-// uPAM: the urns of one anterior class
+// 5. uPAM: the urns of one anterior class
 // ---------------------------------------------------------------------------
 
-// The urns of the transitions from one anterior class (article App. D.3,
-// E.2.3), on joint bins of the potentials, and the pool of cells they hold.
-// Cells are identified by their slot, 0 to n_slots - 1, and transitions by q,
-// 0 to n_trans - 1.  Per transition, a bin keeps the cells still in the pool
-// that have a potential, the sum of their potentials (mass), and the cells
-// still expected to make the transition; a cell's probability is its own
-// potential times expected / mass of its bin.
-//
-// The expected counts of a transition sum to its quota less what allocated()
-// took: remove() and spill() leave the sum as it is.
+// The urns of the transitions from one anterior class and the pool of cells
+// they hold (header, 5-7).  Cells are identified by their slot, 0 to n_slots -
+// 1, and transitions by q, 0 to n_trans - 1.  The expected counts of a
+// transition sum to its quota less what allocated() took: remove() and spill()
+// leave the sum as it is.
 class Urns {
 public:
   // `potentials` holds the potentials of the slots, slot-major:
   // [slot * n_trans + q], 0 where a slot has none.  Per transition: `quota`,
-  // the cells to allocate; `area`, E(sigma), cells; `min_expected`, the cells
-  // a bin must expect at least.  A transition without quota or potential gets
-  // no bins.
+  // the cells to allocate; `area`, the mean patch area, at least one cell;
+  // `min_expected`, the cells a bin must expect at least.  A transition
+  // without quota or potential gets no bins.
   Urns(std::vector<double> potentials, const std::vector<double> &quota,
        std::vector<double> area, const std::vector<double> &min_expected,
        int n_bins);
@@ -433,7 +447,8 @@ public:
   }
 
   // The probability of a slot to become a pivot of transition q: its
-  // potential, updated by its bin's urn, over E(sigma); 0 out of the pool.
+  // potential, updated by its bin's urn, over the mean patch area; 0 out of
+  // the pool.
   double pivot_probability(int slot, int q) const {
     if (!in_pool_[slot]) return 0.0;
     return potential(slot, q) / area_[q] * factor(slot, q);
@@ -488,7 +503,7 @@ private:
 
   int n_trans_;
   std::vector<double> potential_;
-  std::vector<double> area_;      // per q: E(sigma), cells
+  std::vector<double> area_;      // per q: mean patch area, cells
   std::vector<double> remaining_; // per q: quota still to allocate, cells
   std::vector<char> in_pool_;     // per slot: not allocated, not attempted
   std::vector<int> pool_;         // slots in the pool, ascending
@@ -546,21 +561,14 @@ void Urns::remove(const std::vector<int> &slots, int allocated_to) {
 }
 
 // ---------------------------------------------------------------------------
-// uPAM: joint bins of the potentials
+// 6. uPAM: joint bins of the potentials
 // ---------------------------------------------------------------------------
 
-// The joint bins are the leaves of a tree of cuts.  A node is cut at the
-// potential-mass median of the transition whose potentials spread most within
-// it (as the standard deviation), never between equal potentials, as long as
-// that transition expects at least min_expected cells on each side and the
-// budget of `n_bins` leaves allows.  A transition takes its bins from the
-// leaves, unless a cut would leave it fewer than min_expected cells on a side
-// where it has a potential, or its potentials are all equal in the node: it
-// then keeps the node as one bin.  Every bin of a transition thus expects at
-// least min_expected cells, and model potentials with a long tail of tiny
-// values do not block the cuts on other transitions.  With one transition,
-// the leaves are bins of equal potential mass, at most one per min_expected
-// cells.
+// The joint bins (header, 6) are the leaves of a tree of cuts, which share the
+// budget of `n_bins` leaves.  A transition follows the cuts down the tree
+// until a cut would leave it fewer than min_expected cells on a side where it
+// has a potential, or its potentials are all equal in a node; it then keeps
+// the node as one bin.
 struct JointBins {
   std::vector<int> leaf_of_slot;             // -1: no potential drawn
   std::vector<std::vector<int>> bin_of_leaf; // per q; -1: never drawn
@@ -829,7 +837,7 @@ Urns::Urns(std::vector<double> potentials, const std::vector<double> &quota,
 }
 
 // ---------------------------------------------------------------------------
-// uPAM: capacity of a bin, and the spill of what it cannot hold
+// 7. uPAM: capacity of a bin, and the spill of what it cannot hold
 // ---------------------------------------------------------------------------
 
 double Urns::spill() {
@@ -840,18 +848,10 @@ double Urns::spill() {
   return moved;
 }
 
-// Where a bin of transition q expects more than its cells could hold if each
-// became the pivot of a patch of E(sigma) cells, move the excess to the bins
-// that can, and repeat while that fills further bins; the excess stays where
-// no bin has room.  The bound is per pivot, not per cell, as a patch counts
-// against its pivot's bin wherever its other cells lie.
-//
-// Once some cells cannot change, the inclusion probability that keeps the
-// quota and the ratios of the potentials is lambda * p for every cell that
-// still can, allocated or not: a bin is owed a share of the excess in
-// proportion to the potential mass of those cells (`owed`), not of the cells
-// left in the pool, which would short bins of high potential by what they have
-// already allocated.  Returns the expected count that left bins over capacity.
+// The spill of transition q (header, 7), repeated while it fills further bins;
+// the excess stays where no bin has room.  The capacity is per pivot, not per
+// cell, as a patch counts against its pivot's bin wherever its other cells
+// lie.  Returns the expected count that left bins over capacity.
 double Urns::spill(int q) {
   Urn &urn = urns_[q];
   const double area = area_[q];
@@ -887,7 +887,7 @@ double Urns::spill(int q) {
 }
 
 // ---------------------------------------------------------------------------
-// Patches: drawing their characteristics and growing them
+// 8, 9. Patches: drawing their characteristics and growing them
 // ---------------------------------------------------------------------------
 
 // An area drawn in cells, rounded to a whole cell and at least one.
@@ -907,9 +907,8 @@ static int draw_lognormal_area(double area_mean, double area_var) {
   return whole_cells(R::rlnorm(meanlog, sdlog));
 }
 
-// Normal patch area N(area_mean, sd = sqrt(area_var)), clamped to >= 1 as in
-// clumpy's GaussianPatcher, and rounded.  A variance of 0 draws no random
-// number.
+// Normal patch area N(area_mean, sd = sqrt(area_var)), clamped to >= 1 and
+// rounded.  A variance of 0 draws no random number.
 static int draw_normal_area(double area_mean, double area_var) {
   return whole_cells(std::max(1.0, R::rnorm(area_mean, std::sqrt(area_var))));
 }
@@ -976,12 +975,9 @@ struct Moments {
 // are written to `land` only once the patch is complete, so a failed patch
 // leaves the landscape as it was.
 //
-// With `avoid_aggregation`, the patch fails if a border cell belongs to
-// another patch of the transition from this period, or if it runs out of
-// available cells before its area.  Land that had `to_class` before the
-// period is no patch: growing next to it extends existing areas (3.I.3.1).
-// Without it, a patch may touch others of its transition, and one that runs
-// out of available cells is kept as grown.
+// With `avoid_aggregation` (header, 8), the patch fails if a border cell
+// belongs to another patch of the transition from this period, or if it runs
+// out of available cells before its area; without it, it is kept as grown.
 //
 // Returns the number of cells committed, 0 for a failed patch or a pivot that
 // is not available.  `attempted` receives the cells of the patch either way,
@@ -1050,7 +1046,7 @@ static int grow_patch(Landscape &landscape, const Potentials &potential,
 }
 
 // ---------------------------------------------------------------------------
-// uPAM: the passes
+// 4. uPAM: the passes
 // ---------------------------------------------------------------------------
 
 // A pivot drawn in a MuST pass: its slot and the transition q it drew.
@@ -1078,9 +1074,8 @@ static int batch_cap(int batch_size, int n_cells) {
 }
 
 // The urns of the transitions `trans` from the class whose cells, in slot
-// order, are `cell_of_slot`.  A bin must expect at least ten patches of
-// E(sigma) cells of a transition: the urn decrements a bin's expected count by
-// whole patches, so a bin expecting a patch or two gets a whole patch or none.
+// order, are `cell_of_slot`.  A bin must expect at least ten patches of the
+// mean area of a transition (header, 5).
 static Urns class_urns(const Allocation &alloc, const std::vector<int> &trans,
                        const std::vector<int> &cell_of_slot, int n_bins) {
   const int n_trans = (int)trans.size();
@@ -1134,8 +1129,8 @@ static void allocate_upam_class(Allocation &alloc, int from_class,
   const int cap = batch_cap(batch_size, urns.n_slots());
 
   // A pass that selects no pivot is repeated: the chance of one is about
-  // exp(-quota / E(sigma)), so stopping there would leave rare transitions
-  // short.  Such passes in a row are bounded (as clumpy's n_try), in case the
+  // exp(-quota / mean patch area), so stopping there would leave rare
+  // transitions short.  Such passes in a row are bounded, in case the
   // remaining potentials are too small to ever select.  A pass with
   // candidates takes at least one cell out of the pool, so the loop ends.
   const int max_empty_passes = 1000;
@@ -1184,7 +1179,7 @@ static void allocate_upam_class(Allocation &alloc, int from_class,
 }
 
 // ---------------------------------------------------------------------------
-// Warnings
+// 10. Warnings
 // ---------------------------------------------------------------------------
 
 void Shortfall::warn() const {
