@@ -54,7 +54,8 @@ expected count that left bins over capacity, cells).
 Bins the potentials of the transitions from one anterior class as uPAM
 does, applies a sequence of allocated patches and of removals from the
 pool, moves the expected counts that bins can no longer hold, and returns
-the probabilities the next MuST pass would use (before rarefaction).  For
+the probabilities the next MuST pass would use (before the division by the
+mean patch area).  For
 unit tests of the bookkeeping; \code{\link[=allocate_clumpy_cpp]{allocate_clumpy_cpp()}} does the same inside.
 }
 \keyword{internal}

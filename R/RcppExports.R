@@ -87,7 +87,8 @@ grow_patch_cpp <- function(landscape, ant_landscape, probs, nbr_above, nbr_below
 #' Bins the potentials of the transitions from one anterior class as uPAM
 #' does, applies a sequence of allocated patches and of removals from the
 #' pool, moves the expected counts that bins can no longer hold, and returns
-#' the probabilities the next MuST pass would use (before rarefaction).  For
+#' the probabilities the next MuST pass would use (before the division by the
+#' mean patch area).  For
 #' unit tests of the bookkeeping; [allocate_clumpy_cpp()] does the same inside.
 #'
 #' @param potential NumericMatrix (cells x transitions) of the potentials
@@ -123,7 +124,7 @@ urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, s
 #' @description
 #' Allocates LULC change for a single period.  See the header of
 #' `src/alloc_clumpy.cpp` for the uSAM and uPAM methods and the meaning of
-#' `rarefy`, `avoid_aggregation` and `area_dist`.  The anterior reference is
+#' `avoid_aggregation` and `area_dist`.  The anterior reference is
 #' snapshotted internally from `landscape`, so a cell is eligible as a pivot
 #' only while it still equals its original source class (prevents a cell
 #' changing twice in one time step).
@@ -150,9 +151,6 @@ urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, s
 #'   updates of the probabilities. `> 0` is an explicit cap (1 = strict uPAM);
 #'   `< 0` processes all candidates of a pass; `0` auto-scales to ~1% of each
 #'   class's pool (bounds the number of MuST passes on large rasters).
-#' @param rarefy If TRUE, divide pivot probabilities by `area_mean` (the
-#'   1/E(sigma) factor) so the allocated quantity of change matches the target.
-#' @param shuffle uPAM only: if TRUE, randomise pivot processing order.
 #' @param avoid_aggregation uPAM only: if TRUE, patches that would touch another
 #'   patch of their transition from this period, or cannot reach their area,
 #'   fail and allocate nothing (clumpy GaussianPatcher semantics); if FALSE,
@@ -168,8 +166,8 @@ urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, s
 #'   cells of its own had all been allocated or had failed in patch attempts,
 #'   and the quota left unallocated.
 #' @keywords internal
-allocate_clumpy_cpp <- function(landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, rarefy, shuffle, avoid_aggregation, area_dist, n_bins = 100L) {
-    .Call(`_evoland_plus_allocate_clumpy_cpp`, landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, rarefy, shuffle, avoid_aggregation, area_dist, n_bins)
+allocate_clumpy_cpp <- function(landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, avoid_aggregation, area_dist, n_bins = 100L) {
+    .Call(`_evoland_plus_allocate_clumpy_cpp`, landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, avoid_aggregation, area_dist, n_bins)
 }
 
 #' Greedy rank-and-fill walk

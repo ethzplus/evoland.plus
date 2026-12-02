@@ -21,10 +21,9 @@
 //     patches, whose cells leave the pool (sampling without replacement), until
 //     every transition's quota is used up or no pivot can be drawn.
 //
-// Pivot probability (`rarefy`): the potential P(v|u,z) over the mean patch area
-// E(sigma) (thesis Fig. 3.2, eq. 3.11), as each pivot grows into E(sigma)
-// cells on average; without it the quantity of change overshoots by about
-// E(sigma).
+// Pivot probability: the potential P(v|u,z) over the mean patch area E(sigma)
+// (thesis Fig. 3.2, eq. 3.11), as each pivot grows into E(sigma) cells on
+// average.
 //
 // Updating the probabilities (uPAM).  Drawing pivots pass after pass from
 // potentials that stay fixed while the pool shrinks turns each potential p
@@ -649,6 +648,11 @@ grow_patch_cpp(IntegerVector landscape, const IntegerVector &ant_landscape,
 // Allocation of one anterior class
 // ---------------------------------------------------------------------------
 
+// E(sigma), the mean patch area in cells, at least one cell.
+static double expected_area(double area_mean) {
+  return (ISNAN(area_mean) || area_mean < 1.0) ? 1.0 : area_mean;
+}
+
 // A transition, as the exported arguments give it.
 struct Transition {
   int from_class, to_class;
@@ -662,7 +666,7 @@ struct Allocation {
   Landscape landscape;
   std::vector<Transition> transitions; // indexed by t, as the arguments
   AreaDistribution area_distribution;
-  bool rarefy, avoid_aggregation;
+  bool avoid_aggregation;
   ProbabilityOverflow overflow; // uSAM
   UpamShortfall shortfall;
 
@@ -681,14 +685,9 @@ struct Allocation {
     return (ISNAN(p) || p < 0.0) ? 0.0 : p;
   }
 
-  // E(sigma) where pivots are rarefied, 1 for mono-pixel patches.
-  double area_divisor(int t) const {
-    const double area_mean = transitions[t].area_mean;
-    return (rarefy && !ISNAN(area_mean) && area_mean > 1.0) ? area_mean : 1.0;
-  }
-
+  // A pivot grows into E(sigma) cells on average.
   double pivot_probability(int cell, int t) const {
-    return potential(cell, t) / area_divisor(t);
+    return potential(cell, t) / expected_area(transitions[t].area_mean);
   }
 
   // Draw a patch area for transition t and grow the patch from `pivot`; see
@@ -736,11 +735,6 @@ static std::vector<double> class_quota(const Allocation &alloc,
                               (double)n_cells);
   }
   return quota;
-}
-
-// E(sigma), the mean patch area in cells, at least one cell.
-static double expected_area(double area_mean) {
-  return (ISNAN(area_mean) || area_mean < 1.0) ? 1.0 : area_mean;
 }
 
 // Cells a bin must expect of a transition, ten patches of E(sigma) cells: the
@@ -1175,14 +1169,10 @@ public:
             int n_bins)
       : from_class(from), trans(ts), cell_of_slot(alloc.class_cells(from)),
         in_pool_(cell_of_slot.size(), 1), pool_(cell_of_slot.size()),
-        area_divisor_(trans.size()),
-        remaining_(class_quota(alloc, trans, n_slots())),
+        area_(areas(alloc)), remaining_(class_quota(alloc, trans, n_slots())),
         bins_(potentials(alloc), n_trans(), remaining_, min_expected(alloc),
-              n_bins, areas(alloc)) {
+              n_bins, area_) {
     for (int s = 0; s < n_slots(); ++s) pool_[s] = s;
-    for (int q = 0; q < n_trans(); ++q) {
-      area_divisor_[q] = alloc.area_divisor(trans[q]);
-    }
   }
 
   int n_trans() const { return (int)trans.size(); }
@@ -1205,7 +1195,7 @@ public:
 
   // The pivot probability of a slot for transition q, updated by its urn.
   double pivot_probability(int slot, int q) const {
-    return bins_.potential(slot, q) / area_divisor_[q] * bins_.factor(slot, q);
+    return bins_.potential(slot, q) / area_[q] * bins_.factor(slot, q);
   }
 
   // Drop the slots that left the pool since the last pass.
@@ -1251,7 +1241,7 @@ public:
 private:
   std::vector<char> in_pool_;        // per slot: not allocated, not attempted
   std::vector<int> pool_;            // slots in the pool, ascending
-  std::vector<double> area_divisor_; // per q: of the pivot probability
+  std::vector<double> area_;         // per q: E(sigma), cells
   std::vector<double> remaining_;    // per q: quota still to allocate, cells
   JointBins bins_;
 
@@ -1344,7 +1334,7 @@ static void grow_batch(Allocation &alloc, UpamClass &cls,
 // drawn.
 static void allocate_upam_class(Allocation &alloc, int from_class,
                                 const std::vector<int> &trans, int batch_size,
-                                bool shuffle_pivots, int n_bins) {
+                                int n_bins) {
   UpamClass cls(alloc, from_class, trans, n_bins);
   if (cls.n_slots() == 0) return;
   const int cap = batch_cap(batch_size, cls.n_slots());
@@ -1372,7 +1362,7 @@ static void allocate_upam_class(Allocation &alloc, int from_class,
       continue;
     }
     n_empty_passes = 0;
-    if (shuffle_pivots) shuffle(candidates);
+    shuffle(candidates);
     grow_batch(alloc, cls, candidates, cap, slot_of_cell);
     Rcpp::checkUserInterrupt();
   }
@@ -1384,7 +1374,8 @@ static void allocate_upam_class(Allocation &alloc, int from_class,
 //' Bins the potentials of the transitions from one anterior class as uPAM
 //' does, applies a sequence of allocated patches and of removals from the
 //' pool, moves the expected counts that bins can no longer hold, and returns
-//' the probabilities the next MuST pass would use (before rarefaction).  For
+//' the probabilities the next MuST pass would use (before the division by the
+//' mean patch area).  For
 //' unit tests of the bookkeeping; [allocate_clumpy_cpp()] does the same inside.
 //'
 //' @param potential NumericMatrix (cells x transitions) of the potentials
@@ -1477,7 +1468,7 @@ static Method allocation_method(int code) {
 //' @description
 //' Allocates LULC change for a single period.  See the header of
 //' `src/alloc_clumpy.cpp` for the uSAM and uPAM methods and the meaning of
-//' `rarefy`, `avoid_aggregation` and `area_dist`.  The anterior reference is
+//' `avoid_aggregation` and `area_dist`.  The anterior reference is
 //' snapshotted internally from `landscape`, so a cell is eligible as a pivot
 //' only while it still equals its original source class (prevents a cell
 //' changing twice in one time step).
@@ -1504,9 +1495,6 @@ static Method allocation_method(int code) {
 //'   updates of the probabilities. `> 0` is an explicit cap (1 = strict uPAM);
 //'   `< 0` processes all candidates of a pass; `0` auto-scales to ~1% of each
 //'   class's pool (bounds the number of MuST passes on large rasters).
-//' @param rarefy If TRUE, divide pivot probabilities by `area_mean` (the
-//'   1/E(sigma) factor) so the allocated quantity of change matches the target.
-//' @param shuffle uPAM only: if TRUE, randomise pivot processing order.
 //' @param avoid_aggregation uPAM only: if TRUE, patches that would touch another
 //'   patch of their transition from this period, or cannot reach their area,
 //'   fail and allocate nothing (clumpy GaussianPatcher semantics); if FALSE,
@@ -1523,12 +1511,13 @@ static Method allocation_method(int code) {
 //'   and the quota left unallocated.
 //' @keywords internal
 // [[Rcpp::export]]
-IntegerVector allocate_clumpy_cpp(
-    IntegerVector landscape, int nrow, int ncol, IntegerVector trans_from,
-    IntegerVector trans_to, List prob_cell, List prob_value,
-    NumericVector area_mean, NumericVector area_var, NumericVector elongation,
-    NumericVector target_rate, int method, int batch_size, bool rarefy,
-    bool shuffle, bool avoid_aggregation, int area_dist, int n_bins = 100) {
+IntegerVector
+allocate_clumpy_cpp(IntegerVector landscape, int nrow, int ncol,
+                    IntegerVector trans_from, IntegerVector trans_to,
+                    List prob_cell, List prob_value, NumericVector area_mean,
+                    NumericVector area_var, NumericVector elongation,
+                    NumericVector target_rate, int method, int batch_size,
+                    bool avoid_aggregation, int area_dist, int n_bins = 100) {
   const int n_cells = (int)landscape.size();
   const int n_trans = (int)trans_from.size();
   if (n_bins < 1) stop("n_bins must be at least 1");
@@ -1540,7 +1529,6 @@ IntegerVector allocate_clumpy_cpp(
   Allocation alloc{Landscape{land, land, rook_neighbors(nrow, ncol), ncol},
                    {},
                    area_distribution(area_dist),
-                   rarefy,
                    avoid_aggregation,
                    {},
                    {}};
@@ -1563,8 +1551,7 @@ IntegerVector allocate_clumpy_cpp(
     if (allocation_method(method) == Method::usam) {
       allocate_usam_class(alloc, from_class, trans);
     } else {
-      allocate_upam_class(alloc, from_class, trans, batch_size, shuffle,
-                          n_bins);
+      allocate_upam_class(alloc, from_class, trans, batch_size, n_bins);
     }
   }
   alloc.overflow.warn();

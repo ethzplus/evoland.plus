@@ -237,8 +237,6 @@ alloc_clumpy_one_period <- function(ctx, args) {
     target_rate = rates[["rate"]],
     method = if (is_mono) 0L else 1L,
     batch_size = args[["batch_size"]],
-    rarefy = TRUE,
-    shuffle = TRUE,
     avoid_aggregation = args[["avoid_aggregation"]],
     # integer code used by allocate_clumpy_cpp: 0 = log-normal, 1 = normal
     area_dist = if (args[["area_dist"]] == "lognormal") 0L else 1L,

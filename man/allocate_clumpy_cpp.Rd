@@ -18,8 +18,6 @@ allocate_clumpy_cpp(
   target_rate,
   method,
   batch_size,
-  rarefy,
-  shuffle,
   avoid_aggregation,
   area_dist,
   n_bins = 100L
@@ -56,11 +54,6 @@ updates of the probabilities. \verb{> 0} is an explicit cap (1 = strict uPAM);
 \verb{< 0} processes all candidates of a pass; \code{0} auto-scales to ~1\% of each
 class's pool (bounds the number of MuST passes on large rasters).}
 
-\item{rarefy}{If TRUE, divide pivot probabilities by \code{area_mean} (the
-1/E(sigma) factor) so the allocated quantity of change matches the target.}
-
-\item{shuffle}{uPAM only: if TRUE, randomise pivot processing order.}
-
 \item{avoid_aggregation}{uPAM only: if TRUE, patches that would touch another
 patch of their transition from this period, or cannot reach their area,
 fail and allocate nothing (clumpy GaussianPatcher semantics); if FALSE,
@@ -83,7 +76,7 @@ and the quota left unallocated.
 \description{
 Allocates LULC change for a single period.  See the header of
 \code{src/alloc_clumpy.cpp} for the uSAM and uPAM methods and the meaning of
-\code{rarefy}, \code{avoid_aggregation} and \code{area_dist}.  The anterior reference is
+\code{avoid_aggregation} and \code{area_dist}.  The anterior reference is
 snapshotted internally from \code{landscape}, so a cell is eligible as a pivot
 only while it still equals its original source class (prevents a cell
 changing twice in one time step).

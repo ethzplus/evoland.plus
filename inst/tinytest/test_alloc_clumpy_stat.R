@@ -32,7 +32,7 @@ strata <- c(0.02, 0.1, 0.5)
 n_stratum <- 50000L
 set.seed(1L)
 potential <- sample(rep(strata, each = n_stratum))
-allocate_strata <- function(seed, method, batch_size = 0L, area_mean = 1, rarefy = TRUE) {
+allocate_strata <- function(seed, method, batch_size = 0L, area_mean = 1) {
   set.seed(seed)
   evoland.plus:::allocate_clumpy_cpp(
     landscape = board[["landscape"]],
@@ -48,8 +48,6 @@ allocate_strata <- function(seed, method, batch_size = 0L, area_mean = 1, rarefy
     target_rate = mean(strata),
     method = method,
     batch_size = batch_size,
-    rarefy = rarefy,
-    shuffle = TRUE,
     avoid_aggregation = TRUE,
     area_dist = 1L
   )[board[["cells"]]]
@@ -85,8 +83,6 @@ two_way <- evoland.plus:::allocate_clumpy_cpp(
   target_rate = c(0.1, 0.3),
   method = 0L,
   batch_size = 0L,
-  rarefy = TRUE,
-  shuffle = TRUE,
   avoid_aggregation = FALSE,
   area_dist = 1L
 )
@@ -138,8 +134,6 @@ upam_continuous <- evoland.plus:::allocate_clumpy_cpp(
   target_rate = mean(continuous),
   method = 1L,
   batch_size = 0L,
-  rarefy = TRUE,
-  shuffle = TRUE,
   avoid_aggregation = TRUE,
   area_dist = 1L
 )[board[["cells"]]]
@@ -164,8 +158,6 @@ upam_two_way <- evoland.plus:::allocate_clumpy_cpp(
   target_rate = vapply(continuous_two, mean, numeric(1)),
   method = 1L,
   batch_size = 0L,
-  rarefy = TRUE,
-  shuffle = TRUE,
   avoid_aggregation = TRUE,
   area_dist = 1L
 )[board[["cells"]]]
@@ -204,8 +196,6 @@ upam_crossed <- evoland.plus:::allocate_clumpy_cpp(
   target_rate = vapply(crossed, mean, numeric(1)),
   method = 1L,
   batch_size = 0L,
-  rarefy = TRUE,
-  shuffle = TRUE,
   avoid_aggregation = TRUE,
   area_dist = 1L
 )[board_crossed[["cells"]]]
@@ -246,8 +236,6 @@ for (avoid_aggregation in c(TRUE, FALSE)) {
     target_rate = mean(block_potential),
     method = 1L,
     batch_size = 0L,
-    rarefy = TRUE,
-    shuffle = TRUE,
     avoid_aggregation = avoid_aggregation,
     area_dist = 1L
   )
@@ -284,8 +272,6 @@ allocate_dense <- function(avoid_aggregation) {
     target_rate = mean(dense),
     method = 1L,
     batch_size = 0L,
-    rarefy = TRUE,
-    shuffle = TRUE,
     avoid_aggregation = avoid_aggregation,
     area_dist = 1L
   )
@@ -295,14 +281,12 @@ expect_true(all(within_binomial(tapply(merging == 2L, dense, mean), c(0.05, 0.5)
 expect_warning(avoiding <- allocate_dense(avoid_aggregation = TRUE), "moved to cells of other")
 expect_false(within_binomial(mean(avoiding[dense == 0.5] == 2L), 0.5, 5000L))
 
-# rarefaction ####
+# pivots per expected cell ####
 # Mazy eqs. 3.11 and 3.12, Fig. 3.2: a pivot grows into a patch of E(sigma) cells on average,
 # so the pivot probability is the potential over E(sigma). Seen on the single MuST pass of
 # uSAM, where pivots are the changed cells: with a mean area of 4, a quarter of the potentials
-rarefied <- allocate_strata(seed = 4L, method = 0L, area_mean = 4)
-expect_true(all(within_binomial(changed_by_stratum(rarefied), strata / 4, n_stratum)))
-not_rarefied <- allocate_strata(seed = 4L, method = 0L, area_mean = 4, rarefy = FALSE)
-expect_true(all(within_binomial(changed_by_stratum(not_rarefied), strata, n_stratum)))
+pivots <- allocate_strata(seed = 4L, method = 0L, area_mean = 4)
+expect_true(all(within_binomial(changed_by_stratum(pivots), strata / 4, n_stratum)))
 
 # patch areas ####
 # Mazy eq. 3.10: the areas of the allocated patches are distributed as prescribed. First the
@@ -336,8 +320,6 @@ allocate_patches <- function(seed, elongation) {
     target_rate = 0.02,
     method = 1L,
     batch_size = 0L,
-    rarefy = TRUE,
-    shuffle = TRUE,
     avoid_aggregation = TRUE,
     area_dist = 1L
   )

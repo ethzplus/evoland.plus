@@ -244,7 +244,6 @@ allocate_square <- function(
   method = 1L,
   trans_to = 2L,
   batch_size = 0L,
-  rarefy = TRUE,
   avoid_aggregation = TRUE,
   elongation = 0,
   area_dist = 1L, # normal: with a variance of 0, every patch has exactly area_mean cells
@@ -266,8 +265,6 @@ allocate_square <- function(
     target_rate = c(rate, rep(0, n_extra)),
     method = method,
     batch_size = batch_size,
-    rarefy = rarefy,
-    shuffle = TRUE,
     avoid_aggregation = avoid_aggregation,
     area_dist = area_dist
   )
@@ -326,8 +323,6 @@ usam_posterior <- evoland.plus:::allocate_clumpy_cpp(
   target_rate = c(0.2, 0.2, 0.2),
   method = 0L,
   batch_size = 0L,
-  rarefy = TRUE,
-  shuffle = TRUE,
   avoid_aggregation = FALSE,
   area_dist = 0L
 )
@@ -591,10 +586,11 @@ expect_silent(merged <- allocate_square(40L, 0.1, 0.1, area_mean = 6, avoid_aggr
 expect_true(rook_patches(merged, 40L)[["patch_area_mean"]] > 6)
 expect_equal(sum(merged == 2L), 162L)
 
-# a 1 x 5 row with potential 1 (every cell is a pivot, taken left to right), patches of 2
-# cells and all cells demanded: without avoidance the patches tile the row; with it, the patch
-# from cell 3 would touch the first one, fails and leaves cell 3 unchanged
-allocate_row <- function(avoid_aggregation) {
+# A 1 x 5 row with every cell demanded, in patches of 2 cells. Without avoidance the patches
+# merge and tile the row. With it, patches never touch: every rook-connected patch has 2 cells,
+# which leaves at least one cell unchanged, and one warning says that the quota is not met.
+allocate_row <- function(seed, avoid_aggregation) {
+  set.seed(seed)
   evoland.plus:::allocate_clumpy_cpp(
     landscape = rep(1L, 5L),
     nrow = 1L,
@@ -609,20 +605,19 @@ allocate_row <- function(avoid_aggregation) {
     target_rate = 1,
     method = 1L,
     batch_size = 1L,
-    rarefy = FALSE,
-    shuffle = FALSE,
     avoid_aggregation = avoid_aggregation,
     area_dist = 1L
   )
 }
-expect_equal(allocate_row(avoid_aggregation = FALSE), c(2L, 2L, 2L, 2L, 2L))
-# The patch from 4 fails too, as its second cell, 3, touches the first patch; cell 5 then grows
-# into 4, and one warning says that the quota is not met.
-expect_warning(
-  row_avoiding <- allocate_row(avoid_aggregation = TRUE),
-  "uPAM: the quota was not met by 1 cell,"
-)
-expect_equal(row_avoiding, c(2L, 2L, 1L, 2L, 2L))
+for (seed in 1:5) {
+  expect_equal(allocate_row(seed, avoid_aggregation = FALSE), rep(2L, 5L))
+  expect_warning(
+    row_avoiding <- allocate_row(seed, avoid_aggregation = TRUE),
+    "uPAM: the quota was not met by [1-3] cells?,"
+  )
+  changed_runs <- rle(row_avoiding)
+  expect_true(all(changed_runs[["lengths"]][changed_runs[["values"]] == 2L] == 2L))
+}
 # where every bin can hold its expected count, nothing is said
 expect_silent(allocate_square(40L, 0.05, 0.05, area_mean = 6))
 
