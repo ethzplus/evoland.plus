@@ -195,51 +195,77 @@ alloc_clumpy_one_period <- function(ctx, args) {
   # the anterior map as a raster in row-major cell order, NA where there is no coordinate point
   landscape <- grid_values(grid, ctx$anterior, "id_lulc")
 
-  # Sparse per-transition potential columns: the cells carrying a nonzero adjusted potential
-  # and their values. The adjusted potentials are already sparse, so they are passed as
-  # per-transition lists rather than a dense n_cells x n_trans matrix (prohibitive at >1e7
-  # cells).
-  # one table per viable transition, in their order, empty for a transition without potentials
-  potentials_by_trans <-
-    ctx$potentials[value > 0][cells, on = "id_coord", cell := i.cell][,
-      # as a factor, a transition without any potential (e.g. at a rate of 0) keeps its element
-      id_trans := factor(id_trans, levels = viable_trans[["id_trans"]])
-    ] |>
-    split(by = "id_trans", drop = FALSE, sorted = TRUE)
-  prob_cell <- lapply(potentials_by_trans, `[[`, "cell")
-  prob_value <- lapply(potentials_by_trans, `[[`, "value")
-
-  # patch parameters and rates in the order of viable_trans
-  params <- ctx$alloc_params[viable_trans[, .(id_trans)], on = "id_trans"]
-  rates <- ctx$quota[viable_trans[, .(id_trans)], on = "id_trans"]
-  area_mean <- as.numeric(params[["mean_patch_size"]])
-  area_var <- as.numeric(params[["patch_size_variance"]])
-  elongation <- data.table::fcoalesce(
-    as.numeric(params[["patch_elongation"]]),
-    args[["default_elongation"]]
-  )
+  # one row per viable transition, with its quota and patch parameters (NA where it has none)
+  transitions <-
+    ctx$alloc_params[viable_trans, on = "id_trans"][
+      ctx$quota,
+      on = "id_trans",
+      quota := i.quota
+    ]
 
   # every transition mono-pixel -> uSAM, otherwise uPAM
-  is_mono <- all(!is.na(area_mean) & area_mean == 1 & (is.na(area_var) | area_var == 0))
-  message(glue::glue("  CLUMPY method: {if (is_mono) 'uSAM' else 'uPAM'}"))
+  is_mono <- transitions[,
+    all(
+      !is.na(mean_patch_size) &
+        mean_patch_size == 1 &
+        (is.na(patch_size_variance) | patch_size_variance == 0)
+    )
+  ]
+  method <- if (is_mono) "uSAM" else "uPAM"
+  message(glue::glue("  CLUMPY method: {method}"))
+
+  # The contract of allocate_clumpy_cpp(): a mean patch area above 0, a variance of 0 or more
+  # and a finite elongation. A transition never observed (no mean area, or 0) changes single
+  # cells; one observed as a single patch (no variance) has patches of exactly its mean area.
+  transitions <-
+    transitions[,
+      .(
+        id_trans,
+        id_lulc_anterior,
+        id_lulc_posterior,
+        quota,
+        mean_patch_size = data.table::fifelse(
+          is.na(mean_patch_size) | mean_patch_size <= 0,
+          1,
+          mean_patch_size
+        ),
+        patch_size_variance = data.table::fifelse(
+          is.na(mean_patch_size) | mean_patch_size <= 0,
+          0,
+          data.table::fcoalesce(patch_size_variance, 0)
+        ),
+        patch_elongation = data.table::fcoalesce(
+          patch_elongation,
+          args[["default_elongation"]]
+        )
+      )
+    ] |>
+    data.table::setorder(id_trans)
+
+  # The potentials in long form, sorted by transition and cell, which allocate_clumpy_cpp()
+  # reads in place: only finite, positive potentials of viable transitions on cells of the
+  # raster, as its contract requires.
+  potentials <-
+    ctx$potentials[
+      is.finite(value) & value > 0 & id_trans %in% viable_trans[["id_trans"]]
+    ][
+      cells,
+      on = "id_coord",
+      nomatch = NULL,
+      .(id_trans, cell = as.integer(cell), value)
+    ] |>
+    data.table::setorder(id_trans, cell)
 
   posterior <- allocate_clumpy_cpp(
     landscape = landscape,
     nrow = terra::nrow(grid[["template"]]),
     ncol = terra::ncol(grid[["template"]]),
-    trans_from = viable_trans[["id_lulc_anterior"]],
-    trans_to = viable_trans[["id_lulc_posterior"]],
-    prob_cell = prob_cell,
-    prob_value = prob_value,
-    area_mean = area_mean,
-    area_var = area_var,
-    elongation = elongation,
-    target_rate = rates[["rate"]],
-    method = if (is_mono) 0L else 1L,
-    batch_size = args[["batch_size"]],
+    transitions = transitions,
+    potentials = potentials,
+    method = method,
+    area_dist = args[["area_dist"]],
     avoid_aggregation = args[["avoid_aggregation"]],
-    # integer code used by allocate_clumpy_cpp: 0 = log-normal, 1 = normal
-    area_dist = if (args[["area_dist"]] == "lognormal") 0L else 1L,
+    batch_size = args[["batch_size"]],
     n_bins = args[["n_bins"]]
   )
 

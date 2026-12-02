@@ -19,8 +19,7 @@ urn_bins_cpp(
 }
 \arguments{
 \item{potential}{NumericMatrix (cells x transitions) of the potentials
-P(v|u,z) of the cells of the anterior class; NaN and negative values
-count as 0.}
+P(v|u,z) of the cells of the anterior class, finite and 0 or more.}
 
 \item{quota}{NumericVector (per transition) of the cells to allocate; the
 expected counts of a transition's bins are scaled to sum to it.}

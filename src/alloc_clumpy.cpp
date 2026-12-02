@@ -137,43 +137,19 @@ using namespace Rcpp;
 // Building blocks
 // ---------------------------------------------------------------------------
 
-// The potentials of one transition, nonzero only on cells of its anterior
-// class: the cells that have one, sorted, and their values; any other cell
+// The potentials of one transition, read in place from its rows of the
+// `potentials` table R passes, which are sorted by cell; a cell without a row
 // reads as 0.
-class SparseColumn {
-public:
-  // From 1-based cells and their values; cells outside [1, n_cells] are
-  // dropped.
-  SparseColumn(const IntegerVector &cells_1based, const NumericVector &values,
-               int n_cells) {
-    std::vector<std::pair<int, double>> entries;
-    entries.reserve(cells_1based.size());
-    for (int i = 0; i < cells_1based.size(); ++i) {
-      const int cell = cells_1based[i] - 1;
-      if (cell >= 0 && cell < n_cells) entries.emplace_back(cell, values[i]);
-    }
-    std::sort(
-        entries.begin(), entries.end(),
-        [](const std::pair<int, double> &a, const std::pair<int, double> &b) {
-          return a.first < b.first;
-        });
-    cells_.reserve(entries.size());
-    values_.reserve(entries.size());
-    for (const auto &entry : entries) {
-      cells_.push_back(entry.first);
-      values_.push_back(entry.second);
-    }
-  }
+struct Potentials {
+  const int *cells;     // 1-based, ascending
+  const double *values; // finite, > 0
+  int n;
 
-  double at(int cell) const {
-    const auto it = std::lower_bound(cells_.begin(), cells_.end(), cell);
-    if (it == cells_.end() || *it != cell) return 0.0;
-    return values_[it - cells_.begin()];
+  double at(int cell) const { // 0-based cell
+    const int *end = cells + n;
+    const int *it = std::lower_bound(cells, end, cell + 1);
+    return (it == end || *it != cell + 1) ? 0.0 : values[it - cells];
   }
-
-private:
-  std::vector<int> cells_; // 0-based
-  std::vector<double> values_;
 };
 
 // The rook neighbors of each cell of a raster: above, below, left, right, as
@@ -199,26 +175,17 @@ static Neighbors rook_neighbors(int nrow, int ncol) {
   return neighbors;
 }
 
-enum class AreaDistribution { lognormal, normal };
-
-// R's codes: 0 = log-normal, 1 = normal; anything else is log-normal.
-static AreaDistribution area_distribution(int code) {
-  return code == 1 ? AreaDistribution::normal : AreaDistribution::lognormal;
-}
-
 // An area drawn in cells, rounded to a whole cell and at least one.
 static int whole_cells(double area) {
   const long cells = std::lround(area);
   return cells < 1 ? 1 : (int)cells;
 }
 
-// Log-normal patch area with mean E and variance V, in cells.  Without a
-// usable mean, one cell.  A variance of 0, or NA for a transition observed as
-// a single patch, is a point mass at the mean and draws no random number.
+// Log-normal patch area with mean E and variance V, in cells.  A variance of
+// 0 is a point mass at the mean and draws no random number.
 static int draw_lognormal_area(double area_mean, double area_var) {
-  if (ISNAN(area_mean) || area_mean <= 0.0) return 1;
   const double e = area_mean;
-  if (ISNAN(area_var) || area_var <= 0.0) return whole_cells(e);
+  if (area_var == 0.0) return whole_cells(e);
   const double v = area_var;
   const double meanlog = std::log(e * e / std::sqrt(v + e * e));
   const double sdlog = std::sqrt(std::log(v / (e * e) + 1.0));
@@ -228,20 +195,17 @@ static int draw_lognormal_area(double area_mean, double area_var) {
 // Normal patch area N(area_mean, sd = sqrt(area_var)), clamped to >= 1 as in
 // clumpy's GaussianPatcher.  clumpy grows a patch while it is smaller than the
 // real-valued draw, i.e. to ceiling(draw) cells, half a cell above the
-// prescribed mean on average; rounding keeps the mean.  Without a usable mean,
-// one cell.
+// prescribed mean on average; rounding keeps the mean.  A variance of 0 draws
+// no random number.
 static int draw_normal_area(double area_mean, double area_var) {
-  if (ISNAN(area_mean) || area_mean <= 0.0) return 1;
-  const double sd =
-      (ISNAN(area_var) || area_var <= 0.0) ? 0.0 : std::sqrt(area_var);
-  return whole_cells(std::max(1.0, R::rnorm(area_mean, sd)));
+  return whole_cells(std::max(1.0, R::rnorm(area_mean, std::sqrt(area_var))));
 }
 
+// `area_dist` is "normal" or "lognormal", as checked by allocate_clumpy_cpp().
 static int draw_area(double area_mean, double area_var,
-                     AreaDistribution distribution) {
-  return distribution == AreaDistribution::normal
-             ? draw_normal_area(area_mean, area_var)
-             : draw_lognormal_area(area_mean, area_var);
+                     const std::string &area_dist) {
+  return area_dist == "normal" ? draw_normal_area(area_mean, area_var)
+                               : draw_lognormal_area(area_mean, area_var);
 }
 
 // Shuffle with R's generator, so that set.seed() applies.
@@ -383,8 +347,7 @@ static int grow_patch(Landscape &landscape, PotentialFn potential,
     double best_score = -1.0;
     for (int cell : border) {
       if (!landscape.available(cell, spec.from_class)) continue;
-      double p = potential(cell);
-      if (ISNAN(p) || p < 0.0) p = 0.0;
+      const double p = potential(cell);
       const double e = moments.elongation_with(cell);
       const double score = p / (std::abs(e - spec.elongation) + 1e-6);
       if (score > best_score) {
@@ -532,11 +495,10 @@ List raster_neighbors_cpp(int nrow, int ncol) {
 //' Inverse-CDF multinomial draw of a final state per cell (Mazy 2022,
 //' Appendix 3.B).  This is the same test the reference `clumpy` implementation
 //' calls the "generalized allocation rejection test" (GART); the thesis itself
-//' only uses the MuST name, so we follow that here.  NaN and negative
-//' probabilities are clamped to 0 (matching the reference `clumpy` Python).
+//' only uses the MuST name, so we follow that here.
 //'
-//' @param P Numeric matrix (n_cells x n_states); each row should sum to ~1
-//'   (include the "stay" column).
+//' @param P Numeric matrix (n_cells x n_states) of finite probabilities, 0 or
+//'   more; each row should sum to ~1 (include the "stay" column).
 //' @param states Integer vector of length `ncol(P)` giving the state id of each
 //'   column.
 //' @return Integer vector of length `nrow(P)` with the sampled state per cell.
@@ -551,10 +513,7 @@ IntegerVector must_cpp(NumericMatrix P, IntegerVector states) {
   IntegerVector drawn(P.nrow());
   ProbabilityOverflow overflow;
   for (int i = 0; i < P.nrow(); ++i) {
-    auto probability = [&](int column) {
-      const double p = P(i, column);
-      return (ISNAN(p) || p < 0.0) ? 0.0 : p;
-    };
+    auto probability = [&](int column) { return P(i, column); };
     const int q = must_draw(n_states, probability, &overflow).q;
     // the last column is "stay", also where a row sums below the uniform
     drawn[i] = states[q < 0 ? n_states - 1 : q];
@@ -565,9 +524,9 @@ IntegerVector must_cpp(NumericMatrix P, IntegerVector states) {
 
 //' Log-normal patch-area sampler (C++)
 //'
-//' @param area_mean Mean patch area (cells); NA / <= 0 returns 1.
-//' @param area_var  Patch-area variance (cells^2); NA / <= 0 returns the mean,
-//'   rounded.
+//' @param area_mean Mean patch area (cells), finite and above 0.
+//' @param area_var  Patch-area variance (cells^2), finite and 0 or more; 0
+//'   returns the mean, rounded.
 //' @return Integer >= 1.
 //' @keywords internal
 // [[Rcpp::export]]
@@ -577,9 +536,9 @@ int sample_lognorm_area_cpp(double area_mean, double area_var) {
 
 //' Normal patch-area sampler (C++)
 //'
-//' @param area_mean Mean patch area (cells); NA / <= 0 returns 1.
-//' @param area_var  Patch-area variance (cells^2); sd = sqrt(area_var); the
-//'   draw is clamped to >= 1.
+//' @param area_mean Mean patch area (cells), finite and above 0.
+//' @param area_var  Patch-area variance (cells^2), finite and 0 or more; sd =
+//'   sqrt(area_var); the draw is clamped to >= 1.
 //' @return Integer >= 1.
 //' @keywords internal
 // [[Rcpp::export]]
@@ -650,22 +609,22 @@ grow_patch_cpp(IntegerVector landscape, const IntegerVector &ant_landscape,
 
 // E(sigma), the mean patch area in cells, at least one cell.
 static double expected_area(double area_mean) {
-  return (ISNAN(area_mean) || area_mean < 1.0) ? 1.0 : area_mean;
+  return std::max(1.0, area_mean);
 }
 
-// A transition, as the exported arguments give it.
+// A transition, a row of the `transitions` table R passes.
 struct Transition {
   int from_class, to_class;
+  double quota; // cells to allocate (uPAM)
   double area_mean, area_var, elongation;
-  double rate; // P(v|u), the share of the anterior class that changes
-  SparseColumn potential;
+  Potentials potential;
 };
 
 // What every anterior class of one allocation shares.
 struct Allocation {
   Landscape landscape;
   std::vector<Transition> transitions; // indexed by t, as the arguments
-  AreaDistribution area_distribution;
+  std::string area_dist;
   bool avoid_aggregation;
   ProbabilityOverflow overflow; // uSAM
   UpamShortfall shortfall;
@@ -679,10 +638,9 @@ struct Allocation {
     return cells;
   }
 
-  // The potential P(v|u,z) of a cell for transition t; NaN and negative as 0.
+  // The potential P(v|u,z) of a cell for transition t.
   double potential(int cell, int t) const {
-    const double p = transitions[t].potential.at(cell);
-    return (ISNAN(p) || p < 0.0) ? 0.0 : p;
+    return transitions[t].potential.at(cell);
   }
 
   // A pivot grows into E(sigma) cells on average.
@@ -694,13 +652,12 @@ struct Allocation {
   // grow_patch() for the return value and `attempted`.
   int grow(int pivot, int t, std::vector<int> &attempted) {
     const Transition &trans = transitions[t];
-    const PatchSpec spec{
-        pivot,
-        draw_area(trans.area_mean, trans.area_var, area_distribution),
-        trans.from_class,
-        trans.to_class,
-        trans.elongation,
-        avoid_aggregation};
+    const PatchSpec spec{pivot,
+                         draw_area(trans.area_mean, trans.area_var, area_dist),
+                         trans.from_class,
+                         trans.to_class,
+                         trans.elongation,
+                         avoid_aggregation};
     return grow_patch(
         landscape, [&](int cell) { return trans.potential.at(cell); }, spec,
         attempted);
@@ -722,17 +679,12 @@ static void allocate_usam_class(Allocation &alloc, int from_class,
   }
 }
 
-// Quota of each transition in whole cells, N_{u->v} = P(v|u) #J (thesis App.
-// 3.E.2 Algorithm 3, line 3; eq. 3.11), rounded half to even as R's round(),
-// so that it is the quota allocate() documents.
+// Quota of each transition from the class, in cells.
 static std::vector<double> class_quota(const Allocation &alloc,
-                                       const std::vector<int> &trans,
-                                       int n_cells) {
+                                       const std::vector<int> &trans) {
   std::vector<double> quota(trans.size());
   for (size_t q = 0; q < trans.size(); ++q) {
-    const double rate = alloc.transitions[trans[q]].rate;
-    quota[q] = std::nearbyint((ISNAN(rate) || rate < 0.0 ? 0.0 : rate) *
-                              (double)n_cells);
+    quota[q] = alloc.transitions[trans[q]].quota;
   }
   return quota;
 }
@@ -772,7 +724,7 @@ static double min_bin_expected(double area_mean) {
 // took: remove() and spill() leave the sum as it is.
 class JointBins {
 public:
-  // `potential` holds the clamped potentials, slot-major:
+  // `potential` holds the potentials, finite and 0 or more, slot-major:
   // [slot * n_trans + q].  A transition without quota or potential gets no
   // bins.  `area` is E(sigma) per transition, cells.
   JointBins(std::vector<double> potential, int n_trans,
@@ -1169,7 +1121,7 @@ public:
             int n_bins)
       : from_class(from), trans(ts), cell_of_slot(alloc.class_cells(from)),
         in_pool_(cell_of_slot.size(), 1), pool_(cell_of_slot.size()),
-        area_(areas(alloc)), remaining_(class_quota(alloc, trans, n_slots())),
+        area_(areas(alloc)), remaining_(class_quota(alloc, trans)),
         bins_(potentials(alloc), n_trans(), remaining_, min_expected(alloc),
               n_bins, area_) {
     for (int s = 0; s < n_slots(); ++s) pool_[s] = s;
@@ -1379,8 +1331,7 @@ static void allocate_upam_class(Allocation &alloc, int from_class,
 //' unit tests of the bookkeeping; [allocate_clumpy_cpp()] does the same inside.
 //'
 //' @param potential NumericMatrix (cells x transitions) of the potentials
-//'   P(v|u,z) of the cells of the anterior class; NaN and negative values
-//'   count as 0.
+//'   P(v|u,z) of the cells of the anterior class, finite and 0 or more.
 //' @param quota NumericVector (per transition) of the cells to allocate; the
 //'   expected counts of a transition's bins are scaled to sum to it.
 //' @param n_bins Maximum number of joint bins.
@@ -1410,16 +1361,15 @@ List urn_bins_cpp(NumericMatrix potential, NumericVector quota, int n_bins,
                   NumericVector area_mean) {
   const int n_slots = potential.nrow();
   const int n_trans = potential.ncol();
-  std::vector<double> clamped((size_t)n_slots * n_trans);
+  std::vector<double> by_slot((size_t)n_slots * n_trans);
   for (int s = 0; s < n_slots; ++s) {
     for (int q = 0; q < n_trans; ++q) {
-      const double p = potential(s, q);
-      clamped[(size_t)s * n_trans + q] = (ISNAN(p) || p < 0.0) ? 0.0 : p;
+      by_slot[(size_t)s * n_trans + q] = potential(s, q);
     }
   }
   std::vector<double> area(n_trans);
   for (int q = 0; q < n_trans; ++q) area[q] = expected_area(area_mean[q]);
-  JointBins bins(std::move(clamped), n_trans, as<std::vector<double>>(quota),
+  JointBins bins(std::move(by_slot), n_trans, as<std::vector<double>>(quota),
                  as<std::vector<double>>(min_expected), n_bins,
                  std::move(area));
   for (int i = 0; i < pivot.size(); ++i) {
@@ -1456,11 +1406,77 @@ List urn_bins_cpp(NumericMatrix potential, NumericVector quota, int n_bins,
 // Exported: full allocation routine
 // ---------------------------------------------------------------------------
 
-enum class Method { usam, upam };
+// The transitions as R passes them, after checking the contract of
+// allocate_clumpy_cpp().  The potentials stay in R's vectors, which the
+// `potentials` argument keeps alive for the whole call; they must therefore
+// be of the right type already, as Rcpp would otherwise read a converted
+// copy.
+static std::vector<Transition> read_transitions(const DataFrame &transitions,
+                                                const DataFrame &potentials,
+                                                int n_cells) {
+  if (TYPEOF(potentials["id_trans"]) != INTSXP ||
+      TYPEOF(potentials["cell"]) != INTSXP ||
+      TYPEOF(potentials["value"]) != REALSXP) {
+    stop("potentials: id_trans and cell must be integer, value double");
+  }
+  const IntegerVector id_trans = transitions["id_trans"];
+  const IntegerVector from = transitions["id_lulc_anterior"];
+  const IntegerVector to = transitions["id_lulc_posterior"];
+  const IntegerVector quota = transitions["quota"];
+  const NumericVector area_mean = transitions["mean_patch_size"];
+  const NumericVector area_var = transitions["patch_size_variance"];
+  const NumericVector elongation = transitions["patch_elongation"];
+  const IntegerVector pot_trans = potentials["id_trans"];
+  const IntegerVector pot_cell = potentials["cell"];
+  const NumericVector pot_value = potentials["value"];
 
-// R's codes: 0 = uSAM, anything else uPAM.
-static Method allocation_method(int code) {
-  return code == 0 ? Method::usam : Method::upam;
+  std::vector<Transition> result;
+  const int n_rows = (int)pot_trans.size();
+  int row = 0; // of potentials
+  for (int t = 0; t < (int)id_trans.size(); ++t) {
+    if (id_trans[t] == NA_INTEGER ||
+        (t > 0 && id_trans[t] <= id_trans[t - 1])) {
+      stop("transitions must be sorted by id_trans, one row per transition");
+    }
+    if (from[t] == NA_INTEGER || to[t] == NA_INTEGER) {
+      stop(
+          "transitions: id_lulc_anterior and id_lulc_posterior must not be NA");
+    }
+    if (quota[t] == NA_INTEGER || quota[t] < 0) {
+      stop("transitions: quota must be 0 or more");
+    }
+    if (!R_FINITE(area_mean[t]) || area_mean[t] <= 0.0) {
+      stop("transitions: mean_patch_size must be finite and above 0");
+    }
+    if (!R_FINITE(area_var[t]) || area_var[t] < 0.0) {
+      stop("transitions: patch_size_variance must be finite and 0 or more");
+    }
+    if (!R_FINITE(elongation[t])) {
+      stop("transitions: patch_elongation must be finite");
+    }
+    const int begin = row;
+    for (; row < n_rows && pot_trans[row] == id_trans[t]; ++row) {
+      if (pot_cell[row] < 1 || pot_cell[row] > n_cells) { // NA is negative
+        stop("potentials: cell must be a 1-based cell of the raster");
+      }
+      if (row > begin && pot_cell[row] <= pot_cell[row - 1]) {
+        stop("potentials must be sorted by id_trans and cell, one row per "
+             "transition and cell");
+      }
+      if (!R_FINITE(pot_value[row]) || pot_value[row] <= 0.0) {
+        stop("potentials: value must be finite and above 0");
+      }
+    }
+    result.push_back({from[t], to[t], (double)quota[t], area_mean[t],
+                      area_var[t], elongation[t],
+                      Potentials{pot_cell.begin() + begin,
+                                 pot_value.begin() + begin, row - begin}});
+  }
+  if (row < n_rows) {
+    stop("potentials must be sorted by id_trans and hold only the "
+         "transitions in `transitions`");
+  }
+  return result;
 }
 
 //' Run the CLUMPY allocation routine (C++)
@@ -1477,29 +1493,26 @@ static Method allocation_method(int code) {
 //'   1-based class ids, NA_INTEGER for no-data).  Not modified; a copy is
 //'   returned with the allocated changes applied.
 //' @param nrow,ncol Raster dimensions.
-//' @param trans_from,trans_to IntegerVectors (length T) of the source/target
-//'   class for each transition.  The set of anterior classes is derived from
-//'   `trans_from`.
-//' @param prob_cell,prob_value Lists of length T (one element per transition)
-//'   giving the SPARSE adjusted potentials: `prob_cell[[t]]` is an integer
-//'   vector of 1-based cell indices and `prob_value[[t]]` the matching numeric
-//'   potentials for transition t.  Cells absent from a transition read as 0.
-//' @param area_mean,area_var,elongation NumericVectors (length T) of patch
-//'   parameters per transition.
-//' @param target_rate NumericVector (length T) of the target transition rate
-//'   P(v|u) per transition (fraction of source pixels that change).  Used only
-//'   by uPAM to set the per-transition pixel quota, the rate times the number
-//'   of cells of the source class, rounded to whole cells.
-//' @param method 0 = uSAM (mono-pixel single pass), 1 = uPAM (iterative, quota).
-//' @param batch_size uPAM only: pivots attempted per MuST pass, between two
-//'   updates of the probabilities. `> 0` is an explicit cap (1 = strict uPAM);
-//'   `< 0` processes all candidates of a pass; `0` auto-scales to ~1% of each
-//'   class's pool (bounds the number of MuST passes on large rasters).
+//' @param transitions Data frame, one row per transition, sorted by
+//'   `id_trans`: `id_trans`, `id_lulc_anterior`, `id_lulc_posterior`, `quota`
+//'   (integer, cells to allocate, 0 or more; uPAM only), `mean_patch_size`
+//'   (finite, above 0), `patch_size_variance` (finite, 0 or more) and
+//'   `patch_elongation` (finite, in \[0, 1\] to be meaningful).
+//' @param potentials Data frame of the transition potentials in long form,
+//'   sorted by `id_trans` and `cell`: `id_trans` (integer, of `transitions`),
+//'   `cell` (integer, 1-based raster cell) and `value` (double, finite, above
+//'   0).  A cell without a row has no potential.  Read in place, not copied.
+//' @param method `"uSAM"` (mono-pixel single pass) or `"uPAM"` (iterative,
+//'   quota).
+//' @param area_dist Patch-area distribution, `"lognormal"` or `"normal"`.
 //' @param avoid_aggregation uPAM only: if TRUE, patches that would touch another
 //'   patch of their transition from this period, or cannot reach their area,
 //'   fail and allocate nothing (clumpy GaussianPatcher semantics); if FALSE,
 //'   they may merge, and a patch that runs out of cells is kept as grown.
-//' @param area_dist Patch-area distribution: 0 = log-normal, 1 = normal.
+//' @param batch_size uPAM only: pivots attempted per MuST pass, between two
+//'   updates of the probabilities. `> 0` is an explicit cap (1 = strict uPAM);
+//'   `< 0` processes all candidates of a pass; `0` auto-scales to ~1% of each
+//'   class's pool (bounds the number of MuST passes on large rasters).
 //' @param n_bins uPAM only: maximum number of joint bins of potential per
 //'   anterior class for the update of the probabilities (>= 1); fewer where
 //'   the quotas allow fewer than ten patches per bin.
@@ -1511,44 +1524,43 @@ static Method allocation_method(int code) {
 //'   and the quota left unallocated.
 //' @keywords internal
 // [[Rcpp::export]]
-IntegerVector
-allocate_clumpy_cpp(IntegerVector landscape, int nrow, int ncol,
-                    IntegerVector trans_from, IntegerVector trans_to,
-                    List prob_cell, List prob_value, NumericVector area_mean,
-                    NumericVector area_var, NumericVector elongation,
-                    NumericVector target_rate, int method, int batch_size,
-                    bool avoid_aggregation, int area_dist, int n_bins = 100) {
-  const int n_cells = (int)landscape.size();
-  const int n_trans = (int)trans_from.size();
-  if (n_bins < 1) stop("n_bins must be at least 1");
-  if (prob_cell.size() != n_trans || prob_value.size() != n_trans) {
-    stop("prob_cell and prob_value must each have length(trans_from) elements");
+IntegerVector allocate_clumpy_cpp(IntegerVector landscape, int nrow, int ncol,
+                                  DataFrame transitions, DataFrame potentials,
+                                  std::string method, std::string area_dist,
+                                  bool avoid_aggregation, int batch_size,
+                                  int n_bins) {
+  if ((long long)nrow * ncol != (long long)landscape.size()) {
+    stop("landscape must have nrow * ncol cells");
   }
+  if (method != "uSAM" && method != "uPAM") {
+    stop("method must be \"uSAM\" or \"uPAM\"");
+  }
+  if (area_dist != "lognormal" && area_dist != "normal") {
+    stop("area_dist must be \"lognormal\" or \"normal\"");
+  }
+  if (n_bins < 1) stop("n_bins must be at least 1");
+  const int n_cells = (int)landscape.size();
 
   std::vector<int> land(landscape.begin(), landscape.end());
   Allocation alloc{Landscape{land, land, rook_neighbors(nrow, ncol), ncol},
-                   {},
-                   area_distribution(area_dist),
+                   read_transitions(transitions, potentials, n_cells),
+                   area_dist,
                    avoid_aggregation,
                    {},
                    {}};
-  alloc.transitions.reserve(n_trans);
-  for (int t = 0; t < n_trans; ++t) {
-    alloc.transitions.push_back(
-        {trans_from[t], trans_to[t], area_mean[t], area_var[t], elongation[t],
-         target_rate[t],
-         SparseColumn(as<IntegerVector>(prob_cell[t]),
-                      as<NumericVector>(prob_value[t]), n_cells)});
-  }
 
   // anterior classes in ascending order, each with its transitions
-  const std::set<int> from_classes(trans_from.begin(), trans_from.end());
+  const int n_trans = (int)alloc.transitions.size();
+  std::set<int> from_classes;
+  for (const Transition &trans : alloc.transitions) {
+    from_classes.insert(trans.from_class);
+  }
   for (int from_class : from_classes) {
     std::vector<int> trans;
     for (int t = 0; t < n_trans; ++t) {
-      if (trans_from[t] == from_class) trans.push_back(t);
+      if (alloc.transitions[t].from_class == from_class) trans.push_back(t);
     }
-    if (allocation_method(method) == Method::usam) {
+    if (method == "uSAM") {
       allocate_usam_class(alloc, from_class, trans);
     } else {
       allocate_upam_class(alloc, from_class, trans, batch_size, n_bins);

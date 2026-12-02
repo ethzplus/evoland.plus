@@ -16,11 +16,10 @@ raster_neighbors_cpp <- function(nrow, ncol) {
 #' Inverse-CDF multinomial draw of a final state per cell (Mazy 2022,
 #' Appendix 3.B).  This is the same test the reference `clumpy` implementation
 #' calls the "generalized allocation rejection test" (GART); the thesis itself
-#' only uses the MuST name, so we follow that here.  NaN and negative
-#' probabilities are clamped to 0 (matching the reference `clumpy` Python).
+#' only uses the MuST name, so we follow that here.
 #'
-#' @param P Numeric matrix (n_cells x n_states); each row should sum to ~1
-#'   (include the "stay" column).
+#' @param P Numeric matrix (n_cells x n_states) of finite probabilities, 0 or
+#'   more; each row should sum to ~1 (include the "stay" column).
 #' @param states Integer vector of length `ncol(P)` giving the state id of each
 #'   column.
 #' @return Integer vector of length `nrow(P)` with the sampled state per cell.
@@ -34,9 +33,9 @@ must_cpp <- function(P, states) {
 
 #' Log-normal patch-area sampler (C++)
 #'
-#' @param area_mean Mean patch area (cells); NA / <= 0 returns 1.
-#' @param area_var  Patch-area variance (cells^2); NA / <= 0 returns the mean,
-#'   rounded.
+#' @param area_mean Mean patch area (cells), finite and above 0.
+#' @param area_var  Patch-area variance (cells^2), finite and 0 or more; 0
+#'   returns the mean, rounded.
 #' @return Integer >= 1.
 #' @keywords internal
 sample_lognorm_area_cpp <- function(area_mean, area_var) {
@@ -45,9 +44,9 @@ sample_lognorm_area_cpp <- function(area_mean, area_var) {
 
 #' Normal patch-area sampler (C++)
 #'
-#' @param area_mean Mean patch area (cells); NA / <= 0 returns 1.
-#' @param area_var  Patch-area variance (cells^2); sd = sqrt(area_var); the
-#'   draw is clamped to >= 1.
+#' @param area_mean Mean patch area (cells), finite and above 0.
+#' @param area_var  Patch-area variance (cells^2), finite and 0 or more; sd =
+#'   sqrt(area_var); the draw is clamped to >= 1.
 #' @return Integer >= 1.
 #' @keywords internal
 sample_normal_area_cpp <- function(area_mean, area_var) {
@@ -92,8 +91,7 @@ grow_patch_cpp <- function(landscape, ant_landscape, probs, nbr_above, nbr_below
 #' unit tests of the bookkeeping; [allocate_clumpy_cpp()] does the same inside.
 #'
 #' @param potential NumericMatrix (cells x transitions) of the potentials
-#'   P(v|u,z) of the cells of the anterior class; NaN and negative values
-#'   count as 0.
+#'   P(v|u,z) of the cells of the anterior class, finite and 0 or more.
 #' @param quota NumericVector (per transition) of the cells to allocate; the
 #'   expected counts of a transition's bins are scaled to sum to it.
 #' @param n_bins Maximum number of joint bins.
@@ -133,29 +131,26 @@ urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, s
 #'   1-based class ids, NA_INTEGER for no-data).  Not modified; a copy is
 #'   returned with the allocated changes applied.
 #' @param nrow,ncol Raster dimensions.
-#' @param trans_from,trans_to IntegerVectors (length T) of the source/target
-#'   class for each transition.  The set of anterior classes is derived from
-#'   `trans_from`.
-#' @param prob_cell,prob_value Lists of length T (one element per transition)
-#'   giving the SPARSE adjusted potentials: `prob_cell[[t]]` is an integer
-#'   vector of 1-based cell indices and `prob_value[[t]]` the matching numeric
-#'   potentials for transition t.  Cells absent from a transition read as 0.
-#' @param area_mean,area_var,elongation NumericVectors (length T) of patch
-#'   parameters per transition.
-#' @param target_rate NumericVector (length T) of the target transition rate
-#'   P(v|u) per transition (fraction of source pixels that change).  Used only
-#'   by uPAM to set the per-transition pixel quota, the rate times the number
-#'   of cells of the source class, rounded to whole cells.
-#' @param method 0 = uSAM (mono-pixel single pass), 1 = uPAM (iterative, quota).
-#' @param batch_size uPAM only: pivots attempted per MuST pass, between two
-#'   updates of the probabilities. `> 0` is an explicit cap (1 = strict uPAM);
-#'   `< 0` processes all candidates of a pass; `0` auto-scales to ~1% of each
-#'   class's pool (bounds the number of MuST passes on large rasters).
+#' @param transitions Data frame, one row per transition, sorted by
+#'   `id_trans`: `id_trans`, `id_lulc_anterior`, `id_lulc_posterior`, `quota`
+#'   (integer, cells to allocate, 0 or more; uPAM only), `mean_patch_size`
+#'   (finite, above 0), `patch_size_variance` (finite, 0 or more) and
+#'   `patch_elongation` (finite, in \[0, 1\] to be meaningful).
+#' @param potentials Data frame of the transition potentials in long form,
+#'   sorted by `id_trans` and `cell`: `id_trans` (integer, of `transitions`),
+#'   `cell` (integer, 1-based raster cell) and `value` (double, finite, above
+#'   0).  A cell without a row has no potential.  Read in place, not copied.
+#' @param method `"uSAM"` (mono-pixel single pass) or `"uPAM"` (iterative,
+#'   quota).
+#' @param area_dist Patch-area distribution, `"lognormal"` or `"normal"`.
 #' @param avoid_aggregation uPAM only: if TRUE, patches that would touch another
 #'   patch of their transition from this period, or cannot reach their area,
 #'   fail and allocate nothing (clumpy GaussianPatcher semantics); if FALSE,
 #'   they may merge, and a patch that runs out of cells is kept as grown.
-#' @param area_dist Patch-area distribution: 0 = log-normal, 1 = normal.
+#' @param batch_size uPAM only: pivots attempted per MuST pass, between two
+#'   updates of the probabilities. `> 0` is an explicit cap (1 = strict uPAM);
+#'   `< 0` processes all candidates of a pass; `0` auto-scales to ~1% of each
+#'   class's pool (bounds the number of MuST passes on large rasters).
 #' @param n_bins uPAM only: maximum number of joint bins of potential per
 #'   anterior class for the update of the probabilities (>= 1); fewer where
 #'   the quotas allow fewer than ten patches per bin.
@@ -166,8 +161,8 @@ urn_bins_cpp <- function(potential, quota, n_bins, min_expected, pivot, trans, s
 #'   cells of its own had all been allocated or had failed in patch attempts,
 #'   and the quota left unallocated.
 #' @keywords internal
-allocate_clumpy_cpp <- function(landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, avoid_aggregation, area_dist, n_bins = 100L) {
-    .Call(`_evoland_plus_allocate_clumpy_cpp`, landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, avoid_aggregation, area_dist, n_bins)
+allocate_clumpy_cpp <- function(landscape, nrow, ncol, transitions, potentials, method, area_dist, avoid_aggregation, batch_size, n_bins) {
+    .Call(`_evoland_plus_allocate_clumpy_cpp`, landscape, nrow, ncol, transitions, potentials, method, area_dist, avoid_aggregation, batch_size, n_bins)
 }
 
 #' Greedy rank-and-fill walk

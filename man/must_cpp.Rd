@@ -7,8 +7,8 @@
 must_cpp(P, states)
 }
 \arguments{
-\item{P}{Numeric matrix (n_cells x n_states); each row should sum to ~1
-(include the "stay" column).}
+\item{P}{Numeric matrix (n_cells x n_states) of finite probabilities, 0 or
+more; each row should sum to ~1 (include the "stay" column).}
 
 \item{states}{Integer vector of length \code{ncol(P)} giving the state id of each
 column.}
@@ -23,7 +23,6 @@ for all such rows.
 Inverse-CDF multinomial draw of a final state per cell (Mazy 2022,
 Appendix 3.B).  This is the same test the reference \code{clumpy} implementation
 calls the "generalized allocation rejection test" (GART); the thesis itself
-only uses the MuST name, so we follow that here.  NaN and negative
-probabilities are clamped to 0 (matching the reference \code{clumpy} Python).
+only uses the MuST name, so we follow that here.
 }
 \keyword{internal}

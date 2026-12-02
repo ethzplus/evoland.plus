@@ -16,6 +16,51 @@ within_binomial <- function(frequency, p, n) {
   abs(frequency - p) <= z_max * sqrt(p * (1 - p) / n)
 }
 
+# allocate_clumpy_cpp() with the transitions from[t] -> to[t] and the potentials values[[t]] on
+# the 1-based cells cells[[t]], ascending; uSAM ignores the quota
+clumpy_cpp <- function(
+  landscape,
+  nrow,
+  ncol,
+  from,
+  to,
+  cells,
+  values,
+  quota,
+  area_mean = 1,
+  area_var = 0,
+  elongation = 0,
+  method = "uPAM",
+  avoid_aggregation = TRUE,
+  batch_size = 0L
+) {
+  id_trans <- seq_along(from)
+  evoland.plus:::allocate_clumpy_cpp(
+    landscape = landscape,
+    nrow = nrow,
+    ncol = ncol,
+    transitions = data.frame(
+      id_trans = id_trans,
+      id_lulc_anterior = from,
+      id_lulc_posterior = to,
+      quota = as.integer(quota),
+      mean_patch_size = area_mean,
+      patch_size_variance = area_var,
+      patch_elongation = elongation
+    ),
+    potentials = data.frame(
+      id_trans = rep(id_trans, lengths(cells)),
+      cell = as.integer(unlist(cells)),
+      value = unlist(values)
+    ),
+    method = method,
+    area_dist = "normal",
+    avoid_aggregation = avoid_aggregation,
+    batch_size = batch_size,
+    n_bins = 100L
+  )
+}
+
 # The cells of class 1 on a checkerboard of nrow x ncol cells, the others of class 3, so that
 # no two cells of class 1 touch. With avoid_aggregation, uPAM patches never merge, so a
 # mono-pixel patch fails next to another one; on the checkerboard none does, and the update is
@@ -34,22 +79,18 @@ set.seed(1L)
 potential <- sample(rep(strata, each = n_stratum))
 allocate_strata <- function(seed, method, batch_size = 0L, area_mean = 1) {
   set.seed(seed)
-  evoland.plus:::allocate_clumpy_cpp(
+  clumpy_cpp(
     landscape = board[["landscape"]],
     nrow = 300L,
     ncol = 1000L,
-    trans_from = 1L,
-    trans_to = 2L,
-    prob_cell = list(board[["cells"]]),
-    prob_value = list(potential),
+    from = 1L,
+    to = 2L,
+    cells = list(board[["cells"]]),
+    values = list(potential),
+    quota = round(mean(strata) * length(potential)),
     area_mean = area_mean,
-    area_var = 0,
-    elongation = 0,
-    target_rate = mean(strata),
     method = method,
-    batch_size = batch_size,
-    avoid_aggregation = TRUE,
-    area_dist = 1L
+    batch_size = batch_size
   )[board[["cells"]]]
 }
 # share of changed cells per stratum
@@ -61,7 +102,7 @@ changed_by_stratum <- function(posterior) {
 # Mazy eqs. 3.6 and 3.7, App. 3.B.2: every cell changes with its own potential, so the changed
 # cells are distributed over the potentials as the potentials prescribe, and their number is
 # the sum of the potentials on average
-usam <- allocate_strata(seed = 2L, method = 0L)
+usam <- allocate_strata(seed = 2L, method = "uSAM")
 expect_true(all(within_binomial(changed_by_stratum(usam), strata, n_stratum)))
 expect_true(
   abs(sum(usam == 2L) - sum(potential)) <= z_max * sqrt(sum(potential * (1 - potential)))
@@ -69,22 +110,17 @@ expect_true(
 
 # with two transitions from one class, each cell goes to either with its potential
 set.seed(3L)
-two_way <- evoland.plus:::allocate_clumpy_cpp(
+two_way <- clumpy_cpp(
   landscape = rep(1L, 40000L),
   nrow = 200L,
   ncol = 200L,
-  trans_from = c(1L, 1L),
-  trans_to = c(2L, 3L),
-  prob_cell = list(1:40000, 1:40000),
-  prob_value = list(rep(0.1, 40000L), rep(0.3, 40000L)),
-  area_mean = c(1, 1),
-  area_var = c(0, 0),
-  elongation = c(0, 0),
-  target_rate = c(0.1, 0.3),
-  method = 0L,
-  batch_size = 0L,
-  avoid_aggregation = FALSE,
-  area_dist = 1L
+  from = c(1L, 1L),
+  to = c(2L, 3L),
+  cells = list(1:40000, 1:40000),
+  values = list(rep(0.1, 40000L), rep(0.3, 40000L)),
+  quota = 0L,
+  method = "uSAM",
+  avoid_aggregation = FALSE
 )
 expect_true(all(within_binomial(
   c(mean(two_way == 2L), mean(two_way == 3L)),
@@ -99,9 +135,9 @@ expect_true(all(within_binomial(
 # potentials as in uSAM, in one pass over all candidates (batch_size < 0) as in the default
 # batches of about 1 % of the pool. Without the update, the cells of high potential, drawn
 # early and then gone from the pool, were under-represented (0.4755 instead of 0.5).
-upam_one_pass <- allocate_strata(seed = 2L, method = 1L, batch_size = -1L)
+upam_one_pass <- allocate_strata(seed = 2L, method = "uPAM", batch_size = -1L)
 expect_true(all(within_binomial(changed_by_stratum(upam_one_pass), strata, n_stratum)))
-upam_passes <- allocate_strata(seed = 2L, method = 1L)
+upam_passes <- allocate_strata(seed = 2L, method = "uPAM")
 expect_true(all(within_binomial(changed_by_stratum(upam_passes), strata, n_stratum)))
 # the quantity is exact all the same: 0.62 / 3 of 150 000 cells
 expect_equal(sum(upam_passes == 2L), 31000L)
@@ -120,22 +156,15 @@ deciles <- function(p) cut(p, stats::quantile(p, 0:10 / 10), include.lowest = TR
 set.seed(1L)
 continuous <- stats::runif(150000L, 0, 0.6)
 set.seed(2L)
-upam_continuous <- evoland.plus:::allocate_clumpy_cpp(
+upam_continuous <- clumpy_cpp(
   landscape = board[["landscape"]],
   nrow = 300L,
   ncol = 1000L,
-  trans_from = 1L,
-  trans_to = 2L,
-  prob_cell = list(board[["cells"]]),
-  prob_value = list(continuous),
-  area_mean = 1,
-  area_var = 0,
-  elongation = 0,
-  target_rate = mean(continuous),
-  method = 1L,
-  batch_size = 0L,
-  avoid_aggregation = TRUE,
-  area_dist = 1L
+  from = 1L,
+  to = 2L,
+  cells = list(board[["cells"]]),
+  values = list(continuous),
+  quota = round(mean(continuous) * 150000L)
 )[board[["cells"]]]
 expect_true(all(within_expected(upam_continuous == 2L, continuous, deciles(continuous))))
 
@@ -144,22 +173,15 @@ expect_true(all(within_expected(upam_continuous == 2L, continuous, deciles(conti
 set.seed(1L)
 continuous_two <- list(stats::runif(150000L, 0, 0.4), stats::runif(150000L, 0, 0.2))
 set.seed(3L)
-upam_two_way <- evoland.plus:::allocate_clumpy_cpp(
+upam_two_way <- clumpy_cpp(
   landscape = board[["landscape"]],
   nrow = 300L,
   ncol = 1000L,
-  trans_from = c(1L, 1L),
-  trans_to = c(2L, 3L),
-  prob_cell = rep(list(board[["cells"]]), 2L),
-  prob_value = continuous_two,
-  area_mean = c(1, 1),
-  area_var = c(0, 0),
-  elongation = c(0, 0),
-  target_rate = vapply(continuous_two, mean, numeric(1)),
-  method = 1L,
-  batch_size = 0L,
-  avoid_aggregation = TRUE,
-  area_dist = 1L
+  from = c(1L, 1L),
+  to = c(2L, 3L),
+  cells = rep(list(board[["cells"]]), 2L),
+  values = continuous_two,
+  quota = round(vapply(continuous_two, mean, numeric(1)) * 150000L)
 )[board[["cells"]]]
 expect_true(all(within_expected(
   upam_two_way == 2L,
@@ -182,22 +204,15 @@ is_high <- stats::runif(40000L) < 0.5
 crossed <- list(ifelse(is_high, 0.6, 0.02), stats::runif(40000L, 0, 0.3))
 board_crossed <- checkerboard(200L, 400L)
 set.seed(5L)
-upam_crossed <- evoland.plus:::allocate_clumpy_cpp(
+upam_crossed <- clumpy_cpp(
   landscape = board_crossed[["landscape"]],
   nrow = 200L,
   ncol = 400L,
-  trans_from = c(1L, 1L),
-  trans_to = c(2L, 3L),
-  prob_cell = rep(list(board_crossed[["cells"]]), 2L),
-  prob_value = crossed,
-  area_mean = c(1, 1),
-  area_var = c(0, 0),
-  elongation = c(0, 0),
-  target_rate = vapply(crossed, mean, numeric(1)),
-  method = 1L,
-  batch_size = 0L,
-  avoid_aggregation = TRUE,
-  area_dist = 1L
+  from = c(1L, 1L),
+  to = c(2L, 3L),
+  cells = rep(list(board_crossed[["cells"]]), 2L),
+  values = crossed,
+  quota = round(vapply(crossed, mean, numeric(1)) * 40000L)
 )[board_crossed[["cells"]]]
 expect_true(all(within_binomial(
   tapply(upam_crossed == 3L, is_high, mean),
@@ -222,22 +237,18 @@ block_potential <- stats::runif(30L * 50L, 0.02, 0.3)[
 ]
 for (avoid_aggregation in c(TRUE, FALSE)) {
   set.seed(4L)
-  upam_blocks <- evoland.plus:::allocate_clumpy_cpp(
+  upam_blocks <- clumpy_cpp(
     landscape = ifelse(is_wall, 3L, 1L),
     nrow = 300L,
     ncol = 500L,
-    trans_from = 1L,
-    trans_to = 2L,
-    prob_cell = list(block_cells),
-    prob_value = list(block_potential),
+    from = 1L,
+    to = 2L,
+    cells = list(block_cells),
+    values = list(block_potential),
     area_mean = 4,
-    area_var = 0,
     elongation = 0.5,
-    target_rate = mean(block_potential),
-    method = 1L,
-    batch_size = 0L,
-    avoid_aggregation = avoid_aggregation,
-    area_dist = 1L
+    quota = round(mean(block_potential) * length(block_cells)),
+    avoid_aggregation = avoid_aggregation
   )
   expect_true(all(within_expected(
     upam_blocks[block_cells] == 2L,
@@ -258,22 +269,16 @@ dense_col <- rep(1:100, times = 100L)
 dense <- ifelse(dense_col <= 50L, 0.5, 0.05)
 allocate_dense <- function(avoid_aggregation) {
   set.seed(7L)
-  evoland.plus:::allocate_clumpy_cpp(
+  clumpy_cpp(
     landscape = rep(1L, 10000L),
     nrow = 100L,
     ncol = 100L,
-    trans_from = 1L,
-    trans_to = 2L,
-    prob_cell = list(1:10000),
-    prob_value = list(dense),
-    area_mean = 1,
-    area_var = 0,
-    elongation = 0,
-    target_rate = mean(dense),
-    method = 1L,
-    batch_size = 0L,
-    avoid_aggregation = avoid_aggregation,
-    area_dist = 1L
+    from = 1L,
+    to = 2L,
+    cells = list(1:10000),
+    values = list(dense),
+    quota = round(mean(dense) * 10000L),
+    avoid_aggregation = avoid_aggregation
   )
 }
 expect_silent(merging <- allocate_dense(avoid_aggregation = FALSE))
@@ -285,7 +290,7 @@ expect_false(within_binomial(mean(avoiding[dense == 0.5] == 2L), 0.5, 5000L))
 # Mazy eqs. 3.11 and 3.12, Fig. 3.2: a pivot grows into a patch of E(sigma) cells on average,
 # so the pivot probability is the potential over E(sigma). Seen on the single MuST pass of
 # uSAM, where pivots are the changed cells: with a mean area of 4, a quarter of the potentials
-pivots <- allocate_strata(seed = 4L, method = 0L, area_mean = 4)
+pivots <- allocate_strata(seed = 4L, method = "uSAM", area_mean = 4)
 expect_true(all(within_binomial(changed_by_stratum(pivots), strata / 4, n_stratum)))
 
 # patch areas ####
@@ -306,22 +311,18 @@ expect_equal(stats::var(areas[["normal"]]), 4 + 1 / 12, tolerance = 0.05)
 # demanded in patches of 8 cells on average with a variance of 4, elongation 0.5
 allocate_patches <- function(seed, elongation) {
   set.seed(seed)
-  posterior <- evoland.plus:::allocate_clumpy_cpp(
+  posterior <- clumpy_cpp(
     landscape = rep(1L, 90000L),
     nrow = 300L,
     ncol = 300L,
-    trans_from = 1L,
-    trans_to = 2L,
-    prob_cell = list(1:90000),
-    prob_value = list(rep(0.02, 90000L)),
+    from = 1L,
+    to = 2L,
+    cells = list(1:90000),
+    values = list(rep(0.02, 90000L)),
     area_mean = 8,
     area_var = 4,
     elongation = elongation,
-    target_rate = 0.02,
-    method = 1L,
-    batch_size = 0L,
-    avoid_aggregation = TRUE,
-    area_dist = 1L
+    quota = 0.02 * 90000L
   )
   ifelse(posterior == 2L, 1L, NA_integer_) |>
     matrix(nrow = 300L)

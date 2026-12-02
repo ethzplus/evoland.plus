@@ -28,11 +28,6 @@ must_u <- stats::runif(200L)
 expect_equal(must_drawn, must_oracle(must_prob, must_states, must_u))
 # all three states occur, so the comparison exercises every branch
 expect_equal(sort(unique(must_drawn)), must_states)
-# negative and NaN probabilities count as 0 (as in the reference clumpy), whatever is drawn
-expect_equal(
-  evoland.plus:::must_cpp(matrix(c(-1, NaN, 1), nrow = 1L), 1:3),
-  3L
-)
 # a row summing above 1 is rescaled to sum to 1 for its draw, and one warning says how many
 # rows were: here the rows tripled, of which those summing above 1
 must_tripled <- must_prob * 3
@@ -64,15 +59,10 @@ set.seed(1L)
 normal_drawn <- vapply(1:50, \(i) evoland.plus:::sample_normal_area_cpp(4, 2), integer(1))
 set.seed(1L)
 expect_equal(normal_drawn, pmax(round(pmax(stats::rnorm(50L, 4, sqrt(2)), 1)), 1))
-# without variance (0, or NA for a transition observed as a single patch) the area is the mean
+# without variance the area is the mean
 expect_equal(evoland.plus:::sample_lognorm_area_cpp(5, 0), 5L)
 expect_equal(evoland.plus:::sample_lognorm_area_cpp(1, 0), 1L)
-expect_equal(evoland.plus:::sample_lognorm_area_cpp(5, NA_real_), 5L)
 expect_equal(evoland.plus:::sample_normal_area_cpp(5, 0), 5L)
-# no usable mean: a single cell
-expect_equal(evoland.plus:::sample_lognorm_area_cpp(0, 1), 1L)
-expect_equal(evoland.plus:::sample_lognorm_area_cpp(NA_real_, 1), 1L)
-expect_equal(evoland.plus:::sample_normal_area_cpp(0, 1), 1L)
 
 # patch elongation ####
 # Mazy eq. 3.I.12: e = 1 - sqrt(lambda_min / lambda_max) of the second central moments of the
@@ -233,42 +223,101 @@ expect_length(patch_short, 0L)
 expect_equal(land_short, c(1L, 1L, 3L, 1L))
 
 # allocate_clumpy_cpp ####
+# allocate_clumpy_cpp() with the transitions from[t] -> to[t] and the potentials values[[t]] on
+# the 1-based cells cells[[t]], ascending; uSAM ignores the quota
+clumpy_cpp <- function(
+  landscape,
+  nrow,
+  ncol,
+  from,
+  to,
+  cells,
+  values,
+  quota,
+  area_mean = 1,
+  area_var = 0,
+  elongation = 0,
+  method = "uPAM",
+  area_dist = "normal", # with a variance of 0, every patch has exactly area_mean cells
+  avoid_aggregation = TRUE,
+  batch_size = 0L,
+  n_bins = 100L
+) {
+  id_trans <- seq_along(from)
+  evoland.plus:::allocate_clumpy_cpp(
+    landscape = landscape,
+    nrow = nrow,
+    ncol = ncol,
+    transitions = data.frame(
+      id_trans = id_trans,
+      id_lulc_anterior = from,
+      id_lulc_posterior = to,
+      quota = as.integer(quota),
+      mean_patch_size = area_mean,
+      patch_size_variance = area_var,
+      patch_elongation = elongation
+    ),
+    potentials = data.frame(
+      id_trans = rep(id_trans, lengths(cells)),
+      cell = as.integer(unlist(cells)),
+      value = as.numeric(unlist(values))
+    ),
+    method = method,
+    area_dist = area_dist,
+    avoid_aggregation = avoid_aggregation,
+    batch_size = batch_size,
+    n_bins = n_bins
+  )
+}
 # one transition 1 -> 2 on a square of class 1 unless said otherwise; potentials are recycled
-# over the cells
+# over the cells and passed where positive, and the quota is round(rate * cells), as
+# allocation_context() takes it
 allocate_square <- function(
   n_side,
   potential,
   rate,
   area_mean = 1,
   area_var = 0,
-  method = 1L,
+  method = "uPAM",
   trans_to = 2L,
   batch_size = 0L,
   avoid_aggregation = TRUE,
   elongation = 0,
-  area_dist = 1L, # normal: with a variance of 0, every patch has exactly area_mean cells
+  area_dist = "normal",
   extra_trans_to = integer(0)
 ) {
   n_cells <- n_side^2
   n_extra <- length(extra_trans_to)
-  evoland.plus:::allocate_clumpy_cpp(
+  values <- rep_len(potential, n_cells)
+  clumpy_cpp(
     landscape = rep(1L, n_cells),
     nrow = n_side,
     ncol = n_side,
-    trans_from = rep(1L, 1L + n_extra),
-    trans_to = c(trans_to, extra_trans_to),
-    prob_cell = c(list(seq_len(n_cells)), rep(list(integer(0)), n_extra)),
-    prob_value = c(list(rep_len(potential, n_cells)), rep(list(numeric(0)), n_extra)),
-    area_mean = rep(area_mean, 1L + n_extra),
-    area_var = rep(area_var, 1L + n_extra),
-    elongation = rep(elongation, 1L + n_extra),
-    target_rate = c(rate, rep(0, n_extra)),
+    from = rep(1L, 1L + n_extra),
+    to = c(trans_to, extra_trans_to),
+    cells = c(list(which(values > 0)), rep(list(integer(0)), n_extra)),
+    values = c(list(values[values > 0]), rep(list(numeric(0)), n_extra)),
+    quota = c(round(rate * n_cells), rep(0, n_extra)),
+    area_mean = area_mean,
+    area_var = area_var,
+    elongation = elongation,
     method = method,
-    batch_size = batch_size,
+    area_dist = area_dist,
     avoid_aggregation = avoid_aggregation,
-    area_dist = area_dist
+    batch_size = batch_size
   )
 }
+# the contract R keeps is checked once, on entry
+expect_error(
+  clumpy_cpp(rep(1L, 4L), 2L, 2L, 1L, 2L, list(1:2), list(c(0.1, 0)), quota = 1L),
+  "value must be finite and above 0"
+)
+expect_error(allocate_square(5L, 0.1, 0.1, area_mean = 0), "mean_patch_size must be finite")
+expect_error(allocate_square(5L, 0.1, 0.1, method = "uMAP"), "method must be")
+expect_error(
+  clumpy_cpp(rep(1L, 4L), 2L, 2L, 1L, 2L, list(c(2L, 1L)), list(c(0.1, 0.2)), quota = 1L),
+  "potentials must be sorted by id_trans and cell"
+)
 n_changed <- function(seed, ...) {
   set.seed(seed)
   sum(allocate_square(...) == 2L)
@@ -309,22 +358,18 @@ for (trans in 1:3) {
 }
 usam_cells <- lapply(1:3, \(trans) which(usam_potential[, trans] > 0))
 set.seed(99L)
-usam_posterior <- evoland.plus:::allocate_clumpy_cpp(
+usam_posterior <- clumpy_cpp(
   landscape = usam_landscape,
   nrow = 20L,
   ncol = 20L,
-  trans_from = usam_from,
-  trans_to = usam_to,
-  prob_cell = usam_cells,
-  prob_value = lapply(1:3, \(trans) usam_potential[usam_cells[[trans]], trans]),
-  area_mean = c(1, 1, 1),
-  area_var = c(0, 0, 0),
-  elongation = c(0, 0, 0),
-  target_rate = c(0.2, 0.2, 0.2),
-  method = 0L,
-  batch_size = 0L,
+  from = usam_from,
+  to = usam_to,
+  cells = usam_cells,
+  values = lapply(1:3, \(trans) usam_potential[usam_cells[[trans]], trans]),
+  quota = 0L,
+  method = "uSAM",
   avoid_aggregation = FALSE,
-  area_dist = 0L
+  area_dist = "lognormal"
 )
 set.seed(99L)
 expect_equal(usam_posterior, usam_oracle(usam_landscape, usam_from, usam_to, usam_potential))
@@ -334,14 +379,14 @@ expect_equal(usam_posterior[usam_landscape %in% 2L], rep(2L, sum(usam_landscape 
 expect_true(all(is.na(usam_posterior[101:140])))
 
 # a potential of 1 changes every cell, whatever is drawn; no potential changes none
-expect_equal(n_changed(1L, 5L, potential = 1, rate = 1, method = 0L), 25L)
+expect_equal(n_changed(1L, 5L, potential = 1, rate = 1, method = "uSAM"), 25L)
 # (where uPAM cannot meet a quota, it says so)
 expect_warning(no_potential <- n_changed(1L, 5L, potential = 0, rate = 0.3), "not met by 8 cells")
 expect_equal(no_potential, 0L)
 # only cells that carry a potential can change
 set.seed(9L)
 expect_equal(
-  which(allocate_square(5L, rep(c(1, 0, 0, 0, 0, 0), length.out = 25L), 1, method = 0L) == 2L),
+  which(allocate_square(5L, rep(c(1, 0, 0, 0, 0, 0), length.out = 25L), 1, method = "uSAM") == 2L),
   c(1L, 7L, 13L, 19L, 25L)
 )
 
@@ -515,9 +560,8 @@ expect_equal(coarse[["bin"]][, 2L], rep(1L, 8L))
 
 ## uPAM: quantity of change ####
 # Mazy sec. 3.4.2: patches are allocated until the quantity of change of the transition is
-# used up, so the allocated cells reach the quota and exceed it by less than one patch. The
-# quota is round(rate * cells of the anterior class). Checked over seeds, with patches of
-# exactly 6 cells on 1600 cells: quota 80, i.e. 14 patches.
+# used up, so the allocated cells reach the quota and exceed it by less than one patch.
+# Checked over seeds, with patches of exactly 6 cells on 1600 cells: quota 80, i.e. 14 patches.
 seeds <- 1:20
 expect_equal(
   vapply(seeds, n_changed, numeric(1), n_side = 40L, potential = 0.05, rate = 0.05, area_mean = 6),
@@ -543,7 +587,8 @@ expect_equal(
   vapply(seeds, n_changed, numeric(1), n_side = 20L, potential = 0.01, rate = 0.01, area_mean = 4),
   rep(4, 20L)
 )
-# the quota is a whole number of cells: 0.026 * 400 = 10.4 gives 10, 0.001 * 400 = 0.4 gives 0
+# mono-pixel patches meet a quota exactly: 0.026 * 400 = 10.4 gives 10 cells, 0.001 * 400 = 0.4
+# gives none
 expect_equal(
   vapply(seeds, n_changed, numeric(1), n_side = 20L, potential = 0.026, rate = 0.026),
   rep(10, 20L)
@@ -558,7 +603,7 @@ expect_true(all(vapply(
   function(seed) {
     set.seed(seed)
     posterior <-
-      allocate_square(40L, 0.05, 0.05, area_mean = 6, area_var = 4, area_dist = 0L)
+      allocate_square(40L, 0.05, 0.05, area_mean = 6, area_var = 4, area_dist = "lognormal")
     largest <- max(table(terra::values(terra::patches(
       terra::rast(matrix(ifelse(posterior == 2L, 1, NA), 40L, byrow = TRUE)),
       directions = 4L
@@ -591,22 +636,18 @@ expect_equal(sum(merged == 2L), 162L)
 # which leaves at least one cell unchanged, and one warning says that the quota is not met.
 allocate_row <- function(seed, avoid_aggregation) {
   set.seed(seed)
-  evoland.plus:::allocate_clumpy_cpp(
+  clumpy_cpp(
     landscape = rep(1L, 5L),
     nrow = 1L,
     ncol = 5L,
-    trans_from = 1L,
-    trans_to = 2L,
-    prob_cell = list(1:5),
-    prob_value = list(rep(1, 5L)),
+    from = 1L,
+    to = 2L,
+    cells = list(1:5),
+    values = list(rep(1, 5L)),
+    quota = 5L,
     area_mean = 2,
-    area_var = 0,
-    elongation = 0,
-    target_rate = 1,
-    method = 1L,
     batch_size = 1L,
-    avoid_aggregation = avoid_aggregation,
-    area_dist = 1L
+    avoid_aggregation = avoid_aggregation
   )
 }
 for (seed in 1:5) {
@@ -626,10 +667,18 @@ expect_silent(allocate_square(40L, 0.05, 0.05, area_mean = 6))
 # another id for the posterior class, or a further transition without potential or demand,
 # leaves the allocated cells the same under one seed
 set.seed(5L)
-reference <- allocate_square(30L, 0.05, 0.05, area_mean = 4, area_var = 2, area_dist = 0L)
+reference <- allocate_square(30L, 0.05, 0.05, area_mean = 4, area_var = 2, area_dist = "lognormal")
 set.seed(5L)
 relabeled <-
-  allocate_square(30L, 0.05, 0.05, area_mean = 4, area_var = 2, area_dist = 0L, trans_to = 7L)
+  allocate_square(
+    30L,
+    0.05,
+    0.05,
+    area_mean = 4,
+    area_var = 2,
+    area_dist = "lognormal",
+    trans_to = 7L
+  )
 expect_equal(which(relabeled == 7L), which(reference == 2L))
 set.seed(5L)
 expect_equal(
@@ -639,7 +688,7 @@ expect_equal(
     0.05,
     area_mean = 4,
     area_var = 2,
-    area_dist = 0L,
+    area_dist = "lognormal",
     extra_trans_to = 3L
   ),
   reference
@@ -746,6 +795,20 @@ expect_message(
   "CLUMPY method: uPAM"
 )
 expect_equal(sum(patch_posterior[["id_lulc"]] == 2L), 20L)
+# a transition without a mean patch area changes single cells, but still selects uPAM
+patch_ctx$alloc_params[, mean_patch_size := NA_real_]
+set.seed(3L)
+expect_message(
+  unobserved_posterior <- alloc_clumpy_spec()$one_period(patch_ctx),
+  "CLUMPY method: uPAM"
+)
+unobserved_patches <-
+  evoland.plus:::grid_values(patch_ctx$grid, unobserved_posterior, "id_lulc") |>
+  rook_patches(10L)
+expect_equal(
+  unobserved_patches[c("patch_count", "patch_area_mean")],
+  data.frame(patch_count = 20L, patch_area_mean = 1)
+)
 
 expect_error(alloc_clumpy_spec(default_elongation = 2), "default_elongation")
 expect_error(alloc_clumpy_spec(n_bins = 0), "n_bins")
