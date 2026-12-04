@@ -43,8 +43,6 @@ TRANS_META_T <- table_spec(
 #' @param transitions A trans_v table, with columns id_coord, id_lulc_anterior,
 #' id_lulc_posterior, id_period; contains transitions and non-transitions (where
 #' anterior == posterior)
-#' @param ... Not used. The thresholds and exclusions that `create_trans_meta_t()` used to
-#' take are arguments of [create_trans_viability_t()].
 #'
 #' @eval table_spec_rd(TRANS_META_T)
 #' @export
@@ -55,15 +53,7 @@ as_trans_meta_t <- function(x) {
 #' @describeIn trans_meta_t Calculate the transition metadata from observed transitions.
 #' `id_trans` numbers the transitions in the order of their classes.
 #' @export
-create_trans_meta_t <- function(transitions, ...) {
-  if (...length() > 0L) {
-    stop(
-      "create_trans_meta_t() no longer derives viability; pass ",
-      toString(names(list(...))),
-      " to create_trans_viability_t() instead",
-      call. = FALSE
-    )
-  }
+create_trans_meta_t <- function(transitions) {
   # Return empty table if no data provided
   if (missing(transitions) || nrow(transitions) == 0L) {
     return(as_trans_meta_t())

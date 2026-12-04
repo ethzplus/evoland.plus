@@ -332,12 +332,7 @@ fit_partial_models <- function(
     measures <- mlr3::msrs(measures)
   }
 
-  viable_trans <-
-    viable_trans_meta(self, id_trans, id_run)[, .(id_trans)][
-      selected_trans_preds_nested(self, id_run),
-      on = "id_trans",
-      nomatch = NULL
-    ]
+  viable_trans <- selected_trans_preds_nested(self, id_trans, id_run)
 
   coerce_learner_for_classif(learner)
   stopifnot(
@@ -424,14 +419,7 @@ fit_full_models <- function(
     coerce_learner_for_classif(learner)
 
     # Direct mode: get viable transitions with their predictor lists
-    viable_trans <-
-      viable_trans_meta(self, id_trans, id_run)[,
-        .(id_trans)
-      ][
-        selected_trans_preds_nested(self, id_run),
-        on = "id_trans",
-        nomatch = NULL
-      ]
+    viable_trans <- selected_trans_preds_nested(self, id_trans, id_run)
 
     message(glue::glue(
       "Fitting full models for {nrow(viable_trans)} transitions..."

@@ -10,7 +10,7 @@
 \usage{
 as_trans_meta_t(x)
 
-create_trans_meta_t(transitions, ...)
+create_trans_meta_t(transitions)
 
 \method{print}{trans_meta_t}(x, nrow = 10, ...)
 
@@ -23,9 +23,9 @@ trans_meta_v(self, id_run = 0L)
 id_lulc_posterior, id_period; contains transitions and non-transitions (where
 anterior == posterior)}
 
-\item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
-
 \item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
+
+\item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{self}{An \link{evoland_db} instance}
 

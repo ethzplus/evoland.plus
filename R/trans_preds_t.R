@@ -123,15 +123,27 @@ set_full_trans_preds <- function(self, reset = FALSE, id_run = 0L) {
   })
 }
 
-# The selected predictors of each transition, one list per transition, read through the
-# lineage of `id_run` and labelled with it: the models fitted from them belong to that run
-selected_trans_preds_nested <- function(self, id_run) {
+# The selected predictors of each viable transition, one row per transition with its id_pred as
+# a list, optionally narrowed to `id_trans`. Selection and viability are read through the
+# lineage of `id_run`; the rows are labelled with it, as the models fitted from them belong to
+# that run.
+selected_trans_preds_nested <- function(self, id_trans = NULL, id_run = 0L) {
+  stopifnot("id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans))
+  trans_clause <- if (is.null(id_trans)) {
+    DBI::SQL("")
+  } else if (length(id_trans) == 0L) {
+    DBI::SQL("and false")
+  } else {
+    self$interpolate_sql("and id_trans in ({as.integer(id_trans)*})")
+  }
   self$get_query(
     "select {id_run}::integer as id_run, id_trans,
        list(distinct id_pred order by id_pred) as id_pred
      from {self$get_read_expr('trans_preds_t', id_run = id_run)}
-     where is_selected
-     group by id_trans"
+     semi join (from {trans_meta_read_expr(self, id_run)} where is_viable) using (id_trans)
+     where is_selected {trans_clause}
+     group by id_trans
+     order by id_trans"
   )
 }
 
