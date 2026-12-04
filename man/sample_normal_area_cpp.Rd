@@ -7,10 +7,10 @@
 sample_normal_area_cpp(area_mean, area_var)
 }
 \arguments{
-\item{area_mean}{Mean patch area (cells); NA / <= 0 returns 1.}
+\item{area_mean}{Mean patch area (cells), finite and above 0.}
 
-\item{area_var}{Patch-area variance (cells^2); sd = sqrt(area_var); the
-draw is clamped to >= 1.}
+\item{area_var}{Patch-area variance (cells^2), finite and 0 or more; sd =
+sqrt(area_var); the draw is clamped to >= 1.}
 }
 \value{
 Integer >= 1.

@@ -7,52 +7,50 @@
 grow_patch_cpp(
   landscape,
   ant_landscape,
-  probs,
-  nbr_above,
-  nbr_below,
-  nbr_left,
-  nbr_right,
+  nrow,
+  ncol,
+  cell,
+  value,
   pivot,
-  target_area,
+  area,
   from_class,
   to_class,
   elongation,
-  ncol,
-  avoid_aggregation = FALSE
+  avoid_aggregation
 )
 }
 \arguments{
-\item{landscape}{IntegerVector of current LULC values (NA_INTEGER = no-data).}
+\item{landscape}{IntegerVector of current LULC values (row-major, NA for
+no-data); modified in place.}
 
-\item{ant_landscape}{IntegerVector of anterior (immutable) LULC values.}
+\item{ant_landscape}{IntegerVector of anterior LULC values.}
 
-\item{probs}{NumericVector of transition probabilities (length == landscape).}
+\item{nrow, ncol}{Raster dimensions.}
 
-\item{nbr_above, nbr_below, nbr_left, nbr_right}{Neighbour index vectors.}
+\item{cell, value}{The potentials of the transition: 1-based cells,
+ascending, and their values, finite and above 0.}
 
-\item{pivot}{1-based pivot cell index.}
+\item{pivot}{1-based pivot cell.}
 
-\item{target_area}{Target patch size (cells).}
+\item{area}{Patch area (cells).}
 
 \item{from_class, to_class}{Source/target LULC classes.}
 
 \item{elongation}{Target elongation in [0, 1] (0 = isometric).}
 
-\item{ncol}{Raster column count.}
-
-\item{avoid_aggregation}{If TRUE, the patch is all-or-nothing and fails if it
-would merge with another patch or cannot reach \code{target_area}.}
+\item{avoid_aggregation}{If TRUE, the patch is all-or-nothing: it fails if it
+would touch another patch of the transition (a \code{from_class} cell of
+\code{ant_landscape} that is \code{to_class} in \code{landscape}) or cannot reach
+\code{area}.  If FALSE, it may touch other patches and stops where it runs out
+of \code{from_class} cells.}
 }
 \value{
-1-based integer vector of allocated cell indices (incl. pivot), or
-empty if the patch failed / the pivot is not an available \code{from_class} cell.
+1-based integer vector of allocated cells (incl. pivot), or empty if
+the patch failed or the pivot is not an available \code{from_class} cell.
 }
 \description{
-Low-level patch grower (the building block where the mutable working layer
-and the immutable anterior reference are distinct), kept for direct use /
-unit testing.  On success the allocated cells are written back into
-\code{landscape} (set to \code{to_class}); on failure nothing is committed.  Neighbour
-vectors are 1-based with 0 == no neighbour, as produced by
-\code{\link[=raster_neighbors_cpp]{raster_neighbors_cpp()}}.
+The patch grower of \code{\link[=allocate_clumpy_cpp]{allocate_clumpy_cpp()}}.  On success the allocated
+cells are written back into \code{landscape} (set to \code{to_class}); on failure
+nothing is committed.
 }
 \keyword{internal}

@@ -67,6 +67,7 @@ utils::globalVariables(c(
   "i.id_lulc",
   "i.id_lulc_posterior",
   "i.loss",
+  "i.quota",
   "i.value",
   "id_coord",
   "id_lulc",
