@@ -62,3 +62,6 @@ for (i in 1:5) {
   shuffled <- synthetic_transitions[sample(.N)]
   expect_equal(create_trans_meta_t(shuffled), trans_meta_ordered)
 }
+
+# viability is not part of the metadata, see create_trans_viability_t()
+expect_false("is_viable" %in% names(trans_meta_ordered))
