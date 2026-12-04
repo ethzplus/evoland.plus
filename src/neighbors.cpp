@@ -36,26 +36,25 @@ static int distance_class_code(double d, const std::vector<double> &breaks) {
   return static_cast<int>(n) - 1; // d == last break, closed by include.lowest
 }
 
-/**
- * @brief Neighbours within a distance, handed out in chunks of complete neighbourhoods
- *
- * Points are indexed in a spatial hash map with cells of size max_distance, so the
- * candidates of a point are in its own and the eight adjacent cells. Instead of returning
- * the whole edge list, it calls `callback` with a chunk (a data.table compatible List) as
- * soon as at least `chunk_rows` pairs have accumulated, and only after an origin's
- * neighbourhood is complete. To get the whole table in memory, pass an accumulating callback.
- * Every chunk therefore holds all neighbours of its origins, in both directions, and chunks
- * are disjoint in id_coord_origin. Memory is bounded by the chunk, not by the table.
- *
- * @param coords_t DataFrame with id_coord, lon, lat
- * @param max_distance Maximum distance (coordinate units)
- * @param breaks Distance class breaks; with at least two, chunks get an integer
- *   distance_class column (codes of cut(right = FALSE, include.lowest = TRUE)).
- * @param chunk_rows Pairs per chunk (at least; a chunk ends with a complete neighbourhood)
- * @param callback R function called with each chunk
- * @param quiet Suppress progress output
- * @return Total number of pairs, as a double: the count can exceed R's 32-bit integers
- */
+//' @brief Neighbours within a distance, handed out in chunks of complete neighbourhoods
+//'
+//' Points are indexed in a spatial hash map with cells of size max_distance, so the
+//' candidates of a point are in its own and the eight adjacent cells. Instead of returning
+//' the whole edge list, it calls `callback` with a chunk (a data.table compatible List) as
+//' soon as at least `chunk_rows` pairs have accumulated, and only after an origin's
+//' neighbourhood is complete. To get the whole table in memory, pass an accumulating callback.
+//' Every chunk therefore holds all neighbours of its origins, in both directions, and chunks
+//' are disjoint in id_coord_origin. Memory is bounded by the chunk, not by the table.
+//'
+//' @param coords_t DataFrame with id_coord, lon, lat
+//' @param max_distance Maximum distance (coordinate units)
+//' @param breaks Distance class breaks; with at least two, chunks get an integer
+//'   distance_class column (codes of cut(right = FALSE, include.lowest = TRUE)).
+//' @param chunk_rows Pairs per chunk (at least; a chunk ends with a complete neighbourhood)
+//' @param callback R function called with each chunk
+//' @param quiet Suppress progress output
+//'
+//' @return Total number of pairs, as a double: the count can exceed R's 32-bit integers
 // [[Rcpp::export]]
 double distance_neighbors_chunked_cpp(DataFrame coords_t, double max_distance,
                                       NumericVector breaks, double chunk_rows,

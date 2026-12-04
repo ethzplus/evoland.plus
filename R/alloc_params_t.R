@@ -23,6 +23,7 @@ ALLOC_PARAMS_T <- table_spec(
       "patch's covariance, from 0 (isometric) to 1 (linear); the raw shape summary from",
       "`calculate_class_stats_cpp()`"
     ),
+    # TODO remove this from table spec into alloc_dinamica_spec
     patch_isometry = paste(
       "Dinamica-specific isometry parameter derived from `patch_elongation` via",
       "[isometry_from_elongation()]"

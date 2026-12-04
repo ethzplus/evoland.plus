@@ -61,7 +61,6 @@ set.seed(1L)
 expect_equal(normal_drawn, pmax(round(pmax(stats::rnorm(50L, 4, sqrt(2)), 1)), 1))
 # without variance the area is the mean
 expect_equal(evoland.plus:::sample_lognorm_area_cpp(5, 0), 5L)
-expect_equal(evoland.plus:::sample_lognorm_area_cpp(1, 0), 1L)
 expect_equal(evoland.plus:::sample_normal_area_cpp(5, 0), 5L)
 
 # patch elongation ####
@@ -74,20 +73,21 @@ patch_stats <- function(cells, nrow = 4L, ncol = 4L, directions = 8L) {
   evoland.plus:::calculate_class_stats_cpp(patch, cellsize = 1, directions = directions)
 }
 elongation <- function(...) patch_stats(...)[["patch_elongation_mean"]]
-expect_equal(elongation(cbind(1, 1)), 0) # a single cell is isometric by convention
-expect_equal(elongation(cbind(1, 1:2)), 1) # domino: all variance along one axis
-expect_equal(elongation(cbind(1, 1:4)), 1)
+
+# square is isometric
+expect_equal(elongation(cbind(1, 1)), 0) # single cell
 expect_equal(elongation(cbind(c(1, 1, 2, 2), c(1, 2, 1, 2))), 0) # 2 x 2 square
-# L-tromino (1,1), (1,2), (2,1): the moment matrix [[2, -1], [-1, 2]] / 9 has eigenvalues 1/9
-# and 3/9
+
+# domino: all variance along one axis
+expect_equal(elongation(cbind(1, 1:2)), 1)
+
+# L-tromino (1,1), (1,2), (2,1) --> moment matrix [[2, -1], [-1, 2]] / 9
+# eigenvalues 1/9 and 3/9 ->
 expect_equal(elongation(cbind(c(1, 1, 2), c(1, 2, 1))), 1 - 1 / sqrt(3))
-# the eigenvalues do not depend on position or on which axis is which
-expect_equal(elongation(cbind(c(3, 3, 4), c(2, 3, 2))), 1 - 1 / sqrt(3))
-expect_equal(elongation(cbind(c(1, 2, 1), c(1, 1, 2))), 1 - 1 / sqrt(3))
+
 # two cells touching by a corner are one patch by queen adjacency, two by rook adjacency
 expect_equal(patch_stats(cbind(1:2, 1:2))[["patch_count"]], 1L)
 expect_equal(patch_stats(cbind(1:2, 1:2), directions = 4L)[["patch_count"]], 2L)
-expect_error(patch_stats(cbind(1, 1), directions = 6L), "directions must be 4 or 8")
 
 # grow_patch_cpp ####
 

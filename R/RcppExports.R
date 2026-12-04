@@ -168,10 +168,44 @@ greedy_fill_cpp <- function(cell, trans, quota, n_cells) {
     .Call(`_evoland_plus_greedy_fill_cpp`, cell, trans, quota, n_cells)
 }
 
+#' @brief Neighbours within a distance, handed out in chunks of complete neighbourhoods
+#'
+#' Points are indexed in a spatial hash map with cells of size max_distance, so the
+#' candidates of a point are in its own and the eight adjacent cells. Instead of returning
+#' the whole edge list, it calls `callback` with a chunk (a data.table compatible List) as
+#' soon as at least `chunk_rows` pairs have accumulated, and only after an origin's
+#' neighbourhood is complete. To get the whole table in memory, pass an accumulating callback.
+#' Every chunk therefore holds all neighbours of its origins, in both directions, and chunks
+#' are disjoint in id_coord_origin. Memory is bounded by the chunk, not by the table.
+#'
+#' @param coords_t DataFrame with id_coord, lon, lat
+#' @param max_distance Maximum distance (coordinate units)
+#' @param breaks Distance class breaks; with at least two, chunks get an integer
+#'   distance_class column (codes of cut(right = FALSE, include.lowest = TRUE)).
+#' @param chunk_rows Pairs per chunk (at least; a chunk ends with a complete neighbourhood)
+#' @param callback R function called with each chunk
+#' @param quiet Suppress progress output
+#'
+#' @return Total number of pairs, as a double: the count can exceed R's 32-bit integers
 distance_neighbors_chunked_cpp <- function(coords_t, max_distance, breaks, chunk_rows, callback, quiet = FALSE) {
     .Call(`_evoland_plus_distance_neighbors_chunked_cpp`, coords_t, max_distance, breaks, chunk_rows, callback, quiet)
 }
 
+#' Calculate class statistics (patch metrics) for a raster matrix.
+#'
+#' This function identifies connected components (patches) and calculates:
+#' - Mean patch area
+#' - Standard deviation of patch area
+#' - Mean patch elongation (based on moments of inertia)
+#' NA values in the input matrix are treated as background and ignored.
+#'
+#' @param mat IntegerMatrix representing the landscape/raster.
+#' @param cellsize The side length of a cell (resolution).
+#' @param directions 8 (default): cells touching by an edge or a corner belong
+#'   to one patch (queen); 4: by an edge only (rook), the adjacency the CLUMPY
+#'   patch grower uses (Mazy 2022, App. 3.I.2).
+#'
+#' @return DataFrame containing class-level statistics.
 calculate_class_stats_cpp <- function(mat, cellsize, directions = 8L) {
     .Call(`_evoland_plus_calculate_class_stats_cpp`, mat, cellsize, directions)
 }
