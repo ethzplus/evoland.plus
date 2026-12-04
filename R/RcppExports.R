@@ -168,7 +168,7 @@ greedy_fill_cpp <- function(cell, trans, quota, n_cells) {
     .Call(`_evoland_plus_greedy_fill_cpp`, cell, trans, quota, n_cells)
 }
 
-#' @brief Neighbours within a distance, handed out in chunks of complete neighbourhoods
+#' Neighbours within a distance, handed out in chunks of complete neighbourhoods
 #'
 #' Points are indexed in a spatial hash map with cells of size max_distance, so the
 #' candidates of a point are in its own and the eight adjacent cells. Instead of returning

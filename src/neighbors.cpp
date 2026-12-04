@@ -36,7 +36,7 @@ static int distance_class_code(double d, const std::vector<double> &breaks) {
   return static_cast<int>(n) - 1; // d == last break, closed by include.lowest
 }
 
-//' @brief Neighbours within a distance, handed out in chunks of complete neighbourhoods
+//' Neighbours within a distance, handed out in chunks of complete neighbourhoods
 //'
 //' Points are indexed in a spatial hash map with cells of size max_distance, so the
 //' candidates of a point are in its own and the eight adjacent cells. Instead of returning
