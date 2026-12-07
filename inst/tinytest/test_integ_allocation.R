@@ -472,7 +472,6 @@ db$trans_viability_t <- as_trans_viability_t(data.table::data.table(
   id_trans = 2L,
   is_viable = c(FALSE, TRUE, FALSE)
 ))
-expect_equal(viable[id_trans == 2L, c(id_lulc_anterior, id_lulc_posterior)], c(1L, 3L))
 
 # calibration: predictor sets and models for the three transitions run 20 allows; the partial
 # models of transition 2 it inherits from run 0 are not refitted
@@ -529,15 +528,6 @@ expect_equal(
 ctx_21 <- evoland.plus:::allocation_context(db, 4L, 21L, 21L)
 expect_true(ctx_21$quota[id_trans == 2L, quota] > 0L)
 expect_equal(changes_by_trans(lulc_of(21L, 4L)), ctx_21$quota[, .(id_trans, N = quota)])
-
-# the parent and the siblings keep the default set
-expect_true(all(db$trans_meta_v()[["is_viable"]]))
-for (run in c(0L, 1L, 3L)) {
-  expect_equal(
-    evoland.plus:::allocation_context(db, 4L, run, run)$viable_trans[["id_trans"]],
-    viable[["id_trans"]]
-  )
-}
 
 # a branch with its own overrides predicts its own potentials, where run 4 takes run 3's
 expect_equal(

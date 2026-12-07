@@ -19,26 +19,18 @@ TRANS_VIABILITY_T <- table_spec(
 
 #' Create Transition Viability Table
 #'
-#' Creates a trans_viability_t table, which says whether a transition of [trans_meta_t] is
-#' viable for modelling in a run. A transition can be non-viable for conceptual or statistical
-#' reasons: transitions out of an "other" class say nothing about what comes next
-#' (`exclude_anterior`), or a transition may be observed too rarely for statistical inference
-#' (`min_cardinality_abs`, `min_frequency_rel`). Which transitions are modelled is also a
-#' modelling choice that runs may vary, e.g. to compare model performance with and without a
-#' rare transition.
+#' Says whether a transition of [trans_meta_t] is viable for modelling in a run. A transition
+#' can be excluded for conceptual reasons (`exclude_anterior`, `exclude_posterior`), because
+#' it is observed too rarely (`min_cardinality_abs`, `min_frequency_rel`), or to compare runs
+#' with and without it.
 #'
-#' The default viability is stored as rows of the root run, 0, usually derived with
-#' `create_trans_viability_t()`. A run that allows or disallows transitions differently
-#' stores a row per transition it changes. Like every run-dependent table, the table is read
-#' through the run's lineage, per transition: a transition takes the row of the closest run in
-#' the lineage that has one, and a transition without any row is viable. A run's resolved set
-#' of transitions is returned by `db$trans_meta_v(id_run)`, and it is the set that the run's
-#' predictor selection, model fitting, prediction, allocation parameters and allocation work
-#' on. A run that branches off its parent (see [allocate()]) and holds rows of its own
-#' predicts its own transition potentials instead of taking its parent's.
+#' The defaults are the rows of the root run, 0; a run stores a row per transition it changes.
+#' Each transition takes the row of the closest run in the lineage that has one and is viable
+#' without any. `db$trans_meta_v(id_run)` returns the resolved set, which the run's predictor
+#' selection, model fitting, prediction and allocation work on. A run that branches off its
+#' parent (see [allocate()]) and holds rows of its own predicts its own transition potentials.
 #'
 #' ```r
-#' # the defaults, as rows of run 0
 #' db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
 #' # run 1 also disallows transition 3
 #' db$trans_viability_t <- as_trans_viability_t(list(id_run = 1L, id_trans = 3L, is_viable = FALSE))

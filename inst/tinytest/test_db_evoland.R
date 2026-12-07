@@ -107,18 +107,33 @@ db$trans_pot_t <- pots(2L, 0)
 expect_equal(db$fetch("trans_pot_t", id_run = 2L)[["value"]], c(0, 0, 0))
 expect_equal(db$fetch("trans_pot_t", id_run = 1L)[["value"]], c(0.5, 0.5, 0.5))
 
-# viability is resolved per run. trans_meta_t holds the identity of the transitions only; the
-# defaults are rows of the root run, which every run inherits
+# create_trans_meta_t() counts the observed changes of class and numbers them by class pair
 expect_equal(
-  db$fetch("trans_viability_t")[, .(id_run, id_trans)],
+  create_trans_meta_t(db),
   data.table::data.table(
-    id_run = 0L,
-    id_trans = 1:4
+    id_trans = 1:4,
+    id_lulc_anterior = c(1L, 1L, 2L, 2L),
+    id_lulc_posterior = c(2L, 3L, 1L, 3L),
+    cardinality = c(84L, 17L, 17L, 30L),
+    frequency_rel = c(84, 17, 17, 30) / 148,
+    frequency_abs = c(84, 17, 17, 30) / nrow(db$trans_v())
   ),
   check.attributes = FALSE
 )
-expect_equal(db$trans_meta_v(id_run = 2L)[["is_viable"]], rep(TRUE, 4L))
 
+# create_trans_viability_t() derives a run's rows from thresholds and exclusions; with both
+# thresholds, meeting either keeps a transition viable
+viable_by <- function(...) create_trans_viability_t(db, ...)[order(id_trans), is_viable]
+expect_equal(viable_by(min_cardinality_abs = 50L), c(TRUE, FALSE, FALSE, FALSE))
+expect_equal(viable_by(min_frequency_rel = 0.2), c(TRUE, FALSE, FALSE, TRUE))
+expect_equal(
+  viable_by(min_cardinality_abs = 50L, min_frequency_rel = 0.2),
+  c(TRUE, FALSE, FALSE, TRUE)
+)
+expect_equal(viable_by(exclude_anterior = 2L, exclude_posterior = 2L), c(FALSE, TRUE, FALSE, FALSE))
+expect_equal(create_trans_viability_t(db, id_run = 2L)[["id_run"]], rep(2L, 4L))
+
+# viability is resolved per run, through its lineage; the defaults are rows of the root run:
 # the child disallows transition 1; the grandchild allows it again and disallows 4 instead
 db$trans_viability_t <- as_trans_viability_t(list(
   id_run = c(1L, 2L, 2L),
