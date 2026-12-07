@@ -10,15 +10,23 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
-// raster_neighbors_cpp
-List raster_neighbors_cpp(int nrow, int ncol);
-RcppExport SEXP _evoland_plus_raster_neighbors_cpp(SEXP nrowSEXP, SEXP ncolSEXP) {
+// allocate_clumpy_cpp
+IntegerVector allocate_clumpy_cpp(IntegerVector landscape, int nrow, int ncol, DataFrame transitions, DataFrame potentials, std::string method, std::string area_dist, bool avoid_aggregation, int batch_size, int n_bins);
+RcppExport SEXP _evoland_plus_allocate_clumpy_cpp(SEXP landscapeSEXP, SEXP nrowSEXP, SEXP ncolSEXP, SEXP transitionsSEXP, SEXP potentialsSEXP, SEXP methodSEXP, SEXP area_distSEXP, SEXP avoid_aggregationSEXP, SEXP batch_sizeSEXP, SEXP n_binsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type landscape(landscapeSEXP);
     Rcpp::traits::input_parameter< int >::type nrow(nrowSEXP);
     Rcpp::traits::input_parameter< int >::type ncol(ncolSEXP);
-    rcpp_result_gen = Rcpp::wrap(raster_neighbors_cpp(nrow, ncol));
+    Rcpp::traits::input_parameter< DataFrame >::type transitions(transitionsSEXP);
+    Rcpp::traits::input_parameter< DataFrame >::type potentials(potentialsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type method(methodSEXP);
+    Rcpp::traits::input_parameter< std::string >::type area_dist(area_distSEXP);
+    Rcpp::traits::input_parameter< bool >::type avoid_aggregation(avoid_aggregationSEXP);
+    Rcpp::traits::input_parameter< int >::type batch_size(batch_sizeSEXP);
+    Rcpp::traits::input_parameter< int >::type n_bins(n_binsSEXP);
+    rcpp_result_gen = Rcpp::wrap(allocate_clumpy_cpp(landscape, nrow, ncol, transitions, potentials, method, area_dist, avoid_aggregation, batch_size, n_bins));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -59,53 +67,44 @@ BEGIN_RCPP
 END_RCPP
 }
 // grow_patch_cpp
-IntegerVector grow_patch_cpp(IntegerVector landscape, const IntegerVector& ant_landscape, const NumericVector& probs, const IntegerVector& nbr_above, const IntegerVector& nbr_below, const IntegerVector& nbr_left, const IntegerVector& nbr_right, int pivot, int target_area, int from_class, int to_class, double elongation, int ncol, bool avoid_aggregation);
-RcppExport SEXP _evoland_plus_grow_patch_cpp(SEXP landscapeSEXP, SEXP ant_landscapeSEXP, SEXP probsSEXP, SEXP nbr_aboveSEXP, SEXP nbr_belowSEXP, SEXP nbr_leftSEXP, SEXP nbr_rightSEXP, SEXP pivotSEXP, SEXP target_areaSEXP, SEXP from_classSEXP, SEXP to_classSEXP, SEXP elongationSEXP, SEXP ncolSEXP, SEXP avoid_aggregationSEXP) {
+IntegerVector grow_patch_cpp(IntegerVector landscape, IntegerVector ant_landscape, int nrow, int ncol, IntegerVector cell, NumericVector value, int pivot, int area, int from_class, int to_class, double elongation, bool avoid_aggregation);
+RcppExport SEXP _evoland_plus_grow_patch_cpp(SEXP landscapeSEXP, SEXP ant_landscapeSEXP, SEXP nrowSEXP, SEXP ncolSEXP, SEXP cellSEXP, SEXP valueSEXP, SEXP pivotSEXP, SEXP areaSEXP, SEXP from_classSEXP, SEXP to_classSEXP, SEXP elongationSEXP, SEXP avoid_aggregationSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< IntegerVector >::type landscape(landscapeSEXP);
-    Rcpp::traits::input_parameter< const IntegerVector& >::type ant_landscape(ant_landscapeSEXP);
-    Rcpp::traits::input_parameter< const NumericVector& >::type probs(probsSEXP);
-    Rcpp::traits::input_parameter< const IntegerVector& >::type nbr_above(nbr_aboveSEXP);
-    Rcpp::traits::input_parameter< const IntegerVector& >::type nbr_below(nbr_belowSEXP);
-    Rcpp::traits::input_parameter< const IntegerVector& >::type nbr_left(nbr_leftSEXP);
-    Rcpp::traits::input_parameter< const IntegerVector& >::type nbr_right(nbr_rightSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type ant_landscape(ant_landscapeSEXP);
+    Rcpp::traits::input_parameter< int >::type nrow(nrowSEXP);
+    Rcpp::traits::input_parameter< int >::type ncol(ncolSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type cell(cellSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type value(valueSEXP);
     Rcpp::traits::input_parameter< int >::type pivot(pivotSEXP);
-    Rcpp::traits::input_parameter< int >::type target_area(target_areaSEXP);
+    Rcpp::traits::input_parameter< int >::type area(areaSEXP);
     Rcpp::traits::input_parameter< int >::type from_class(from_classSEXP);
     Rcpp::traits::input_parameter< int >::type to_class(to_classSEXP);
     Rcpp::traits::input_parameter< double >::type elongation(elongationSEXP);
-    Rcpp::traits::input_parameter< int >::type ncol(ncolSEXP);
     Rcpp::traits::input_parameter< bool >::type avoid_aggregation(avoid_aggregationSEXP);
-    rcpp_result_gen = Rcpp::wrap(grow_patch_cpp(landscape, ant_landscape, probs, nbr_above, nbr_below, nbr_left, nbr_right, pivot, target_area, from_class, to_class, elongation, ncol, avoid_aggregation));
+    rcpp_result_gen = Rcpp::wrap(grow_patch_cpp(landscape, ant_landscape, nrow, ncol, cell, value, pivot, area, from_class, to_class, elongation, avoid_aggregation));
     return rcpp_result_gen;
 END_RCPP
 }
-// allocate_clumpy_cpp
-IntegerVector allocate_clumpy_cpp(IntegerVector landscape, int nrow, int ncol, IntegerVector trans_from, IntegerVector trans_to, List prob_cell, List prob_value, NumericVector area_mean, NumericVector area_var, NumericVector elongation, NumericVector target_rate, int method, int batch_size, bool rarefy, bool shuffle, bool avoid_aggregation, int area_dist);
-RcppExport SEXP _evoland_plus_allocate_clumpy_cpp(SEXP landscapeSEXP, SEXP nrowSEXP, SEXP ncolSEXP, SEXP trans_fromSEXP, SEXP trans_toSEXP, SEXP prob_cellSEXP, SEXP prob_valueSEXP, SEXP area_meanSEXP, SEXP area_varSEXP, SEXP elongationSEXP, SEXP target_rateSEXP, SEXP methodSEXP, SEXP batch_sizeSEXP, SEXP rarefySEXP, SEXP shuffleSEXP, SEXP avoid_aggregationSEXP, SEXP area_distSEXP) {
+// urn_bins_cpp
+List urn_bins_cpp(NumericMatrix potential, NumericVector quota, int n_bins, NumericVector min_expected, IntegerVector pivot, IntegerVector trans, IntegerVector size, IntegerVector removed, IntegerVector allocated_to, NumericVector area_mean);
+RcppExport SEXP _evoland_plus_urn_bins_cpp(SEXP potentialSEXP, SEXP quotaSEXP, SEXP n_binsSEXP, SEXP min_expectedSEXP, SEXP pivotSEXP, SEXP transSEXP, SEXP sizeSEXP, SEXP removedSEXP, SEXP allocated_toSEXP, SEXP area_meanSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< IntegerVector >::type landscape(landscapeSEXP);
-    Rcpp::traits::input_parameter< int >::type nrow(nrowSEXP);
-    Rcpp::traits::input_parameter< int >::type ncol(ncolSEXP);
-    Rcpp::traits::input_parameter< IntegerVector >::type trans_from(trans_fromSEXP);
-    Rcpp::traits::input_parameter< IntegerVector >::type trans_to(trans_toSEXP);
-    Rcpp::traits::input_parameter< List >::type prob_cell(prob_cellSEXP);
-    Rcpp::traits::input_parameter< List >::type prob_value(prob_valueSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type potential(potentialSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type quota(quotaSEXP);
+    Rcpp::traits::input_parameter< int >::type n_bins(n_binsSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type min_expected(min_expectedSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type pivot(pivotSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type trans(transSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type size(sizeSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type removed(removedSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type allocated_to(allocated_toSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type area_mean(area_meanSEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type area_var(area_varSEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type elongation(elongationSEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type target_rate(target_rateSEXP);
-    Rcpp::traits::input_parameter< int >::type method(methodSEXP);
-    Rcpp::traits::input_parameter< int >::type batch_size(batch_sizeSEXP);
-    Rcpp::traits::input_parameter< bool >::type rarefy(rarefySEXP);
-    Rcpp::traits::input_parameter< bool >::type shuffle(shuffleSEXP);
-    Rcpp::traits::input_parameter< bool >::type avoid_aggregation(avoid_aggregationSEXP);
-    Rcpp::traits::input_parameter< int >::type area_dist(area_distSEXP);
-    rcpp_result_gen = Rcpp::wrap(allocate_clumpy_cpp(landscape, nrow, ncol, trans_from, trans_to, prob_cell, prob_value, area_mean, area_var, elongation, target_rate, method, batch_size, rarefy, shuffle, avoid_aggregation, area_dist));
+    rcpp_result_gen = Rcpp::wrap(urn_bins_cpp(potential, quota, n_bins, min_expected, pivot, trans, size, removed, allocated_to, area_mean));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -140,28 +139,29 @@ BEGIN_RCPP
 END_RCPP
 }
 // calculate_class_stats_cpp
-DataFrame calculate_class_stats_cpp(IntegerMatrix mat, double cellsize);
-RcppExport SEXP _evoland_plus_calculate_class_stats_cpp(SEXP matSEXP, SEXP cellsizeSEXP) {
+DataFrame calculate_class_stats_cpp(IntegerMatrix mat, double cellsize, int directions);
+RcppExport SEXP _evoland_plus_calculate_class_stats_cpp(SEXP matSEXP, SEXP cellsizeSEXP, SEXP directionsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< IntegerMatrix >::type mat(matSEXP);
     Rcpp::traits::input_parameter< double >::type cellsize(cellsizeSEXP);
-    rcpp_result_gen = Rcpp::wrap(calculate_class_stats_cpp(mat, cellsize));
+    Rcpp::traits::input_parameter< int >::type directions(directionsSEXP);
+    rcpp_result_gen = Rcpp::wrap(calculate_class_stats_cpp(mat, cellsize, directions));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_evoland_plus_raster_neighbors_cpp", (DL_FUNC) &_evoland_plus_raster_neighbors_cpp, 2},
+    {"_evoland_plus_allocate_clumpy_cpp", (DL_FUNC) &_evoland_plus_allocate_clumpy_cpp, 10},
     {"_evoland_plus_must_cpp", (DL_FUNC) &_evoland_plus_must_cpp, 2},
     {"_evoland_plus_sample_lognorm_area_cpp", (DL_FUNC) &_evoland_plus_sample_lognorm_area_cpp, 2},
     {"_evoland_plus_sample_normal_area_cpp", (DL_FUNC) &_evoland_plus_sample_normal_area_cpp, 2},
-    {"_evoland_plus_grow_patch_cpp", (DL_FUNC) &_evoland_plus_grow_patch_cpp, 14},
-    {"_evoland_plus_allocate_clumpy_cpp", (DL_FUNC) &_evoland_plus_allocate_clumpy_cpp, 17},
+    {"_evoland_plus_grow_patch_cpp", (DL_FUNC) &_evoland_plus_grow_patch_cpp, 12},
+    {"_evoland_plus_urn_bins_cpp", (DL_FUNC) &_evoland_plus_urn_bins_cpp, 10},
     {"_evoland_plus_greedy_fill_cpp", (DL_FUNC) &_evoland_plus_greedy_fill_cpp, 4},
     {"_evoland_plus_distance_neighbors_chunked_cpp", (DL_FUNC) &_evoland_plus_distance_neighbors_chunked_cpp, 6},
-    {"_evoland_plus_calculate_class_stats_cpp", (DL_FUNC) &_evoland_plus_calculate_class_stats_cpp, 2},
+    {"_evoland_plus_calculate_class_stats_cpp", (DL_FUNC) &_evoland_plus_calculate_class_stats_cpp, 3},
     {NULL, NULL, 0}
 };
 

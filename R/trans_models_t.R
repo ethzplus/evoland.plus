@@ -1,3 +1,49 @@
+TRANS_MODELS_T <- table_spec(
+  "trans_models_t",
+  columns = c(
+    id_run = "int",
+    id_trans = "int",
+    learner_id = "char",
+    learner_params = "map",
+    learner_spec = "list",
+    crossval_score = "map",
+    crossval_predictions = "list",
+    learner_full = "list"
+  ),
+  descriptions = c(
+    id_run = "Foreign key to [runs_t]",
+    id_trans = "Foreign key to [trans_meta_t]",
+    learner_id = paste(
+      "mlr3 twoclass",
+      "[LearnerClassif](https://mlr3.mlr-org.com/reference/LearnerClassif.html) key, e.g.",
+      "`\"classif.ranger\"`"
+    ),
+    learner_params = paste(
+      "MAP of atomic scalar learner hyperparameters for querying; complete hyperparameters",
+      "are captured by `learner_spec`. A fit that failed is recorded as a sentinel row whose",
+      "`learner_params` holds a single `error_message` entry, and whose `learner_full` is",
+      "`NULL`"
+    ),
+    learner_spec = paste(
+      "BLOB of serialized untrained mlr3 `Learner`; for AutoTuners, this is the optimal inner",
+      "learner after tuning"
+    ),
+    crossval_score = paste(
+      "MAP of cross-validation performance scores (from `prediction$score(measures)`)"
+    ),
+    crossval_predictions = paste(
+      "BLOB of serialized mlr3 `PredictionClassif` on the held-out test split"
+    ),
+    learner_full = paste(
+      "BLOB of serialized trained mlr3 `Learner` fitted on the full dataset, used for",
+      "extrapolation"
+    )
+  ),
+  key_cols = c("id_run", "id_trans", "learner_id"),
+  partition_cols = "id_run",
+  inherit_by = "id_trans"
+)
+
 #' Create Transition Models Table
 #'
 #' Creates a trans_models_t table for storing transition model metadata and
@@ -5,52 +51,14 @@
 #' structure for storing fitted models via the mlr3 interface.
 #'
 #' @name trans_models_t
+#' @include ducklake_db_utils.R
 #'
 #' @param x A list or data.frame coercible to a data.table
 #'
-#' @return A data.table of class "trans_models_t" with columns:
-#'   - `id_run`: Foreign key to runs_t
-#'   - `id_trans`: Foreign key to trans_meta_t
-#'   - `learner_id`: mlr3 twoclass [LearnerClassif](https://mlr3.mlr-org.com/reference/LearnerClassif.html)
-#'     key, e.g. `"classif.ranger"`
-#'   - `learner_params`: MAP of atomic scalar learner hyperparameters for
-#'     querying; complete hyperparameters are captured by `learner_spec`.
-#'     A fit that failed is recorded as a sentinel row whose `learner_params`
-#'     holds a single `error_message` entry, and whose `learner_full` is `NULL`
-#'   - `learner_spec`: BLOB of serialized untrained mlr3 `Learner`; for
-#'     AutoTuners, this is the optimal inner learner after tuning
-#'   - `crossval_score`: MAP of cross-validation performance scores
-#'     (from `prediction$score(measures)`)
-#'   - `crossval_predictions`: BLOB of serialized mlr3 `PredictionClassif`
-#'     on the held-out test split
-#'   - `learner_full`: BLOB of serialized trained mlr3 `Learner` fitted on
-#'     the full dataset, used for extrapolation
+#' @eval table_spec_rd(TRANS_MODELS_T)
 #' @export
 as_trans_models_t <- function(x) {
-  if (missing(x)) {
-    x <- data.table::data.table(
-      id_run = integer(0),
-      id_trans = integer(0),
-      learner_id = character(0),
-      learner_params = list(),
-      learner_spec = list(),
-      crossval_score = list(),
-      crossval_predictions = list(),
-      learner_full = list()
-    )
-  }
-
-  data.table::setDT(x) |>
-    cast_dt_col("id_run", "int") |>
-    cast_dt_col("id_trans", "int")
-
-  as_ducklake_db_t(
-    x,
-    "trans_models_t",
-    key_cols = c("id_run", "id_trans", "learner_id"),
-    map_cols = c("learner_params", "crossval_score"),
-    partition_cols = "id_run"
-  )
+  as_table_t(x, TRANS_MODELS_T)
 }
 
 # Validates that `learner` is an mlr3 Learner that supports twoclass classification,
@@ -324,12 +332,7 @@ fit_partial_models <- function(
     measures <- mlr3::msrs(measures)
   }
 
-  viable_trans <-
-    viable_trans_meta(self, id_trans)[, .(id_trans)][
-      selected_trans_preds_nested(self, id_run),
-      on = "id_trans",
-      nomatch = NULL
-    ]
+  viable_trans <- selected_trans_preds_nested(self, id_trans, id_run)
 
   coerce_learner_for_classif(learner)
   stopifnot(
@@ -416,14 +419,7 @@ fit_full_models <- function(
     coerce_learner_for_classif(learner)
 
     # Direct mode: get viable transitions with their predictor lists
-    viable_trans <-
-      viable_trans_meta(self, id_trans)[,
-        .(id_trans)
-      ][
-        selected_trans_preds_nested(self, id_run),
-        on = "id_trans",
-        nomatch = NULL
-      ]
+    viable_trans <- selected_trans_preds_nested(self, id_trans, id_run)
 
     message(glue::glue(
       "Fitting full models for {nrow(viable_trans)} transitions..."
@@ -452,7 +448,8 @@ fit_full_models <- function(
     # Identify the best partial model per transition (using QUALIFY window function)
     # and get the predictor ID lists from trans_preds_t in the same query. Both are read
     # through the lineage of id_run, so they may come from different ancestors; the full
-    # models are labelled with id_run.
+    # models are labelled with id_run. The partial models may be inherited from an ancestor
+    # that allows transitions this run does not, hence the join to the viable transitions.
     best_models <-
       self$get_query(
         r"[
@@ -477,11 +474,11 @@ fit_full_models <- function(
         tm.crossval_score,
         tm.crossval_predictions,
       from
-        {self$get_read_expr("trans_models_t", id_run = id_run)} tm,
-        preds_nested pn
+        {self$get_read_expr("trans_models_t", id_run = id_run)} tm
+      inner join preds_nested pn using (id_trans)
+      semi join {viable_trans_read_expr(self, id_trans, id_run)} using (id_trans)
       where
-        pn.id_trans = tm.id_trans
-        and tm.learner_spec is not null
+        tm.learner_spec is not null
       qualify row_number() over (
           partition by tm.id_trans
           -- learner_id breaks ties (e.g. two learners scoring an identical AUC), so the
@@ -496,10 +493,6 @@ fit_full_models <- function(
         c("learner_params", "crossval_score"),
         kv_df_to_list
       )
-    if (!is.null(id_trans)) {
-      keep <- best_models[["id_trans"]] %in% id_trans
-      best_models <- best_models[keep]
-    }
 
     message(glue::glue(
       "Fitting full models for {nrow(best_models)} transitions..."
@@ -524,34 +517,12 @@ fit_full_models <- function(
 validate.trans_models_t <- function(x, ...) {
   NextMethod()
 
-  data.table::setcolorder(
-    x,
-    c(
-      "id_run",
-      "id_trans",
-      "learner_id",
-      "learner_params",
-      "learner_spec",
-      "crossval_score",
-      "crossval_predictions",
-      "learner_full"
-    )
-  )
-
   # Skip soft checks if empty
   if (nrow(x) == 0L) {
     return(x)
   }
 
   stopifnot(
-    is.integer(x[["id_run"]]),
-    is.integer(x[["id_trans"]]),
-    is.character(x[["learner_id"]]),
-    is.list(x[["learner_params"]]),
-    is.list(x[["learner_spec"]]),
-    is.list(x[["crossval_score"]]),
-    is.list(x[["crossval_predictions"]]),
-    is.list(x[["learner_full"]]),
     all(x[["id_trans"]] > 0),
     !any(x[["learner_id"]] == "")
   )

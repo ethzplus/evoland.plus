@@ -2,65 +2,115 @@
 % Please edit documentation in R/alloc_clumpy.R
 \name{alloc_clumpy_spec}
 \alias{alloc_clumpy_spec}
-\title{CLUMPY allocator}
+\title{CLUMPY Allocator}
 \usage{
 alloc_clumpy_spec(
   area_dist = c("lognormal", "normal"),
-  avoid_aggregation = FALSE,
+  avoid_aggregation = TRUE,
   batch_size = 0L,
-  default_elongation = 0.5
+  default_elongation = 0.5,
+  n_bins = 100L
 )
 }
 \arguments{
-\item{area_dist}{Character; patch-area distribution, \code{"lognormal"} (default) or \code{"normal"}
-(Gaussian with sd = \code{sqrt(patch_size_variance)}, clamped to >= 1).}
+\item{area_dist}{Character; the distribution of patch areas, \code{"lognormal"} (default) or
+\code{"normal"}, with the mean and variance of the transition. Areas are rounded to whole cells
+and are at least one cell. The normal is raised to one cell where it draws less, which
+raises the mean area where the variance is large relative to the mean; the log-normal keeps
+the mean, up to rounding. Ignored for uSAM.}
 
-\item{avoid_aggregation}{Logical, default \code{FALSE}; if \code{TRUE}, uPAM patches that would merge with
-an existing patch fail and allocate nothing (clumpy \code{GaussianPatcher} semantics). Ignored for
-the mono-pixel uSAM path.}
+\item{avoid_aggregation}{Logical. If \code{TRUE} (default), patches of one transition from the
+same period never touch: a patch that would touch another one, or that cannot reach its
+area, fails and changes nothing. The patches then have the prescribed distributions of size
+and elongation, but where cells of high potential are dense relative to the quantity of
+change, part of the change moves to cells of lower potential (see Warnings). If \code{FALSE},
+patches may merge: change follows the potentials more closely, but merged patches are
+larger and shaped differently than prescribed. Either way, patches may grow next to land
+that had the target class before the period. Ignored for uSAM.}
 
-\item{batch_size}{Integer; uPAM pivots attempted per MuST re-draw. \code{0} (default) auto-scales
-to ~1\% of each class's source pool, bounding the number of MuST passes so large rasters
-stay tractable; \verb{> 0} is an explicit cap (1 = strict uPAM); \verb{< 0} processes all candidates
-in a single pass. Ignored for uSAM.}
+\item{batch_size}{Integer; how many patches uPAM grows before it updates the probabilities of
+the cells left. All values are unbiased; the fewer patches share an update, the closer a
+single realisation comes to the potentials in every range of potential, at the cost of more
+passes over the cells. \code{0} (default) grows as many patches per update as 1 \% of the cells of
+the anterior class, so that large maps take few passes; \code{1} updates after every patch, the
+slowest; a negative value grows all patches drawn in one pass, the fastest. Ignored for
+uSAM.}
 
-\item{default_elongation}{Numeric in [0, 1]; patch elongation for transitions whose
-\code{patch_elongation} is missing (0 isometric, 1 linear).}
+\item{default_elongation}{Numeric in [0, 1]; the elongation of the patches of transitions
+whose \code{patch_elongation} is missing (0 compact, 1 linear). Ignored for uSAM.}
+
+\item{n_bins}{Integer >= 1; uPAM groups the cells of an anterior class by their potentials
+into at most this many bins (default 100) to update their probabilities as cells change.
+Fewer bins update more coarsely. A bin must expect at least ten patches, so a small
+quantity of change uses fewer bins than this. Ignored for uSAM.}
 }
 \value{
 An allocator specification for \code{\link[=allocate]{allocate()}}.
 }
 \description{
-Stochastic, unbiased allocation after Mazy (2022, Ch. 3), reimplemented from
-\href{https://github.com/mmyrte/clumpy}{CLUMPY}. The whole pivot-selection and patch-growth
-routine runs in C++ (\code{\link[=allocate_clumpy_cpp]{allocate_clumpy_cpp()}}). The method is chosen from the patch
-parameters in \code{alloc_params_t}:
+Allocates land use change stochastically and without bias, after Mazy (2022, Ch. 3) and
+Mazy & Longaretti (2023), reimplemented in C++ from \href{https://github.com/mmyrte/clumpy}{CLUMPY}.
+Each allocation is one random realisation: over many realisations, e.g. runs that differ only
+in their seed, every cell changes as often as its transition potential prescribes. A single
+realisation is one plausible map, not the most likely one; \code{\link[=alloc_greedy_spec]{alloc_greedy_spec()}} puts change
+on the highest potentials instead.
+}
+\section{Methods}{
+The method is chosen per period from the patch parameters in \code{alloc_params_t}:
 \itemize{
-\item \strong{uSAM} (Unbiased Simple Allocation Method, Mazy sec. 3.4.1) when every transition is
-mono-pixel (\code{mean_patch_size == 1} and \code{patch_size_variance == 0}): one MuST (Multinomial
-Sampling Test, Mazy App. 3.B; the same test the reference \code{clumpy} calls "GART") pass per
-anterior class, each selected pivot allocated as a single cell. Quantity of change is
-enforced in expectation.
-\item \strong{uPAM} (Unbiased Patch Allocation Method, Mazy sec. 3.4.2, Fig. 3.2) otherwise: iterative
-MuST with a per-transition pixel quota and sampling without replacement. Affordable here
-because evoland.plus's potentials come from a fixed fitted model, so the marginal density does
-not need to be re-estimated between patches.
+\item \strong{uSAM} (unbiased simple allocation method) where every transition changes single cells,
+with a \code{mean_patch_size} of 1 and a \code{patch_size_variance} of 0 or missing. Every cell of an
+anterior class changes with its potential. The quantity of change, \code{round(rate * n_anterior)} cells (see \code{\link[=allocate]{allocate()}}), is met on average: the number of changed cells
+varies between realisations.
+\item \strong{uPAM} (unbiased patch allocation method) otherwise. Change is allocated in patches, each
+grown from a starting cell drawn at random in proportion to the potentials, until each
+transition's quantity of change is reached. The changed cells reach it and exceed it by less
+than one patch, or fall short where no cell left can form a patch.
+}
 }
 
-Multi-pixel patches require uPAM; "uSAM with patches larger than one pixel" is not a valid
-method, hence the automatic selection rather than a user switch.
+\section{Patches}{
+uPAM reads the patch parameters of each transition from \code{alloc_params_t}: \code{mean_patch_size}
+and \code{patch_size_variance} give the distribution of patch areas in cells (see \code{area_dist}), and
+\code{patch_elongation} the shape that patches grow towards, from 0 (compact) to 1 (linear). A
+transition without a mean patch size gets patches of one cell; one without a variance,
+patches of exactly its mean size; one without an elongation, \code{default_elongation}.
 
-The per-cell pivot probability is divided by the mean patch area (the 1/E(sigma) factor,
-Mazy Fig. 3.2) so that the allocated quantity of change matches the target transition rate;
-without it allocation over-shoots by roughly the mean patch size.
-
-The patch parameters are read from \code{alloc_params_t}: \code{mean_patch_size} and
-\code{patch_size_variance} give the patch-area distribution, \code{patch_elongation} its shape.
-
-The allocator works on a raster built from \code{coords_t}, so it needs coordinate points on a
-regular grid. R's random number generator drives it, so \code{\link[=set.seed]{set.seed()}} makes a realisation
-replay.
+The starting cells follow the potentials; the other cells of a patch are chosen among its
+neighbors by potential and shape. The changed cells as a whole therefore follow the
+potentials only where these vary little over the extent of a patch. Where potentials vary
+from cell to cell and change is to follow them cell by cell, use patches of one cell (uSAM).
 }
+
+\section{Warnings}{
+At most one warning per period:
+\itemize{
+\item "the transition probabilities of N cell draws summed above 1" (uSAM): for these cells, the
+potentials of the transitions from their class sum to more than 1. They were scaled to sum
+to 1, so these transitions change fewer cells than their potentials prescribe. Check the
+rates and the potentials, see \code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}}.
+\item "uPAM: up to N cells of expected change moved to cells of other potentials": the cells
+where this change was expected had all changed already or were blocked by patches that
+failed, so it was placed on the other cells of the transition, in proportion to their
+potentials. This happens where cells of high potential are dense relative to the quantity
+of change, mostly with \code{avoid_aggregation}. The larger N is relative to the quantity of
+change, the more change is displaced towards lower potentials; \code{avoid_aggregation = FALSE}
+or smaller patches reduce it.
+\item "uPAM: the quota was not met by N cells": no cell left with a potential could form a patch,
+so fewer cells changed than demanded. Check that the potentials of the transition cover
+enough cells for its quantity of change and patch size.
+}
+}
+
+\section{Reproducibility}{
+The allocator draws only from R's random number generator, so a seed set with \code{\link[=set.seed]{set.seed()}},
+or a run's \code{rng_seed} (see \code{\link[=allocate]{allocate()}}), replays a realisation.
+}
+
 \references{
 Mazy, 2022 (\url{https://theses.hal.science/tel-04382012v1}), Ch. 3.
+
+Mazy, F.-R., Longaretti, P.-Y., 2023. Towards a generic theoretical framework for
+pattern-based LUCC modeling. Environmental Modelling & Software 166, 105706.
+\doi{10.1016/j.envsoft.2023.105706}
 }

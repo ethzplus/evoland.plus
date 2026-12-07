@@ -7,10 +7,12 @@
 NULL
 
 #' @describeIn evoland_db_util Gets the read expression for a given table, taking into
-#' account the run lineage and distinctness columns. If the table has no `id_run` column
-#' or is the `runs_t` table itself, falls back to the default read expression.
-#' Otherwise, constructs a read expression that filters for `id_run` and its lineage,
-#' using the distinctness columns to determine which slices of data to include.
+#' account the run lineage. Whether a table is run-scoped, and which columns form one
+#' inheritance slice, is the `inherit_by` of its `table_spec()` in `EVOLAND_SCHEMA`; a table
+#' that is not in the registry is run-scoped if its stored metadata carries `inherit_by`.
+#' A table that is not run-scoped, or a read without `id_run`, falls back to the default
+#' read expression. Otherwise, the read expression filters for `id_run` and its lineage,
+#' taking each slice from the closest run in the lineage that holds it.
 #' @param self The `evoland_db` instance
 #' @param super The superclass (parent class) environment.
 #' @param table_name The name of the table to read from
@@ -18,49 +20,35 @@ NULL
 #' @return A SQL expression string to read most specific data for slice
 get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
   base_read_expr <- super$get_read_expr(table_name)
-  all_cols <- self$get_query(
-    "select column_name from (describe {base_read_expr})",
-    as_atomic = TRUE
-  )
-
-  if (
-    is.null(id_run) || # no run to read
-      !("id_run" %in% all_cols) || # no id_run in table
-      table_name == "runs_t" # runs_t table itself
-  ) {
-    return(super$get_read_expr(table_name))
+  if (is.null(id_run)) {
+    return(base_read_expr)
   }
 
-  # Hardcode the set of columns to probe for distinctness; i.e. if any value is present
-  # for a given distinctness tuple, the corresponding slice of data will be used. This
-  # is a tradeoff: we could also choose to fall through on each coordinate point, but
-  # that would blow up the query time.
-  theoretical_distinctness_cols <- c(
-    "id_run",
-    "id_period",
-    "id_period_post",
-    "id_trans",
-    "id_pred"
-  )
-  distinctness_cols <- intersect(all_cols, theoretical_distinctness_cols)
-  inheritance_key_cols <- setdiff(distinctness_cols, "id_run")
+  inherit_by <- if (table_name %in% names(EVOLAND_SCHEMA)) {
+    EVOLAND_SCHEMA[[table_name]][["inherit_by"]]
+  } else {
+    self$get_table_metadata(table_name)[["inherit_by"]]
+  }
+  if (is.null(inherit_by)) {
+    return(base_read_expr)
+  }
 
-  # .envir, or the statement would be interpolated in this helper's frame
-  sql <- function(...) glue::glue_sql(..., .con = self$connection, .envir = parent.frame())
+  distinctness_cols <- c("id_run", inherit_by)
+
   run_lineage <- get_lineage(self$runs_t, as.integer(id_run))
 
   # Single run in lineage: just filter for id_run
   if (length(run_lineage) == 1L) {
-    return(sql("(select * from {base_read_expr} where id_run = {id_run})"))
+    return(self$interpolate_sql("(select * from {base_read_expr} where id_run = {id_run})"))
   }
 
   # map each id_run in lineage to its distance from the requested run; used to
   # find the minimum distance. e.g. if run_lineage is (3, 2, 0) we get
   # case id_run when 3 then 1 when 2 then 2 when 0 then 3 else 999999 end
-  run_case <- sql(
+  run_case <- self$interpolate_sql(
     "case b.id_run {when_clauses} else 999999 end",
     when_clauses = glue::glue_sql_collapse(
-      sql("when {run_lineage} then {seq_along(run_lineage)}"),
+      self$interpolate_sql("when {run_lineage} then {seq_along(run_lineage)}"),
       sep = " "
     )
   )
@@ -68,7 +56,7 @@ get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
   ctes <- list()
 
   # return one row per tuple of available data within lineage
-  ctes[["data_present"]] <- sql(
+  ctes[["data_present"]] <- self$interpolate_sql(
     r"[
     select distinct
       {`distinctness_cols`*}
@@ -81,20 +69,20 @@ get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
 
   # Special case for id_period: need self-join on id_period AND id_period=0;
   # currently only relevant for pred_data_t, but let's generalize just in case
-  if ("id_period" %in% inheritance_key_cols) {
+  if ("id_period" %in% inherit_by) {
     join_conditions <- lapply(
-      inheritance_key_cols,
+      inherit_by,
       function(col) {
         if (col == "id_period") {
           # special case for id_period: self-join data_present to allow for
           # id_period=0 fallback
-          return(sql("(a.{`col`} = b.{`col`} or b.{`col`} = 0)"))
+          return(self$interpolate_sql("(a.{`col`} = b.{`col`} or b.{`col`} = 0)"))
         }
-        sql("a.{`col`} = b.{`col`}")
+        self$interpolate_sql("a.{`col`} = b.{`col`}")
       }
     )
     # reduce data_present to one row per most specific id_run
-    ctes[["best_run"]] <- sql(
+    ctes[["best_run"]] <- self$interpolate_sql(
       r"[
       select
         {group_cols},
@@ -108,11 +96,14 @@ get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
       group by
         {group_cols}
       ]",
-      group_cols = glue::glue_sql_collapse(sql("b.{`inheritance_key_cols`}"), sep = ", ")
+      group_cols = glue::glue_sql_collapse(
+        self$interpolate_sql("b.{`inherit_by`}"),
+        sep = ", "
+      )
     )
-  } else if (length(inheritance_key_cols) > 0L) {
+  } else if (length(inherit_by) > 0L) {
     # general case: find minimum distance id_run for each tuple of inheritance key cols
-    ctes[["best_run"]] <- sql(
+    ctes[["best_run"]] <- self$interpolate_sql(
       r"[
       select
         {group_cols},
@@ -122,17 +113,20 @@ get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
       group by
         {group_cols}
       ]",
-      group_cols = glue::glue_sql_collapse(sql("b.{`inheritance_key_cols`}"), sep = ", ")
+      group_cols = glue::glue_sql_collapse(
+        self$interpolate_sql("b.{`inherit_by`}"),
+        sep = ", "
+      )
     )
   } else {
     # no inheritance keys: the nearest run holding any data wins
-    ctes[["best_run"]] <- sql(
+    ctes[["best_run"]] <- self$interpolate_sql(
       "select arg_min(b.id_run, {run_case}) as id_run from data_present b"
     )
   }
 
   # use a semi join to filter the table using best_run
-  sql(
+  self$interpolate_sql(
     r"[(
     with
       data_present as (

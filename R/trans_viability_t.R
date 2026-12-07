@@ -1,0 +1,115 @@
+TRANS_VIABILITY_T <- table_spec(
+  "trans_viability_t",
+  columns = c(
+    id_run = "int",
+    id_trans = "int",
+    is_viable = "bool"
+  ),
+  descriptions = c(
+    id_run = "Foreign key to [runs_t]",
+    id_trans = "Foreign key to [trans_meta_t]",
+    is_viable = paste(
+      "Whether the transition is viable for modelling in this run (and the runs inheriting",
+      "from it)"
+    )
+  ),
+  key_cols = c("id_run", "id_trans"),
+  inherit_by = "id_trans"
+)
+
+#' Create Transition Viability Table
+#'
+#' Says whether a transition of [trans_meta_t] is viable for modelling in a run. A transition
+#' can be excluded for conceptual reasons (`exclude_anterior`, `exclude_posterior`), because
+#' it is observed too rarely (`min_cardinality_abs`, `min_frequency_rel`), or to compare runs
+#' with and without it.
+#'
+#' The defaults are the rows of the root run, 0; a run stores a row per transition it changes.
+#' Each transition takes the row of the closest run in the lineage that has one and is viable
+#' without any. `db$trans_meta_v(id_run)` returns the resolved set, which the run's predictor
+#' selection, model fitting, prediction and allocation work on. A run that branches off its
+#' parent (see [allocate()]) and holds rows of its own predicts its own transition potentials.
+#'
+#' ```r
+#' db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
+#' # run 1 also disallows transition 3
+#' db$trans_viability_t <- as_trans_viability_t(list(id_run = 1L, id_trans = 3L, is_viable = FALSE))
+#' ```
+#'
+#' @name trans_viability_t
+#' @include ducklake_db_utils.R
+#'
+#' @param x A list or data.frame coercible to a data.table
+#' @param db An [evoland_db] instance, whose `trans_meta_t` is read
+#' @param min_cardinality_abs Minimum absolute number of transitions for viability (optional)
+#' @param min_frequency_rel Minimum relative frequency of transitions for viability (optional)
+#' @param exclude_anterior Vector of id_lulc values to exclude as anterior (source) classes
+#' @param exclude_posterior Vector of id_lulc values to exclude as posterior (target) classes
+#' @param id_run Integer, the run the rows are for; 0, the root run, for the defaults
+#'
+#' @eval table_spec_rd(TRANS_VIABILITY_T)
+#' @export
+as_trans_viability_t <- function(x) {
+  as_table_t(x, TRANS_VIABILITY_T)
+}
+
+#' @describeIn trans_viability_t Mark each transition of `db$trans_meta_t` as viable unless it
+#' is excluded or falls below the thresholds; with both thresholds, a transition is non-viable
+#' only if it falls below both.
+#' @export
+create_trans_viability_t <- function(
+  db,
+  min_cardinality_abs = NULL,
+  min_frequency_rel = NULL,
+  exclude_anterior = NULL,
+  exclude_posterior = NULL,
+  id_run = 0L
+) {
+  stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
+  # a threshold that is not given is met by no transition, so that the other one decides
+  has_threshold <- !is.null(min_cardinality_abs) || !is.null(min_frequency_rel)
+  if (is.null(min_cardinality_abs)) {
+    min_cardinality_abs <- Inf
+  }
+  if (is.null(min_frequency_rel)) {
+    min_frequency_rel <- Inf
+  }
+
+  db$trans_meta_t[, .(
+    id_run = as.integer(id_run),
+    id_trans,
+    is_viable = !(id_lulc_anterior %in%
+      exclude_anterior |
+      id_lulc_posterior %in% exclude_posterior |
+      (has_threshold & cardinality < min_cardinality_abs & frequency_rel < min_frequency_rel))
+  )] |>
+    as_trans_viability_t()
+}
+
+#' @export
+validate.trans_viability_t <- function(x, ...) {
+  NextMethod()
+
+  stopifnot("is_viable must be TRUE or FALSE" = !anyNA(x[["is_viable"]]))
+
+  return(x)
+}
+
+#' @describeIn trans_viability_t Print a trans_viability_t object, passing params to
+#' data.table print
+#' @param nrow see [data.table::print.data.table]
+#' @param ... passed to [data.table::print.data.table]
+#' @export
+print.trans_viability_t <- function(x, nrow = 10, ...) {
+  if (nrow(x) > 0) {
+    cat(glue::glue(
+      "Transition Viability Overrides\n",
+      "Runs: {data.table::uniqueN(x[['id_run']])}, ",
+      "allowed: {sum(x[['is_viable']])}, disallowed: {sum(!x[['is_viable']])}\n\n"
+    ))
+  } else {
+    cat("Transition Viability Overrides (empty)\n")
+  }
+  NextMethod(nrow = nrow, ...)
+  invisible(x)
+}

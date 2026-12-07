@@ -75,49 +75,27 @@ struct UnionFind {
   }
 };
 
-/**
- * @brief Calculate patch elongation from moments of inertia.
- *
- * Based on François-Rémi Mazy (2022)
- * Towards a coherent algorithmic theory and implementation of pattern-based
- * land use and land cover change modeling
- * https://theses.hal.science/tel-04382012, eq 3.I.12.
- * Calculates elongation e = 1 - (lambda1 / lambda2)^(1/2)
- * where lambda1 and lambda2 are eigenvalues of the normalized inertia tensor.
- *
- * @param m00 Number of pixels (0th moment)
- * @param m10 Sum of x coordinates (1st moment x)
- * @param m01 Sum of y coordinates (1st moment y)
- * @param s20 Sum of x^2
- * @param s02 Sum of y^2
- * @param s11 Sum of x*y
- * @return double Elongation index in [0, 1] (0 = circular, 1 = linear)
- */
-double calculate_elongation(double m00, double m10, double m01, double s20,
-                            double s02, double s11) {
-  // Single shared definition lives in clumpy_geometry.h so that the shape
-  // metric measured here during calibration is identical to the one the patch
-  // grower (alloc_clumpy.cpp) targets during allocation.
-  return clumpy::elongation_from_raw_moments(m00, m10, m01, s20, s02, s11);
-}
 
-/**
- * @brief Calculate class statistics (patch metrics) for a raster matrix.
- *
- * This function identifies connected components (patches) using 8-connectivity
- * and calculates:
- * - Mean patch area
- * - Standard deviation of patch area
- * - Mean patch elongation (based on moments of inertia)
- *
- * NA values in the input matrix are treated as background and ignored.
- *
- * @param mat IntegerMatrix representing the landscape/raster.
- * @param cellsize The side length of a cell (resolution).
- * @return DataFrame containing class-level statistics.
- */
+//' Calculate class statistics (patch metrics) for a raster matrix.
+//'
+//' This function identifies connected components (patches) and calculates:
+//' - Mean patch area
+//' - Standard deviation of patch area
+//' - Mean patch elongation (based on moments of inertia)
+//' NA values in the input matrix are treated as background and ignored.
+//'
+//' @param mat IntegerMatrix representing the landscape/raster.
+//' @param cellsize The side length of a cell (resolution).
+//' @param directions 8 (default): cells touching by an edge or a corner belong
+//'   to one patch (queen); 4: by an edge only (rook), the adjacency the CLUMPY
+//'   patch grower uses (Mazy 2022, App. 3.I.2).
+//'
+//' @return DataFrame containing class-level statistics.
 // [[Rcpp::export]]
-DataFrame calculate_class_stats_cpp(IntegerMatrix mat, double cellsize) {
+DataFrame calculate_class_stats_cpp(IntegerMatrix mat, double cellsize,
+                                    int directions = 8) {
+  if (directions != 4 && directions != 8) stop("directions must be 4 or 8");
+  const bool queen = directions == 8;
   int nrow = mat.nrow();
   int ncol = mat.ncol();
   size_t n_total = (size_t)nrow * ncol;
@@ -154,7 +132,7 @@ DataFrame calculate_class_stats_cpp(IntegerMatrix mat, double cellsize) {
       }
 
       // Check Down-Right (r+1, c+1) - Diagonal
-      if (r + 1 < nrow && c + 1 < ncol) {
+      if (queen && r + 1 < nrow && c + 1 < ncol) {
         int val_dr = mat(r + 1, c + 1);
         if (val == val_dr) {
           int idx_dr = (r + 1) + (c + 1) * nrow;
@@ -163,7 +141,7 @@ DataFrame calculate_class_stats_cpp(IntegerMatrix mat, double cellsize) {
       }
 
       // Check Up-Right (r-1, c+1) - Diagonal
-      if (r - 1 >= 0 && c + 1 < ncol) {
+      if (queen && r - 1 >= 0 && c + 1 < ncol) {
         int val_ur = mat(r - 1, c + 1);
         if (val == val_ur) {
           int idx_ur = (r - 1) + (c + 1) * nrow;
@@ -195,7 +173,7 @@ DataFrame calculate_class_stats_cpp(IntegerMatrix mat, double cellsize) {
         class_patch_areas[val].push_back(area);
 
         // Elongation
-        double elongation = calculate_elongation(
+        double elongation = clumpy::elongation_from_raw_moments(
             /*m00=*/n_pixels,
             /*m10=*/uf.sum_x[root],
             /*m01=*/uf.sum_y[root],

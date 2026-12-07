@@ -8,20 +8,13 @@ allocate_clumpy_cpp(
   landscape,
   nrow,
   ncol,
-  trans_from,
-  trans_to,
-  prob_cell,
-  prob_value,
-  area_mean,
-  area_var,
-  elongation,
-  target_rate,
+  transitions,
+  potentials,
   method,
-  batch_size,
-  rarefy,
-  shuffle,
+  area_dist,
   avoid_aggregation,
-  area_dist
+  batch_size,
+  n_bins
 )
 }
 \arguments{
@@ -31,47 +24,50 @@ returned with the allocated changes applied.}
 
 \item{nrow, ncol}{Raster dimensions.}
 
-\item{trans_from, trans_to}{IntegerVectors (length T) of the source/target
-class for each transition.  The set of anterior classes is derived from
-\code{trans_from}.}
+\item{transitions}{Data frame, one row per transition, sorted by
+\code{id_trans}: \code{id_trans}, \code{id_lulc_anterior}, \code{id_lulc_posterior}, \code{quota}
+(integer, cells to allocate, 0 or more; uPAM only), \code{mean_patch_size}
+(finite, above 0), \code{patch_size_variance} (finite, 0 or more) and
+\code{patch_elongation} (finite, in [0, 1] to be meaningful).}
 
-\item{prob_cell, prob_value}{Lists of length T (one element per transition)
-giving the SPARSE adjusted potentials: \code{prob_cell[[t]]} is an integer
-vector of 1-based cell indices and \code{prob_value[[t]]} the matching numeric
-potentials for transition t.  Cells absent from a transition read as 0.}
+\item{potentials}{Data frame of the transition potentials in long form,
+sorted by \code{id_trans} and \code{cell}: \code{id_trans} (integer, of \code{transitions}),
+\code{cell} (integer, 1-based raster cell) and \code{value} (double, finite, above
+0).  A cell without a row has no potential.  Read in place, not copied.}
 
-\item{area_mean, area_var, elongation}{NumericVectors (length T) of patch
-parameters per transition.}
+\item{method}{\code{"uSAM"} (mono-pixel single pass) or \code{"uPAM"} (iterative,
+quota).}
 
-\item{target_rate}{NumericVector (length T) of the target transition rate
-P(v|u) per transition (fraction of source pixels that change).  Used only
-by uPAM to set the per-transition pixel quota.}
+\item{area_dist}{Patch-area distribution, \code{"lognormal"} or \code{"normal"}.}
 
-\item{method}{0 = uSAM (mono-pixel single pass), 1 = uPAM (iterative, quota).}
+\item{avoid_aggregation}{uPAM only: if TRUE, patches that would touch another
+patch of their transition from this period, or cannot reach their area,
+fail and allocate nothing; if FALSE, they may merge, and a patch that runs
+out of cells is kept as grown.}
 
-\item{batch_size}{uPAM only: pivots attempted per MuST re-draw. \verb{> 0} is an
-explicit cap (1 = strict uPAM); \verb{< 0} processes all candidates in one pass;
-\code{0} auto-scales to ~1\% of each class's pool (bounds MuST passes so large
-rasters avoid the O(#patches x pool) cost of strict batch=1).}
+\item{batch_size}{uPAM only: pivots attempted per MuST pass, between two
+updates of the probabilities. \verb{> 0} is an explicit cap (1 = strict uPAM);
+\verb{< 0} processes all candidates of a pass; \code{0} auto-scales to ~1\% of each
+class's pool (bounds the number of MuST passes on large rasters).}
 
-\item{rarefy}{If TRUE, divide pivot probabilities by \code{area_mean} (the
-1/E(sigma) factor) so the allocated quantity of change matches the target.}
-
-\item{shuffle}{If TRUE, randomise pivot processing order.}
-
-\item{avoid_aggregation}{uPAM only: if TRUE, patches that would merge fail
-and allocate nothing (clumpy GaussianPatcher semantics).}
-
-\item{area_dist}{Patch-area distribution: 0 = log-normal, 1 = normal.}
+\item{n_bins}{uPAM only: maximum number of joint bins of potential per
+anterior class for the update of the probabilities (>= 1); fewer where
+the quotas allow fewer than ten patches per bin.}
 }
 \value{
-IntegerVector (length n_cells) of the posterior LULC state.
+IntegerVector (length n_cells) of the posterior LULC state.  One
+warning at most: for uSAM, the number of cells whose potentials summed
+above 1 (rescaled to sum to 1 for their draw) and the largest sum; for
+uPAM, the expected change moved to cells of other potentials, because the
+cells of its own had all been allocated or had failed in patch attempts,
+and the quota left unallocated.
 }
 \description{
-Allocates LULC change for a single period.  See the file header for the
-uSAM vs uPAM methods and the meaning of \code{rarefy} / \code{avoid_aggregation} /
-\code{area_dist}.  The anterior reference is snapshotted internally from
-\code{landscape}, so a cell is eligible as a pivot only while it still equals its
-original source class (prevents a cell changing twice in one time step).
+Allocates LULC change for a single period.  See the header of
+\code{src/alloc_clumpy.cpp} for the uSAM and uPAM methods and the meaning of
+\code{avoid_aggregation} and \code{area_dist}.  The anterior reference is
+snapshotted internally from \code{landscape}, so a cell is eligible as a pivot
+only while it still equals its original source class (prevents a cell
+changing twice in one time step).
 }
 \keyword{internal}
