@@ -448,7 +448,8 @@ fit_full_models <- function(
     # Identify the best partial model per transition (using QUALIFY window function)
     # and get the predictor ID lists from trans_preds_t in the same query. Both are read
     # through the lineage of id_run, so they may come from different ancestors; the full
-    # models are labelled with id_run.
+    # models are labelled with id_run. The partial models may be inherited from an ancestor
+    # that allows transitions this run does not, hence the join to the viable transitions.
     best_models <-
       self$get_query(
         r"[
@@ -473,11 +474,11 @@ fit_full_models <- function(
         tm.crossval_score,
         tm.crossval_predictions,
       from
-        {self$get_read_expr("trans_models_t", id_run = id_run)} tm,
-        preds_nested pn
+        {self$get_read_expr("trans_models_t", id_run = id_run)} tm
+      inner join preds_nested pn using (id_trans)
+      semi join {viable_trans_read_expr(self, id_trans, id_run)} using (id_trans)
       where
-        pn.id_trans = tm.id_trans
-        and tm.learner_spec is not null
+        tm.learner_spec is not null
       qualify row_number() over (
           partition by tm.id_trans
           -- learner_id breaks ties (e.g. two learners scoring an identical AUC), so the
@@ -492,10 +493,6 @@ fit_full_models <- function(
         c("learner_params", "crossval_score"),
         kv_df_to_list
       )
-    # the partial models may be inherited from an ancestor that allows transitions this run
-    # does not
-    keep <- best_models[["id_trans"]] %in% viable_trans_meta(self, id_trans, id_run)[["id_trans"]]
-    best_models <- best_models[keep]
 
     message(glue::glue(
       "Fitting full models for {nrow(best_models)} transitions..."

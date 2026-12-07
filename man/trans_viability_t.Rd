@@ -10,7 +10,7 @@
 as_trans_viability_t(x)
 
 create_trans_viability_t(
-  trans_meta,
+  db,
   min_cardinality_abs = NULL,
   min_frequency_rel = NULL,
   exclude_anterior = NULL,
@@ -23,7 +23,7 @@ create_trans_viability_t(
 \arguments{
 \item{x}{A list or data.frame coercible to a data.table}
 
-\item{trans_meta}{A \link{trans_meta_t} table}
+\item{db}{An \link{evoland_db} instance, whose \code{trans_meta_t} is read}
 
 \item{min_cardinality_abs}{Minimum absolute number of transitions for viability (optional)}
 
@@ -68,7 +68,7 @@ on. A run that branches off its parent (see \code{\link[=allocate]{allocate()}})
 predicts its own transition potentials instead of taking its parent's.
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{# the defaults, as rows of run 0
-db$trans_viability_t <- create_trans_viability_t(db$trans_meta_t, min_cardinality_abs = 5L)
+db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
 # run 1 also disallows transition 3
 db$trans_viability_t <- as_trans_viability_t(list(id_run = 1L, id_trans = 3L, is_viable = FALSE))
 }\if{html}{\out{</div>}}
@@ -81,8 +81,8 @@ data.table print
 }}
 \section{Functions}{
 \itemize{
-\item \code{create_trans_viability_t()}: Mark each transition of \code{trans_meta} as viable unless it is
-excluded or falls below the thresholds; with both thresholds, a transition is non-viable
+\item \code{create_trans_viability_t()}: Mark each transition of \code{db$trans_meta_t} as viable unless it
+is excluded or falls below the thresholds; with both thresholds, a transition is non-viable
 only if it falls below both.
 
 }}

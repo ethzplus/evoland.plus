@@ -128,20 +128,12 @@ set_full_trans_preds <- function(self, reset = FALSE, id_run = 0L) {
 # lineage of `id_run`; the rows are labelled with it, as the models fitted from them belong to
 # that run.
 selected_trans_preds_nested <- function(self, id_trans = NULL, id_run = 0L) {
-  stopifnot("id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans))
-  trans_clause <- if (is.null(id_trans)) {
-    DBI::SQL("")
-  } else if (length(id_trans) == 0L) {
-    DBI::SQL("and false")
-  } else {
-    self$interpolate_sql("and id_trans in ({as.integer(id_trans)*})")
-  }
   self$get_query(
     "select {id_run}::integer as id_run, id_trans,
        list(distinct id_pred order by id_pred) as id_pred
      from {self$get_read_expr('trans_preds_t', id_run = id_run)}
-     semi join (from {trans_meta_read_expr(self, id_run)} where is_viable) using (id_trans)
-     where is_selected {trans_clause}
+     semi join {viable_trans_read_expr(self, id_trans, id_run)} using (id_trans)
+     where is_selected
      group by id_trans
      order by id_trans"
   )
@@ -243,12 +235,12 @@ get_pred_filter_score <- function(
   # are labelled with id_run here. Only the key columns: scores of earlier filters are not
   # passed on to the workers. A run's own sets cover its viable transitions only, but it may
   # inherit the sets of transitions it disallows from an ancestor, which are skipped
-  viable_ids <- viable_trans_meta(self, id_trans, id_run)[["id_trans"]]
   items <-
     self$get_query(
       "select {id_run}::integer as id_run, id_pred, id_trans, is_selected
        from {self$get_read_expr('trans_preds_t', id_run = id_run)}
-       where is_selected and id_trans in ({viable_ids*})"
+       semi join {viable_trans_read_expr(self, id_trans, id_run)} using (id_trans)
+       where is_selected"
     ) |>
     split(by = "id_trans")
 

@@ -51,14 +51,14 @@ evoland_db$set("active", "pred_sources_v", function() {
   )
 })
 
-# a self-join of lulc_data_t over every period, so it reads one run's lineage rather than
-# every run at once
-evoland_db$set("public", "trans_v", overwrite = TRUE, function(id_run = 0L) {
+# The observed transitions of a run as a subquery: a self-join of lulc_data_t over every
+# period, so it reads one run's lineage rather than every run at once
+trans_read_expr <- function(self, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
   lulc_read_expr <- self$get_read_expr("lulc_data_t", id_run = id_run)
-  self$get_query(
+  self$interpolate_sql(
     r"{
-    select
+    (select
       curr.id_period,
       prev.id_lulc as id_lulc_anterior,
       curr.id_lulc as id_lulc_posterior,
@@ -69,9 +69,13 @@ evoland_db$set("public", "trans_v", overwrite = TRUE, function(id_run = 0L) {
       {lulc_read_expr} as prev
     on
       curr.id_coord = prev.id_coord
-      and curr.id_period = prev.id_period + 1
+      and curr.id_period = prev.id_period + 1)
     }"
   )
+}
+
+evoland_db$set("public", "trans_v", overwrite = TRUE, function(id_run = 0L) {
+  self$get_query("from {trans_read_expr(self, id_run)}")
 })
 
 evoland_db$set("active", "extent", function() {

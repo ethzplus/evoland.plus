@@ -177,9 +177,9 @@ These will then be used to train models.
 ```{r}
 #| label: transitions-and-predictors
 #| seed: 666
-db$trans_meta_t <- create_trans_meta_t(db$trans_v())
+db$trans_meta_t <- create_trans_meta_t(db)
 db$trans_viability_t <- create_trans_viability_t(
-  db$trans_meta_t,
+  db,
   min_cardinality_abs = 20,
   exclude_anterior = 4 # exclude immutable class
 )

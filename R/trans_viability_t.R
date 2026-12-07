@@ -39,7 +39,7 @@ TRANS_VIABILITY_T <- table_spec(
 #'
 #' ```r
 #' # the defaults, as rows of run 0
-#' db$trans_viability_t <- create_trans_viability_t(db$trans_meta_t, min_cardinality_abs = 5L)
+#' db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
 #' # run 1 also disallows transition 3
 #' db$trans_viability_t <- as_trans_viability_t(list(id_run = 1L, id_trans = 3L, is_viable = FALSE))
 #' ```
@@ -48,7 +48,7 @@ TRANS_VIABILITY_T <- table_spec(
 #' @include ducklake_db_utils.R
 #'
 #' @param x A list or data.frame coercible to a data.table
-#' @param trans_meta A [trans_meta_t] table
+#' @param db An [evoland_db] instance, whose `trans_meta_t` is read
 #' @param min_cardinality_abs Minimum absolute number of transitions for viability (optional)
 #' @param min_frequency_rel Minimum relative frequency of transitions for viability (optional)
 #' @param exclude_anterior Vector of id_lulc values to exclude as anterior (source) classes
@@ -61,44 +61,36 @@ as_trans_viability_t <- function(x) {
   as_table_t(x, TRANS_VIABILITY_T)
 }
 
-#' @describeIn trans_viability_t Mark each transition of `trans_meta` as viable unless it is
-#' excluded or falls below the thresholds; with both thresholds, a transition is non-viable
+#' @describeIn trans_viability_t Mark each transition of `db$trans_meta_t` as viable unless it
+#' is excluded or falls below the thresholds; with both thresholds, a transition is non-viable
 #' only if it falls below both.
 #' @export
 create_trans_viability_t <- function(
-  trans_meta,
+  db,
   min_cardinality_abs = NULL,
   min_frequency_rel = NULL,
   exclude_anterior = NULL,
   exclude_posterior = NULL,
   id_run = 0L
 ) {
-  stopifnot(
-    "trans_meta must be a trans_meta_t" = inherits(trans_meta, "trans_meta_t"),
-    "id_run must be a single integer" = is_scalar_integerish(id_run)
-  )
-  below_cardinality <- if (is.null(min_cardinality_abs)) {
-    NULL
-  } else {
-    trans_meta[["cardinality"]] < min_cardinality_abs
+  stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
+  # a threshold that is not given is met by no transition, so that the other one decides
+  has_threshold <- !is.null(min_cardinality_abs) || !is.null(min_frequency_rel)
+  if (is.null(min_cardinality_abs)) {
+    min_cardinality_abs <- Inf
   }
-  below_frequency <- if (is.null(min_frequency_rel)) {
-    NULL
-  } else {
-    trans_meta[["frequency_rel"]] < min_frequency_rel
+  if (is.null(min_frequency_rel)) {
+    min_frequency_rel <- Inf
   }
-  # with both thresholds given, meeting either one suffices
-  thresholds <- Filter(Negate(is.null), list(below_cardinality, below_frequency))
-  below_threshold <- if (length(thresholds) > 0L) Reduce(`&`, thresholds) else FALSE
 
-  data.table::data.table(
-    id_run = id_run,
-    id_trans = trans_meta[["id_trans"]],
-    is_viable = !(trans_meta[["id_lulc_anterior"]] %in%
+  db$trans_meta_t[, .(
+    id_run = as.integer(id_run),
+    id_trans,
+    is_viable = !(id_lulc_anterior %in%
       exclude_anterior |
-      trans_meta[["id_lulc_posterior"]] %in% exclude_posterior |
-      below_threshold)
-  ) |>
+      id_lulc_posterior %in% exclude_posterior |
+      (has_threshold & cardinality < min_cardinality_abs & frequency_rel < min_frequency_rel))
+  )] |>
     as_trans_viability_t()
 }
 

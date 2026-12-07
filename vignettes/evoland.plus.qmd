@@ -361,9 +361,9 @@ Here, the defaults of the base run require a minimum number of observed occurren
 
 ```{r}
 #| label: eligible-transitions-and-predictors
-db$trans_meta_t <- create_trans_meta_t(db$trans_v())
+db$trans_meta_t <- create_trans_meta_t(db)
 db$trans_viability_t <- create_trans_viability_t(
-  db$trans_meta_t,
+  db,
   min_cardinality_abs = 20,
   exclude_anterior = 4 # the lake
 )

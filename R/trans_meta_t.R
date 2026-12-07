@@ -32,17 +32,15 @@ TRANS_META_T <- table_spec(
 #' The usual workflow derives both tables from the observed transitions:
 #'
 #' ```r
-#' db$trans_meta_t <- create_trans_meta_t(db$trans_v())
-#' db$trans_viability_t <- create_trans_viability_t(db$trans_meta_t, min_cardinality_abs = 5L)
+#' db$trans_meta_t <- create_trans_meta_t(db)
+#' db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
 #' ```
 #'
 #' @name trans_meta_t
 #' @include ducklake_db_utils.R
 #'
 #' @param x A list or data.frame coercible to a trans_meta_t object.
-#' @param transitions A trans_v table, with columns id_coord, id_lulc_anterior,
-#' id_lulc_posterior, id_period; contains transitions and non-transitions (where
-#' anterior == posterior)
+#' @param db An [evoland_db] instance
 #'
 #' @eval table_spec_rd(TRANS_META_T)
 #' @export
@@ -50,35 +48,33 @@ as_trans_meta_t <- function(x) {
   as_table_t(x, TRANS_META_T)
 }
 
-#' @describeIn trans_meta_t Calculate the transition metadata from observed transitions.
-#' `id_trans` numbers the transitions in the order of their classes.
+#' @describeIn trans_meta_t Calculate the transition metadata from the transitions observed
+#' in the land use data of a run (`db$trans_v(id_run)`). `id_trans` numbers the transitions in
+#' the order of their classes.
 #' @export
-create_trans_meta_t <- function(transitions) {
-  # Return empty table if no data provided
-  if (missing(transitions) || nrow(transitions) == 0L) {
-    return(as_trans_meta_t())
-  }
-
-  # Count total coordinate-period pairs that could have transitions
-  n_total_pairs <- nrow(transitions)
-
-  # Aggregate transitions by type and calculate frequencies
-  transitions[
-    # excludes non-transitions
-    id_lulc_anterior != id_lulc_posterior
-  ][,
-    .(cardinality = .N),
-    by = .(id_lulc_anterior, id_lulc_posterior)
-  ][,
-    `:=`(
-      frequency_rel = cardinality / sum(cardinality),
-      frequency_abs = cardinality / n_total_pairs
+create_trans_meta_t <- function(db, id_run = 0L) {
+  db$get_query(
+    r"{
+    with trans as (from {trans_read_expr(db, id_run)}),
+    counts as (
+      select id_lulc_anterior, id_lulc_posterior, count(*) as cardinality
+      from trans
+      where id_lulc_anterior != id_lulc_posterior
+      group by all
     )
-  ][
-    order(id_lulc_anterior, id_lulc_posterior) # deterministic id_trans
-  ][,
-    id_trans := seq_len(.N)
-  ] |>
+    select
+      -- in the order of the classes, so that id_trans depends on the observed transitions only
+      row_number() over (order by id_lulc_anterior, id_lulc_posterior) as id_trans,
+      id_lulc_anterior,
+      id_lulc_posterior,
+      cardinality,
+      cardinality / sum(cardinality) over () as frequency_rel,
+      -- relative to every pair of consecutive observations, changed or not
+      cardinality / (select count(*) from trans) as frequency_abs
+    from counts
+    order by id_trans
+    }"
+  ) |>
     as_trans_meta_t()
 }
 
@@ -133,20 +129,32 @@ trans_meta_read_expr <- function(self, id_run) {
 #' @describeIn trans_meta_t The transition metadata with `is_viable` resolved for a run,
 #' see [trans_viability_t]
 #' @param self An [evoland_db] instance
-#' @param id_run Integer, the run whose viability overrides are read, through its lineage
+#' @param id_run Integer, the run whose land use data (`create_trans_meta_t()`) or viability
+#'   overrides (`trans_meta_v()`) are read, through its lineage
 trans_meta_v <- function(self, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
   self$get_query("from {trans_meta_read_expr(self, id_run)} order by id_trans") |>
     as_trans_meta_t()
 }
 
+# The viable rows of trans_meta_read_expr(), optionally narrowed to `id_trans`: the subquery to
+# join against wherever a query is restricted to the transitions a run models
+viable_trans_read_expr <- function(self, id_trans = NULL, id_run = 0L) {
+  stopifnot("id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans))
+  trans_clause <- if (is.null(id_trans)) {
+    DBI::SQL("")
+  } else if (length(id_trans) == 0L) {
+    DBI::SQL("and false")
+  } else {
+    self$interpolate_sql("and id_trans in ({as.integer(id_trans)*})")
+  }
+  self$interpolate_sql(
+    "(from {trans_meta_read_expr(self, id_run)} where is_viable {trans_clause})"
+  )
+}
+
 # The viable transitions of a run, optionally narrowed to `id_trans`
 viable_trans_meta <- function(self, id_trans = NULL, id_run = 0L) {
-  stopifnot("id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans))
-  viable <- trans_meta_v(self, id_run)[is_viable == TRUE]
-  if (is.null(id_trans)) {
-    return(viable)
-  }
-  # env renames the argument, which inside `[` would be masked by the column of the same name
-  viable[id_trans %in% ids, env = list(ids = I(id_trans))]
+  self$get_query("from {viable_trans_read_expr(self, id_trans, id_run)} order by id_trans") |>
+    as_trans_meta_t()
 }

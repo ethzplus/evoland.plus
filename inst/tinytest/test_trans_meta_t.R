@@ -1,67 +1,42 @@
 library(tinytest)
 
-expect_equal(nrow(create_trans_meta_t()), 0L)
+db <- evoland_db$new(tempfile("evoland_trans_meta_"))
 
-# nolint start
-synthetic_transitions <- data.table::rowwiseDT(
-  id_coord=, id_lulc_anterior=, id_lulc_posterior=, id_period=,
-  3        , 1                , 1                 , 4         ,
-  3        , 1                , 1                 , 4         ,
-  2        , 1                , 2                 , 3         ,
-  1        , 1                , 2                 , 2         ,
-  3        , 1                , 3                 , 4         ,
-  2        , 2                , 1                 , 3         ,
-  3        , 2                , 1                 , 4         ,
-  1        , 2                , 2                 , 2         ,
-  3        , 2                , 2                 , 4         ,
-  3        , 2                , 2                 , 4         ,
-  1        , 2                , 2                 , 2         ,
-  2        , 2                , 2                 , 3         ,
-  1        , 2                , 3                 , 2         ,
-  3        , 2                , 4                 , 4         ,
-  1        , 3                , 1                 , 2         ,
-  2        , 3                , 1                 , 3         ,
-  2        , 3                , 1                 , 3         ,
-  1        , 3                , 2                 , 2         ,
-  1        , 3                , 3                 , 2         ,
-  2        , 3                , 4                 , 3         ,
-  3        , 4                , 1                 , 4         ,
-  3        , 4                , 1                 , 4         ,
-  3        , 4                , 2                 , 4         ,
-  2        , 4                , 2                 , 3         ,
-  2        , 4                , 2                 , 3         ,
-  2        , 4                , 3                 , 3         ,
-  1        , 4                , 3                 , 2         ,
-  1        , 4                , 3                 , 2         ,
-  1        , 4                , 4                 , 2         ,
-  2        , 4                , 4                 , 3
-) |>
-  evoland.plus:::cast_dt_col("id_coord", "int") |>
-  evoland.plus:::cast_dt_col("id_lulc_anterior", "int") |>
-  evoland.plus:::cast_dt_col("id_lulc_posterior", "int") |>
-  evoland.plus:::cast_dt_col("id_period", "int")
+db$coords_t <- evoland.plus:::test_coords_t
+db$periods_t <- evoland.plus:::test_periods_t
+db$lulc_meta_t <- evoland.plus:::test_lulc_meta_t
+db$lulc_data_t <- evoland.plus:::test_lulc_data_t
 
-# nolint end
+trans_meta <- create_trans_meta_t(db)
+
+# the same counts and frequencies, computed in R from the observed transitions
+transitions <- db$trans_v()
+expected <-
+  transitions[
+    id_lulc_anterior != id_lulc_posterior,
+    .(cardinality = .N),
+    keyby = .(id_lulc_anterior, id_lulc_posterior)
+  ][, `:=`(
+    id_trans = seq_len(.N),
+    frequency_rel = cardinality / sum(cardinality),
+    frequency_abs = cardinality / nrow(transitions)
+  )]
+expect_true(nrow(trans_meta) > 1L)
 expect_equal(
-  create_trans_meta_t(synthetic_transitions)[["frequency_rel"]],
-  c(0.10, 0.05, 0.10, 0.05, 0.05, 0.15, 0.05, 0.05, 0.10, 0.15, 0.15)
+  as.data.frame(trans_meta[, .(id_trans, id_lulc_anterior, id_lulc_posterior, cardinality)]),
+  as.data.frame(expected[, .(id_trans, id_lulc_anterior, id_lulc_posterior, cardinality)])
 )
+expect_equal(trans_meta[["frequency_rel"]], expected[["frequency_rel"]])
+expect_equal(trans_meta[["frequency_abs"]], expected[["frequency_abs"]])
+expect_equal(sum(trans_meta[["frequency_rel"]]), 1)
 
-# `transitions` normally comes from trans_v, an unordered DuckDB query whose row order is
-# not guaranteed. id_trans is a key referenced from other tables, so it must depend only
-# on the observed transitions, not on the order they arrive in.
-trans_meta_ordered <- create_trans_meta_t(synthetic_transitions)
-
+# id_trans is a key referenced from other tables, so it must depend only on the observed
+# transitions: it numbers them in the order of their classes
 expect_equal(
-  trans_meta_ordered[["id_trans"]],
-  trans_meta_ordered[order(id_lulc_anterior, id_lulc_posterior), id_trans]
+  trans_meta[["id_trans"]],
+  trans_meta[order(id_lulc_anterior, id_lulc_posterior), id_trans]
 )
-
-set.seed(11)
-for (i in 1:5) {
-  shuffled <- synthetic_transitions[sample(.N)]
-  expect_equal(create_trans_meta_t(shuffled), trans_meta_ordered)
-}
+expect_identical(create_trans_meta_t(db), trans_meta)
 
 # viability is not part of the metadata, see create_trans_viability_t()
-expect_false("is_viable" %in% names(trans_meta_ordered))
+expect_false("is_viable" %in% names(trans_meta))

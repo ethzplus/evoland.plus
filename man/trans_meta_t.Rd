@@ -10,7 +10,7 @@
 \usage{
 as_trans_meta_t(x)
 
-create_trans_meta_t(transitions)
+create_trans_meta_t(db, id_run = 0L)
 
 \method{print}{trans_meta_t}(x, nrow = 10, ...)
 
@@ -19,17 +19,16 @@ trans_meta_v(self, id_run = 0L)
 \arguments{
 \item{x}{A list or data.frame coercible to a trans_meta_t object.}
 
-\item{transitions}{A trans_v table, with columns id_coord, id_lulc_anterior,
-id_lulc_posterior, id_period; contains transitions and non-transitions (where
-anterior == posterior)}
+\item{db}{An \link{evoland_db} instance}
+
+\item{id_run}{Integer, the run whose land use data (\code{create_trans_meta_t()}) or viability
+overrides (\code{trans_meta_v()}) are read, through its lineage}
 
 \item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{self}{An \link{evoland_db} instance}
-
-\item{id_run}{Integer, the run whose viability overrides are read, through its lineage}
 }
 \value{
 A data.table of class "trans_meta_t" with columns:
@@ -53,8 +52,8 @@ with the viability resolved for a run, in a column \code{is_viable}.
 \details{
 The usual workflow derives both tables from the observed transitions:
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{db$trans_meta_t <- create_trans_meta_t(db$trans_v())
-db$trans_viability_t <- create_trans_viability_t(db$trans_meta_t, min_cardinality_abs = 5L)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{db$trans_meta_t <- create_trans_meta_t(db)
+db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
 }\if{html}{\out{</div>}}
 }
 \section{Methods (by generic)}{
@@ -64,8 +63,9 @@ db$trans_viability_t <- create_trans_viability_t(db$trans_meta_t, min_cardinalit
 }}
 \section{Functions}{
 \itemize{
-\item \code{create_trans_meta_t()}: Calculate the transition metadata from observed transitions.
-\code{id_trans} numbers the transitions in the order of their classes.
+\item \code{create_trans_meta_t()}: Calculate the transition metadata from the transitions observed
+in the land use data of a run (\code{db$trans_v(id_run)}). \code{id_trans} numbers the transitions in
+the order of their classes.
 
 \item \code{trans_meta_v()}: The transition metadata with \code{is_viable} resolved for a run,
 see \link{trans_viability_t}
