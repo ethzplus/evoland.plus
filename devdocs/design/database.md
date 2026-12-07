@@ -104,6 +104,7 @@ erDiagram
         list factor_levels
         factor data_type
         string fill_value
+        map neighbor_relation
     }
     reporting_t {
         string key PK
@@ -308,18 +309,19 @@ If they matter, add them as predictors, e.g. "number of years before or after th
 `pred_meta_t` describes each predictor.
 
 <!-- BEGIN GENERATED COLUMNS pred_meta_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
-| uniqueness | colname       | type   | description                                                                                                                                         |
-| ---------- | ------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| alternate  | id_pred       | int    | Unique ID for each predictor                                                                                                                        |
-| \*         | name          | string | Concise name for use in code and queries, e.g. `distance_road`                                                                                      |
-|            | pretty_name   | string | Name for plots and output, e.g. _Distance To Closest Road_                                                                                          |
-|            | description   | string | Long description / operationalisation                                                                                                               |
-|            | orig_format   | string | Original format, e.g. "100m raster, daily"                                                                                                          |
-|            | sources       | list   | Where the data were fetched: list column of data.frames with columns `url` and `md5sum`                                                             |
-|            | unit          | string | SI units for physical properties, or more complex descriptors like "bed nights/year" as a proxy for touristic activity; `NA` for categorical values |
-|            | factor_levels | list   | List of character vectors, the ordered level labels when `data_type` is "factor" or "ordered"                                                       |
-|            | data_type     | factor | Factor with levels "int", "float", "bool", "factor", "ordered": the type the stored values are cast back to                                         |
-|            | fill_value    | string | Value of the `coords_t` coordinate points that are not explicitly stored in `pred_data_t`                                                           |
+| uniqueness | colname           | type   | description                                                                                                                                         |
+| ---------- | ----------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| alternate  | id_pred           | int    | Unique ID for each predictor                                                                                                                        |
+| \*         | name              | string | Concise name for use in code and queries, e.g. `distance_road`                                                                                      |
+|            | pretty_name       | string | Name for plots and output, e.g. _Distance To Closest Road_                                                                                          |
+|            | description       | string | Long description / operationalisation                                                                                                               |
+|            | orig_format       | string | Original format, e.g. "100m raster, daily"                                                                                                          |
+|            | sources           | list   | Where the data were fetched: list column of data.frames with columns `url` and `md5sum`                                                             |
+|            | unit              | string | SI units for physical properties, or more complex descriptors like "bed nights/year" as a proxy for touristic activity; `NA` for categorical values |
+|            | factor_levels     | list   | List of character vectors, the ordered level labels when `data_type` is "factor" or "ordered"                                                       |
+|            | data_type         | factor | Factor with levels "int", "float", "bool", "factor", "ordered": the type the stored values are cast back to                                         |
+|            | fill_value        | string | Value of the `coords_t` coordinate points that are not explicitly stored in `pred_data_t`                                                           |
+|            | neighbor_relation | map    | For neighbor predictors, the neighbors counted: a map of `id_lulc` and the `distance_class` of `neighbors_t`; empty for other predictors            |
 <!-- END GENERATED COLUMNS pred_meta_t -->
 
 `pred_data_t` stores the predictor values.

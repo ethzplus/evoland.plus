@@ -35,6 +35,7 @@ A data.table of class "pred_meta_t" with columns:
 \item \code{factor_levels}: List of character vectors, the ordered level labels when \code{data_type} is "factor" or "ordered"
 \item \code{data_type}: Factor with levels "int", "float", "bool", "factor", "ordered": the type the stored values are cast back to
 \item \code{fill_value}: Value of the \link{coords_t} coordinate points that are not explicitly stored in \link{pred_data_t}
+\item \code{neighbor_relation}: For neighbor predictors, the neighbors counted: a map of \code{id_lulc} and the \code{distance_class} of \link{neighbors_t}; empty for other predictors
 }
 }
 \description{
