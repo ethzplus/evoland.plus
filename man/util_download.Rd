@@ -31,6 +31,7 @@ retrieving the raw data from an online source and caching it.
 \section{Functions}{
 \itemize{
 \item \code{download_and_verify()}: Download a set of files and check their integrity against
-their md5 checksum
+their md5 checksum. Each download may take at most \code{getOption("timeout")}
+seconds, but no less than an hour.
 
 }}

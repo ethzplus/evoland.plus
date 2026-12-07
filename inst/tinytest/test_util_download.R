@@ -1,17 +1,13 @@
 # Test cases for evoland.plus:::filename_cd_header function
 library(tinytest)
 
-# Helper function to create mock curl response
+# Helper function to create mock curlGetHeaders() output
 create_mock_response <- function(content_disposition) {
-  list(
-    headers = charToRaw(paste0(
-      "HTTP/1.1 200 OK\r\n",
-      "Content-Type: application/octet-stream\r\n",
-      "Content-Disposition: ",
-      content_disposition,
-      "\r\n",
-      "\r\n"
-    ))
+  c(
+    "HTTP/1.1 200 OK\r\n",
+    "Content-Type: application/octet-stream\r\n",
+    paste0("Content-Disposition: ", content_disposition, "\r\n"),
+    "\r\n"
   )
 }
 
@@ -82,13 +78,24 @@ for (i in seq_along(test_cases)) {
 }
 
 # Test case for no Content-Disposition header
-mock_response_no_cd <- list(
-  headers = charToRaw("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n\r\n")
-)
+mock_response_no_cd <- c("HTTP/1.1 200 OK\r\n", "Content-Type: application/octet-stream\r\n")
 
 expect_null(
   evoland.plus:::filename_cd_header(mock_response_no_cd),
   info = "Should return NULL when no Content-Disposition header"
+)
+
+# after a redirect, only the final response counts; header names are case-insensitive
+expect_equal(
+  evoland.plus:::filename_cd_header(c(
+    "HTTP/1.1 302 Found\r\n",
+    "Content-Disposition: attachment; filename=redirect.html\r\n",
+    "\r\n",
+    "HTTP/2 200\r\n",
+    "content-disposition: attachment; filename=final.zip\r\n",
+    "\r\n"
+  )),
+  "final.zip"
 )
 
 # Test case for Content-Disposition without filename
