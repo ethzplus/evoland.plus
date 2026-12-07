@@ -47,8 +47,8 @@
 #' # Installation
 #'
 #' Solving needs `lpSolve`, which evoland.plus only suggests: most of the package never solves a
-#' linear program. `trans_rate_lp$new()` fails with an actionable message if it is missing,
-#' so install it before constructing one -- `install.packages("lpSolve")`.
+#' linear program. `solve_trans_rates()` fails with an actionable message if it is missing,
+#' so install it first -- `install.packages("lpSolve")`.
 #'
 #' @examples
 #' periods <- create_periods_t("P10Y", "1990-01-01", "2020-01-01", "2040-01-01")
@@ -68,17 +68,17 @@
 #'   is_viable = TRUE
 #' )
 #'
-#' solver <- trans_rate_lp$new(
+#' solver <- solve_trans_rates(
 #'   lulc_data = lulc_data,
 #'   bounds = bounds,
 #'   periods = periods,
-#'   targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5))
+#'   targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5)),
+#'   shapes = NULL
 #' )
-#' solver$solve()
 #' solver$areas
 #'
 #' @seealso [trans_rates_solver], [lp_problem], [trans_rates_t]
-#' @export
+#' @keywords internal
 trans_rate_lp <- R6::R6Class(
   classname = "trans_rate_lp",
   inherit = lp_problem,

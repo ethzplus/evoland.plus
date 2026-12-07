@@ -47,8 +47,8 @@ which enter a solve and which enter the reachability precheck.
 
 \section{Installation}{
 Solving needs \code{lpSolve}, which evoland.plus only suggests: most of the package never solves a
-linear program. \code{trans_rate_lp$new()} fails with an actionable message if it is missing,
-so install it before constructing one -- \code{install.packages("lpSolve")}.
+linear program. \code{solve_trans_rates()} fails with an actionable message if it is missing,
+so install it first -- \code{install.packages("lpSolve")}.
 }
 
 \examples{
@@ -69,19 +69,20 @@ bounds <- data.table::data.table(
   is_viable = TRUE
 )
 
-solver <- trans_rate_lp$new(
+solver <- solve_trans_rates(
   lulc_data = lulc_data,
   bounds = bounds,
   periods = periods,
-  targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5))
+  targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5)),
+  shapes = NULL
 )
-solver$solve()
 solver$areas
 
 }
 \seealso{
 \link{trans_rates_solver}, \link{lp_problem}, \link{trans_rates_t}
 }
+\keyword{internal}
 \section{Super class}{
 \code{\link[evoland.plus:lp_problem]{lp_problem}} -> \code{trans_rate_lp}
 }

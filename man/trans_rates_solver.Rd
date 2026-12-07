@@ -85,8 +85,8 @@ the loosest honest question -- "can this class get there at all, given that no
 transition has ever moved faster than it historically did?".
 
 \item \code{solve_trans_rates()}: Solve for the per-transition flows that take the
-landscape from its observed state to \code{targets} over the extrapolated periods. A one-call
-form of \link{trans_rate_lp}; use the class itself to inspect the program or to write the
+landscape from its observed state to \code{targets} over the extrapolated periods. Builds and
+solves a \link{trans_rate_lp}; use the returned object to inspect the program or to write the
 same solution to several runs.
 
 }}

@@ -175,8 +175,8 @@ trans_rate_reachability <- function(lulc_data, bounds, periods) {
 }
 
 #' @describeIn trans_rates_solver Solve for the per-transition flows that take the
-#' landscape from its observed state to `targets` over the extrapolated periods. A one-call
-#' form of [trans_rate_lp]; use the class itself to inspect the program or to write the
+#' landscape from its observed state to `targets` over the extrapolated periods. Builds and
+#' solves a [trans_rate_lp]; use the returned object to inspect the program or to write the
 #' same solution to several runs.
 #'
 #' @param targets A data.table with `id_lulc` and either `area` (cells on the same grid as
