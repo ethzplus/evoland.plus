@@ -22,7 +22,7 @@ TRANS_VIABILITY_T <- table_spec(
 #' Creates a trans_viability_t table, which says whether a transition of [trans_meta_t] is
 #' viable for modelling in a run. A transition can be non-viable for conceptual or statistical
 #' reasons: transitions out of an "other" class say nothing about what comes next
-#' (`exclude_anterior`), and a transition may be observed too rarely for statistical inference
+#' (`exclude_anterior`), or a transition may be observed too rarely for statistical inference
 #' (`min_cardinality_abs`, `min_frequency_rel`). Which transitions are modelled is also a
 #' modelling choice that runs may vary, e.g. to compare model performance with and without a
 #' rare transition.

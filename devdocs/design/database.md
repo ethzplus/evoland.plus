@@ -365,10 +365,6 @@ The table is the same for every run: `id_trans` identifies a pair of classes eve
 |            | frequency_abs     | float | Frequency relative to all coordinate points                   |
 <!-- END GENERATED COLUMNS trans_meta_t -->
 
-> [!NOTE]
-> The previous generation of this model, [evoland-plus-legacy](https://github.com/ethzplus/evoland-plus-legacy), determined the viability of a transition per period.
-> This meant that a single period for training our transition models had to be picked (usually the most recent), which made us lose out on the data provided by previous periods. We could still restrict our training periods in training now, but this only really makes sense if we suppose that different causal mechanisms drove land use change in different periods.
-
 ### `trans_viability_t`
 
 <!-- BEGIN GENERATED COLUMNS trans_viability_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
@@ -379,26 +375,12 @@ The table is the same for every run: `id_trans` identifies a pair of classes eve
 |            | is_viable | bool | Whether the transition is viable for modelling in this run (and the runs inheriting from it) |
 <!-- END GENERATED COLUMNS trans_viability_t -->
 
-Whether a transition is viable for modelling, per run.
+Viability for transition potential modelling.
 A transition can be non-viable for conceptual or statistical reasons.
 A model may contain an "other" class that simplifies what a class can turn into; since "other" says nothing about what comes next, transitions out of it cannot be modelled (`exclude_anterior`).
 And a transition may be observed too rarely for statistical inference (`min_cardinality_abs`, `min_frequency_rel`).
-Which transitions are modelled is also a modelling choice: a model may do better or worse when a rare transition is allowed or left out (ethzplus/evoland.plus#142).
+Including or excluding a transition is relevant for the path along which a certain land use share may be reached: if class `a->c` is not a directly permissible transition, it matters whether we can fill `c` only via `a->b1->c` or also via `a->b2->c`.
 
-The defaults are rows of the root run, derived from the thresholds and exclusions by `create_trans_viability_t()`:
-
-```r
-db$trans_meta_t <- create_trans_meta_t(db$trans_v())
-db$trans_viability_t <- create_trans_viability_t(db$trans_meta_t, min_cardinality_abs = 5L)
-```
-
-A run that allows or disallows transitions differently adds rows of its own.
-The table is read through the lineage per `id_trans`, like any run-dependent table: a transition takes the row of the closest run in the lineage that has one, and a transition without any row is viable.
-`db$trans_meta_v(id_run)` returns `trans_meta_t` with the resolved `is_viable` of a run; predictor selection, model fitting, prediction, allocation parameters and allocation all work on that set.
-A run that branches off its parent and holds rows of its own predicts its own potentials instead of taking its parent's, see `runs_t`.
-
-Viability was a column of `trans_meta_t` until ethzplus/evoland.plus#142; databases written before then are not migrated.
-The alternative of making `trans_meta_t` itself run-dependent was rejected: it duplicates the transition statistics per run and lets `id_trans` drift between runs although every other table refers to it.
 
 ### `trans_preds_t`
 

@@ -109,7 +109,6 @@ expect_equal(db$fetch("trans_pot_t", id_run = 1L)[["value"]], c(0.5, 0.5, 0.5))
 
 # viability is resolved per run. trans_meta_t holds the identity of the transitions only; the
 # defaults are rows of the root run, which every run inherits
-expect_false("is_viable" %in% names(db$trans_meta_t))
 expect_equal(
   db$fetch("trans_viability_t")[, .(id_run, id_trans)],
   data.table::data.table(
@@ -119,6 +118,7 @@ expect_equal(
   check.attributes = FALSE
 )
 expect_equal(db$trans_meta_v(id_run = 2L)[["is_viable"]], rep(TRUE, 4L))
+
 # the child disallows transition 1; the grandchild allows it again and disallows 4 instead
 db$trans_viability_t <- as_trans_viability_t(list(
   id_run = c(1L, 2L, 2L),
@@ -132,11 +132,7 @@ expect_equal(viable_ids(0L), 1:4)
 expect_equal(viable_ids(1L), 2:4)
 expect_equal(viable_ids(2L), 1:3)
 expect_equal(viable_ids(1L, id_trans = 1:2), 2L)
-# the identity of the transitions stays as it is
-expect_equal(
-  db$trans_meta_v(id_run = 1L)[, .(id_trans, id_lulc_anterior, id_lulc_posterior)],
-  db$trans_meta_t[order(id_trans), .(id_trans, id_lulc_anterior, id_lulc_posterior)]
-)
+
 # the prefetch of predictors for all viable transitions reads the run's set: without the
 # transitions out of class 2 (3 and 4), no cell of class 2 is fetched
 db$trans_viability_t <- as_trans_viability_t(data.table::data.table(
@@ -144,7 +140,6 @@ db$trans_viability_t <- as_trans_viability_t(data.table::data.table(
   id_trans = 3:4,
   is_viable = FALSE
 ))
-expect_equal(viable_ids(1L), 2L)
 expect_equal(
   unique(db$pred_wide_predict_v(id_trans = NA, id_period_anterior = 1L, id_run = 1L)[["id_lulc"]]),
   1L

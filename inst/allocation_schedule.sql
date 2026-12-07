@@ -1,10 +1,11 @@
 /*
-Which run allocates which period, on whose potentials and allocation context: one row per run
-and period. A run allocates from where it branches off (id_period_eval_start) on, and from the
-first of the requested periods otherwise. In the period it branches off, it takes its parent's
-potentials unless it holds inputs of its own (the anterior map, predictors before the period,
-potentials or overrides of transition viability), and its parent's whole allocation context
-unless it also holds its own rates or allocation parameters.
+Which run allocates which period, on whose potentials and allocation context: one row
+per run and period. A run allocates from where it branches off (id_period_eval_start)
+from its parent and from the first of the requested periods otherwise. In
+id_period_eval_start, it takes its parent's potentials unless it holds inputs of its own
+(the anterior map, predictors before the period, potentials or overrides of transition
+viability), and its parent's whole allocation context unless it also holds its own rates
+or allocation parameters.
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
