@@ -2,7 +2,7 @@
 # Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
 on:
   push:
-    branches: [main, master]
+    branches: [main, develop]
   release:
     types: [published]
   workflow_dispatch:
@@ -14,11 +14,14 @@ permissions: read-all
 jobs:
   pkgdown:
     runs-on: ubuntu-latest
-    # Only restrict concurrency for non-PR jobs
+    # One queue per branch; the two branches write disjoint paths of gh-pages,
+    # and the deploy action rebases and retries if the other pushed meanwhile.
     concurrency:
-      group: pkgdown-${{ github.event_name != 'pull_request' || github.run_id }}
+      group: pkgdown-${{ github.ref }}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      # devel mode builds into docs/dev, published at /dev/
+      PKGDOWN_DEV_MODE: ${{ github.ref == 'refs/heads/develop' && 'devel' || 'release' }}
     permissions:
       contents: write
     steps:
@@ -44,5 +47,8 @@ jobs:
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           clean: false
+          # in case clean is ever enabled: the release build must keep /dev/
+          clean-exclude: dev
           branch: gh-pages
-          folder: docs
+          folder: ${{ env.PKGDOWN_DEV_MODE == 'devel' && 'docs/dev' || 'docs' }}
+          target-folder: ${{ env.PKGDOWN_DEV_MODE == 'devel' && 'dev' || '' }}
