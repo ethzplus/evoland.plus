@@ -94,7 +94,7 @@ print.trans_preds_t <- function(x, nrow = 10, ...) {
 }
 
 #' @describeIn trans_preds_t Set an initial full set of transition / predictor relations for
-#' a run: every predictor for every viable transition, all selected
+#' a run: every predictor for every transition viable in the run, all selected
 #' @param reset Bool, start the run's selection over? This removes the run's rows, including
 #' their score columns' values, before writing the full set.
 #' @param id_run Integer, the run to write the predictor sets for, or to score.
@@ -105,7 +105,7 @@ set_full_trans_preds <- function(self, reset = FALSE, id_run = 0L) {
     stop("`trans_preds_t` already holds predictor sets for this run; use reset = TRUE")
   }
   p <- self$pred_meta_t
-  t <- viable_trans_meta(self)
+  t <- viable_trans_meta(self, id_run = id_run)
 
   full <- expand.grid(
     id_run = id_run,
@@ -123,15 +123,19 @@ set_full_trans_preds <- function(self, reset = FALSE, id_run = 0L) {
   })
 }
 
-# The selected predictors of each transition, one list per transition, read through the
-# lineage of `id_run` and labelled with it: the models fitted from them belong to that run
-selected_trans_preds_nested <- function(self, id_run) {
+# The selected predictors of each viable transition, one row per transition with its id_pred as
+# a list, optionally narrowed to `id_trans`. Selection and viability are read through the
+# lineage of `id_run`; the rows are labelled with it, as the models fitted from them belong to
+# that run.
+selected_trans_preds_nested <- function(self, id_trans = NULL, id_run = 0L) {
   self$get_query(
     "select {id_run}::integer as id_run, id_trans,
        list(distinct id_pred order by id_pred) as id_pred
      from {self$get_read_expr('trans_preds_t', id_run = id_run)}
+     semi join {viable_trans_read_expr(self, id_trans, id_run)} using (id_trans)
      where is_selected
-     group by id_trans"
+     group by id_trans
+     order by id_trans"
   )
 }
 
@@ -229,17 +233,14 @@ get_pred_filter_score <- function(
   }
   # the scores are for id_run; the predictor sets may be inherited from an ancestor, so they
   # are labelled with id_run here. Only the key columns: scores of earlier filters are not
-  # passed on to the workers
+  # passed on to the workers. A run's own sets cover its viable transitions only, but it may
+  # inherit the sets of transitions it disallows from an ancestor, which are skipped
   items <-
     self$get_query(
       "select {id_run}::integer as id_run, id_pred, id_trans, is_selected
        from {self$get_read_expr('trans_preds_t', id_run = id_run)}
-       where is_selected {id_trans_filter}",
-      id_trans_filter = if (is.null(id_trans)) {
-        DBI::SQL("")
-      } else {
-        self$interpolate_sql("and id_trans in ({id_trans*})")
-      }
+       semi join {viable_trans_read_expr(self, id_trans, id_run)} using (id_trans)
+       where is_selected"
     ) |>
     split(by = "id_trans")
 

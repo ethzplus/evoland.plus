@@ -58,24 +58,11 @@ as_trans_rates_t <- function(x) {
 #' @keywords internal
 get_obs_trans_rates <- function(self, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
-  lulc_expr <- self$get_read_expr("lulc_data_t", id_run = id_run)
   meta_expr <- self$get_read_expr("trans_meta_t")
 
   result <- self$get_query(
     r"{
-    with trans_v as (
-      select
-        curr.id_period,
-        prev.id_lulc as id_lulc_anterior,
-        curr.id_lulc as id_lulc_posterior
-      from
-        {lulc_expr} as curr
-      inner join
-        {lulc_expr} as prev
-      on
-        curr.id_coord = prev.id_coord
-        and curr.id_period = prev.id_period + 1
-    ),
+    with trans_v as (from {trans_read_expr(self, id_run)}),
     counts as (
       select
         id_period,
