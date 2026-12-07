@@ -144,8 +144,9 @@ tabular_to_raster <- function(data, coords, value_col = "id_lulc", resolution = 
 #' point, to move values between rows keyed by `id_coord` and raster cells.
 #'
 #' - `coords_grid()` builds the grid.
-#' - `coords_cells()` finds the cell of every coordinate point in any raster `x`; points
-#'   outside it get `NA`. [extract_using_coords_t()] reads rasters through it.
+#' - `coords_cells()` finds the cell of every coordinate point in any raster `x`, projecting
+#'   the points to the CRS of `x` if it differs; points outside it get `NA`.
+#'   [extract_using_coords_t()] reads rasters through it.
 #' - `grid_values()` lays values given per coordinate point out over every cell of the grid,
 #'   in terra's cell order; cells without a coordinate point, or without a value, are `NA`.
 #' - `grid_to_rast()` does the same, but returns a single-layer raster.
@@ -201,9 +202,14 @@ coords_grid <- function(coords, resolution = NULL) {
 
 #' @rdname coords_grid
 coords_cells <- function(coords, x) {
+  xy <- as.matrix(coords[, .(lon, lat)])
+  crs <- paste0("epsg:", attr(coords, "epsg"))
+  if (!terra::same.crs(x, crs)) {
+    xy <- terra::project(xy, from = crs, to = terra::crs(x))
+  }
   data.table::data.table(
     id_coord = coords[["id_coord"]],
-    cell = terra::cellFromXY(x, as.matrix(coords[, .(lon, lat)]))
+    cell = terra::cellFromXY(x, xy)
   )
 }
 
