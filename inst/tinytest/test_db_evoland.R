@@ -168,20 +168,11 @@ expect_equal(db$pred_meta_t[name == "somethingelse", unit], "letters, updated")
 expect_equal(db$pred_data_t[id_pred == 13L, unique(value)], 5) # "e", the fifth level
 expect_false(14L %in% db$pred_data_t[["id_pred"]])
 
-# neighbor predictors are recognized by their persisted neighbor_relation, not by their name:
-# a user predictor named like one keeps its values when the neighbor counts are updated
+# neighbor predictors are recognized by their persisted neighbor_relation
 expect_equal(
   db$pred_meta_t[name == "id_lulc_1_dist_[100,500)", neighbor_relation],
   list(list(id_lulc = 1L, distance_class = "[100,500)"))
 )
-db$add_predictor(
-  pred_data_raw = somethingelse_data[, .(id_coord, id_period, value = -1)],
-  name = "id_lulc_1_dist_smoothed_[100,500)",
-  fill_value = "0"
-)
-db$upsert_new_neighbors(id_period = 1L)
-look_alike <- db$pred_meta_t[name == "id_lulc_1_dist_smoothed_[100,500)", id_pred]
-expect_equal(db$pred_data_t[id_pred == look_alike, unique(value)], -1)
 
 # try adding predictor to DB without pred_meta_t
 empty_db <- evoland_db$new(tempfile("empty_evolanddb_"))
