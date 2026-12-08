@@ -49,7 +49,7 @@ as_trans_meta_t <- function(x) {
 }
 
 #' @describeIn trans_meta_t Calculate the transition metadata from the transitions observed
-#' in the land use data of a run (`db$trans_v(id_run)`). `id_trans` numbers the transitions in
+#' in the land use data of a run (`trans_v(db, id_run)`). `id_trans` numbers the transitions in
 #' the order of their classes.
 #' @export
 create_trans_meta_t <- function(db, id_run = 0L) {

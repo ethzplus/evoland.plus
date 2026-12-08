@@ -391,7 +391,8 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
       n_anterior = data.table::fcoalesce(n_anterior, 0L)
     )][, .(id_trans, rate, n_anterior, quota = as.integer(round(rate * n_anterior)))]
 
-  potentials <- db$adjusted_trans_pot_v(
+  potentials <- adjusted_trans_pot_v(
+    db,
     id_period_post,
     id_run = id_run,
     id_run_trans_pot = potentials_run

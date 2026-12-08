@@ -346,7 +346,7 @@ The table is partitioned by `(id_run, id_period)`.
 ### `trans_meta_t`
 
 Relates _anterior_ and _posterior_ classes to each other as _transitions_, with statistics about their frequency in the observed data.
-`create_trans_meta_t(db)` derives it from the observed transitions (`db$trans_v()`).
+`create_trans_meta_t(db)` derives it from the observed transitions (`trans_v(db)`).
 The table is the same for every run: `id_trans` identifies a pair of classes everywhere it is referenced.
 
 <!-- BEGIN GENERATED COLUMNS trans_meta_t: run `Rscript devdocs/er_diagram.R`, do not edit -->

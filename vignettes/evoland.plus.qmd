@@ -296,7 +296,7 @@ db$lulc_data_t <- as_lulc_data_t(synthetic_joint_meta[, .(
 Now that we have LULC data in our DB, we can derive data from it, e.g. we grab a view where a transition occurred, i.e. the anterior and posterior LULC ID are not the same.
 
 ```{r}
-db$trans_v()[id_lulc_anterior != id_lulc_posterior]
+trans_v(db)[id_lulc_anterior != id_lulc_posterior]
 ```
 
 ## Add Predictors and Neighbors

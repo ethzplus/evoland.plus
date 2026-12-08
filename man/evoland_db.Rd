@@ -11,10 +11,8 @@ while persisting data to a DuckLake catalog on disk.
 Inherits from \link{ducklake_db} for generic database operations.
 }
 \seealso{
-Additional methods and active bindings are added to this class in separate files:
-\itemize{
-\item \link{evoland_db_views} - View active bindings (lulc_meta_long_v, etc.) and methods
-}
+Views that take parameters are functions taking the database first: \code{\link[=trans_v]{trans_v()}},
+\code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}}.
 }
 \section{Super class}{
 \code{\link[evoland.plus:ducklake_db]{ducklake_db}} -> \code{evoland_db}
@@ -54,14 +52,23 @@ Use \code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} for allocation-r
     \item{\code{reporting_t}}{Get or upsert \link{reporting_t}}
 
     \item{\code{runs_t}}{Get or upsert \link{runs_t}}
+
+    \item{\code{lulc_meta_long_v}}{The land use metadata unrolled to one row per source class:
+\code{id_lulc}, \code{name}, \code{src_class}. Read-only.}
+
+    \item{\code{pred_sources_v}}{The distinct \code{url} and \code{md5sum} of the predictor sources in
+\link{pred_meta_t}. Read-only.}
+
+    \item{\code{extent}}{The spatial extent of \link{coords_t}, as a \link[terra:SpatExtent]{terra::SpatExtent}. Read-only.}
+
+    \item{\code{coords_minimal}}{\link{coords_t} reduced to \code{id_coord}, \code{lon} and \code{lat}, keyed by
+\code{id_coord}, with the grid's \code{epsg}, extent and \code{resolution} as attributes. Read-only.}
   }
   \if{html}{\out{</div>}}
 }
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-evoland_db-trans_v}{\code{evoland_db$trans_v()}}
-    \item \href{#method-evoland_db-adjusted_trans_pot_v}{\code{evoland_db$adjusted_trans_pot_v()}}
     \item \href{#method-evoland_db-initialize}{\code{evoland_db$new()}}
     \item \href{#method-evoland_db-get_read_expr}{\code{evoland_db$get_read_expr()}}
     \item \href{#method-evoland_db-print}{\code{evoland_db$print()}}
@@ -103,32 +110,6 @@ Use \code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} for allocation-r
   <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="transaction"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-transaction'><code>ducklake_db$transaction()</code></a></span></li>
 </ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-trans_v"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-trans_v}{}}}
-\subsection{\code{evoland_db$trans_v()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$trans_v(id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-adjusted_trans_pot_v"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-adjusted_trans_pot_v}{}}}
-\subsection{\code{evoland_db$adjusted_trans_pot_v()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$adjusted_trans_pot_v(
-  id_period_post,
-  id_run = 0L,
-  id_run_trans_pot = id_run
-)}
-    \if{html}{\out{</div>}}
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-evoland_db-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-evoland_db-initialize}{}}}

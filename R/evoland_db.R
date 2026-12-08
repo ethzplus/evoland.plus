@@ -8,9 +8,8 @@
 #' Inherits from [ducklake_db] for generic database operations.
 #'
 #' @seealso
-#' Additional methods and active bindings are added to this class in separate files:
-#'
-#' - [evoland_db_views] - View active bindings (lulc_meta_long_v, etc.) and methods
+#' Views that take parameters are functions taking the database first: [trans_v()],
+#' [adjusted_trans_pot_v()].
 #'
 #' @include ducklake_db.R ducklake_db_utils.R alloc_params_t.R coords_t.R lulc_data_t.R
 #' @include lulc_meta_t.R periods_t.R pred_data_t.R pred_meta_t.R reporting_t.R
@@ -375,34 +374,6 @@ evoland_db <- R6::R6Class(
     #'   carry
     get_obs_trans_rates = function(id_run = 0L) {
       create_method_binding(get_obs_trans_rates)
-    },
-
-    # TODO the following pattern is different from the create_method_binding used elsewhere.
-    # should be fixed together with the other evoland_db$set calls in evoland_db_views.R
-
-    #' @description
-    #' Land use transitions between consecutive periods, derived from `lulc_data_t`: one row
-    #' per cell and period, with its anterior and posterior class. See [evoland_db_views].
-    #' @param id_run Integer; the run whose land use is read, through its lineage.
-    trans_v = function(id_run = 0L) {
-      stop("implemented by evoland_db_views.R via $set()")
-    },
-
-    #' @description
-    #' Return allocation-ready transition potentials for a given posterior period.
-    #' Raw potentials stored in `trans_pot_t` are column-scaled to match target
-    #' transition rates and row-closed so per-cell change probabilities sum to at
-    #' most 1.  See [evoland_db_views] for details.
-    #' @param id_period_post Integer posterior period ID.
-    #' @param id_run Integer; the run whose demand (`trans_rates_t`) the potentials are
-    #' scaled to.
-    #' @param id_run_trans_pot Integer; the run whose raw potentials are read.
-    adjusted_trans_pot_v = function(
-      id_period_post,
-      id_run = 0L,
-      id_run_trans_pot = id_run
-    ) {
-      stop("implemented by evoland_db_views.R via $set()")
     }
   ),
 
@@ -440,7 +411,76 @@ evoland_db <- R6::R6Class(
     #' @field reporting_t Get or upsert [reporting_t]
     reporting_t = create_table_binding("reporting_t", "upsert"),
     #' @field runs_t Get or upsert [runs_t]
-    runs_t = create_table_binding("runs_t", "upsert")
+    runs_t = create_table_binding("runs_t", "upsert"),
+
+    ## Views ----
+    #' @field lulc_meta_long_v The land use metadata unrolled to one row per source class:
+    #' `id_lulc`, `name`, `src_class`. Read-only.
+    lulc_meta_long_v = function() {
+      self$get_query(
+        r"{
+        select
+          id_lulc,
+          name,
+          unnest(src_classes) as src_class
+        from
+          {self$get_read_expr("lulc_meta_t")}
+        }"
+      )
+    },
+
+    #' @field pred_sources_v The distinct `url` and `md5sum` of the predictor sources in
+    #' [pred_meta_t]. Read-only.
+    pred_sources_v = function() {
+      self$get_query(
+        r"{
+        select distinct
+          unnest(sources).url as url,
+          unnest(sources).md5sum as md5sum
+        from {self$get_read_expr("pred_meta_t")}
+        where sources is not null
+        }"
+      )
+    },
+
+    #' @field extent The spatial extent of [coords_t], as a [terra::SpatExtent]. Read-only.
+    extent = function() {
+      coords_read_expr <- self$get_read_expr("coords_t")
+      self$get_query(
+        r"{
+          select
+            min(lon) as xmin,
+            max(lon) as xmax,
+            min(lat) as ymin,
+            max(lat) as ymax
+          from
+            {coords_read_expr}
+          }"
+      ) |>
+        unlist() |>
+        terra::ext()
+    },
+
+    #' @field coords_minimal [coords_t] reduced to `id_coord`, `lon` and `lat`, keyed by
+    #' `id_coord`, with the grid's `epsg`, extent and `resolution` as attributes. Read-only.
+    coords_minimal = function() {
+      coords_read_expr <- self$get_read_expr("coords_t")
+      metadata <- self$get_table_metadata("coords_t")
+      self$get_query(
+        r"{
+          select id_coord, lon, lat
+          from {coords_read_expr}
+          }"
+      ) |>
+        cast_dt_col("id_coord", "int") |>
+        data.table::setkeyv("id_coord") |>
+        data.table::setattr("epsg", metadata[["epsg"]]) |>
+        data.table::setattr("xmin", metadata[["xmin"]]) |>
+        data.table::setattr("xmax", metadata[["xmax"]]) |>
+        data.table::setattr("ymin", metadata[["ymin"]]) |>
+        data.table::setattr("ymax", metadata[["ymax"]]) |>
+        data.table::setattr("resolution", metadata[["resolution"]])
+    }
   ),
 
   private = list(

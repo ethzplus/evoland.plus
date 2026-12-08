@@ -64,7 +64,7 @@ db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
 \section{Functions}{
 \itemize{
 \item \code{create_trans_meta_t()}: Calculate the transition metadata from the transitions observed
-in the land use data of a run (\code{db$trans_v(id_run)}). \code{id_trans} numbers the transitions in
+in the land use data of a run (\code{trans_v(db, id_run)}). \code{id_trans} numbers the transitions in
 the order of their classes.
 
 \item \code{trans_meta_v()}: The transition metadata with \code{is_viable} resolved for a run,

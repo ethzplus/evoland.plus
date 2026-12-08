@@ -115,7 +115,7 @@ expect_equal(
     id_lulc_posterior = c(2L, 3L, 1L, 3L),
     cardinality = c(84L, 17L, 17L, 30L),
     frequency_rel = c(84, 17, 17, 30) / 148,
-    frequency_abs = c(84, 17, 17, 30) / nrow(db$trans_v())
+    frequency_abs = c(84, 17, 17, 30) / nrow(trans_v(db))
   ),
   check.attributes = FALSE
 )
@@ -438,7 +438,7 @@ fom <- db$figure_of_merit_v(1L, 2L, id_run_reference = 10L, id_run_simulated = 1
 
 # trans_v reads one run's lineage: run 11's period 2 against the period 1 it inherits from run 10
 expect_equal(
-  db$trans_v(id_run = 11L)[id_period == 2L][order(id_coord)],
+  trans_v(db, id_run = 11L)[id_period == 2L][order(id_coord)],
   data.table::data.table(
     id_period = 2L,
     id_lulc_anterior = c(1L, 1L, 1L, 1L, 2L, 2L),
