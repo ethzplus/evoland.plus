@@ -328,7 +328,7 @@ If they matter, add them as predictors, e.g. "number of years before or after th
 |            | factor_levels     | list   | List of character vectors, the ordered level labels when `data_type` is "factor" or "ordered"                                                       |
 |            | data_type         | factor | Factor with levels "int", "float", "bool", "factor", "ordered": the type the stored values are cast back to                                         |
 |            | fill_value        | string | Value of the `coords_t` coordinate points that are not explicitly stored in `pred_data_t`                                                           |
-|            | neighbor_relation | map    | For neighbor predictors, the neighbors counted: a map of `id_lulc` and the `distance_class` of `neighbors_t`; empty for other predictors            |
+|            | neighbor_relation | map    | For neighbor predictors: all `id_lulc` x `distance_class` combinations to be counted                                                                |
 <!-- END GENERATED COLUMNS pred_meta_t -->
 
 `pred_data_t` stores the predictor values.
