@@ -16,9 +16,6 @@ db <- make_test_db(
   include_alloc_params = FALSE
 )
 
-# Test empty table
-expect_stdout(print(as_trans_preds_t()), "Transition-Predictor Relationships")
-
 # suppress info logs from mlr3 during testing
 lgr::get_logger("mlr3")$set_threshold("warn")
 

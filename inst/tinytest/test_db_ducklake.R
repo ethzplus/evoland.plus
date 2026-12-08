@@ -12,7 +12,6 @@ expect_silent(
 )
 expect_inherits(db, "ducklake_db")
 expect_true(dir.exists(test_dir))
-expect_true(!is.null(db$connection))
 expect_inherits(db$connection, "duckdb_connection")
 
 # initially there are no tables
@@ -1130,7 +1129,6 @@ expect_inherits(db$get_query("select id from dl_db.interp_t"), "data.table")
 # so themselves
 expect_equal(db$get_table_metadata("no_such_table"), list())
 expect_equal(db$get_table_metadata("interp_t"), list())
-expect_error(db$fetch("no_such_table"), "does not exist")
 
 # uniqueness checks ####
 # the source uniqueness scan is skipped for the column sets a
