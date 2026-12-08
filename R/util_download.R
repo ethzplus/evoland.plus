@@ -64,6 +64,9 @@ download_and_verify <- function(
       if (to_download) {
         message("Downloading: ", url)
         temp_file <- tempfile(tmpdir = target_dir)
+        # with utils::download.file, we would need to make a second HEAD request for the
+        # content disposition header. this is brittle when remote servers occasionally
+        # send back different headers for GET vs. HEAD
         res <- curl::curl_fetch_disk(url, temp_file)
         md5sum_actual <- tools::md5sum(temp_file)
 
