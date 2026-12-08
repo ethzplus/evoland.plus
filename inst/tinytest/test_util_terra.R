@@ -170,7 +170,7 @@ expect_equal(terra::nlyr(rast_simple), 1L)
 expect_equal(names(rast_simple), "lulc")
 expect_equal(terra::res(rast_simple)[1], 100) # inherits from coords
 
-# 2. Complex case: data with additional grouping columns (pivot required)
+# Complex case: data with additional grouping columns (pivot required)
 # Create data with 2 scenarios and 2 years -> should yield 4 layers
 data_grouped <- data.table::CJ(
   id_coord = coords_t$id_coord,
@@ -195,7 +195,7 @@ expect_equal(
   )
 )
 
-# 3. Explicit resolution argument
+# Explicit resolution argument
 # Pass a resolution different from the default 100 in coords
 expect_silent(
   rast_res_arg <- tabular_to_raster(
@@ -207,7 +207,7 @@ expect_silent(
 )
 expect_equal(terra::res(rast_res_arg)[1], 50)
 
-# 4. Estimate resolution from coords (e.g. because not on regular raster)
+# Estimate resolution from coords (e.g. because not on regular raster)
 coords_no_res <- data.table::copy(coords_t)
 attr(coords_no_res, "resolution") <- NULL
 

@@ -6,7 +6,7 @@ db <- evoland_db$new(
   reporting_nonce = "vorpal sword"
 )
 
-# 1. Test Serial Execution: the default profile has no daemons, so map_evoland() runs serially
+# serial execution: the default profile has no daemons, so map_evoland() runs serially
 expect_false(mirai::daemons_set())
 expect_silent(
   res <- map_evoland(
@@ -19,7 +19,7 @@ expect_silent(
 )
 expect_equal(res, as.list(paste(FALSE, c(2, 4, 6))))
 
-# 2. Test Parallel Execution (Requires installed package for workers)
+# parallel execution, which needs the package installed for the workers
 # In development (pkgload load_all()), daemons can't load the package, so we check if we
 # can run a minimal task before proceeding. tinytest::exit_file() does not stop the file
 # when it is run by run_test_file() or run_test_dir(), so everything that needs daemons

@@ -4,7 +4,7 @@ library(tinytest)
 # Create temporary directory for testing
 test_dir <- tempfile("ducklake_db_test_")
 
-# Test 1: Initialization
+# initialization ####
 expect_silent(
   db <- ducklake_db$new(
     path = test_dir
@@ -15,16 +15,23 @@ expect_true(dir.exists(test_dir))
 expect_true(!is.null(db$connection))
 expect_inherits(db$connection, "duckdb_connection")
 
-# Test 2: Initial state - no tables
+# initially there are no tables
 expect_identical(db$list_tables(), character(0))
 
-# Test 3: Fetch for nonexistent errors out
+# fetch from a nonexistent table errors out
 expect_error(db$fetch("nonexistent_table"), "does not exist")
 
-# Test 4: Row count for non-existent table
+# row count of a nonexistent table
 expect_equal(db$row_count("nonexistent_table"), 0L)
 
-# Test 5: commit overwrite creates new table
+# print method
+expect_stdout(
+  print(db),
+  "Public Methods:|Active Bindings:|Format|Compression"
+)
+
+# commit methods ####
+# overwrite creates a new table
 test_data_1 <- data.table::data.table(
   id = 1:5,
   name = letters[1:5],
@@ -40,11 +47,11 @@ expect_silent(
 expect_true("test_table_1" %in% db$list_tables())
 expect_equal(db$row_count("test_table_1"), 5L)
 
-# Test 6: Fetch retrieves committed data
+# fetch retrieves committed data
 retrieved <- db$fetch("test_table_1")
 expect_equal(retrieved, test_data_1)
 
-# Test 7: commit overwrite replaces existing data
+# overwrite replaces existing data
 test_data_1b <- data.table::data.table(
   id = 10:12,
   name = letters[24:26],
@@ -61,7 +68,7 @@ expect_equal(db$row_count("test_table_1"), 3L)
 retrieved <- db$fetch("test_table_1")
 expect_equal(retrieved, test_data_1b)
 
-# Test 8: commit append adds to existing data
+# append adds to existing data
 test_data_1c <- data.table::data.table(
   id = 13:15,
   name = letters[1:3],
@@ -75,14 +82,14 @@ retrieved <- db$fetch("test_table_1")
 expect_equal(nrow(retrieved), 6L)
 expect_true(all(c(10:15) %in% retrieved$id))
 
-# Test 9: commit append on non-existent table creates it
+# append on a nonexistent table creates it
 expect_silent(
   db$commit(test_data_1, "test_table_2", method = "append")
 )
 expect_true("test_table_2" %in% db$list_tables())
 expect_equal(db$row_count("test_table_2"), 5L)
 
-# Test 10: commit w/ upsert on non-existent table creates it
+# upsert on a nonexistent table creates it
 test_data_3 <- data.table::data.table(
   id_key = 1:3,
   name = c("a", "b", "c"),
@@ -96,7 +103,7 @@ expect_silent({
 expect_true("test_table_3" %in% db$list_tables())
 expect_equal(db$row_count("test_table_3"), 3L)
 
-# Test 11: commit w/ upsert updates existing rows and inserts new ones
+# upsert updates existing rows and inserts new ones
 test_data_3b <- data.table::data.table(
   id_key = c(2L, 3L, 4L),
   name = c("b_updated", "c_updated", "d"),
@@ -122,92 +129,7 @@ data.table::setattr(key_only_more, "key_cols", c("id_a", "id_b"))
 expect_silent(db$commit(key_only_more, "key_only_table", method = "upsert"))
 expect_equal(db$row_count("key_only_table"), 3L)
 
-# Test 12: Fetch with WHERE clause
-result <- db$fetch("test_table_3", where = "id_key >= 3")
-expect_equal(nrow(result), 2L)
-expect_true(all(result$id_key >= 3))
-
-# Test 13: Fetch with LIMIT
-result <- db$fetch("test_table_3", limit = 2)
-expect_equal(nrow(result), 2L)
-
-# Test 14: Fetch with WHERE and LIMIT
-result <- db$fetch("test_table_3", where = "value > 20", limit = 1)
-expect_equal(nrow(result), 1L)
-expect_true(result$value > 20)
-
-# Test 15: delete_from with WHERE clause
-deleted_count <- db$delete_from("test_table_3", where = "id_key = 1")
-expect_equal(deleted_count, 1L)
-expect_equal(db$row_count("test_table_3"), 3L)
-retrieved <- db$fetch("test_table_3")
-expect_false(1L %in% retrieved$id_key)
-
-# Test 16: delete_from with complex WHERE
-db$commit(
-  method = "overwrite",
-  test_data_1,
-  "test_table_4"
-)
-deleted_count <- db$delete_from("test_table_4", where = "id < 3")
-expect_equal(deleted_count, 2L)
-retrieved <- db$fetch("test_table_4")
-expect_true(all(retrieved$id >= 3))
-
-# Test 17: delete_from with NULL (delete all)
-count_before <- db$row_count("test_table_4")
-deleted_count <- db$delete_from("test_table_4", where = NULL)
-expect_equal(deleted_count, count_before)
-expect_equal(db$row_count("test_table_4"), 0L)
-
-# Test 18: delete_from on non-existent table
-deleted_count <- db$delete_from("nonexistent", where = "id = 1")
-expect_equal(deleted_count, 0L)
-
-# Test 19: delete_from with WHERE that matches nothing
-db$commit(
-  method = "overwrite",
-  test_data_1,
-  "test_table_5"
-)
-initial_count <- db$row_count("test_table_5")
-deleted_count <- db$delete_from("test_table_5", where = "id = 999")
-expect_equal(deleted_count, 0L)
-expect_equal(db$row_count("test_table_5"), initial_count)
-
-# Test 31: Extension loading. Extensions are set at construction, so this needs
-# its own connection, but not its own catalog.
-db_ext <- ducklake_db$new(
-  path = test_dir,
-  extensions = "json"
-)
-expect_equal(
-  # JSON braces are interpolation delimiters unless the statement moves them
-  db_ext$get_query(
-    'select json_extract_string(\'{"a": "loaded"}\', \'$.a\') as v',
-    as_atomic = TRUE,
-    .open = "<<",
-    .close = ">>"
-  ),
-  "loaded"
-)
-
-# Test 32: Persistence across connections
-db$commit(
-  method = "overwrite",
-  test_data_1,
-  "persist_test"
-)
-rm(db)
-gc()
-
-# Reconnect to same path
-db <- ducklake_db$new(path = test_dir)
-expect_true("persist_test" %in% db$list_tables())
-retrieved <- db$fetch("persist_test")
-expect_equal(retrieved, test_data_1)
-
-# Test 34: commit with no key_cols defaults to append
+# commit with no key_cols defaults to append
 test_no_keys <- data.table::data.table(
   name = c("x", "y"),
   value = c(1, 2)
@@ -226,13 +148,95 @@ db$commit(
 )
 expect_equal(db$row_count("no_keys_test"), 4L) # Should append
 
-# Test 35: Print method
-expect_stdout(
-  print(db),
-  "Public Methods:|Active Bindings:|Format|Compression"
+# fetch and delete_from ####
+# fetch with WHERE clause
+result <- db$fetch("test_table_3", where = "id_key >= 3")
+expect_equal(nrow(result), 2L)
+expect_true(all(result$id_key >= 3))
+
+# fetch with LIMIT
+result <- db$fetch("test_table_3", limit = 2)
+expect_equal(nrow(result), 2L)
+
+# fetch with WHERE and LIMIT; without an order, which matching row comes back is unspecified
+result <- db$fetch("test_table_3", where = "value > 20", limit = 1)
+expect_equal(nrow(result), 1L)
+expect_true(result$value > 20)
+
+# delete_from with WHERE clause
+deleted_count <- db$delete_from("test_table_3", where = "id_key = 1")
+expect_equal(deleted_count, 1L)
+expect_equal(db$row_count("test_table_3"), 3L)
+retrieved <- db$fetch("test_table_3")
+expect_false(1L %in% retrieved$id_key)
+
+# delete_from with complex WHERE
+db$commit(
+  method = "overwrite",
+  test_data_1,
+  "test_table_4"
+)
+deleted_count <- db$delete_from("test_table_4", where = "id < 3")
+expect_equal(deleted_count, 2L)
+retrieved <- db$fetch("test_table_4")
+expect_true(all(retrieved$id >= 3))
+
+# delete_from with NULL (delete all)
+count_before <- db$row_count("test_table_4")
+deleted_count <- db$delete_from("test_table_4", where = NULL)
+expect_equal(deleted_count, count_before)
+expect_equal(db$row_count("test_table_4"), 0L)
+
+# delete_from on a nonexistent table
+deleted_count <- db$delete_from("nonexistent", where = "id = 1")
+expect_equal(deleted_count, 0L)
+
+# delete_from with WHERE that matches nothing
+db$commit(
+  method = "overwrite",
+  test_data_1,
+  "test_table_5"
+)
+initial_count <- db$row_count("test_table_5")
+deleted_count <- db$delete_from("test_table_5", where = "id = 999")
+expect_equal(deleted_count, 0L)
+expect_equal(db$row_count("test_table_5"), initial_count)
+
+# extensions and persistence ####
+# Extension loading. Extensions are set at construction, so this needs
+# its own connection, but not its own catalog.
+db_ext <- ducklake_db$new(
+  path = test_dir,
+  extensions = "json"
+)
+expect_equal(
+  # JSON braces are interpolation delimiters unless the statement moves them
+  db_ext$get_query(
+    'select json_extract_string(\'{"a": "loaded"}\', \'$.a\') as v',
+    as_atomic = TRUE,
+    .open = "<<",
+    .close = ">>"
+  ),
+  "loaded"
 )
 
-# Test 36: Metadata preservation on overwrite
+# persistence across connections
+db$commit(
+  method = "overwrite",
+  test_data_1,
+  "persist_test"
+)
+rm(db)
+gc()
+
+# Reconnect to same path
+db <- ducklake_db$new(path = test_dir)
+expect_true("persist_test" %in% db$list_tables())
+retrieved <- db$fetch("persist_test")
+expect_equal(retrieved, test_data_1)
+
+# metadata ####
+# metadata preservation on overwrite
 test_data_with_attrs <- data.table::data.table(
   id = 1:3,
   name = c("a", "b", "c"),
@@ -255,7 +259,7 @@ expect_equal(attr(retrieved, "custom_attr"), "test_value")
 expect_equal(attr(retrieved, "numeric_attr"), 42)
 expect_equal(attr(retrieved, "logical_attr"), TRUE)
 
-# Test 38: Metadata override warning on append
+# metadata override warning on append
 # TODO should this become a warning, just in the other direction that nothing is done?
 test_data_diff_attrs <- data.table::data.table(
   id = 6L,
@@ -278,7 +282,7 @@ retrieved <- db$fetch("test_metadata")
 expect_equal(attr(retrieved, "custom_attr"), "test_value") # original preserved
 expect_equal(attr(retrieved, "new_attr"), "new")
 
-# Test 39: Metadata preservation on upsert
+# metadata preservation on upsert
 test_data_upsert_base <- data.table::data.table(
   id = 1:3,
   name = c("whatevs", "i don't need", "your pity help"),
@@ -297,13 +301,14 @@ retrieved <- db$fetch("test_metadata")
 expect_equal(nrow(retrieved), 4L)
 expect_equal(attr(retrieved, "version"), 1.0)
 
-# Test 40: Metadata preservation on delete_from
+# metadata preservation on delete_from
 db$delete_from("test_metadata", where = "id <= 2")
 retrieved <- db$fetch("test_metadata")
 expect_equal(nrow(retrieved), 2L)
 expect_equal(attr(retrieved, "version"), 1.0)
 
-# Test 41: Partitioned write (overwrite)
+# partitioning ####
+# partitioned write (overwrite)
 test_part_1 <- data.table::data.table(
   id = 1:6,
   group = rep(c("A", "B"), each = 3),
@@ -327,7 +332,7 @@ data.table::setcolorder(retrieved, c("id", "value", "group"))
 
 expect_equal(retrieved, test_part_1)
 
-# Test 42: Partitioned append
+# partitioned append
 test_part_2 <- data.table::data.table(
   id = 7:8,
   group = c("A", "C"),
@@ -348,7 +353,7 @@ retrieved <- db$fetch("test_partitioned")
 expect_equal(nrow(retrieved), 8L)
 expect_true("C" %in% retrieved$group)
 
-# Test 43: Partitioned upsert
+# partitioned upsert
 test_part_3 <- data.table::data.table(
   id = c(1L, 9L), # 1 exists in A (update), 9 is new in B (insert)
   group = c("A", "B"),
@@ -374,7 +379,7 @@ data.table::setorder(retrieved, id)
 expect_equal(retrieved[id == 1]$value, 99.9)
 expect_equal(retrieved[id == 9]$value, 88.8)
 
-# Test 43b: partition columns become hive directories once past the row limit
+# partition columns become hive directories once past the row limit
 # below which DuckLake inlines data into the catalog
 test_part_big <- data.table::data.table(
   id = 1:100,
@@ -393,7 +398,7 @@ expect_equal(
   c("group=A", "group=B")
 )
 
-# Test 44: Metadata with partitioning
+# metadata with partitioning
 test_part_meta <- data.table::data.table(
   id = 1:2,
   g = c("x", "y"),
@@ -412,7 +417,8 @@ retrieved <- db$fetch("test_part_meta")
 expect_equal(attr(retrieved, "my_meta"), "exists")
 expect_equal(attr(retrieved, "partition_cols"), "g")
 
-# Test 45: Alternate key columns in upsert
+# keys ####
+# alternate key columns in upsert
 test_alt_key <- data.table::data.table(
   id = 1:3,
   name = c("a", "b", "c"),
@@ -452,7 +458,7 @@ expect_equal(
   c(10, 20, 30.3, 40.4, 50.5)
 )
 
-# Test 46: duplicate keys in the source are caught rather than silently merged,
+# duplicate keys in the source are caught rather than silently merged,
 # for both the data.table and the in-DuckDB view forms of `x`
 expect_error(
   db$commit(
@@ -473,7 +479,7 @@ expect_error(
 )
 expect_equal(db$row_count("test_alt_key"), 5L)
 
-# Test 47: an alternate key already held by a different primary key would be
+# an alternate key already held by a different primary key would be
 # inserted as a duplicate, since the merge joins on the primary key only
 expect_error(
   db$commit(
@@ -484,7 +490,8 @@ expect_error(
   "reuse an existing name"
 )
 
-# Test 48: MAP and BLOB columns survive the round-trip through the catalog
+# column types ####
+# MAP and BLOB columns survive the round-trip through the catalog
 test_types <- data.table::data.table(
   id = 1:2,
   params = list(list(alpha = 1L, beta = "two"), list()),
@@ -512,7 +519,8 @@ retrieved <- db$fetch("test_types")[order(id)]
 expect_equal(retrieved[["params"]][[2]], list(gamma = 3.5))
 expect_equal(retrieved[["payload"]][[2]], as.raw(9L))
 
-# Test 49: a reader on its own connection keeps a consistent snapshot while
+# snapshot isolation ####
+# a reader on its own connection keeps a consistent snapshot while
 # another writer is midway through replacing the table, rather than observing
 # the partially rewritten state. Two connections is the point here, so the
 # reader gets its own; the writer can be the database already open above.
@@ -540,7 +548,8 @@ expect_equal(db_reader$row_count("iso_t"), 300L) # reader still sees the old sna
 db$execute("commit")
 expect_equal(db_reader$row_count("iso_t"), 50L)
 
-# Test 50: data files are written with zstd compression
+# storage ####
+# data files are written with zstd compression
 db$commit(
   # past the row limit below which DuckLake inlines into the catalog
   data.table::data.table(id = 1:50, value = 1),
@@ -561,7 +570,7 @@ expect_equal(
   "ZSTD"
 )
 
-# Test 51: catalog and data files can be pointed somewhere other than `path`
+# catalog and data files can be pointed somewhere other than `path`
 split_dir <- tempfile("ducklake_db_split_")
 alt_catalog <- tempfile("ducklake_db_catalog_", fileext = ".sqlite")
 alt_data <- paste0(evoland.plus:::ensure_dir(tempfile("ducklake_db_data_")), "/")
@@ -591,7 +600,7 @@ expect_equal(
   50L
 )
 
-# Test 52: the extensions needed to open a database follow from where the
+# the extensions needed to open a database follow from where the
 # catalog and the data files were pointed
 backend_extensions <- db_split$.__enclos_env__$private$backend_extensions
 expect_equal(backend_extensions(), "sqlite")
@@ -609,7 +618,44 @@ expect_null(backend_extensions())
 unlink(c(split_dir, alt_data), recursive = TRUE)
 unlink(alt_catalog)
 
-# Test 53: the retry wrapper itself. Contention is awkward to provoke on
+# `path` is only needed for the halves derived from it
+split_dir <- tempfile("ducklake_db_split_")
+dir.create(file.path(split_dir, "data"), recursive = TRUE)
+expect_silent(
+  split_db <- ducklake_db$new(
+    catalog = paste0("sqlite:", file.path(split_dir, "catalog.sqlite")),
+    data_path = paste0(file.path(split_dir, "data"), "/")
+  )
+)
+
+split_db$commit(data.table::data.table(id = 1:3), "split_table", method = "overwrite")
+expect_equal(split_db$row_count("split_table"), 3L)
+expect_error(ducklake_db$new(), "`path` is required")
+expect_error(
+  ducklake_db$new(catalog = "sqlite:nowhere.sqlite"),
+  "`path` is required"
+)
+
+# a SQLite catalog is put in WAL mode, because the default rollback
+# journal lets a writer block other processes from *reading* the catalog. The
+# mode lives in bytes 19 and 20 of the SQLite header, 2 meaning WAL.
+sqlite_journal_version <- function(catalog_path) {
+  readBin(catalog_path, "integer", n = 20L, size = 1L, signed = FALSE)[[19L]]
+}
+wal_dir <- tempfile("ducklake_db_wal_")
+wal_db <- ducklake_db$new(path = wal_dir)
+wal_db$commit(data.table::data.table(id = 1L), "wal_table", method = "overwrite")
+expect_equal(sqlite_journal_version(file.path(wal_dir, "catalog.sqlite")), 2L)
+
+# and `sqlite_journal_mode = NULL` leaves the catalog however it already is, for a
+# filesystem that cannot do WAL
+plain_dir <- tempfile("ducklake_db_plain_")
+plain_db <- ducklake_db$new(path = plain_dir, sqlite_journal_mode = NULL)
+plain_db$commit(data.table::data.table(id = 1L), "plain_table", method = "overwrite")
+expect_equal(sqlite_journal_version(file.path(plain_dir, "catalog.sqlite")), 1L)
+
+# retry wrapper ####
+# The retry wrapper itself. Contention is awkward to provoke on
 # demand, so drive it directly: a transient catalog error is retried, anything
 # else is re-raised on the spot, and retry_max bounds the attempts. Nothing
 # here touches storage, so it runs against the database already open above.
@@ -708,7 +754,8 @@ expect_equal(statement_attempts, 5L)
 db$retry_max <- retry_defaults[["retry_max"]]
 db$retry_wait <- retry_defaults[["retry_wait"]]
 
-# Test 54: append and upsert add the columns a table does not have yet
+# schema evolution ####
+# append and upsert add the columns a table does not have yet
 narrow <- data.table::data.table(id_run = 1:2, descr = c("a", "b"))
 data.table::setattr(narrow, "key_cols", "id_run")
 db$commit(narrow, "schema_t", method = "overwrite")
@@ -744,7 +791,8 @@ db$commit(
 )
 expect_true(is.na(db$fetch("schema_t", where = "id_run = 4")[["extra"]]))
 
-# Test 55: committing does not rewrite metadata that has not changed. Every
+# checkpoint and retention ####
+# committing does not rewrite metadata that has not changed. Every
 # catalog change costs a snapshot, and most commits touch no metadata at all.
 upkeep_dir <- tempfile("ducklake_db_upkeep_")
 db_upkeep <- ducklake_db$new(upkeep_dir)
@@ -773,7 +821,7 @@ expect_equal(db_upkeep$get_table_metadata("upkeep_t")[["key_cols"]], "id")
 db_upkeep$commit(upkeep_row(251:300, epsg = 2056L), "upkeep_t", method = "upsert")
 expect_equal(db_upkeep$get_table_metadata("upkeep_t")[["epsg"]], 2056L)
 
-# Test 56: with no retention configured, checkpoint() keeps every snapshot -- it
+# with no retention configured, checkpoint() keeps every snapshot -- it
 # compacts, but discards nothing
 for (i in 1:10) {
   db_upkeep$commit(upkeep_row(sample(1:300, 100)), "upkeep_t", method = "upsert")
@@ -783,7 +831,7 @@ expect_true(snapshots() > 10)
 kept <- db_upkeep$checkpoint()
 expect_true(kept[["snapshots_after"]] >= kept[["snapshots_before"]])
 
-# Test 57: retention set on the database is what lets checkpoint() reclaim
+# retention set on the database is what lets checkpoint() reclaim
 db_reclaim <- ducklake_db$new(
   upkeep_dir,
   expire_older_than = "0 seconds",
@@ -804,7 +852,7 @@ db_reclaim$commit(upkeep_row(301:400), "upkeep_t", method = "upsert")
 again <- ducklake_db$new(upkeep_dir)$checkpoint()
 expect_true(again[["snapshots_before"]] > again[["snapshots_after"]])
 
-# Test 57b: a path holding a run of separators -- which macOS hands out
+# a path holding a run of separators -- which macOS hands out
 # readily, since tempdir() there can contain one -- used to cost the data.
 # DuckLake matches a stored file path against the one it derives from
 # DATA_PATH as strings, so the `//` made every file look unreferenced and the
@@ -847,7 +895,8 @@ expect_error(ducklake_db$new(upkeep_dir, read_only = TRUE)$checkpoint(), "read-o
 
 unlink(upkeep_dir, recursive = TRUE)
 
-# Test 58: transaction() makes several writes land together or not at all.
+# transactions ####
+# transaction() makes several writes land together or not at all.
 # Rolling a table back is not a property of a fresh catalog, so this runs
 # against the database already open above.
 db$commit(data.table::data.table(id = 1:3, value = 1:3), "tx_a", method = "overwrite")
@@ -875,7 +924,7 @@ expect_equal(db$row_count("tx_a"), 4L)
 db$commit(data.table::data.table(id = 5L, value = 50L), "tx_a", method = "append")
 expect_equal(db$row_count("tx_a"), 5L)
 
-# Test 59: a transaction that creates a table -- the overwrite path opens one of
+# a transaction that creates a table -- the overwrite path opens one of
 # its own, so it has to join the enclosing one rather than fail on a nested begin
 expect_error(
   db$transaction({
@@ -897,7 +946,7 @@ db$transaction({
 expect_equal(db$row_count("tx_a"), 6L)
 expect_equal(db$row_count("tx_b"), 5L)
 
-# Test 60: transaction() returns the value of its block, nests, and refuses a
+# transaction() returns the value of its block, nests, and refuses a
 # read-only database
 expect_equal(db$transaction(41L + 1L), 42L)
 expect_equal(
@@ -908,43 +957,8 @@ expect_equal(
 )
 expect_error(ducklake_db$new(test_dir, read_only = TRUE)$transaction(1L), "read-only")
 
-# Test 61: `path` is only needed for the halves derived from it
-split_dir <- tempfile("ducklake_db_split_")
-dir.create(file.path(split_dir, "data"), recursive = TRUE)
-expect_silent(
-  split_db <- ducklake_db$new(
-    catalog = paste0("sqlite:", file.path(split_dir, "catalog.sqlite")),
-    data_path = paste0(file.path(split_dir, "data"), "/")
-  )
-)
-
-split_db$commit(data.table::data.table(id = 1:3), "split_table", method = "overwrite")
-expect_equal(split_db$row_count("split_table"), 3L)
-expect_error(ducklake_db$new(), "`path` is required")
-expect_error(
-  ducklake_db$new(catalog = "sqlite:nowhere.sqlite"),
-  "`path` is required"
-)
-
-# Test 62: a SQLite catalog is put in WAL mode, because the default rollback
-# journal lets a writer block other processes from *reading* the catalog. The
-# mode lives in bytes 19 and 20 of the SQLite header, 2 meaning WAL.
-sqlite_journal_version <- function(catalog_path) {
-  readBin(catalog_path, "integer", n = 20L, size = 1L, signed = FALSE)[[19L]]
-}
-wal_dir <- tempfile("ducklake_db_wal_")
-wal_db <- ducklake_db$new(path = wal_dir)
-wal_db$commit(data.table::data.table(id = 1L), "wal_table", method = "overwrite")
-expect_equal(sqlite_journal_version(file.path(wal_dir, "catalog.sqlite")), 2L)
-
-# and `sqlite_journal_mode = NULL` leaves the catalog however it already is, for a
-# filesystem that cannot do WAL
-plain_dir <- tempfile("ducklake_db_plain_")
-plain_db <- ducklake_db$new(path = plain_dir, sqlite_journal_mode = NULL)
-plain_db$commit(data.table::data.table(id = 1L), "plain_table", method = "overwrite")
-expect_equal(sqlite_journal_version(file.path(plain_dir, "catalog.sqlite")), 1L)
-
-# Test 63: only an explicit "overwrite" may replace a table. An append or
+# concurrent table creation ####
+# only an explicit "overwrite" may replace a table. An append or
 # upsert that merely found the table missing must not, because with several
 # processes writing, two of them can both find it missing -- and then the
 # second one's `create or replace` drops the table the first has already
@@ -976,7 +990,8 @@ expect_equal(sort(race_db$fetch("contested")[["id"]]), c(9L, 10L))
 race_db$commit(data.table::data.table(id = 11L), "contested", method = "overwrite")
 expect_equal(race_db$fetch("contested")[["id"]], 11L)
 
-# Test 64: $next_id() allocates ids that two processes cannot both get, which
+# id allocation ####
+# $next_id() allocates ids that two processes cannot both get, which
 # max(id) + 1 does not -- see the method's own documentation. What is testable
 # in one process is the contract the concurrency rests on.
 alloc_dir <- tempfile("ducklake_db_alloc_")
@@ -1053,7 +1068,8 @@ expect_equal(
   1L
 )
 
-# Test 65: a plain statement is interpolated in its caller's environment, with
+# query interpolation ####
+# a plain statement is interpolated in its caller's environment, with
 # values quoted rather than pasted, so data cannot close a string and become
 # syntax. An already-interpolated statement is passed through untouched, which
 # is what keeps the pre-glued call sites working.
@@ -1114,14 +1130,16 @@ expect_error(
 )
 expect_inherits(interp_db$get_query("select id from dl_db.interp_t"), "data.table")
 
-# Test 66: metadata of a table that does not exist is empty, like that of a
+# missing tables ####
+# metadata of a table that does not exist is empty, like that of a
 # table carrying none; the callers that need a missing table to be an error say
 # so themselves
 expect_equal(interp_db$get_table_metadata("no_such_table"), list())
 expect_equal(interp_db$get_table_metadata("interp_t"), list())
 expect_error(interp_db$fetch("no_such_table"), "does not exist")
 
-# Test 67: the source uniqueness scan is skipped for the column sets a
+# uniqueness checks ####
+# the source uniqueness scan is skipped for the column sets a
 # constructor already checked, and only those. Here the object declares
 # key_cols, so its duplicates could not exist; alternate_key_cols comes from
 # the table's stored spec, which nothing validated the object against.
@@ -1186,6 +1204,7 @@ expect_error(
   "Duplicate key found"
 )
 
+# binding timeout ####
 # a read through a table binding that runs past binding_timeout is interrupted with an error, the
 # connection stays usable, and the limit applies to that read only; $fetch() has none
 as_slow_t <- function(x) x
