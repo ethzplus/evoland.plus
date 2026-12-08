@@ -173,7 +173,7 @@ evoland_db <- R6::R6Class(
     },
 
     #' @description Retrieve a wide view of the predictor data, see [pred_wide_predict_v()]
-    #' @param id_trans Integer transition ID, see [trans_meta_t]
+    #' @param id_trans Integer transition IDs, see [trans_meta_t]; `NA` for all viable ones
     #' @param id_period_anterior Integer ID of period to retrieve data for
     #' @param id_run Integer, the run whose predictors and anterior map are read
     pred_wide_predict_v = function(id_trans, id_period_anterior, id_run = 0L) {

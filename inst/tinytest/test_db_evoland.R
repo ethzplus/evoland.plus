@@ -148,7 +148,7 @@ expect_equal(viable_ids(1L), 2:4)
 expect_equal(viable_ids(2L), 1:3)
 expect_equal(viable_ids(1L, id_trans = 1:2), 2L)
 
-# the prefetch of predictors for all viable transitions reads the run's set: without the
+# the predictors of all viable transitions (id_trans = NA) read the run's set: without the
 # transitions out of class 2 (3 and 4), no cell of class 2 is fetched
 db$trans_viability_t <- as_trans_viability_t(data.table::data.table(
   id_run = 1L,

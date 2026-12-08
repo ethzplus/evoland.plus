@@ -125,7 +125,9 @@ used, see \code{\link[=generate_neighbor_predictors]{generate_neighbor_predictor
 \item \code{pred_wide_train_v()}: Get transitions along with their predictor data in a wide data.table
 
 \item \code{pred_wide_predict_v()}: Get predictor data in a wide data.table for transition potential
-prediction (cols \verb{id_coord, id_pred_\{n\}})
+prediction (cols \verb{id_coord, id_lulc, id_pred_\{n\}}), for one or several transitions, or for
+all viable ones if \code{id_trans} is \code{NA}. The columns are the union of the transitions'
+selected predictors, and the rows the coordinates of their anterior classes.
 
 \item \code{set_pred_coltypes()}: In-place casting of predictor columns to their
 correct data types based on pred_meta_t; also fills NA values with fill_value

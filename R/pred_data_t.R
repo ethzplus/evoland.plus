@@ -149,7 +149,9 @@ pred_wide_train_v <- function(
 }
 
 #' @describeIn pred_data_t Get predictor data in a wide data.table for transition potential
-#' prediction (cols `id_coord, id_pred_{n}`)
+#' prediction (cols `id_coord, id_lulc, id_pred_{n}`), for one or several transitions, or for
+#' all viable ones if `id_trans` is `NA`. The columns are the union of the transitions'
+#' selected predictors, and the rows the coordinates of their anterior classes.
 #' @param id_period_anterior Scalar integerish of anterior period ID, i.e. we
 #' get the predictors that explain the processes over the next N years
 #' @param id_run Integer, the run whose predictors and anterior map are read
@@ -160,18 +162,17 @@ pred_wide_predict_v <- function(
   id_run = 0L
 ) {
   stopifnot(
-    "id_trans must be a single integer or NA" = is.na(id_trans) || is_scalar_integerish(id_trans),
+    "id_trans must be integers or NA" = isTRUE(is.na(id_trans)) || is_integerish(id_trans),
     "id_period_anterior must be a single integer" = is_scalar_integerish(id_period_anterior),
     "id_run must be a single integer" = is_scalar_integerish(id_run)
   )
 
-  if (is.na(id_trans)) {
-    # if NA, fetch all data for the run's viable transitions. used for prefetch.
+  if (isTRUE(is.na(id_trans))) {
+    # if NA, fetch all data for the run's viable transitions
     trans_condition <- DBI::SQL("is_viable = TRUE")
     trans_filter <- DBI::SQL("")
   } else {
-    # only fetch data for single transition
-    trans_condition <- self$interpolate_sql("id_trans = {id_trans}")
+    trans_condition <- self$interpolate_sql("id_trans in ({as.integer(id_trans)*})")
     trans_filter <- self$interpolate_sql("and {trans_condition}")
   }
 
@@ -191,7 +192,7 @@ pred_wide_predict_v <- function(
   result <-
     self$get_query(
       read_sql("pred_wide_predict.sql"),
-      # with is_viable resolved for the run, which the prefetch (id_trans = NA) filters on
+      # with is_viable resolved for the run, which id_trans = NA filters on
       trans_meta_read_expr = trans_meta_read_expr(self, id_run),
       lulc_data_read_expr = self$get_read_expr("lulc_data_t", id_run = id_run),
       pred_data_read_expr = self$get_read_expr("pred_data_t", id_run = id_run),

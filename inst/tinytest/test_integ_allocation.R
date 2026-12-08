@@ -113,8 +113,7 @@ expect_message(
 )
 expect_equal(nrow(lulc_of(3L, 4L)), 900L)
 
-# force_predict predicts again, also with prefetching
-options("evoland.plus.use_prefetch_predict" = TRUE)
+# force_predict predicts again
 expect_message(
   allocate(
     db,
@@ -127,7 +126,6 @@ expect_message(
   ),
   "Predicting transition potential"
 )
-options("evoland.plus.use_prefetch_predict" = NULL)
 
 # --------------------------------------------------------------------------
 # several periods: run 2 allocates period 3 from the observed period 2, then period 4 from its

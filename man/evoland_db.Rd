@@ -382,7 +382,7 @@ data.table, see \code{\link[=pred_wide_train_v]{pred_wide_train_v()}}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{id_trans}}{Integer transition ID, see \link{trans_meta_t}}
+      \item{\code{id_trans}}{Integer transition IDs, see \link{trans_meta_t}; \code{NA} for all viable ones}
       \item{\code{id_period_anterior}}{Integer ID of period to retrieve data for}
       \item{\code{id_run}}{Integer, the run whose predictors and anterior map are read}
     }
