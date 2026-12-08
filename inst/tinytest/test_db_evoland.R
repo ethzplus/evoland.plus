@@ -210,7 +210,8 @@ expect_equivalent(
     unit = "letters",
     factor_levels = list(letters[1:5]),
     data_type = factor("factor", levels = c("int", "float", "bool", "factor")),
-    fill_value = "a"
+    fill_value = "a",
+    neighbor_relation = list(NULL)
   )
 )
 
@@ -230,6 +231,12 @@ expect_equal(db$pred_meta_t[name == "somethingelse", id_pred], 13L)
 expect_equal(db$pred_meta_t[name == "somethingelse", unit], "letters, updated")
 expect_equal(db$pred_data_t[id_pred == 13L, unique(value)], 5) # "e", the fifth level
 expect_false(14L %in% db$pred_data_t[["id_pred"]])
+
+# neighbor predictors are recognized by their persisted neighbor_relation
+expect_equal(
+  db$pred_meta_t[name == "id_lulc_1_dist_[100,500)", neighbor_relation],
+  list(list(id_lulc = 1L, distance_class = "[100,500)"))
+)
 
 # try adding predictor to DB without pred_meta_t
 empty_db <- evoland_db$new(tempfile("empty_evolanddb_"))

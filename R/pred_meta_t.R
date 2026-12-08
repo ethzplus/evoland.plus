@@ -13,7 +13,8 @@ PRED_META_T <- table_spec(
     unit = "char",
     factor_levels = "list",
     data_type = "factor",
-    fill_value = "char"
+    fill_value = "char",
+    neighbor_relation = "map"
   ),
   descriptions = c(
     id_pred = "Unique ID for each predictor",
@@ -40,7 +41,8 @@ PRED_META_T <- table_spec(
     fill_value = paste(
       "Value of the [coords_t] coordinate points that are not explicitly stored in",
       "[pred_data_t]"
-    )
+    ),
+    neighbor_relation = "For neighbor predictors: all `id_lulc` x `distance_class` combinations to be counted"
   ),
   key_cols = "name",
   alternate_key_cols = "id_pred",

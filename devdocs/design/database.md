@@ -105,6 +105,7 @@ erDiagram
         list factor_levels
         factor data_type
         string fill_value
+        map neighbor_relation
     }
     reporting_t {
         string key PK
@@ -315,18 +316,19 @@ If they matter, add them as predictors, e.g. "number of years before or after th
 `pred_meta_t` describes each predictor.
 
 <!-- BEGIN GENERATED COLUMNS pred_meta_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
-| uniqueness | colname       | type   | description                                                                                                                                         |
-| ---------- | ------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| alternate  | id_pred       | int    | Unique ID for each predictor                                                                                                                        |
-| \*         | name          | string | Concise name for use in code and queries, e.g. `distance_road`                                                                                      |
-|            | pretty_name   | string | Name for plots and output, e.g. _Distance To Closest Road_                                                                                          |
-|            | description   | string | Long description / operationalisation                                                                                                               |
-|            | orig_format   | string | Original format, e.g. "100m raster, daily"                                                                                                          |
-|            | sources       | list   | Where the data were fetched: list column of data.frames with columns `url` and `md5sum`                                                             |
-|            | unit          | string | SI units for physical properties, or more complex descriptors like "bed nights/year" as a proxy for touristic activity; `NA` for categorical values |
-|            | factor_levels | list   | List of character vectors, the ordered level labels when `data_type` is "factor" or "ordered"                                                       |
-|            | data_type     | factor | Factor with levels "int", "float", "bool", "factor", "ordered": the type the stored values are cast back to                                         |
-|            | fill_value    | string | Value of the `coords_t` coordinate points that are not explicitly stored in `pred_data_t`                                                           |
+| uniqueness | colname           | type   | description                                                                                                                                         |
+| ---------- | ----------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| alternate  | id_pred           | int    | Unique ID for each predictor                                                                                                                        |
+| \*         | name              | string | Concise name for use in code and queries, e.g. `distance_road`                                                                                      |
+|            | pretty_name       | string | Name for plots and output, e.g. _Distance To Closest Road_                                                                                          |
+|            | description       | string | Long description / operationalisation                                                                                                               |
+|            | orig_format       | string | Original format, e.g. "100m raster, daily"                                                                                                          |
+|            | sources           | list   | Where the data were fetched: list column of data.frames with columns `url` and `md5sum`                                                             |
+|            | unit              | string | SI units for physical properties, or more complex descriptors like "bed nights/year" as a proxy for touristic activity; `NA` for categorical values |
+|            | factor_levels     | list   | List of character vectors, the ordered level labels when `data_type` is "factor" or "ordered"                                                       |
+|            | data_type         | factor | Factor with levels "int", "float", "bool", "factor", "ordered": the type the stored values are cast back to                                         |
+|            | fill_value        | string | Value of the `coords_t` coordinate points that are not explicitly stored in `pred_data_t`                                                           |
+|            | neighbor_relation | map    | For neighbor predictors: all `id_lulc` x `distance_class` combinations to be counted                                                                |
 <!-- END GENERATED COLUMNS pred_meta_t -->
 
 `pred_data_t` stores the predictor values.
@@ -517,15 +519,15 @@ It is partitioned by `id_run`.
 Views are computed on demand and not stored.
 They are exposed on `evoland_db` as active bindings, or as methods if they take parameters, and read through the active run's lineage.
 
-| View                                                   | Returns                                                                                                                                                                         |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `trans_v`                                              | Observed transitions: one row per coordinate point and period, with the class in the preceding period as anterior. Input to `create_trans_meta_t()` and the observed rates. |
-| `lulc_meta_long_v`                                     | `lulc_meta_t` unrolled to one row per source class, for reclassifying source data.                                                                                              |
-| `pred_sources_v`                                       | Distinct predictor source URLs and their MD5 checksums.                                                                                                                         |
-| `pred_wide_train_v(id_trans, id_pred)`                 | The design matrix for fitting one transition's model: `id_coord`, `id_period_anterior`, `did_transition`, and one `id_pred_<n>` column per predictor.                            |
-| `pred_wide_predict_v(id_trans, id_period_anterior)`    | The same predictors in wide format for one period, as input to prediction.                                                                                                      |
-| `adjusted_trans_pot_v(id_period_post)`                 | Allocation-ready potentials: each transition's raw potentials scaled so their mean matches the demanded rate, then divided by the cell's total wherever that exceeds 1.          |
-| `figure_of_merit_v(...)`                               | Pontius' figure of merit of simulated against observed change, per run and optionally per transition.                                                                            |
-| `coords_minimal`, `extent`                             | `coords_t` reduced to `id_coord`, `lon`, `lat` with grid metadata, and its extent as a `terra::SpatExtent`.                                                                     |
+| View                                                | Returns                                                                                                                                                                     |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `trans_v`                                           | Observed transitions: one row per coordinate point and period, with the class in the preceding period as anterior. Input to `create_trans_meta_t()` and the observed rates. |
+| `lulc_meta_long_v`                                  | `lulc_meta_t` unrolled to one row per source class, for reclassifying source data.                                                                                          |
+| `pred_sources_v`                                    | Distinct predictor source URLs and their MD5 checksums.                                                                                                                     |
+| `pred_wide_train_v(id_trans, id_pred)`              | The design matrix for fitting one transition's model: `id_coord`, `id_period_anterior`, `did_transition`, and one `id_pred_<n>` column per predictor.                       |
+| `pred_wide_predict_v(id_trans, id_period_anterior)` | The same predictors in wide format for one period, as input to prediction.                                                                                                  |
+| `adjusted_trans_pot_v(id_period_post)`              | Allocation-ready potentials: each transition's raw potentials scaled so their mean matches the demanded rate, then divided by the cell's total wherever that exceeds 1.     |
+| `figure_of_merit_v(...)`                            | Pontius' figure of merit of simulated against observed change, per run and optionally per transition.                                                                       |
+| `coords_minimal`, `extent`                          | `coords_t` reduced to `id_coord`, `lon`, `lat` with grid metadata, and its extent as a `terra::SpatExtent`.                                                                 |
 
 Views longer than a few lines live as SQL in `inst/*.sql`; see [../style/sql.md](../style/sql.md).
