@@ -965,103 +965,99 @@ expect_error(ducklake_db$new(test_dir, read_only = TRUE)$transaction(1L), "read-
 # committed and takes its rows with it, silently, since DuckLake reports no
 # conflict for it. A pipeline stage whose steps run concurrently walks into
 # exactly that, because they all find the table absent at once.
-race_dir <- tempfile("ducklake_db_race_")
-race_db <- ducklake_db$new(path = race_dir)
-race_db$commit(data.table::data.table(id = 1:3), "contested", method = "append")
+db$commit(data.table::data.table(id = 1:3), "contested", method = "append")
 
-race_private <- race_db$.__enclos_env__$private
+race_private <- db$.__enclos_env__$private
 no_partitions <- list(partition_cols = character(0))
 
 # the second writer, whose snapshot still predates the table
 race_private$register_new_data_v(data.table::data.table(id = 4:5))
 race_private$commit_overwrite("contested", no_partitions, replace = FALSE)
-expect_equal(sort(race_db$fetch("contested")[["id"]]), 1:5)
+expect_equal(sort(db$fetch("contested")[["id"]]), 1:5)
 
 # whereas replacing, which is what method = "overwrite" asks for, still does
 race_private$cleanup_new_data_v()
 race_private$register_new_data_v(data.table::data.table(id = 9L))
 race_private$commit_overwrite("contested", no_partitions, replace = TRUE)
-expect_equal(race_db$fetch("contested")[["id"]], 9L)
+expect_equal(db$fetch("contested")[["id"]], 9L)
 race_private$cleanup_new_data_v()
 
 # and the same through the public interface: an append never replaces
-race_db$commit(data.table::data.table(id = 10L), "contested", method = "append")
-expect_equal(sort(race_db$fetch("contested")[["id"]]), c(9L, 10L))
-race_db$commit(data.table::data.table(id = 11L), "contested", method = "overwrite")
-expect_equal(race_db$fetch("contested")[["id"]], 11L)
+db$commit(data.table::data.table(id = 10L), "contested", method = "append")
+expect_equal(sort(db$fetch("contested")[["id"]]), c(9L, 10L))
+db$commit(data.table::data.table(id = 11L), "contested", method = "overwrite")
+expect_equal(db$fetch("contested")[["id"]], 11L)
 
 # id allocation ####
 # $next_id() allocates ids that two processes cannot both get, which
 # max(id) + 1 does not -- see the method's own documentation. What is testable
 # in one process is the contract the concurrency rests on.
-alloc_dir <- tempfile("ducklake_db_alloc_")
-alloc_db <- ducklake_db$new(path = alloc_dir)
 
 # allocating outside a transaction would commit the id on its own, so that the
 # caller's failed write leaves it taken and two racing callers are never
 # made to retry
-expect_error(alloc_db$next_id("pred_meta_t", "id_pred"), "inside `\\$transaction\\(\\)`")
+expect_error(db$next_id("pred_meta_t", "id_pred"), "inside `\\$transaction\\(\\)`")
 
 # seeded from what the table already holds, so it can be adopted by a
 # database that has ids in it
-alloc_db$commit(
+db$commit(
   data.table::data.table(id_pred = c(1L, 2L, 7L)),
   "alloc_target",
   method = "overwrite"
 )
-expect_equal(alloc_db$transaction(alloc_db$next_id("alloc_target", "id_pred")), 8L)
-expect_equal(alloc_db$transaction(alloc_db$next_id("alloc_target", "id_pred")), 9L)
+expect_equal(db$transaction(db$next_id("alloc_target", "id_pred")), 8L)
+expect_equal(db$transaction(db$next_id("alloc_target", "id_pred")), 9L)
 
 # a table that exists but holds no rows has no maximum, which must not leak out
 # as an NA id
-alloc_db$commit(
+db$commit(
   data.table::data.table(id_pred = integer(0), v = character(0)),
   "alloc_empty",
   method = "overwrite"
 )
-expect_equal(alloc_db$transaction(alloc_db$next_id("alloc_empty", "id_pred")), 1L)
+expect_equal(db$transaction(db$next_id("alloc_empty", "id_pred")), 1L)
 
 # a block, for a caller registering several rows at once
-expect_equal(alloc_db$transaction(alloc_db$next_id("alloc_target", "id_pred", n = 3L)), 10:12)
-expect_equal(alloc_db$transaction(alloc_db$next_id("alloc_target", "id_pred")), 13L)
+expect_equal(db$transaction(db$next_id("alloc_target", "id_pred", n = 3L)), 10:12)
+expect_equal(db$transaction(db$next_id("alloc_target", "id_pred")), 13L)
 
 # each table and column is counted separately, and a table that does not
 # exist yet simply starts at 1
-expect_equal(alloc_db$transaction(alloc_db$next_id("alloc_other", "id_other")), 1L)
-expect_equal(alloc_db$transaction(alloc_db$next_id("alloc_other", "id_other")), 2L)
+expect_equal(db$transaction(db$next_id("alloc_other", "id_other")), 1L)
+expect_equal(db$transaction(db$next_id("alloc_other", "id_other")), 2L)
 
 # the allocation is part of the caller's transaction, which is what keeps the
 # ids dense: a rollback gives the id back rather than burning it
 expect_error(
-  alloc_db$transaction({
-    alloc_db$next_id("alloc_target", "id_pred")
+  db$transaction({
+    db$next_id("alloc_target", "id_pred")
     stop("boom")
   }),
   "boom"
 )
-expect_equal(alloc_db$transaction(alloc_db$next_id("alloc_target", "id_pred")), 14L)
+expect_equal(db$transaction(db$next_id("alloc_target", "id_pred")), 14L)
 
 # the bookkeeping table is not a table a caller put there, so it stays out of
 # the listing the domain classes build their bindings from
-expect_false("ducklake_db_id_alloc" %in% alloc_db$list_tables())
-expect_true("ducklake_db_id_alloc" %in% alloc_db$list_tables(include_internal = TRUE))
+expect_false("ducklake_db_id_alloc" %in% db$list_tables())
+expect_true("ducklake_db_id_alloc" %in% db$list_tables(include_internal = TRUE))
 
 # Two processes seeding a key at once insert two rows rather than conflicting,
 # because inserts of different rows are not a conflict. Collapsing them to the
 # highest cannot reissue an id already in use.
-alloc_db$execute(
+db$execute(
   "insert into dl_db.\"ducklake_db_id_alloc\" values ('alloc_target.id_pred', 4)"
 )
 expect_equal(
-  alloc_db$get_query(
+  db$get_query(
     "select count(*) from dl_db.\"ducklake_db_id_alloc\"
      where id_name = 'alloc_target.id_pred'"
   )[[1]],
   2L
 )
-expect_equal(alloc_db$transaction(alloc_db$next_id("alloc_target", "id_pred")), 15L)
+expect_equal(db$transaction(db$next_id("alloc_target", "id_pred")), 15L)
 expect_equal(
-  alloc_db$get_query(
+  db$get_query(
     "select count(*) from dl_db.\"ducklake_db_id_alloc\"
      where id_name = 'alloc_target.id_pred'"
   )[[1]],
@@ -1073,8 +1069,7 @@ expect_equal(
 # values quoted rather than pasted, so data cannot close a string and become
 # syntax. An already-interpolated statement is passed through untouched, which
 # is what keeps the pre-glued call sites working.
-interp_db <- ducklake_db$new(path = tempfile("ducklake_db_interp_"))
-interp_db$commit(
+db$commit(
   data.table::data.table(id = 1:3, label = c("a", "b", "O'Brien")),
   "interp_t",
   method = "overwrite"
@@ -1083,68 +1078,67 @@ interp_db$commit(
 # a value: quoted, apostrophe and all
 wanted <- "O'Brien"
 expect_equal(
-  interp_db$get_query("select id from dl_db.interp_t where label = {wanted}", as_atomic = TRUE),
+  db$get_query("select id from dl_db.interp_t where label = {wanted}", as_atomic = TRUE),
   3L
 )
 # and as an explicit argument rather than from the environment
 expect_equal(
-  interp_db$get_query("select id from dl_db.interp_t where label = {v}", v = "b", as_atomic = TRUE),
+  db$get_query("select id from dl_db.interp_t where label = {v}", v = "b", as_atomic = TRUE),
   2L
 )
 # an identifier, in backticks
 col <- "label"
 expect_equal(
-  interp_db$get_query("select {`col`} from dl_db.interp_t where id = 1", as_atomic = TRUE),
+  db$get_query("select {`col`} from dl_db.interp_t where id = 1", as_atomic = TRUE),
   "a"
 )
 # a SQL fragment carries DBI::SQL, so it is inserted, not quoted
-read_expr <- interp_db$get_read_expr("interp_t")
+read_expr <- db$get_read_expr("interp_t")
 expect_inherits(read_expr, "SQL")
 expect_equal(
-  interp_db$get_query("select count(*) from {read_expr}", as_atomic = TRUE),
+  db$get_query("select count(*) from {read_expr}", as_atomic = TRUE),
   3L
 )
 # already interpolated: braces surviving in the text are text, not delimiters
 expect_equal(
-  interp_db$get_query(glue::glue("select '{{literal}}' as v"), as_atomic = TRUE),
+  db$get_query(glue::glue("select '{{literal}}' as v"), as_atomic = TRUE),
   "{literal}"
 )
 expect_error(
-  interp_db$get_query(glue::glue("select 1"), v = 2),
+  db$get_query(glue::glue("select 1"), v = 2),
   "already interpolated"
 )
 # $interpolate_sql() is the same interpolation, for composing fragments: it returns SQL that a
 # larger statement inserts as it stands
-fragment <- interp_db$interpolate_sql("label in ({labels*})", labels = c("a", "O'Brien"))
+fragment <- db$interpolate_sql("label in ({labels*})", labels = c("a", "O'Brien"))
 expect_inherits(fragment, "SQL")
 expect_equal(as.character(fragment), "label in ('a', 'O''Brien')")
 expect_equal(
-  interp_db$get_query("select id from dl_db.interp_t where {fragment}", as_atomic = TRUE),
+  db$get_query("select id from dl_db.interp_t where {fragment}", as_atomic = TRUE),
   c(1L, 3L)
 )
 
 # as_atomic wants exactly one column, so a caller cannot silently lose the rest
 expect_error(
-  interp_db$get_query("select id, label from dl_db.interp_t", as_atomic = TRUE),
+  db$get_query("select id, label from dl_db.interp_t", as_atomic = TRUE),
   "exactly one column"
 )
-expect_inherits(interp_db$get_query("select id from dl_db.interp_t"), "data.table")
+expect_inherits(db$get_query("select id from dl_db.interp_t"), "data.table")
 
 # missing tables ####
 # metadata of a table that does not exist is empty, like that of a
 # table carrying none; the callers that need a missing table to be an error say
 # so themselves
-expect_equal(interp_db$get_table_metadata("no_such_table"), list())
-expect_equal(interp_db$get_table_metadata("interp_t"), list())
-expect_error(interp_db$fetch("no_such_table"), "does not exist")
+expect_equal(db$get_table_metadata("no_such_table"), list())
+expect_equal(db$get_table_metadata("interp_t"), list())
+expect_error(db$fetch("no_such_table"), "does not exist")
 
 # uniqueness checks ####
 # the source uniqueness scan is skipped for the column sets a
 # constructor already checked, and only those. Here the object declares
 # key_cols, so its duplicates could not exist; alternate_key_cols comes from
 # the table's stored spec, which nothing validated the object against.
-uniq_db <- ducklake_db$new(path = tempfile("ducklake_db_uniq_"))
-uniq_db$commit(
+db$commit(
   as_ducklake_db_t(
     data.table::data.table(id = 1:2, alt = c("x", "y"), value = c(1, 2)),
     key_cols = "id",
@@ -1157,7 +1151,7 @@ uniq_db$commit(
 # declares key_cols only, so `alt` is checked against the stored spec and the
 # duplicate in it is caught
 expect_error(
-  uniq_db$commit(
+  db$commit(
     as_ducklake_db_t(
       data.table::data.table(id = 3:4, alt = c("z", "z"), value = c(3, 4)),
       key_cols = "id"
@@ -1171,7 +1165,7 @@ expect_error(
 # an alternate key held by a different primary key is a check against the
 # stored rows, so no constructor can have covered it
 expect_error(
-  uniq_db$commit(
+  db$commit(
     as_ducklake_db_t(
       data.table::data.table(id = 9L, alt = "x", value = 9),
       key_cols = "id",
@@ -1189,11 +1183,11 @@ forged <- data.table::data.table(id = c(7L, 7L), alt = c("s", "t"), value = c(7,
 data.table::setattr(forged, "class", c("ducklake_db_t", class(forged)))
 data.table::setattr(forged, "key_cols", "id")
 data.table::setattr(forged, "alternate_key_cols", "alt")
-expect_silent(uniq_db$commit(forged, "uniq_t", method = "upsert"))
+expect_silent(db$commit(forged, "uniq_t", method = "upsert"))
 
 # and a plain data.table gets both scans, having been validated by nothing
 expect_error(
-  uniq_db$commit(
+  db$commit(
     structure(
       data.table::data.table(id = c(5L, 5L), alt = c("p", "q"), value = c(5, 5)),
       key_cols = "id"
