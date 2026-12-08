@@ -13,7 +13,7 @@
 #' - [evoland_db_views] - View active bindings (lulc_meta_long_v, etc.) and methods
 #'
 #' @include ducklake_db.R ducklake_db_utils.R alloc_params_t.R coords_t.R lulc_data_t.R
-#' @include lulc_meta_t.R neighbors_t.R periods_t.R pred_data_t.R pred_meta_t.R reporting_t.R
+#' @include lulc_meta_t.R periods_t.R pred_data_t.R pred_meta_t.R reporting_t.R
 #' @include runs_t.R trans_meta_t.R trans_models_t.R trans_pot_t.R trans_preds_t.R
 #' @include trans_rates_t.R trans_viability_t.R
 #' @export
@@ -99,25 +99,10 @@ evoland_db <- R6::R6Class(
       create_method_binding(db_set_report)
     },
 
-    #' @description Set the neighbors table, see [set_neighbors()]
-    #' @param max_distance Maximum distance
-    #' @param distance_breaks Numeric vector of distance breaks
-    #' @param overwrite Logical, whether to overwrite existing neighbors_t table
-    #' @param quiet Logical, whether to suppress messages about progress
-    #' @param chunksize Integer, chunksize for writing; keeps down memory pressure
-    set_neighbors = function(
-      max_distance = 1000,
-      distance_breaks = c(0, 100, 500, 1000),
-      overwrite = FALSE,
-      quiet = FALSE,
-      chunksize = 1e7
-    ) {
-      create_method_binding(set_neighbors)
-    },
-
     #' @description Register neighbor predictors, i.e. "how many neighbors within
     #' distance X are of type Y", see [generate_neighbor_predictors()]
-    generate_neighbor_predictors = function() {
+    #' @param distance_breaks Increasing, non-negative distances bounding the intervals
+    generate_neighbor_predictors = function(distance_breaks = c(0, 100, 500, 1000)) {
       create_method_binding(generate_neighbor_predictors)
     },
 
@@ -169,7 +154,7 @@ evoland_db <- R6::R6Class(
       id_period_anterior = NULL,
       id_run = 0L
     ) {
-      create_method_binding(pred_wide_train_v)
+      create_method_binding(pred_wide_train_v, with_private = TRUE)
     },
 
     #' @description Retrieve a wide view of the predictor data, see [pred_wide_predict_v()]
@@ -452,12 +437,15 @@ evoland_db <- R6::R6Class(
     #' These are per-transition model probabilities stored by [predict_trans_pot()].
     #' Use [adjusted_trans_pot_v()] for allocation-ready values.
     trans_pot_t = create_table_binding("trans_pot_t", "upsert"),
-    #' @field neighbors_t Get or upsert [neighbors_t]
-    neighbors_t = create_table_binding("neighbors_t", "write_once"),
     #' @field reporting_t Get or upsert [reporting_t]
     reporting_t = create_table_binding("reporting_t", "upsert"),
     #' @field runs_t Get or upsert [runs_t]
     runs_t = create_table_binding("runs_t", "upsert")
+  ),
+
+  private = list(
+    # the neighbor counts training has computed, see cached_neighbor_counts()
+    neighbor_counts = NULL
   )
 )
 
@@ -468,7 +456,6 @@ EVOLAND_SCHEMA <- list(
   COORDS_T,
   LULC_DATA_T,
   LULC_META_T,
-  NEIGHBORS_T,
   PERIODS_T,
   PRED_DATA_T,
   PRED_META_T,

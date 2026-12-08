@@ -51,8 +51,6 @@ its \code{is_selected} to \code{FALSE}}
 These are per-transition model probabilities stored by \code{\link[=predict_trans_pot]{predict_trans_pot()}}.
 Use \code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} for allocation-ready values.}
 
-    \item{\code{neighbors_t}}{Get or upsert \link{neighbors_t}}
-
     \item{\code{reporting_t}}{Get or upsert \link{reporting_t}}
 
     \item{\code{runs_t}}{Get or upsert \link{runs_t}}
@@ -68,7 +66,6 @@ Use \code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} for allocation-r
     \item \href{#method-evoland_db-get_read_expr}{\code{evoland_db$get_read_expr()}}
     \item \href{#method-evoland_db-print}{\code{evoland_db$print()}}
     \item \href{#method-evoland_db-set_report}{\code{evoland_db$set_report()}}
-    \item \href{#method-evoland_db-set_neighbors}{\code{evoland_db$set_neighbors()}}
     \item \href{#method-evoland_db-generate_neighbor_predictors}{\code{evoland_db$generate_neighbor_predictors()}}
     \item \href{#method-evoland_db-neighbor_counts_v}{\code{evoland_db$neighbor_counts_v()}}
     \item \href{#method-evoland_db-add_predictor}{\code{evoland_db$add_predictor()}}
@@ -238,35 +235,6 @@ as its key}
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-set_neighbors"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-set_neighbors}{}}}
-\subsection{\code{evoland_db$set_neighbors()}}{
-  Set the neighbors table, see \code{\link[=set_neighbors]{set_neighbors()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$set_neighbors(
-  max_distance = 1000,
-  distance_breaks = c(0, 100, 500, 1000),
-  overwrite = FALSE,
-  quiet = FALSE,
-  chunksize = 1e+07
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{max_distance}}{Maximum distance}
-      \item{\code{distance_breaks}}{Numeric vector of distance breaks}
-      \item{\code{overwrite}}{Logical, whether to overwrite existing neighbors_t table}
-      \item{\code{quiet}}{Logical, whether to suppress messages about progress}
-      \item{\code{chunksize}}{Integer, chunksize for writing; keeps down memory pressure}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-evoland_db-generate_neighbor_predictors"></a>}}
 \if{latex}{\out{\hypertarget{method-evoland_db-generate_neighbor_predictors}{}}}
 \subsection{\code{evoland_db$generate_neighbor_predictors()}}{
@@ -274,7 +242,14 @@ as its key}
 distance X are of type Y", see \code{\link[=generate_neighbor_predictors]{generate_neighbor_predictors()}}
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$generate_neighbor_predictors()}
+    \preformatted{evoland_db$generate_neighbor_predictors(distance_breaks = c(0, 100, 500, 1000))}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{distance_breaks}}{Increasing, non-negative distances bounding the intervals}
+    }
     \if{html}{\out{</div>}}
   }
 }

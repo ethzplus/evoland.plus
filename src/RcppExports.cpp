@@ -122,20 +122,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// distance_neighbors_chunked_cpp
-double distance_neighbors_chunked_cpp(DataFrame coords_t, double max_distance, NumericVector breaks, double chunk_rows, Function callback, bool quiet);
-RcppExport SEXP _evoland_plus_distance_neighbors_chunked_cpp(SEXP coords_tSEXP, SEXP max_distanceSEXP, SEXP breaksSEXP, SEXP chunk_rowsSEXP, SEXP callbackSEXP, SEXP quietSEXP) {
+// neighbor_counts_cpp
+void neighbor_counts_cpp(DataFrame map, IntegerVector origin_id_coord, IntegerVector rows, DataFrame relations, List out, int n_threads);
+RcppExport SEXP _evoland_plus_neighbor_counts_cpp(SEXP mapSEXP, SEXP origin_id_coordSEXP, SEXP rowsSEXP, SEXP relationsSEXP, SEXP outSEXP, SEXP n_threadsSEXP) {
 BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< DataFrame >::type coords_t(coords_tSEXP);
-    Rcpp::traits::input_parameter< double >::type max_distance(max_distanceSEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type breaks(breaksSEXP);
-    Rcpp::traits::input_parameter< double >::type chunk_rows(chunk_rowsSEXP);
-    Rcpp::traits::input_parameter< Function >::type callback(callbackSEXP);
-    Rcpp::traits::input_parameter< bool >::type quiet(quietSEXP);
-    rcpp_result_gen = Rcpp::wrap(distance_neighbors_chunked_cpp(coords_t, max_distance, breaks, chunk_rows, callback, quiet));
-    return rcpp_result_gen;
+    Rcpp::traits::input_parameter< DataFrame >::type map(mapSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type origin_id_coord(origin_id_coordSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type rows(rowsSEXP);
+    Rcpp::traits::input_parameter< DataFrame >::type relations(relationsSEXP);
+    Rcpp::traits::input_parameter< List >::type out(outSEXP);
+    Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
+    neighbor_counts_cpp(map, origin_id_coord, rows, relations, out, n_threads);
+    return R_NilValue;
 END_RCPP
 }
 // calculate_class_stats_cpp
@@ -160,7 +159,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_evoland_plus_grow_patch_cpp", (DL_FUNC) &_evoland_plus_grow_patch_cpp, 12},
     {"_evoland_plus_urn_bins_cpp", (DL_FUNC) &_evoland_plus_urn_bins_cpp, 10},
     {"_evoland_plus_greedy_fill_cpp", (DL_FUNC) &_evoland_plus_greedy_fill_cpp, 4},
-    {"_evoland_plus_distance_neighbors_chunked_cpp", (DL_FUNC) &_evoland_plus_distance_neighbors_chunked_cpp, 6},
+    {"_evoland_plus_neighbor_counts_cpp", (DL_FUNC) &_evoland_plus_neighbor_counts_cpp, 6},
     {"_evoland_plus_calculate_class_stats_cpp", (DL_FUNC) &_evoland_plus_calculate_class_stats_cpp, 3},
     {NULL, NULL, 0}
 };

@@ -3,22 +3,20 @@ Provides inference time design matrix for transitions for a chosen transition an
 Reads one resolved slice per predictor, preferring period-specific data over the
 id_period = 0 static fallback.
 Assumes that the read expressions return a single run.
-Neighbor predictors are not read from pred_data_t but counted on the anterior map.
+Neighbor predictors are neither read nor returned: they are counted on the anterior map
+afterwards, see set_neighbor_counts().
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
 - {trans_condition}
 - {id_period_anterior}
 - {id_pred*}: the selected stored predictors of the transition(s)
-Columns, each a list with a leading comma that may be empty, see pred_wide_cols():
+Columns, a list with a leading comma that may be empty, see pred_wide_cols():
 - {stored_cols}: one `id_pred_<n>` per stored predictor, aggregating its rows in pred_data_t
-- {neighbor_cols}: one `id_pred_<n>` per neighbor predictor, counting neighbors n by
-  their class on the anterior map m
 Data sources:
 - {trans_meta_read_expr}
 - {lulc_data_read_expr}
 - {pred_data_read_expr}
-- {neighbors_read_expr}
 */
 with
   trans_select as (
@@ -30,30 +28,18 @@ with
     where
       {trans_condition}
   ),
-  anterior_map as (
-    select
-      id_coord,
-      id_lulc
-    from
-      {lulc_data_read_expr}
-    where
-      id_period = {id_period_anterior}
-  ),
   anterior_coords as (
     -- we only infer the transition potential where id_coord had the anterior land cover
     -- in the previous period
-    select
+    select distinct
       id_coord,
       id_lulc
     from
-      anterior_map
+      {lulc_data_read_expr} d,
+      trans_select s
     where
-      id_lulc in (
-        select
-          id_lulc_anterior
-        from
-          trans_select
-      )
+      d.id_period = {id_period_anterior}
+      and d.id_lulc = s.id_lulc_anterior
   ),
   -- a predictor may carry both a period-specific value and an id_period = 0
   -- fallback (e.g. a climate baseline overridden by a scenario projection).
@@ -109,28 +95,13 @@ with
       pred_data_long
     group by
       id_coord
-  ),
-  -- one pass over the neighborhoods for all neighbor predictors, rather than one per
-  -- predictor
-  neighbor_wide as (
-    select
-      n.id_coord_origin as id_coord {neighbor_cols}
-    from
-      {neighbors_read_expr} n
-      semi join anterior_coords ac on ac.id_coord = n.id_coord_origin
-      inner join anterior_map m on m.id_coord = n.id_coord_neighbor
-    group by
-      n.id_coord_origin
   )
-  -- left joins, so that a coordinate that neither the resolved slices nor any neighbor
-  -- covers is still returned, with NULL predictors, rather than going missing from the
-  -- design matrix
+  -- left join, so that a coordinate none of the resolved slices cover is still returned,
+  -- with NULL predictors, rather than going missing from the design matrix
 select
   ac.id_coord,
   ac.id_lulc,
-  sw.* exclude (id_coord),
-  nw.* exclude (id_coord)
+  sw.* exclude (id_coord)
 from
   anterior_coords ac
   left join stored_wide sw on sw.id_coord = ac.id_coord
-  left join neighbor_wide nw on nw.id_coord = ac.id_coord

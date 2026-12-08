@@ -8,10 +8,10 @@
 #' Create a fully-populated evoland_db in a temp directory
 #'
 #' Populates: coords_t, periods_t, lulc_meta_t, lulc_data_t,
-#'   trans_meta_t, trans_viability_t, pred_meta_t, pred_data_t_float, neighbors,
+#'   trans_meta_t, trans_viability_t, pred_meta_t, pred_data_t_float,
 #'   neighbor predictors, trans_preds_t.
 #'
-#' @param include_neighbors bool, run set_neighbors() + generate_neighbor_predictors()
+#' @param include_neighbors bool, run generate_neighbor_predictors()
 #' @param include_trans_preds bool, run set_full_trans_preds()
 #' @param include_alloc_params bool, derive the perturbed alloc_params_t. The
 #'   runs_t lineage is always created, since most callers want it and it is
@@ -38,8 +38,8 @@ make_test_db <- function(
   db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
 
   if (include_neighbors) {
-    suppressMessages(db$set_neighbors(quiet = TRUE))
-    suppressMessages(db$generate_neighbor_predictors())
+    # the points are 100 m apart: no interval below 100 m, which would only count zeros
+    suppressMessages(db$generate_neighbor_predictors(distance_breaks = c(100, 500, 1000)))
   }
 
   if (include_trans_preds) {

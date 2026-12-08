@@ -19,6 +19,7 @@ pred_data_available_v(self)
 
 pred_wide_train_v(
   self,
+  private,
   id_trans,
   id_pred,
   id_period_anterior = NULL,
@@ -51,6 +52,8 @@ add_predictor(
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{self, }{\link{evoland_db} instance to query}
+
+\item{private}{The private fields of \code{self}}
 
 \item{id_trans}{Integer transition ID, see \link{trans_meta_t}}
 

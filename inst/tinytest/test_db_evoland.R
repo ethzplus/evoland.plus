@@ -13,7 +13,6 @@ expect_identical(
     "coords_t",
     "lulc_data_t",
     "lulc_meta_t",
-    "neighbors_t",
     "periods_t",
     "pred_data_t",
     "pred_meta_t",
@@ -235,21 +234,19 @@ expect_false(14L %in% db$pred_data_t[["id_pred"]])
 # neighbor predictors are recognized by their persisted neighbor_relation
 expect_equal(
   db$pred_meta_t[name == "id_lulc_1_dist_[100,500)", neighbor_relation],
-  list(list(id_lulc = 1L, distance_class = "[100,500)"))
+  list(list(id_lulc = 1L, distance_min = 100L, distance_max = 500L, is_max_included = FALSE))
 )
 
 # neighbor predictors are counted on the anterior map, here checked against a count in R; rows
 # stored for them, as earlier versions wrote, are ignored
 neighbor_pred <- db$pred_meta_t[name == "id_lulc_1_dist_[100,500)", id_pred]
-expected_counts <-
-  db$neighbors_t[distance_class == "[100,500)"][
-    db$lulc_data_t[id_period == 1L & id_lulc == 1L],
-    on = c(id_coord_neighbor = "id_coord"),
-    nomatch = NULL
-  ][,
-    .(value = as.numeric(.N)),
-    keyby = .(id_coord = id_coord_origin)
-  ]
+map_1 <- db$coords_minimal[db$lulc_data_t[id_period == 1L], on = "id_coord"]
+class_1 <- map_1[id_lulc == 1L]
+distances <- sqrt(outer(map_1$lon, class_1$lon, "-")^2 + outer(map_1$lat, class_1$lat, "-")^2)
+expected_counts <- data.table::data.table(
+  id_coord = map_1$id_coord,
+  value = rowSums(distances >= 100 & distances < 500)
+)[value > 0]
 expect_equal(
   db$neighbor_counts_v(id_period = 1L)[id_pred == neighbor_pred, .(id_coord, value)],
   expected_counts,
@@ -263,6 +260,31 @@ expect_equal(
   predicted[[paste0("id_pred_", neighbor_pred)]],
   # coordinates without such a neighbor have no count, and take the fill value 0
   expected_counts[predicted, on = "id_coord", data.table::fcoalesce(as.integer(value), 0L)]
+)
+# training counts on each anterior map too; later transitions read what earlier ones cached
+for (id_trans in rep(db$trans_meta_v()[is_viable == TRUE, id_trans], 2L)) {
+  trained <- db$pred_wide_train_v(id_trans = id_trans)[id_period_anterior == 1L]
+  expect_equal(
+    trained[[paste0("id_pred_", neighbor_pred)]],
+    expected_counts[trained, on = "id_coord", data.table::fcoalesce(as.integer(value), 0L)]
+  )
+}
+# a neighbor predictor registered for neighbors_t by an earlier version fails clearly, and is
+# repaired in place by registering it again
+db$pred_meta_t <- db$pred_meta_t[id_pred == neighbor_pred][,
+  neighbor_relation := list(list(list(id_lulc = 1L, distance_class = "[100,500)")))
+]
+expect_error(
+  db$pred_wide_predict_v(id_trans = 1L, id_period_anterior = 1L),
+  "generate_neighbor_predictors"
+)
+expect_message(
+  db$generate_neighbor_predictors(distance_breaks = c(100, 500, 1000)),
+  "neighbor predictor variables"
+)
+expect_equal(
+  db$pred_wide_predict_v(id_trans = 1L, id_period_anterior = 1L)[order(id_coord)],
+  predicted[order(id_coord)]
 )
 
 # try adding predictor to DB without pred_meta_t
@@ -665,15 +687,6 @@ expect_equal(
     id_lulc_posterior = c(1L, 2L, 3L, 1L, 2L),
     n_cells = c(1L, 1L, 1L, 1L, 2L)
   )
-)
-
-# no pairs within max_distance still leaves an empty table
-expect_message(db$set_neighbors(max_distance = 1, overwrite = TRUE, quiet = TRUE), "Computed 0")
-expect_equal(db$row_count("neighbors_t"), 0L)
-# chunks far smaller than the table; restores the default neighbours for later tests
-expect_message(
-  db$set_neighbors(overwrite = TRUE, quiet = TRUE, chunksize = 500),
-  "in [0-9]+ chunk\\(s\\)"
 )
 
 # a child run deselects an inherited predictor by holding the pair with is_selected = FALSE;
