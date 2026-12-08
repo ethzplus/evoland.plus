@@ -36,7 +36,7 @@ It only runs on Linux x86 / amd64; the Windows installer exists but is untested 
 On other platforms, use the [Docker container](https://github.com/ethzplus/rocker-geospatial-dinamica/).
 
 To compare allocators, register one run per allocator in `runs_t` and allocate each into its own run with `id_run`.
-`evoland.plus` does not record which allocator made a run; add a column to `runs_t` to document it.
+`evoland.plus` does not record which allocator made a run; note it in the run's `description` in `runs_t`.
 The chunk below is not run, because it needs the calibrated database built in the getting-started tutorial, with runs 1 to 3 registered as children of the base run 0.
 
 ```{r}
