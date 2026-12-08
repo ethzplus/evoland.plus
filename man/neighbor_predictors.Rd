@@ -6,17 +6,15 @@
 \alias{neighbor_counts_v}
 \title{Neighbor Predictors}
 \usage{
-generate_neighbor_predictors(self, distance_breaks = c(0, 100, 500, 1000))
+generate_neighbor_predictors(db, distance_breaks = c(0, 100, 500, 1000))
 
 neighbor_counts_v(db, id_period, id_run = 0L)
 }
 \arguments{
-\item{self}{An \link{evoland_db} object}
+\item{db}{An \link{evoland_db} instance}
 
 \item{distance_breaks}{Increasing, non-negative numeric vector of at least two distances,
 in the unit of the coordinates}
-
-\item{db}{An \link{evoland_db} instance}
 
 \item{id_period}{Integer period ID of the map to count on}
 

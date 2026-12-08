@@ -52,17 +52,17 @@ as_trans_rates_t <- function(x) {
 #' @describeIn trans_rates_t Calculate observed transition rates from historical data.
 #' For each period and transition type, calculates the rate as the proportion of
 #' id_lulc_anterior cells that transitioned to id_lulc_posterior.
-#' @param self a DB instance
+#' @param db An [evoland_db] instance
 #' @param id_run Integer; the run whose land use is read, through its lineage, and whose
 #'   `id_run` the rates carry
-#' @keywords internal
-get_obs_trans_rates <- function(self, id_run = 0L) {
+#' @export
+get_obs_trans_rates <- function(db, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
-  meta_expr <- self$get_read_expr("trans_meta_t")
+  meta_expr <- db$get_read_expr("trans_meta_t")
 
-  result <- self$get_query(
+  result <- db$get_query(
     r"{
-    with trans_v as (from {trans_read_expr(self, id_run)}),
+    with trans_v as (from {trans_read_expr(db, id_run)}),
     counts as (
       select
         id_period,

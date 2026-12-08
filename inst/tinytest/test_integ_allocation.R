@@ -12,7 +12,7 @@ if (!at_home()) {
 source(file.path(system.file("tinytest", package = "evoland.plus"), "helper_testdb.R"))
 db <- make_test_db()
 
-db$trans_rates_t <- db$get_obs_trans_rates()
+db$trans_rates_t <- get_obs_trans_rates(db)
 db$trans_rates_t <- extrapolate_trans_rates(db$trans_rates_t, db$periods_t)
 
 test_learner <- mlr3::lrn("classif.featureless", predict_type = "prob")

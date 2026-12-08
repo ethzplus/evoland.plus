@@ -39,7 +39,7 @@ make_test_db <- function(
 
   if (include_neighbors) {
     # the points are 100 m apart: no interval below 100 m, which would only count zeros
-    suppressMessages(db$generate_neighbor_predictors(distance_breaks = c(100, 500, 1000)))
+    suppressMessages(generate_neighbor_predictors(db, distance_breaks = c(100, 500, 1000)))
   }
 
   if (include_trans_preds) {
@@ -57,7 +57,7 @@ make_test_db <- function(
     as_runs_t()
 
   if (include_alloc_params) {
-    best_estimate <- suppressMessages(db$create_alloc_params_t(id_run = 1L))
+    best_estimate <- suppressMessages(create_alloc_params_t(db, id_run = 1L))
     # runs 2 and 3 jitter frac_expander around the best estimate on run 1
     perturbed <- lapply(2:3, function(perturbed_run) {
       jittered <- best_estimate[["frac_expander"]] + stats::rnorm(nrow(best_estimate), sd = 0.1)

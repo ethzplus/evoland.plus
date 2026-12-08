@@ -11,7 +11,7 @@ as_lulc_data_t(x)
 
 \method{print}{lulc_data_t}(x, nrow = 10, ...)
 
-lulc_data_as_rast(self, id_period = NULL, id_run = 0L)
+lulc_data_as_rast(db, id_period = NULL, id_run = 0L)
 }
 \arguments{
 \item{x}{An object that can be passed to \code{\link[data.table:setDT]{data.table::setDT()}}}
@@ -20,8 +20,10 @@ lulc_data_as_rast(self, id_period = NULL, id_run = 0L)
 
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
 
+\item{db}{An \link{evoland_db} instance}
+
 \item{id_period}{Integer or vector of integers specifying which periods to
-retrieve; returned as layers.}
+retrieve; returned as layers. \code{NULL} (default) retrieves every period.}
 
 \item{id_run}{Integer; the run whose land use is read, through its lineage}
 }
@@ -47,4 +49,3 @@ Creates an \code{lulc_data_t} table and validates that it matches the schema.
 \item \code{lulc_data_as_rast()}: Retrieve LULC data as SpatRaster
 
 }}
-\keyword{internal}

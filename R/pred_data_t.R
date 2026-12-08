@@ -306,9 +306,9 @@ set_pred_coltypes <- function(result, pred_meta_t) {
 #' @param unit opt. Character scalar. SI unit for physical properties, or more complex
 #' descriptors like "bed nights/year" as a proxy for touristic activity
 #' @param id_run Integer; the run the predictor data are written under
+#' @export
 add_predictor <- function(
-  self,
-  private,
+  db,
   pred_data_raw,
   name,
   fill_value,
@@ -322,17 +322,17 @@ add_predictor <- function(
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
   # one transaction: the id_pred is looked up or allocated against what pred_meta_t holds,
   # and a failure between the two upserts would leave a predictor with no data
-  self$transaction({
+  invisible(db$transaction({
     # a predictor that already exists keeps its id_pred: pred_meta_t is upserted on name,
     # which leaves the id unchanged, so the data must go under that same id
-    id_pred <- if ("pred_meta_t" %in% self$list_tables()) {
-      self$get_query(
+    id_pred <- if ("pred_meta_t" %in% db$list_tables()) {
+      db$get_query(
         "select id_pred from dl_db.pred_meta_t where name = {name}",
         as_atomic = TRUE
       )
     }
     if (length(id_pred) == 0L) {
-      id_pred <- self$next_id("pred_meta_t", "id_pred")
+      id_pred <- db$next_id("pred_meta_t", "id_pred")
     }
 
     new_meta_row <- data.table::data.table(
@@ -363,12 +363,12 @@ add_predictor <- function(
     )
 
     # upsert
-    self$pred_meta_t <- as_pred_meta_t(new_meta_row)
+    db$pred_meta_t <- as_pred_meta_t(new_meta_row)
 
     # copy, so that the caller's table does not gain the id columns
     pred_data_to_add <- data.table::copy(pred_data_raw)
     pred_data_to_add[, id_run := as.integer(id_run)]
     pred_data_to_add[, id_pred := id_pred]
-    self$pred_data_t <- as_pred_data_t(pred_data_to_add)
-  })
+    db$pred_data_t <- as_pred_data_t(pred_data_to_add)
+  }))
 }

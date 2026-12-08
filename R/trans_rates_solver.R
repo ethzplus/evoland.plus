@@ -47,7 +47,7 @@ NULL
 #' rate of 0 for that period, not as missing -- otherwise `min_rate` is biased upward.
 #'
 #' @param obs_rates A [trans_rates_t] table of observed rates for a single `id_run`, as
-#' returned by `evoland_db$get_obs_trans_rates()`.
+#' returned by [get_obs_trans_rates()].
 #' @param periods A [periods_t] table, used for the true period lengths.
 #' @param trans_meta A [trans_meta_t] table, defining the full set of transitions and their
 #' viability; `trans_meta_v(db, id_run)` gives it with the viability of a run, see

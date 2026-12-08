@@ -224,13 +224,14 @@ compute_alloc_params_single <- function(
 #' Only the best estimate is returned: how to perturb it, e.g. to probe the sensitivity of an
 #' allocation to patch geometry, is left to the caller, who writes the perturbed sets onto
 #' runs of their own.
-#' @param self [evoland_db] instance to query
+#' @param db An [evoland_db] instance
 #' @param id_period_post Optional integer vector of posterior period IDs; only the period
 #'   pairs ending in these periods are estimated from, e.g. to hold out the last observed
 #'   transition for a backcast. `NULL` (default) uses every observed pair.
 #' @param id_run Integer; the run whose land use the parameters are estimated from, through
 #'   its lineage, and whose `id_run` they carry.
-create_alloc_params_t <- function(self, id_period_post = NULL, id_run = 0L) {
+#' @export
+create_alloc_params_t <- function(db, id_period_post = NULL, id_run = 0L) {
   stopifnot(
     "id_run must be a single integer" = is_scalar_integerish(id_run),
     "id_period_post must be integerish or NULL" = {
@@ -240,11 +241,11 @@ create_alloc_params_t <- function(self, id_period_post = NULL, id_run = 0L) {
 
   # Get observed periods (not extrapolated, and > 1 since we need period - 1)
   periods <- if (is.null(id_period_post)) {
-    self$periods_t[is_extrapolated == FALSE & id_period > 1]
+    db$periods_t[is_extrapolated == FALSE & id_period > 1]
   } else {
-    self$periods_t[is_extrapolated == FALSE & id_period > 1 & id_period %in% id_period_post]
+    db$periods_t[is_extrapolated == FALSE & id_period > 1 & id_period %in% id_period_post]
   }
-  viable_trans <- viable_trans_meta(self, id_run = id_run)
+  viable_trans <- viable_trans_meta(db, id_run = id_run)
 
   # validate DB inputs
   stopifnot(
@@ -267,7 +268,7 @@ create_alloc_params_t <- function(self, id_period_post = NULL, id_run = 0L) {
     message(glue::glue("  Processing period {period_ant} -> {period_post}"))
 
     # Get LULC data as rasters for both periods
-    lulc_rast <- self$lulc_data_as_rast(id_period = c(period_ant, period_post), id_run = id_run)
+    lulc_rast <- lulc_data_as_rast(db, id_period = c(period_ant, period_post), id_run = id_run)
 
     # Loop over transitions
     for (j in seq_len(nrow(viable_trans))) {

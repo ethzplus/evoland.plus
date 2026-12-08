@@ -3,14 +3,16 @@
 \name{reporting_t}
 \alias{reporting_t}
 \alias{as_reporting_t}
-\alias{db_set_report}
+\alias{set_report}
 \title{Create Reporting Table}
 \usage{
 as_reporting_t(x)
 
-db_set_report(self, ...)
+set_report(db, ...)
 }
 \arguments{
+\item{db}{An \link{evoland_db} instance}
+
 \item{...}{Each named argument is entered into the table with the argument name as its key.}
 }
 \value{
@@ -26,7 +28,7 @@ graphs...)
 }
 \section{Functions}{
 \itemize{
-\item \code{db_set_report()}: Set or update reporting metadata in the database.
+\item \code{set_report()}: Set or update reporting metadata in the database; called when a
+database is opened, with the \code{...} given to \code{evoland_db$new()}.
 
 }}
-\keyword{internal}

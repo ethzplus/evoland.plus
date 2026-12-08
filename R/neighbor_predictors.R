@@ -21,7 +21,7 @@
 #' coordinate point and neighbor predictor, until the next write to the database.
 #'
 #' @name neighbor_predictors
-#' @param self An [evoland_db] object
+#' @param db An [evoland_db] instance
 NULL
 
 #' @describeIn neighbor_predictors Register in `pred_meta_t` one neighbor predictor per land
@@ -30,8 +30,9 @@ NULL
 #' name, keep their `id_pred`.
 #' @param distance_breaks Increasing, non-negative numeric vector of at least two distances,
 #'   in the unit of the coordinates
-generate_neighbor_predictors <- function(self, distance_breaks = c(0, 100, 500, 1000)) {
-  tables_present <- self$list_tables()
+#' @export
+generate_neighbor_predictors <- function(db, distance_breaks = c(0, 100, 500, 1000)) {
+  tables_present <- db$list_tables()
   stopifnot(
     "distance_breaks must be at least two increasing, non-negative numbers" = {
       is.numeric(distance_breaks) &&
@@ -57,7 +58,7 @@ generate_neighbor_predictors <- function(self, distance_breaks = c(0, 100, 500, 
     distance_min = sprintf("%.17g", distance_breaks[-(n_bands + 1L)]),
     distance_max = sprintf("%.17g", distance_breaks[-1L])
   )
-  lulc_meta <- self$lulc_meta_t[order(id_lulc)]
+  lulc_meta <- db$lulc_meta_t[order(id_lulc)]
   preds <- cbind(
     lulc_meta[rep(seq_len(nrow(lulc_meta)), each = n_bands), .(id_lulc, pretty_name)],
     bands[rep(seq_len(n_bands), times = nrow(lulc_meta))]
@@ -68,10 +69,10 @@ generate_neighbor_predictors <- function(self, distance_breaks = c(0, 100, 500, 
   # write, which DuckLake does not treat as a conflict, so two processes generating predictors
   # at once would both keep the same maximum and write the same ids. See
   # `ducklake_db$next_id()`.
-  self$transaction({
-    first_id_pred <- self$next_id("pred_meta_t", "id_pred", n = nrow(preds))[[1L]]
+  db$transaction({
+    first_id_pred <- db$next_id("pred_meta_t", "id_pred", n = nrow(preds))[[1L]]
     # predictors that exist already keep their id_pred: pred_meta_t is upserted on name
-    self$pred_meta_t <-
+    db$pred_meta_t <-
       preds[, .(
         id_pred = first_id_pred + seq_len(.N) - 1L,
         name = paste0("id_lulc_", id_lulc, "_dist_", label),
@@ -99,14 +100,13 @@ generate_neighbor_predictors <- function(self, distance_breaks = c(0, 100, 500, 
 
   message(glue::glue("Added {nrow(preds)} neighbor predictor variables"))
 
-  invisible(self)
+  invisible(db)
 }
 
 #' @describeIn neighbor_predictors The counts of the neighbor predictors on the map of a period,
 #' in the shape of [pred_data_t]: for export, as they are not stored. Every coordinate point
 #' on the map is counted around; one without a neighbor of the counted class in the interval has
 #' no row, its count is 0.
-#' @param db An [evoland_db] instance
 #' @param id_period Integer period ID of the map to count on
 #' @param id_run Integer, the run whose map is counted, through its lineage
 #' @export
@@ -170,7 +170,7 @@ neighbor_pred_meta <- function(pred_meta_t, id_pred) {
         "The neighbor_relation of neighbor predictors {toString(incomplete[['id_pred']])} has ",
         "no distance_min or distance_max: they were registered for neighbors_t, which is no ",
         "longer used. Delete them from pred_meta_t and trans_preds_t with $delete_from(), and ",
-        "register new ones with $generate_neighbor_predictors(distance_breaks)."
+        "register new ones with generate_neighbor_predictors(db, distance_breaks)."
       ),
       call. = FALSE
     )

@@ -54,17 +54,18 @@ print.lulc_data_t <- function(x, nrow = 10, ...) {
 
 #' @describeIn lulc_data_t Retrieve LULC data as SpatRaster
 #' @param id_period Integer or vector of integers specifying which periods to
-#' retrieve; returned as layers.
-#' @keywords internal
+#' retrieve; returned as layers. `NULL` (default) retrieves every period.
+#' @param db An [evoland_db] instance
 #' @param id_run Integer; the run whose land use is read, through its lineage
-lulc_data_as_rast <- function(self, id_period = NULL, id_run = 0L) {
+#' @export
+lulc_data_as_rast <- function(db, id_period = NULL, id_run = 0L) {
   # Build query to join lulc_data_t with coords_t
   where_clause <- NULL
   if (!is.null(id_period)) {
-    where_clause <- self$interpolate_sql("id_period in ({id_period*})")
+    where_clause <- db$interpolate_sql("id_period in ({id_period*})")
   }
 
-  data <- self$fetch("lulc_data_t", where = where_clause, id_run = id_run)
+  data <- db$fetch("lulc_data_t", where = where_clause, id_run = id_run)
 
   if (nrow(data) == 0L) {
     stop("No LULC data found for the specified periods")
@@ -72,7 +73,7 @@ lulc_data_as_rast <- function(self, id_period = NULL, id_run = 0L) {
 
   tabular_to_raster(
     data = data,
-    coords = self$coords_minimal,
+    coords = db$coords_minimal,
     value_col = "id_lulc"
   )
 }

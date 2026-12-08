@@ -19,12 +19,14 @@ as_reporting_t <- function(x) {
   as_table_t(x, REPORTING_T)
 }
 
-#' @describeIn reporting_t Set or update reporting metadata in the database.
+#' @describeIn reporting_t Set or update reporting metadata in the database; called when a
+#' database is opened, with the `...` given to `evoland_db$new()`.
 #' @param ... Each named argument is entered into the table with the argument name as its key.
-#' @keywords internal
-db_set_report <- function(self, ...) {
+#' @param db An [evoland_db] instance
+#' @export
+set_report <- function(db, ...) {
   params <- list(...)
-  if (self$row_count("reporting_t") == 0L) {
+  if (db$row_count("reporting_t") == 0L) {
     # only upsert if these values are missing upon DB init
     params[["report_name"]] <-
       params[["report_name"]] %||% "evoland_scenario"
@@ -38,7 +40,7 @@ db_set_report <- function(self, ...) {
   params[["last_opened"]] <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   params[["last_opened_username"]] <- Sys.getenv("USER", unset = "unknown")
 
-  self$reporting_t <- as_reporting_t(list(
+  db$reporting_t <- as_reporting_t(list(
     key = names(params), # cannot name a column "key" in data.table()
     value = unlist(params)
   ))

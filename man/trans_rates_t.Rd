@@ -11,7 +11,7 @@
 \usage{
 as_trans_rates_t(x)
 
-get_obs_trans_rates(self, id_run = 0L)
+get_obs_trans_rates(db, id_run = 0L)
 
 extrapolate_trans_rates(obs_rates, periods)
 
@@ -22,7 +22,7 @@ trans_rate_areas(lulc_data, rates, trans_meta)
 \arguments{
 \item{x}{A list or data.frame coercible to a data.table}
 
-\item{self}{a DB instance}
+\item{db}{An \link{evoland_db} instance}
 
 \item{id_run}{Integer; the run whose land use is read, through its lineage, and whose
 \code{id_run} the rates carry}
@@ -93,4 +93,3 @@ trajectory recoverable from a \link{trans_rates_t} alone, and therefore comparab
 the areas an allocation run actually realised.
 
 }}
-\keyword{internal}

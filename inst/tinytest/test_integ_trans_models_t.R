@@ -384,7 +384,7 @@ expect_message(
   fixed = TRUE
 )
 db$trans_rates_t <-
-  db$get_obs_trans_rates() |>
+  get_obs_trans_rates(db) |>
   extrapolate_trans_rates(db$periods_t)
 expect_equal(db$row_count("trans_rates_t"), 4L)
 # one potential per viable transition and cell of its anterior class in period 3

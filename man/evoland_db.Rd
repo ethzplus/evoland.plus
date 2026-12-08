@@ -72,18 +72,12 @@ Use \code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} for allocation-r
     \item \href{#method-evoland_db-initialize}{\code{evoland_db$new()}}
     \item \href{#method-evoland_db-get_read_expr}{\code{evoland_db$get_read_expr()}}
     \item \href{#method-evoland_db-print}{\code{evoland_db$print()}}
-    \item \href{#method-evoland_db-set_report}{\code{evoland_db$set_report()}}
-    \item \href{#method-evoland_db-generate_neighbor_predictors}{\code{evoland_db$generate_neighbor_predictors()}}
-    \item \href{#method-evoland_db-add_predictor}{\code{evoland_db$add_predictor()}}
-    \item \href{#method-evoland_db-create_alloc_params_t}{\code{evoland_db$create_alloc_params_t()}}
-    \item \href{#method-evoland_db-lulc_data_as_rast}{\code{evoland_db$lulc_data_as_rast()}}
     \item \href{#method-evoland_db-fit_full_models}{\code{evoland_db$fit_full_models()}}
     \item \href{#method-evoland_db-fit_partial_models}{\code{evoland_db$fit_partial_models()}}
     \item \href{#method-evoland_db-get_crossval_plots}{\code{evoland_db$get_crossval_plots()}}
     \item \href{#method-evoland_db-set_full_trans_preds}{\code{evoland_db$set_full_trans_preds()}}
     \item \href{#method-evoland_db-get_pred_filter_score}{\code{evoland_db$get_pred_filter_score()}}
     \item \href{#method-evoland_db-predict_trans_pot}{\code{evoland_db$predict_trans_pot()}}
-    \item \href{#method-evoland_db-get_obs_trans_rates}{\code{evoland_db$get_obs_trans_rates()}}
     \item \href{#method-evoland_db-clone}{\code{evoland_db$clone()}}
   }
 }
@@ -135,7 +129,7 @@ initialization; if TRUE, the catalog is attached read-only.}
       \item{\code{sqlite_journal_mode}}{Character. Journal mode for a SQLite catalog, see \link{ducklake_db}.}
       \item{\code{expire_older_than, delete_older_than}}{Retention for \verb{$checkpoint()}, see \link{ducklake_db}.}
       \item{\code{binding_timeout}}{Seconds a read through a table binding may take, see \link{ducklake_db}.}
-      \item{\code{...}}{passed on to \code{set_report}}
+      \item{\code{...}}{passed on to \code{\link[=set_report]{set_report()}}}
     }
     \if{html}{\out{</div>}}
   }
@@ -183,131 +177,6 @@ of every run as stored, which is what the table bindings and \verb{$fetch()} ret
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{...}}{passed to super$print}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-set_report"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-set_report}{}}}
-\subsection{\code{evoland_db$set_report()}}{
-  Set reporting metadata, see \code{\link[=db_set_report]{db_set_report()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$set_report(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{each named argument is entered into the table with the argument name
-as its key}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-generate_neighbor_predictors"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-generate_neighbor_predictors}{}}}
-\subsection{\code{evoland_db$generate_neighbor_predictors()}}{
-  Register neighbor predictors, i.e. "how many neighbors within
-distance X are of type Y", see \code{\link[=generate_neighbor_predictors]{generate_neighbor_predictors()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$generate_neighbor_predictors(distance_breaks = c(0, 100, 500, 1000))}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{distance_breaks}}{Increasing, non-negative distances bounding the intervals}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-add_predictor"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-add_predictor}{}}}
-\subsection{\code{evoland_db$add_predictor()}}{
-  Add a predictor, see \code{\link[=add_predictor]{add_predictor()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$add_predictor(
-  pred_data_raw,
-  name,
-  fill_value,
-  pretty_name = name,
-  description = NA_character_,
-  orig_format = NA_character_,
-  sources = list(),
-  unit = NA_character_,
-  id_run = 0L
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{pred_data_raw}}{Data frame with columns \code{id_coord}, \code{id_period}, and \code{value}}
-      \item{\code{name}}{Unique short name}
-      \item{\code{fill_value}}{Value to substitute if a coordinate point in \link{coords_t} does
-not have an explicit associated value}
-      \item{\code{pretty_name}}{char, Friendly name for use in reporting}
-      \item{\code{description}}{char, For use in reporting.}
-      \item{\code{orig_format}}{char, Format description of the underlying data (raster, vector…)}
-      \item{\code{sources}}{data.frame with url/md5sum columns, used for keeping track of
-underlying raw data, see \code{\link[=download_and_verify]{download_and_verify()}}}
-      \item{\code{unit}}{char, SI unit for physical predictors, or descriptions like
-"bed nights/year" as a proxy for touristic activity}
-      \item{\code{id_run}}{Integer; the run the predictor data are written under}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-create_alloc_params_t"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-create_alloc_params_t}{}}}
-\subsection{\code{evoland_db$create_alloc_params_t()}}{
-  Estimates allocation parameters for all viable transitions, see
-\code{\link[=create_alloc_params_t]{create_alloc_params_t()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$create_alloc_params_t(id_period_post = NULL, id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_period_post}}{Optional integer vector; estimate only from the period pairs
-ending in these periods. \code{NULL} (default) uses every observed pair.}
-      \item{\code{id_run}}{Integer; the run whose land use is read and whose \code{id_run} the
-parameters carry}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-lulc_data_as_rast"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-lulc_data_as_rast}{}}}
-\subsection{\code{evoland_db$lulc_data_as_rast()}}{
-  Retrieve LULC data as a SpatRaster object for a given
-period. See \code{\link[=lulc_data_as_rast]{lulc_data_as_rast()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$lulc_data_as_rast(id_period = NULL, id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_period}}{Optional integer vector of period IDs to include. If
-NULL (default), all periods are included.}
-      \item{\code{id_run}}{Integer; the run whose land use is read}
     }
     \if{html}{\out{</div>}}
   }
@@ -498,26 +367,6 @@ to select model for extrapolation}
       \item{\code{force}}{Logical; predict even if \code{trans_pot_t} already holds potentials for
 \code{id_run} and the period.}
       \item{\code{id_run}}{Integer; the run to predict for, and to write the potentials under.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-get_obs_trans_rates"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-get_obs_trans_rates}{}}}
-\subsection{\code{evoland_db$get_obs_trans_rates()}}{
-  Get the transition rates that were observed, see \link{trans_rates_t}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$get_obs_trans_rates(id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_run}}{Integer; the run whose land use is read and whose \code{id_run} the rates
-carry}
     }
     \if{html}{\out{</div>}}
   }

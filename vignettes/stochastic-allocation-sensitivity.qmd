@@ -144,7 +144,8 @@ plot(landscape$drivers, nc = 3)
 
 drivers_at_coords <- extract_using_coords_t(landscape$drivers, db$coords_t)
 for (driver in names(landscape$drivers)) {
-  db$add_predictor(
+  add_predictor(
+    db,
     pred_data_raw = drivers_at_coords[layer == driver, .(id_coord, id_period = 0L, value)],
     name = driver,
     fill_value = 0
@@ -157,7 +158,7 @@ Now we add a simple set of neighbor relations as predictors.
 ```{r}
 #| label: predictors4
 #| code-fold: true
-db$generate_neighbor_predictors(distance_breaks = c(0, 300, 1000))
+generate_neighbor_predictors(db, distance_breaks = c(0, 300, 1000))
 ```
 
 ## Calibration
@@ -242,8 +243,8 @@ We prescribe the transition rates (i.e. share of cells to transition from one la
 ```{r}
 #| label: transition-rates
 #| seed: 666
-db$trans_rates_t <- db$get_obs_trans_rates()[id_period == 3L][, id_period := 4L][]
-db$alloc_params_t <- db$create_alloc_params_t()
+db$trans_rates_t <- get_obs_trans_rates(db)[id_period == 3L][, id_period := 4L][]
+db$alloc_params_t <- create_alloc_params_t(db)
 ```
 
 ## Registering stochastic realizations in `runs_t`

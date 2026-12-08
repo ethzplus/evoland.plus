@@ -90,7 +90,8 @@ The `sources` table goes into the predictor metadata, so that the file can be fe
 
 ```{r}
 #| label: add-predictor
-db$add_predictor(
+add_predictor(
+  db,
   pred_data_raw = accessibility_at_coords[, .(id_coord, id_period = 0L, value)],
   name = "accessibility",
   fill_value = NA,

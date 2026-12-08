@@ -34,7 +34,7 @@ evoland_db <- R6::R6Class(
     #' @param sqlite_journal_mode Character. Journal mode for a SQLite catalog, see [ducklake_db].
     #' @param expire_older_than,delete_older_than Retention for `$checkpoint()`, see [ducklake_db].
     #' @param binding_timeout Seconds a read through a table binding may take, see [ducklake_db].
-    #' @param ... passed on to `set_report`
+    #' @param ... passed on to [set_report()]
     #'
     #' @return A new `evoland_db` object
     initialize = function(
@@ -62,7 +62,7 @@ evoland_db <- R6::R6Class(
         # one transaction, so that opening a database either bootstraps both
         # tables or neither -- and costs one snapshot rather than two
         self$transaction({
-          self$set_report(...)
+          set_report(self, ...)
           # only when missing: upserting the base run would reset its rng_seed and
           # id_period_eval_start each time the database is opened
           if (self$row_count("runs_t", where = "id_run = 0") == 0L) {
@@ -90,69 +90,7 @@ evoland_db <- R6::R6Class(
       super$print()
     },
 
-    ### Setter methods ----
-    #' @description Set reporting metadata, see [db_set_report()]
-    #' @param ... each named argument is entered into the table with the argument name
-    #' as its key
-    set_report = function(...) {
-      create_method_binding(db_set_report)
-    },
-
-    #' @description Register neighbor predictors, i.e. "how many neighbors within
-    #' distance X are of type Y", see [generate_neighbor_predictors()]
-    #' @param distance_breaks Increasing, non-negative distances bounding the intervals
-    generate_neighbor_predictors = function(distance_breaks = c(0, 100, 500, 1000)) {
-      create_method_binding(generate_neighbor_predictors)
-    },
-
-    #' @description Add a predictor, see [add_predictor()]
-    #' @param pred_data_raw Data frame with columns `id_coord`, `id_period`, and `value`
-    #' @param name Unique short name
-    #' @param fill_value Value to substitute if a coordinate point in [coords_t] does
-    #' not have an explicit associated value
-    #' @param pretty_name char, Friendly name for use in reporting
-    #' @param description char, For use in reporting.
-    #' @param orig_format char, Format description of the underlying data (raster, vector…)
-    #' @param sources data.frame with url/md5sum columns, used for keeping track of
-    #' underlying raw data, see [download_and_verify()]
-    #' @param unit char, SI unit for physical predictors, or descriptions like
-    #' "bed nights/year" as a proxy for touristic activity
-    #' @param id_run Integer; the run the predictor data are written under
-    add_predictor = function(
-      pred_data_raw,
-      name,
-      fill_value,
-      pretty_name = name,
-      description = NA_character_,
-      orig_format = NA_character_,
-      sources = list(),
-      unit = NA_character_,
-      id_run = 0L
-    ) {
-      create_method_binding(add_predictor, with_private = TRUE)
-    },
-
     ### Allocation methods ---
-    #' @description
-    #' Estimates allocation parameters for all viable transitions, see
-    #' [create_alloc_params_t()]
-    #' @param id_period_post Optional integer vector; estimate only from the period pairs
-    #'   ending in these periods. `NULL` (default) uses every observed pair.
-    #' @param id_run Integer; the run whose land use is read and whose `id_run` the
-    #'   parameters carry
-    create_alloc_params_t = function(id_period_post = NULL, id_run = 0L) {
-      create_method_binding(create_alloc_params_t)
-    },
-
-    #' @description Retrieve LULC data as a SpatRaster object for a given
-    #' period. See [lulc_data_as_rast()]
-    #' @param id_period Optional integer vector of period IDs to include. If
-    #'   NULL (default), all periods are included.
-    #' @param id_run Integer; the run whose land use is read
-    lulc_data_as_rast = function(id_period = NULL, id_run = 0L) {
-      create_method_binding(lulc_data_as_rast)
-    },
-
     #' @description
     #' Fit full models (trained on the complete dataset) for each viable transition,
     #' see [fit_full_models()]. Two mutually exclusive modes: pass `learner` to train
@@ -267,13 +205,6 @@ evoland_db <- R6::R6Class(
       id_run = 0L
     ) {
       create_method_binding(predict_trans_pot)
-    },
-
-    #' @description Get the transition rates that were observed, see [trans_rates_t]
-    #' @param id_run Integer; the run whose land use is read and whose `id_run` the rates
-    #'   carry
-    get_obs_trans_rates = function(id_run = 0L) {
-      create_method_binding(get_obs_trans_rates)
     }
   ),
 

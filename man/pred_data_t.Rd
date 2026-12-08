@@ -30,8 +30,7 @@ pred_wide_predict_v(db, id_trans, id_period_anterior, id_run = 0L)
 set_pred_coltypes(result, pred_meta_t)
 
 add_predictor(
-  self,
-  private,
+  db,
   pred_data_raw,
   name,
   fill_value,

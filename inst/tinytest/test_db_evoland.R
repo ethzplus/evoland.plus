@@ -32,7 +32,7 @@ expect_equal(
 )
 # id_period_post restricts the estimate to the given period pairs; an empty selection errors
 expect_error(
-  suppressMessages(db$create_alloc_params_t(id_period_post = -1L)),
+  suppressMessages(create_alloc_params_t(db, id_period_post = -1L)),
   "No observed periods"
 )
 
@@ -171,8 +171,8 @@ db$trans_viability_t <- as_trans_viability_t(list(id_run = 0L, id_trans = 4L, is
 
 # fetch back as rast
 expect_equal(
-  db$lulc_data_as_rast()["id_run_0_id_period_1"],
-  m <- db$lulc_data_as_rast(id_period = 1L)
+  lulc_data_as_rast(db)["id_run_0_id_period_1"],
+  m <- lulc_data_as_rast(db, id_period = 1L)
 )
 expect_length(as.vector(m["id_run_0_id_period_1"]), 900L)
 expect_equal(
@@ -190,7 +190,8 @@ somethingelse_data <- data.table::data.table(
   )
 )
 
-db$add_predictor(
+add_predictor(
+  db,
   pred_data_raw = somethingelse_data,
   name = "somethingelse",
   fill_value = "a",
@@ -220,7 +221,8 @@ expect_inherits(somethingelse_data_roundtrip$value, "numeric")
 expect_length(unique(somethingelse_data_roundtrip$value), 5L)
 
 # adding a predictor again under the same name keeps its id_pred and updates its data
-db$add_predictor(
+add_predictor(
+  db,
   pred_data_raw = somethingelse_data[, .(id_coord, id_period, value = factor("e", letters[1:5]))],
   name = "somethingelse",
   fill_value = "a",
@@ -279,7 +281,7 @@ expect_error(
   "generate_neighbor_predictors"
 )
 expect_message(
-  db$generate_neighbor_predictors(distance_breaks = c(100, 500, 1000)),
+  generate_neighbor_predictors(db, distance_breaks = c(100, 500, 1000)),
   "neighbor predictor variables"
 )
 expect_equal(
@@ -289,7 +291,8 @@ expect_equal(
 
 # try adding predictor to DB without pred_meta_t
 empty_db <- evoland_db$new(tempfile("empty_evolanddb_"))
-empty_db$add_predictor(
+add_predictor(
+  empty_db,
   pred_data_raw = somethingelse_data,
   name = "somethingelse",
   fill_value = "b"
