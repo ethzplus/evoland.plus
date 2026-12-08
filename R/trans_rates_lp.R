@@ -44,12 +44,6 @@
 #' slack variables and are paid for in the objective. `blocks` records which are enabled,
 #' which enter a solve and which enter the reachability precheck.
 #'
-#' # Installation
-#'
-#' Solving needs `lpSolve`, which evoland.plus only suggests: most of the package never solves a
-#' linear program. `trans_rate_lp$new()` fails with an actionable message if it is missing,
-#' so install it before constructing one -- `install.packages("lpSolve")`.
-#'
 #' @examples
 #' periods <- create_periods_t("P10Y", "1990-01-01", "2020-01-01", "2040-01-01")
 #' lulc_data <- as_lulc_data_t(data.table::data.table(
@@ -68,25 +62,24 @@
 #'   is_viable = TRUE
 #' )
 #'
-#' solver <- trans_rate_lp$new(
+#' solver <- solve_trans_rates(
 #'   lulc_data = lulc_data,
 #'   bounds = bounds,
 #'   periods = periods,
-#'   targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5))
+#'   targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5)),
+#'   shapes = NULL
 #' )
-#' solver$solve()
 #' solver$areas
 #'
 #' @seealso [trans_rates_solver], [lp_problem], [trans_rates_t]
-#' @export
+#' @keywords internal
 trans_rate_lp <- R6::R6Class(
   classname = "trans_rate_lp",
   inherit = lp_problem,
 
   public = list(
     #' @description Set up the program from an observed landscape and a scenario demand.
-    #' Constraint blocks are added immediately, so the object is ready to solve. Requires
-    #' the suggested `lpSolve` package to be installed.
+    #' Constraint blocks are added immediately, so the object is ready to solve.
     #'
     #' @param lulc_data A [lulc_data_t] for a single `id_run`. The areas of its last
     #' observed period are the initial state.

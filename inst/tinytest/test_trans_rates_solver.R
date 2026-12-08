@@ -232,7 +232,11 @@ front_loaded <- bent[["areas"]][id_lulc == 1][order(id_period), diff(area)]
 expect_true(abs(front_loaded[1]) > abs(front_loaded[length(front_loaded)]) + 1e-6)
 
 # Without targets the program still answers what is reachable, but refuses to solve.
-precheck <- trans_rate_lp$new(lulc_data = lulc_data, bounds = bounds, periods = periods)
+precheck <- evoland.plus:::trans_rate_lp$new(
+  lulc_data = lulc_data,
+  bounds = bounds,
+  periods = periods
+)
 expect_equal(nrow(precheck[["reachability"]]), 6L)
 expect_false(precheck[["blocks"]][block == "target", is_enabled])
 expect_error(precheck$solve(), "no targets")
@@ -242,6 +246,6 @@ expect_error(precheck$solve(), "no targets")
 expect_true(
   all(
     paste0("add_", area_solution[["blocks"]][["block"]]) %in%
-      names(trans_rate_lp[["public_methods"]])
+      names(evoland.plus:::trans_rate_lp[["public_methods"]])
   )
 )
