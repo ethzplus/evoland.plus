@@ -526,7 +526,7 @@ expect_equal(
   ]
 )
 ctx_21 <- evoland.plus:::allocation_context(db, 4L, 21L, 21L)
-expect_true(ctx_21$quota[id_trans == 2L, quota] > 0L)
+expect_equal(ctx_21$quota[id_trans == 2L, quota], 2L)
 expect_equal(changes_by_trans(lulc_of(21L, 4L)), ctx_21$quota[, .(id_trans, N = quota)])
 
 # a branch with its own overrides predicts its own potentials, where run 4 takes run 3's

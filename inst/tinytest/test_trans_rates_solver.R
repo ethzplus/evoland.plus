@@ -178,7 +178,12 @@ expect_equal(
   tolerance = 1e-6
 )
 
-expect_true(stretch_solution[["diagnostics"]][["flow_summary"]][["flow_above_max_rate"]] > 0)
+# all of the 4000 asked to move from class 1 to 2 flows above the historic maximum rate
+expect_equal(
+  stretch_solution[["diagnostics"]][["flow_summary"]][["flow_above_max_rate"]],
+  4000,
+  tolerance = 1e-6
+)
 expect_equal(round(stretch_solution[["diagnostics"]][["target_error"]][["error"]], 6), rep(0, 3))
 
 # Only gross violations fail, on a configurable threshold.

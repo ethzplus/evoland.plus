@@ -79,8 +79,7 @@ expect_silent(
 )
 expect_equal(db$row_count("test_table_1"), 6L)
 retrieved <- db$fetch("test_table_1")
-expect_equal(nrow(retrieved), 6L)
-expect_true(all(c(10:15) %in% retrieved$id))
+expect_equal(sort(retrieved[["id"]]), 10:15)
 
 # append on a nonexistent table creates it
 expect_silent(
@@ -151,8 +150,7 @@ expect_equal(db$row_count("no_keys_test"), 4L) # Should append
 # fetch and delete_from ####
 # fetch with WHERE clause
 result <- db$fetch("test_table_3", where = "id_key >= 3")
-expect_equal(nrow(result), 2L)
-expect_true(all(result$id_key >= 3))
+expect_equal(sort(result[["id_key"]]), 3:4)
 
 # fetch with LIMIT
 result <- db$fetch("test_table_3", limit = 2)
@@ -179,7 +177,7 @@ db$commit(
 deleted_count <- db$delete_from("test_table_4", where = "id < 3")
 expect_equal(deleted_count, 2L)
 retrieved <- db$fetch("test_table_4")
-expect_true(all(retrieved$id >= 3))
+expect_equal(sort(retrieved[["id"]]), 3:5)
 
 # delete_from with NULL (delete all)
 count_before <- db$row_count("test_table_4")
@@ -823,10 +821,11 @@ expect_equal(db_upkeep$get_table_metadata("upkeep_t")[["epsg"]], 2056L)
 
 # with no retention configured, checkpoint() keeps every snapshot -- it
 # compacts, but discards nothing
+before <- snapshots()
 for (i in 1:10) {
   db_upkeep$commit(upkeep_row(sample(1:300, 100)), "upkeep_t", method = "upsert")
 }
-expect_true(snapshots() > 10)
+expect_equal(snapshots() - before, 10)
 
 kept <- db_upkeep$checkpoint()
 expect_true(kept[["snapshots_after"]] >= kept[["snapshots_before"]])

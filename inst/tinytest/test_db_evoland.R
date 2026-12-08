@@ -286,7 +286,7 @@ expect_identical(
 )
 # id_period_anterior restricts the training rows to the given anterior periods
 trans_pred_periods <- unique(trans_pred_order[["id_period_anterior"]])
-expect_true(length(trans_pred_periods) > 1L)
+expect_equal(trans_pred_periods, 1:2)
 expect_identical(
   unique(precedence_db$pred_wide_train_v(
     id_trans = 1L,
