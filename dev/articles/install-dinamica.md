@@ -1,0 +1,200 @@
+# Installing Dinamica EGO
+
+`evoland.plus` uses [Dinamica EGO](https://dinamicaego.com/) as its
+spatial allocation engine. This vignette explains how to install it so
+the package can find and use it.
+
+## Platform Support
+
+> **Warning**
+>
+> Dinamica EGO is distributed as a **Linux x86 / amd64 AppImage** and a
+> **Windows installer**. It does **not** run on ARM architectures
+> (e.g. Apple Silicon, Raspberry Pi) or on macOS. The Linux AppImage
+> path described in this vignette is well-tested; the Windows installer
+> has **not been tested** with `evoland.plus`.
+
+If you are on an unsupported platform, you can run Dinamica in a Docker
+image built from
+<https://github.com/ethzplus/rocker-geospatial-dinamica/>. Because
+Dinamica EGO cannot be redistributed, the image is not pre-built; you
+must clone that repository and build it locally. Dinamica is optional:
+the other allocators
+([`alloc_clumpy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_clumpy_spec.md),
+[`alloc_greedy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_greedy_spec.md))
+run wherever R does.
+
+## Installing on Linux x86 / amd64
+
+The steps below mirror the
+[`Dockerfile`](https://github.com/ethzplus/rocker-geospatial-dinamica/blob/main/Dockerfile)
+used to build the official container image.
+
+### 1. Download the AppImage
+
+Download Dinamica EGO 8 from <https://dinamicaego.com/dinamica-8/> and
+save it as `DinamicaEGO.AppImage`.
+
+### 2. Extract the AppImage
+
+AppImages are self-contained archives. Run the following to extract
+Dinamica’s contents into a `squashfs-root` subdirectory:
+
+``` bash
+chmod +x DinamicaEGO.AppImage
+./DinamicaEGO.AppImage --appimage-extract
+```
+
+### 3. Place the files in `/opt/dinamica`
+
+Move the *contents* of the extracted `squashfs-root` directory (not the
+directory itself) into `/opt/dinamica`:
+
+``` bash
+sudo mkdir -p /opt/dinamica
+sudo mv squashfs-root/* /opt/dinamica/
+```
+
+The AppImage bundles its own dynamic loader, which `evoland.plus` uses
+to start `DinamicaConsole` (see step 5). Extracting the AppImage leaves
+it without execute permission:
+
+``` bash
+sudo chmod +x /opt/dinamica/usr/lib/ld-linux-x86-64.so.2
+```
+
+### 4. Install the bundled R package
+
+Dinamica ships its own R package inside the installation directory.
+Using `remotes::install_local()` is recommended because it automatically
+resolves and installs the package’s dependencies (listed in its
+`DESCRIPTION` file). The alternative — `R CMD INSTALL` — would require
+you to find and install each dependency by hand first.
+
+``` bash
+Rscript -e "remotes::install_local(
+  list.files(
+    '/opt/dinamica/usr/bin/Data/R',
+    pattern = 'Dinamica_.*.tar.gz',
+    recursive = TRUE,
+    full.names = TRUE
+  )
+)"
+```
+
+### 5. Set the required environment variables
+
+Add the following lines to your shell profile (e.g. `~/.bashrc`,
+`~/.profile`, or `~/.zshenv` for Zsh users) so they are set for every
+session, then reload the profile or log out and back in:
+
+``` bash
+export DINAMICA_EGO_8_INSTALLATION_DIRECTORY="/opt/dinamica/usr/bin"
+export DINAMICA_EGO_CLI="/opt/dinamica/usr/bin/DinamicaConsole"
+export DINAMICA_EGO_8_HOME="/opt/dinamica"
+export PATH="$PATH:/opt/dinamica/usr/bin"
+```
+
+> **Warning**
+>
+> Do **not** add `/opt/dinamica/usr/lib` to `LD_LIBRARY_PATH`. Dinamica
+> bundles its own libraries there, including a newer glibc than most
+> systems have; on `LD_LIBRARY_PATH`, they make other programs crash
+> with a segmentation fault. `evoland.plus` starts `DinamicaConsole`
+> through the bundled loader,
+> `$DINAMICA_EGO_8_HOME/usr/lib/ld-linux-x86-64.so.2`, which gives only
+> Dinamica the bundled libraries. To run `DinamicaConsole` yourself, do
+> the same:
+> `/opt/dinamica/usr/lib/ld-linux-x86-64.so.2 --library-path /opt/dinamica/usr/lib /opt/dinamica/usr/bin/DinamicaConsole`.
+
+> **Warning**
+>
+> Do **not** set `DINAMICA_EGO_8_TEMP_DIR`, neither in your shell
+> profile nor in an R startup file (`~/.Renviron`, `Renviron.site`). For
+> every `Calculate R Expression` it runs, Dinamica starts `Rscript` with
+> `DINAMICA_EGO_8_TEMP_DIR` pointing to a per-run subdirectory, where it
+> places the message queues it shares with that R process. A value set
+> by you can override that directory, so the R side cannot find the
+> queues and the model fails with
+> `Failed to send message, session is closed`.
+
+### 6. Create the Dinamica configuration file
+
+Dinamica looks for a per-user configuration file in your home directory.
+Create `~/.dinamica_ego_8.conf` with at least the following content. The
+`AlternativePathForR` key must point to the `Rscript` binary that
+`evoland.plus` uses; verify the correct path with `which Rscript` in
+your terminal and update the value accordingly. Adjust the CRAN mirror
+if you prefer a different one:
+
+``` ini
+AlternativePathForR = "/usr/local/bin/Rscript"
+ClConfig = "0"
+MemoryAllocationPolicy = "1"
+RCranMirror = "https://cloud.r-project.org/"
+```
+
+### 7. Verify the installation
+
+Check that Dinamica can be found on the PATH:
+
+``` bash
+which DinamicaConsole
+/opt/dinamica/usr/lib/ld-linux-x86-64.so.2 --library-path /opt/dinamica/usr/lib \
+  /opt/dinamica/usr/bin/DinamicaConsole -help
+```
+
+You should see the path and Dinamica’s help printed to the terminal.
+From R,
+[`check_dinamica()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_dinamica.md)
+lists anything missing from the steps above; the Dinamica allocators run
+the same check before they start and stop with this list if Dinamica
+cannot run at all:
+
+``` r
+
+library(evoland.plus)
+check_dinamica()
+```
+
+Then run the Dinamica-specific test file that ships with `evoland.plus`
+to confirm the full integration works:
+
+``` r
+
+library(evoland.plus)
+tinytest::run_test_file(
+  system.file("tinytest", "test_util_dinamica.R", package = "evoland.plus")
+)
+```
+
+Alternatively, run the full test suite (takes longer but validates the
+complete installation):
+
+``` r
+
+tinytest::test_package("evoland.plus")
+```
+
+## Troubleshooting
+
+- **`DinamicaConsole: command not found`**:
+
+  Make sure `/opt/dinamica/usr/bin` is on your `PATH` and that you have
+  reloaded your shell profile.
+
+- **Shared library errors (`libXXX.so not found`) or segmentation
+  faults**:
+
+  `evoland.plus` runs `DinamicaConsole` through
+  `$DINAMICA_EGO_8_HOME/usr/lib/ld-linux-x86-64.so.2` with the libraries
+  in that directory. Verify that `DINAMICA_EGO_8_HOME` is set correctly
+  with `echo $DINAMICA_EGO_8_HOME`, that the shared libraries exist
+  under that path, that the loader is executable (step 3), and that
+  `LD_LIBRARY_PATH` does not include them.
+
+- **`Failed to send message, session is closed` in a Dinamica log**:
+
+  `DINAMICA_EGO_8_TEMP_DIR` is set somewhere (shell profile,
+  `~/.Renviron`, `Renviron.site`) and overrides the per-run directory
+  Dinamica passes to R; remove it (see step 5).

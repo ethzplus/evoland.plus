@@ -1,0 +1,206 @@
+# Allocate land use change
+
+*Allocation* places the projected quantity of change on the map: for
+each period, it turns the land use at the start of the period (the
+*anterior* map) into the land use at its end (the *posterior* map),
+given the transition potentials and the demanded transition rates.
+
+`allocate()` runs a contiguous sequence of periods for one or more runs.
+For each period it
+
+1.  predicts the transition potentials if `trans_pot_t` does not hold
+    them yet, see
+    [`predict_trans_pot()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md);
+
+2.  builds the allocation context: the anterior map, the
+    allocation-ready potentials
+    ([`adjusted_trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db_views.md)),
+    the viable transitions, the quantity of change per transition and
+    the allocation parameters;
+
+3.  hands the context to the allocator, once per run, which returns the
+    posterior map;
+
+4.  commits the maps of all runs to `lulc_data_t`, together with the
+    neighbor predictors the next period is predicted from, in one
+    transaction.
+
+`allocate_one_period()` runs steps 1-3 for one period and returns the
+maps without committing them. Use it to write your own loop: edit
+`trans_pot_t` between prediction and allocation (e.g. theory-driven
+shifts in potential due to policy interventions), edit the allocated map
+afterwards, or draw an ensemble of single-period realisations. Commit
+the map with `db$commit(x, "lulc_data_t", method = "upsert")` and, if a
+later period follows, run `db$upsert_new_neighbors(id_period_post)`.
+
+The allocator is one of
+[`alloc_clumpy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_clumpy_spec.md)
+(stochastic, unbiased; the default),
+[`alloc_greedy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_greedy_spec.md)
+(deterministic rank-and-fill) or
+[`alloc_dinamica_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_dinamica_spec.md)
+(Dinamica EGO's expander and patcher). It is not recorded: to document
+it, add a column to
+[runs_t](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md).
+
+## Usage
+
+``` r
+allocate(
+  db,
+  id_periods,
+  allocator = alloc_clumpy_spec(),
+  select_score,
+  select_maximize,
+  id_run = 0L,
+  force_predict = FALSE,
+  update_neighbors = TRUE,
+  checkpoint = FALSE,
+  compute = "default"
+)
+
+allocate_one_period(
+  db,
+  id_period_post,
+  allocator = alloc_clumpy_spec(),
+  select_score,
+  select_maximize,
+  id_run = 0L,
+  potentials_ancestor = 0L,
+  force_predict = FALSE
+)
+```
+
+## Arguments
+
+- db:
+
+  An
+  [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
+  instance.
+
+- id_periods:
+
+  Integer vector of contiguous posterior period IDs to simulate.
+
+- allocator:
+
+  An allocator specification, see Description.
+
+- select_score:
+
+  Character; mlr3 measure ID (e.g. `"classif.auc"`) used to select the
+  model for prediction, see
+  [`predict_trans_pot()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md).
+
+- select_maximize:
+
+  Logical; maximize (`TRUE`) or minimize (`FALSE`) `select_score`.
+
+- id_run:
+
+  Integer vector of distinct runs to allocate. Each reads its anterior
+  map, demand and allocation parameters through its lineage, and its
+  allocated maps are written under it. For `allocate_one_period()`,
+  several runs must share their ancestor `potentials_ancestor`
+  generations up, and are all allocated on the context read under that
+  ancestor: their own rates and allocation parameters are not read.
+
+- force_predict:
+
+  Logical; if `TRUE`, predict the transition potentials even if
+  `trans_pot_t` already holds them for that run and the period.
+
+- update_neighbors:
+
+  Logical; whether to recompute the neighbor predictors after the last
+  period (default `TRUE`). Intermediate periods are always updated,
+  since the next period's prediction reads them. Set `FALSE` when
+  nothing is allocated onwards from the last period, e.g. for
+  single-period ensembles.
+
+- checkpoint:
+
+  Logical; if `TRUE`, run the database's `$checkpoint()` once, after the
+  last period (default `FALSE`). Every allocated period adds a snapshot
+  to the catalog, and DuckLake neither expires snapshots nor merges
+  small files on its own, so a study that runs many realisations grows
+  until it is checkpointed. Set it on the last call of a batch, or call
+  `db$checkpoint()` once the batch is done. Leave it off when other
+  processes allocate into the same database at the same time: a
+  checkpoint rewrites files they may be reading. How many snapshots it
+  expires depends on the retention set on the database, see
+  [ducklake_db](https://ethzplus.github.io/evoland.plus/dev/reference/ducklake_db.md).
+
+- compute:
+
+  Name of the mirai compute profile to allocate the runs of a period on,
+  see
+  [`map_evoland()`](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db_util.md).
+
+- id_period_post:
+
+  Integer posterior period ID.
+
+- potentials_ancestor:
+
+  Integer; how many generations up the lineage of `id_run` to take the
+  transition potentials from: `0` (default) the run itself, `1` its
+  parent, `2` its grandparent. They are predicted under that run if
+  missing. Use `1` to let sibling runs (e.g. a Monte Carlo ensemble of
+  allocations) share their parent's potentials. `2` only makes sense if
+  the parent's siblings share the same transition potentials too.
+  `allocate()` takes the parent's potentials where a run branches off,
+  see Description.
+
+## Value
+
+`allocate()`: called for its side effects on `lulc_data_t` and
+`pred_data_t`; returns `NULL` invisibly. `allocate_one_period()`: an
+[lulc_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.md)
+with the posterior map of each run.
+
+## Runs, branches and seeds
+
+`allocate()` takes a vector of runs, e.g. an ensemble of stochastic
+realisations, or runs that branch off one another. It reads two columns
+of
+[runs_t](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md):
+
+- `id_period_eval_start`: the period a run *branches off* its parent.
+  The run allocates the periods of `id_periods` from this one on, and
+  reads the earlier ones from its lineage. Without it, the run allocates
+  every period of `id_periods`.
+
+- `rng_seed`: before allocating a period, R's default random number
+  generator is seeded with `rng_seed + id_period`, so that a run's maps
+  replay whichever runs it is allocated with, and on whichever process.
+  Runs without a seed draw from the caller's generator. Seeding does not
+  change the state of the caller's generator.
+
+Periods are allocated one after the other, and each for all runs that
+have reached it, so that a branch finds the maps of the run it branches
+off. In the period it branches off, a run allocates on its parent's
+transition potentials, unless it holds its own: predictors before that
+period, the anterior map, potentials or overrides of which transitions
+are viable
+([trans_viability_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_viability_t.md)).
+Branches that also hold no rates or allocation parameters of their own
+share their parent's allocation context: it is built once, and each of
+them allocated on it in turn. The runs of a period are spread over the
+mirai daemons of `compute`, see
+[`map_evoland()`](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db_util.md),
+and their maps committed once all are done; transition potentials are
+predicted beforehand, on the calling process.
+
+The demanded quantity of change is the same for every allocator: for
+each transition viable in the run (see
+[trans_viability_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_viability_t.md)),
+`round(rate * n_anterior)` cells, where `rate` is the transition's rate
+in `trans_rates_t` for the posterior period and `n_anterior` the number
+of cells of its anterior class in the anterior map. Transitions without
+a rate change no cells. How closely the allocated map meets the demand
+depends on the allocator: the greedy allocator meets it exactly where
+enough candidate cells exist, CLUMPY's uSAM on average and its uPAM to
+within a patch, see
+[`alloc_clumpy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_clumpy_spec.md).
