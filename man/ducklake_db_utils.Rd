@@ -10,7 +10,6 @@
 \alias{list_to_kv_df}
 \alias{kv_df_to_list}
 \alias{create_table_binding}
-\alias{create_method_binding}
 \alias{table_spec}
 \alias{as_table_t}
 \alias{table_spec_rd}
@@ -41,8 +40,6 @@ create_table_binding(
   table_name,
   mode = c("write_once", "upsert", "append", "overwrite")
 )
-
-create_method_binding(fun, with_private = FALSE, with_super = FALSE)
 
 table_spec(
   name,
@@ -99,12 +96,6 @@ hive style partitioning of the data files.}
 committing data. Options are: "write_once" (default, only allows writing if
 table doesn't exist), "upsert", "append", and "overwrite".}
 
-\item{fun}{The underlying function to bind as an R6 method, which must have a \code{self} argument}
-
-\item{with_private}{Whether to also pass the R6 reference to \code{private} as an argument}
-
-\item{with_super}{Whether to also pass the R6 reference to \code{super} as an argument}
-
 \item{name}{The table name, which is also the class of its objects.}
 
 \item{columns}{Named character vector, column name to type, in the canonical order. Types
@@ -159,10 +150,6 @@ named list.
 \item \code{create_table_binding()}: Create a binding function for a table, which can be used
 to fetch or commit data to that table. The active binding either returns the table
 (missing argument), or upserts to it (assignment operation)
-
-\item \code{create_method_binding()}: Helper function to bind a function as a method to an R6
-generator. Simply passes the R6 method's arguments as-is to the underlying "pure"
-function, passing the R6 reference to \code{self}, but not to \code{private}.
 
 \item \code{table_spec()}: Declare a table once, as data. Its constructor
 (\code{as_table_t()}), its help page's column list (\code{table_spec_rd()}) and, for the tables of

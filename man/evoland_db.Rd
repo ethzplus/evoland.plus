@@ -11,8 +11,9 @@ while persisting data to a DuckLake catalog on disk.
 Inherits from \link{ducklake_db} for generic database operations.
 }
 \seealso{
-Views that take parameters are functions taking the database first: \code{\link[=trans_v]{trans_v()}},
-\code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}}.
+The workflow steps and the views that take parameters are functions taking the database
+first, e.g. \code{\link[=add_predictor]{add_predictor()}}, \code{\link[=set_full_trans_preds]{set_full_trans_preds()}}, \code{\link[=fit_full_models]{fit_full_models()}},
+\code{\link[=predict_trans_pot]{predict_trans_pot()}}, \code{\link[=allocate]{allocate()}}, \code{\link[=trans_v]{trans_v()}}, \code{\link[=figure_of_merit_v]{figure_of_merit_v()}}.
 }
 \section{Super class}{
 \code{\link[evoland.plus:ducklake_db]{ducklake_db}} -> \code{evoland_db}

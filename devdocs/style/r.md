@@ -18,7 +18,7 @@ This file covers what those don't decide, and where this package deliberately di
 | Constructor from a specification | `create_<entity>_t(...)`                    | `create_periods_t(period_length_str =)`  |
 | View (computed, not stored)      | `<name>_v`                                  | `trans_v`, `adjusted_trans_pot_v`        |
 | Rcpp export                      | `<name>_cpp`                                | `neighbor_counts_cpp()`                  |
-| Function bound as an R6 method   | takes `self` (and `private`, `super`) first | `set_full_trans_preds(self, reset)`      |
+| Function on a database           | takes the database, `db`, first             | `set_full_trans_preds(db, reset)`        |
 | Constant                         | `SCREAMING_SNAKE_CASE`                      | `TRANSIENT_CATALOG_ERRORS`               |
 
 Column names are part of the database schema and therefore of the API; see [Schema names](#schema-names).
@@ -97,23 +97,17 @@ Every table follows the shape of `R/periods_t.R`:
 4. `validate.<entity>_t(x, ...)`: only for a table with invariants of its own: `NextMethod()`, the invariants in one named `stopifnot()`, return `x`. Columns, types and keys are already guaranteed by `as_table_t()`.
 5. `print.<entity>_t(x, nrow = 10, ...)`: `cat()` a short summary, then `NextMethod(nrow = nrow, ...)`, then `invisible(x)`.
 
-## R6 classes and database methods
+## R6 classes and functions on the database
 
-- The class body in `R/evoland_db.R` (or `R/ducklake_db.R`) holds only the method signature, its roxygen documentation and a one-line delegation:
-
-  ```r
-  set_full_trans_preds = function(overwrite = FALSE) {
-    create_method_binding(set_full_trans_preds)
-  },
-  ```
-
-  The implementation is a plain function in the domain file, taking `self` (plus `private` or `super` via `with_private = TRUE` / `with_super = TRUE`) as its first arguments. This is the canonical way to bind methods (ethzplus/evoland.plus#28):
-  - all R6 documentation stays in one file, which roxygen requires;
-  - the logic sits next to the table it works on;
-  - the implementation is a named function that receives `self` explicitly, so linters see no undefined symbols and language servers can jump to it.
-- Don't add methods with `$set()`. `R/evoland_db_views.R` still does; it predates this rule and is to be migrated (ethzplus/evoland.plus#28).
-- Group methods with section comments (`## Public Methods ----`), which editors show in their outline.
-- Parameterless views are active bindings; views with parameters are methods. A view longer than a few lines of SQL keeps its query in `inst/<name>.sql`, see [sql.md](sql.md).
+- `evoland_db` keeps what belongs to the database object itself: the table bindings (`db$lulc_data_t`), the storage methods of `ducklake_db` (`$commit()`, `$fetch()`, `$get_query()`, `$execute()`, `$transaction()`, `$checkpoint()`, ...), `$get_read_expr()`, and the views without parameters, as active bindings (`db$lulc_meta_long_v`).
+- Everything else is an exported function taking the database first, named `db`, and defined next to the table it works on: the workflow steps (`fit_full_models(db, ...)`) and the views with parameters (`trans_v(db, id_run)`). Don't add a method to the class for them; each has one signature and one help page.
+- What a function returns follows its name:
+  - `create_*`, `fit_*`, `get_*` and `*_v` return a table and leave the database as it is; the caller commits it, e.g. `db$trans_models_t <- fit_full_models(db, ...)`.
+  - `set_*`, `add_*`, `predict_*` and `allocate()` commit to the database and return invisibly.
+- A function that keeps state on the database object which does not belong on its public interface, such as a cache, reads the object's private fields with `db_private(db)` (`R/evoland_db_util.R`). Don't use it to reach around the public interface otherwise.
+- Declare every member of an R6 class in its class body, never with `$set()`: roxygen documents an R6 class only from the file that defines it.
+- Group members with section comments (`## Public Methods ----`), which editors show in their outline.
+- A view longer than a few lines of SQL keeps its query in `inst/<name>.sql`, see [sql.md](sql.md).
 
 ## Schema names
 

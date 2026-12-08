@@ -23,15 +23,16 @@ Keeping this layer generic means it can be tested on its own (`test_db_ducklake.
 `evoland_db` (`R/evoland_db.R`) inherits from `ducklake_db` and adds the land use domain:
 
 - an active binding per table (`db$periods_t`), which reads the table on get and validates and commits on assignment; tables that define the model's frame (`coords_t`, `periods_t`) can be written only once, the others are upserted;
-- views (`db$trans_v`, `pred_wide_predict_v(db, ...)`), see [database.md](database.md#views);
-- the active run (`db$id_run`) and its lineage, through which every read of a run-dependent table is resolved: `$get_read_expr()` returns, for each slice of data, the closest ancestor run that has it;
-- the workflow steps: ingesting predictors, fitting models, predicting transition potentials, allocating.
+- the views without parameters, as active bindings (`db$lulc_meta_long_v`), see [database.md](database.md#views);
+- the run lineage, through which every read of a run-dependent table is resolved: `$get_read_expr(table_name, id_run)` returns, for each slice of data, the closest ancestor run that has it.
 
-The aim is for all methods to be declared in the class body in `R/evoland_db.R`, because roxygen documents an R6 class only from a single file.
-Their implementations live as ordinary named functions next to the table they work on (`set_full_trans_preds()` in `R/trans_preds_t.R`) and are bound with `create_method_binding()`.
-This keeps the class definition readable as an index of what the database can do, while the logic stays close to its data.
-Because the implementations are named functions that take `self` explicitly, linters see no undefined symbols and language servers can jump to them.
-Not all methods follow this yet: the views in `R/evoland_db_views.R` are still added with `$set()`; see ethzplus/evoland.plus#28.
+The class holds what belongs to the database object itself: its storage, its tables and the views that read like tables.
+Everything else is an exported function taking the database as its first argument, defined next to the table it works on: the views with parameters (`pred_wide_predict_v(db, ...)`) and the workflow steps, from ingesting predictors (`add_predictor(db, ...)`) through fitting models (`fit_full_models(db, ...)`) and predicting transition potentials (`predict_trans_pot(db, ...)`) to allocating (`allocate(db, ...)`).
+Each has one signature and one help page, documented like any R function.
+The class body declares all of its members in `R/evoland_db.R`, none with `$set()`, because roxygen documents an R6 class only from a single file.
+
+A few functions keep state on the database object that does not belong on its public interface, such as the neighbor counts `pred_wide_train_v()` caches between transitions.
+They read the object's private fields with the internal `db_private()`.
 
 ### Table classes
 

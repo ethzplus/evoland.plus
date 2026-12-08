@@ -348,33 +348,6 @@ create_table_binding <- function(
   fn
 }
 
-#' @describeIn ducklake_db_utils Helper function to bind a function as a method to an R6
-#' generator. Simply passes the R6 method's arguments as-is to the underlying "pure"
-#' function, passing the R6 reference to `self`, but not to `private`.
-#' @keywords internal
-#' @param fun The underlying function to bind as an R6 method, which must have a `self` argument
-#' @param with_private Whether to also pass the R6 reference to `private` as an argument
-#' @param with_super Whether to also pass the R6 reference to `super` as an argument
-create_method_binding <- function(fun, with_private = FALSE, with_super = FALSE) {
-  # Capture the original call (e.g., obj$method(arg1 = 1)); expands ... arguments
-  cl <- match.call(definition = sys.function(-1), call = sys.call(-1))
-
-  # Modify 'obj$method' to 'fun' instead
-  cl[[1]] <- fun
-
-  # Inject 'self' as named arg. Use get() to retrieve R6 instance's self from calling env
-  cl[["self"]] <- get("self", envir = parent.frame())
-  if (with_private) {
-    cl[["private"]] <- get("private", envir = parent.frame())
-  }
-  if (with_super) {
-    cl[["super"]] <- get("super", envir = parent.frame())
-  }
-
-  # Evaluate in original environment. Preserves lazy evaluation of arguments.
-  eval(cl, envir = parent.frame(2))
-}
-
 #' @describeIn ducklake_db_utils Declare a table once, as data. Its constructor
 #' (`as_table_t()`), its help page's column list (`table_spec_rd()`) and, for the tables of
 #' [evoland_db], the ER diagram and the reads through the run lineage are derived from it.

@@ -8,8 +8,9 @@
 #' Inherits from [ducklake_db] for generic database operations.
 #'
 #' @seealso
-#' Views that take parameters are functions taking the database first: [trans_v()],
-#' [adjusted_trans_pot_v()].
+#' The workflow steps and the views that take parameters are functions taking the database
+#' first, e.g. [add_predictor()], [set_full_trans_preds()], [fit_full_models()],
+#' [predict_trans_pot()], [allocate()], [trans_v()], [figure_of_merit_v()].
 #'
 #' @include ducklake_db.R ducklake_db_utils.R alloc_params_t.R coords_t.R lulc_data_t.R
 #' @include lulc_meta_t.R periods_t.R pred_data_t.R pred_meta_t.R reporting_t.R
