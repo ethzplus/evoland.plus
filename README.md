@@ -5,31 +5,41 @@
 [![R CMD check (develop)](https://img.shields.io/github/actions/workflow/status/ethzplus/evoland.plus/R-CMD-check.yaml?branch=develop&event=push&label=R%20CMD%20check%20%28develop%29)](https://github.com/ethzplus/evoland.plus/actions/workflows/R-CMD-check.yaml?query=branch%3Adevelop+event%3Apush)
 <!-- badges: end -->
 
-Documentation: [release](https://ethzplus.github.io/evoland.plus/) (from `main`), [development](https://ethzplus.github.io/evoland.plus/dev/) (from `develop`).
-
 ## Overview
 
-The `evoland.plus` R package (`evoland` for evolving land use, `plus` for [plus.ethz.ch](https://plus.ethz.ch/)) provides tools for land use change simulations. The package implements a statistically calibrated, constrained model for predicting locations of future land use / land cover change (LULCC).
-The scope of `evoland.plus` is to:
+The `evoland.plus` R package (`evoland` for evolving land use, `plus` for [plus.ethz.ch](https://plus.ethz.ch/)) simulates land use / land cover change (LULCC).
+It implements a statistically calibrated, constrained model that predicts where land use will change: models of past transitions give each location a *transition potential*, and an *allocation* places a given quantity of change on the map according to these potentials.
 
-- **Gather and process** LULCC and predictor data from multiple sources into a clearly defined database structure.
-- **Calibrate statistical models** to understand historical land use transitions
-- **Project future land use patterns** using predictive models and allocation algorithms
-- **Support scenario analysis** through scenario-specific runs, transition rates, allocation parameters and transition potentials
+```mermaid
+---
+config:
+  theme: neutral
+---
+flowchart LR
+    setup["<b>i. Setup</b><br>LULC categorization<br>Spatial domain<br>Temporal domain"]
+    data["<b>ii. Data</b><br>LULC observations<br>Predictors<br>Quantization"]
+    calibration["<b>iii. Calibration</b><br>Feature selection<br>Transition potential models"]
+    allocation["<b>iv. Allocation</b><br>Demand<br>Allocation parameters<br>Stochastic allocation"]
+    projection@{shape: doc, label: "LULC map @ t+1"}
+    evaluation["<b>v. Evaluation</b><br>Backcast<br>Forecast skill<br>Ensemble summaries"]
+
+    setup --> data --> calibration --> allocation --> projection
+    projection -->|"t+1 becomes t"| allocation
+    projection --> evaluation
+```
+
+- **Setup**: define the land use classes, the grid of locations and the periods to observe and to simulate.
+- **Data**: ingest observed land use maps and predictors (e.g. elevation, distance to roads, neighboring land use) into a database.
+- **Calibration**: select predictors and fit one statistical model of transition potential per transition.
+- **Allocation**: for each future period, predict the transition potentials and allocate the demanded change; each allocated map is the starting point for the next period.
+- **Evaluation**: compare allocated maps with observations withheld from calibration, and summarize ensembles of runs.
+
+Every step reads its inputs from and writes its results to one database, so that each step can be rerun, inspected or replaced independently.
+Scenario and sensitivity runs override only the inputs they change, such as data, models, transition rates or allocation parameters, and inherit the rest.
 
 ## Installation
 
-Install the development version from GitHub:
-
-```r
-# install.packages("remotes")
-remotes::install_github("ethzplus/evoland.plus")
-library(evoland.plus)
-```
-
-The package compiles C++ code, so you need a working build toolchain (Rtools on Windows, Xcode command line tools on macOS), and [terra](https://rspatial.github.io/terra/) needs GDAL and PROJ.
-
-If you manage project libraries with [rv](https://a2-ai.github.io/rv-docs/), add the package to your `rproject.toml` instead:
+With [rv](https://a2-ai.github.io/rv-docs/), add the package to your project's `rproject.toml` and run `rv sync`:
 
 ```toml
 dependencies = [
@@ -37,45 +47,34 @@ dependencies = [
 ]
 ```
 
+Without rv, install it with remotes:
+
+```r
+# install.packages("remotes")
+remotes::install_github("ethzplus/evoland.plus")
+```
+
+The package compiles C++ code, so you need a working build toolchain (Rtools on Windows, Xcode command line tools on macOS), and [terra](https://rspatial.github.io/terra/) needs GDAL and PROJ.
+The optional Dinamica EGO allocator needs an external program, see [Installing Dinamica EGO](https://ethzplus.github.io/evoland.plus/articles/install-dinamica.html).
+
+## Documentation
+
+The documentation is published for the [release](https://ethzplus.github.io/evoland.plus/) (from `main`) and the [development version](https://ethzplus.github.io/evoland.plus/dev/) (from `develop`).
+
+- [Get started](https://ethzplus.github.io/evoland.plus/articles/evoland.plus.html): a tutorial that walks through the workflow above on synthetic data.
+- [Articles](https://ethzplus.github.io/evoland.plus/articles/): how-to guides, e.g. ingesting predictors, [choosing an allocator](https://ethzplus.github.io/evoland.plus/articles/allocators.html) or running stochastic ensembles.
+- [Reference](https://ethzplus.github.io/evoland.plus/reference/): every exported function and table, also available in R as `?function_name`.
+- [Design rationale](https://github.com/ethzplus/evoland.plus/tree/main/devdocs/design): the modelling workflow, the database schema and the package structure.
+
 ## Contributing
 
 PRs are very welcome!
 It's probably best to first discuss the underlying issue; @mmyrte is very happy to help figure out a solution.
-Conventions for R, C++, SQL and prose are collected in the [style guide](devdocs/style/README.md); [AGENTS.md](AGENTS.md) has the project layout and development commands.
+Conventions for R, C++, SQL and prose are collected in the [style guide](https://github.com/ethzplus/evoland.plus/blob/main/devdocs/style/README.md); [AGENTS.md](https://github.com/ethzplus/evoland.plus/blob/main/AGENTS.md) has the project layout and development commands.
 Code should be formatted with [air](https://posit-dev.github.io/air/) before committing.
+
+The repository's [`rproject.toml`](https://github.com/ethzplus/evoland.plus/blob/main/rproject.toml) sets up a development library: run `rv sync` in your checkout, then `devtools::load_all()` to load the package from source.
 Tests are written as `tinytest`s that can be run after package installation, ensuring that your system is set up correctly.
-
-To work on the package itself with rv, install only its dependencies and load the package from your checkout:
-
-```toml
-dependencies = [
-    # only install dependencies declared in DESCRIPTION
-    { name = "evoland.plus", path = "~/path/to/local/repo", dependencies_only = true, install_suggestions = true },
-    "devtools", # sundry development tasks
-    "mirai", # modern multiprocessing
-    "httpgd", # webview plotting
-    "languageserver", # assuming your IDE loads the rv library instead of system
-]
-```
-
-`devtools::load_all()` then acts as though you were calling `library(evoland.plus)` on an installed package, which makes it easy to reload code after a change.
-
-## Allocation
-
-`evoland.plus` places projected land use change on the map with `allocate(db, id_periods, allocator)`, using one of three allocators:
-
-- `alloc_clumpy_spec()`: stochastic patch-based allocation after [CLUMPY](https://github.com/mmyrte/clumpy), implemented in C++ and available wherever the package installs.
-- `alloc_greedy_spec()`: deterministic rank-and-fill allocation, a baseline for comparison.
-- `alloc_dinamica_spec()`: allocation with [Dinamica EGO](https://dinamicaego.com/), which is optional. Dinamica only runs on **Linux x86 / amd64** (the Windows installer exists but is untested with `evoland.plus`); see the [Installing Dinamica EGO](https://ethzplus.github.io/evoland.plus/articles/install-dinamica.html) vignette, or use the [Docker container](https://github.com/ethzplus/rocker-geospatial-dinamica/) on other platforms.
-
-## Documentation
-
-This package uses pkgdown, see <http://ethzplus.github.io/evoland.plus>.
-
-- **Tutorials & How-to Guides**: Package vignettes and examples in R man pages
-- **Reference Documentation**: R man pages using the standard `?function_name`
-- **Explanation & Design Rationale**: See [`devdocs/design/`](devdocs/design/) for the modelling workflow, the database schema and architecture decisions
-- **Development guidelines and coding standards**: See the [style guide](devdocs/style/README.md)
 
 ## License
 
@@ -83,4 +82,5 @@ This project is licensed under the AGPL-3 License - see the [LICENSE.md](LICENSE
 
 ## Acknowledgments
 
-This work represents a re-implementation and enhancement of [Benjamin Black's](/blenback) land use model published at <https://github.com/ethzplus/evoland-plus-legacy>, building on substantial prior experience while modernizing the technical implementation.
+This work represents a re-implementation and enhancement of [Benjamin Black's](https://github.com/blenback) land use model published at <https://github.com/ethzplus/evoland-plus-legacy>, building on substantial prior experience while modernizing the technical implementation.
+The [evoland-plus HPC](https://ethzplus.github.io/evoland-plus-HPC/) pipeline couples the land use model for Switzerland with species distribution modelling and indicators of nature's contributions to people on high performance computing clusters.
