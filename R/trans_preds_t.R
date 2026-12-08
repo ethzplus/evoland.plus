@@ -152,7 +152,8 @@ pred_filter_worker <- function(item, db, filter) {
   tryCatch(
     {
       # Get wide transition-predictor data
-      pred_wide_train <- db$pred_wide_train_v(
+      pred_wide_train <- pred_wide_train_v(
+        db,
         id_trans = id_trans,
         id_pred = id_pred,
         id_run = id_run

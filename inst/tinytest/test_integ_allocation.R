@@ -44,7 +44,7 @@ lulc_of <- function(id_run, id_period) {
      where id_period = {id_period} order by id_coord"
   )
 }
-viable <- db$trans_meta_v()[is_viable == TRUE]
+viable <- trans_meta_v(db)[is_viable == TRUE]
 # the cells that changed between an anterior and a posterior map, by transition; the anterior
 # map is the observed period 3 unless given
 changes_of <- function(posterior, anterior = lulc_of(0L, 3L)) {

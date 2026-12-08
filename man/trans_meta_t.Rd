@@ -14,7 +14,7 @@ create_trans_meta_t(db, id_run = 0L)
 
 \method{print}{trans_meta_t}(x, nrow = 10, ...)
 
-trans_meta_v(self, id_run = 0L)
+trans_meta_v(db, id_run = 0L)
 }
 \arguments{
 \item{x}{A list or data.frame coercible to a trans_meta_t object.}
@@ -27,8 +27,6 @@ overrides (\code{trans_meta_v()}) are read, through its lineage}
 \item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
-
-\item{self}{An \link{evoland_db} instance}
 }
 \value{
 A data.table of class "trans_meta_t" with columns:
@@ -46,7 +44,7 @@ Creates a trans_meta_t table based on observed land use transitions in the
 LULC data: one row per observed transition type, with how often it was observed.
 The table is the same for all runs: \code{id_trans} identifies a pair of anterior and
 posterior classes in every run. Whether a transition is viable for modelling is
-stored per run in \link{trans_viability_t}; \code{db$trans_meta_v(id_run)} returns this table
+stored per run in \link{trans_viability_t}; \code{trans_meta_v(db, id_run)} returns this table
 with the viability resolved for a run, in a column \code{is_viable}.
 }
 \details{

@@ -119,7 +119,8 @@ predict_trans_pot <- function(
   message(glue::glue("Predicting transition potential for {length(to_predict)} transitions"))
 
   # predictors at the coordinates of every anterior class at id_period_post - 1
-  pred_data_all <- self$pred_wide_predict_v(
+  pred_data_all <- pred_wide_predict_v(
+    self,
     id_trans = to_predict,
     id_period_anterior = id_period_post - 1,
     id_run = id_run

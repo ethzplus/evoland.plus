@@ -5,7 +5,7 @@
 \title{Brier score of ensembles of simulated maps}
 \usage{
 brier_score_v(
-  self,
+  db,
   id_period_anterior,
   id_period_post,
   id_run_reference,
@@ -16,7 +16,7 @@ brier_score_v(
 )
 }
 \arguments{
-\item{self}{An \link{evoland_db} instance}
+\item{db}{An \link{evoland_db} instance}
 
 \item{id_period_anterior}{Integer, period of the initial map}
 
@@ -88,4 +88,3 @@ Murphy, A. H. (1988). Skill scores based on the mean square error and their rela
 the correlation coefficient. Monthly Weather Review, 116(12), 2417-2424.
 https://doi.org/10.1175/1520-0493(1988)116<2417:SSBOTM>2.0.CO;2
 }
-\keyword{internal}

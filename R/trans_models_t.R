@@ -97,7 +97,8 @@ fit_partial_model_worker <- function(
   tryCatch(
     {
       # Fetch ALL data into memory
-      pred_wide_train <- db$pred_wide_train_v(
+      pred_wide_train <- pred_wide_train_v(
+        db,
         id_trans = item[["id_trans"]],
         id_pred = item[["id_pred"]][[1L]],
         id_period_anterior = id_period_anterior,
@@ -196,7 +197,8 @@ fit_full_model_worker <- function(item, db, learner = NULL, id_period_anterior =
   tryCatch(
     {
       # Fetch full data
-      pred_wide_train <- db$pred_wide_train_v(
+      pred_wide_train <- pred_wide_train_v(
+        db,
         id_trans = item[["id_trans"]],
         id_pred = item[["id_pred"]][[1L]],
         id_period_anterior = id_period_anterior,

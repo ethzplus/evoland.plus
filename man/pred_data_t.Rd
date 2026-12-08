@@ -15,18 +15,17 @@ as_pred_data_t(x)
 
 \method{print}{pred_data_t}(x, nrow = 10, ...)
 
-pred_data_available_v(self)
+pred_data_available_v(db)
 
 pred_wide_train_v(
-  self,
-  private,
+  db,
   id_trans,
   id_pred,
   id_period_anterior = NULL,
   id_run = 0L
 )
 
-pred_wide_predict_v(self, id_trans, id_period_anterior, id_run = 0L)
+pred_wide_predict_v(db, id_trans, id_period_anterior, id_run = 0L)
 
 set_pred_coltypes(result, pred_meta_t)
 
@@ -51,9 +50,7 @@ add_predictor(
 
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
 
-\item{self, }{\link{evoland_db} instance to query}
-
-\item{private}{The private fields of \code{self}}
+\item{db}{An \link{evoland_db} instance}
 
 \item{id_trans}{Integer transition ID, see \link{trans_meta_t}}
 

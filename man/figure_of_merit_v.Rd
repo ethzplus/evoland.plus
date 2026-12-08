@@ -5,7 +5,7 @@
 \title{Figure of merit of simulated land use change}
 \usage{
 figure_of_merit_v(
-  self,
+  db,
   id_period_anterior,
   id_period_post,
   id_run_reference,
@@ -15,7 +15,7 @@ figure_of_merit_v(
 )
 }
 \arguments{
-\item{self}{An \link{evoland_db} instance}
+\item{db}{An \link{evoland_db} instance}
 
 \item{id_period_anterior}{Integer, period of the initial map}
 
@@ -73,4 +73,3 @@ Pontius, R. G., Boersma, W., Castella, J.-C., et al. (2008). Comparing the input
 validation maps for several models of land change. The Annals of Regional Science, 42(1),
 11-37. https://doi.org/10.1007/s00168-007-0138-2
 }
-\keyword{internal}

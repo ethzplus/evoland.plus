@@ -228,7 +228,7 @@ which every run of the ensemble inherits:
 ```{r}
 #| label: reconcile-viable-transitions
 db$trans_viability_t <-
-  db$trans_meta_v()[
+  trans_meta_v(db)[
     is_viable == TRUE & !id_trans %in% modeled_trans,
     .(id_run = 0L, id_trans, is_viable = FALSE)
   ] |>

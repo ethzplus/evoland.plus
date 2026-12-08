@@ -5,7 +5,7 @@
 \title{Cross-tabulation of land use between two periods}
 \usage{
 lulc_crosstab_v(
-  self,
+  db,
   id_period_anterior,
   id_period_post,
   id_run_anterior = 0L,
@@ -13,7 +13,7 @@ lulc_crosstab_v(
 )
 }
 \arguments{
-\item{self}{An \link{evoland_db} instance}
+\item{db}{An \link{evoland_db} instance}
 
 \item{id_period_anterior, id_period_post}{Integer, the two periods to compare}
 
@@ -34,4 +34,3 @@ the same call gives observed change (both periods from one run), simulated chang
 simulated run from its initial period), or agreement between an observed and a simulated
 map of the same period (two runs, one period).
 }
-\keyword{internal}

@@ -56,7 +56,7 @@ with and without it.
 \details{
 The defaults are the rows of the root run, 0; a run stores a row per transition it changes.
 Each transition takes the row of the closest run in the lineage that has one and is viable
-without any. \code{db$trans_meta_v(id_run)} returns the resolved set, which the run's predictor
+without any. \code{trans_meta_v(db, id_run)} returns the resolved set, which the run's predictor
 selection, model fitting, prediction and allocation work on. A run that branches off its
 parent (see \code{\link[=allocate]{allocate()}}) and holds rows of its own predicts its own transition potentials.
 

@@ -106,25 +106,27 @@ generate_neighbor_predictors <- function(self, distance_breaks = c(0, 100, 500, 
 #' in the shape of [pred_data_t]: for export, as they are not stored. Every coordinate point
 #' on the map is counted around; one without a neighbor of the counted class in the interval has
 #' no row, its count is 0.
+#' @param db An [evoland_db] instance
 #' @param id_period Integer period ID of the map to count on
 #' @param id_run Integer, the run whose map is counted, through its lineage
-neighbor_counts_v <- function(self, id_period, id_run = 0L) {
+#' @export
+neighbor_counts_v <- function(db, id_period, id_run = 0L) {
   stopifnot(
     "id_run must be a single integer" = is_scalar_integerish(id_run),
     "id_period must be a single integer" = is_scalar_integerish(id_period)
   )
 
-  pred_meta_t <- self$pred_meta_t
+  pred_meta_t <- db$pred_meta_t
   neighbors <- neighbor_pred_meta(pred_meta_t, pred_meta_t[["id_pred"]])
   if (nrow(neighbors) == 0L) {
     return(as_pred_data_t())
   }
-  counts <- self$get_query(
+  counts <- db$get_query(
     "select id_coord::integer as id_coord
-     from {self$get_read_expr('lulc_data_t', id_run = id_run)}
+     from {db$get_read_expr('lulc_data_t', id_run = id_run)}
      where id_period = {id_period}"
   )
-  set_neighbor_counts(self, counts, neighbors, id_period, id_run)
+  set_neighbor_counts(db, counts, neighbors, id_period, id_run)
 
   data.table::melt(
     counts,

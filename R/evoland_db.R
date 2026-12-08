@@ -105,14 +105,6 @@ evoland_db <- R6::R6Class(
       create_method_binding(generate_neighbor_predictors)
     },
 
-    #' @description The counts of the neighbor predictors on the map of a period, for export,
-    #' see [neighbor_counts_v()]
-    #' @param id_period Period whose map is counted
-    #' @param id_run Run whose map is counted, through its lineage
-    neighbor_counts_v = function(id_period, id_run = 0L) {
-      create_method_binding(neighbor_counts_v)
-    },
-
     #' @description Add a predictor, see [add_predictor()]
     #' @param pred_data_raw Data frame with columns `id_coord`, `id_period`, and `value`
     #' @param name Unique short name
@@ -138,98 +130,6 @@ evoland_db <- R6::R6Class(
       id_run = 0L
     ) {
       create_method_binding(add_predictor, with_private = TRUE)
-    },
-
-    #' @description Get transitions along with their predictor data in a wide
-    #' data.table, see [pred_wide_train_v()]
-    #' @param id_trans Integer transition ID, see [trans_meta_t]
-    #' @param id_pred Optional integer vector of predictor IDs to include
-    #' @param id_period_anterior Optional integer vector of anterior periods to train on;
-    #'   `NULL` (default) uses every observed anterior period
-    #' @param id_run Integer, the run whose land use and predictors are read
-    pred_wide_train_v = function(
-      id_trans,
-      id_pred,
-      id_period_anterior = NULL,
-      id_run = 0L
-    ) {
-      create_method_binding(pred_wide_train_v, with_private = TRUE)
-    },
-
-    #' @description Retrieve a wide view of the predictor data, see [pred_wide_predict_v()]
-    #' @param id_trans Integer transition IDs, see [trans_meta_t]; `NA` for all viable ones
-    #' @param id_period_anterior Integer ID of period to retrieve data for
-    #' @param id_run Integer, the run whose predictors and anterior map are read
-    pred_wide_predict_v = function(id_trans, id_period_anterior, id_run = 0L) {
-      create_method_binding(pred_wide_predict_v)
-    },
-
-    #' @description The transition metadata with `is_viable` resolved for a run, see
-    #' [trans_meta_v()] and [trans_viability_t]
-    #' @param id_run Integer, the run whose viability overrides are read, through its lineage
-    trans_meta_v = function(id_run = 0L) {
-      create_method_binding(trans_meta_v)
-    },
-
-    ### Validation methods ---
-    #' @description Pontius' figure of merit of simulated against observed change, see
-    #' [figure_of_merit_v()]
-    #' @param id_period_anterior Integer, period of the initial map
-    #' @param id_period_post Integer, period of the observed and simulated maps
-    #' @param id_run_reference Integer, run holding the initial and observed maps
-    #' @param id_run_simulated Integer vector, runs holding the simulated maps; defaults to
-    #' the root run, 0
-    #' @param by_transition Logical; if `TRUE`, report per transition instead of overall.
-    #' @param exclude_id_lulc Integer vector of classes; cells whose class in the reference
-    #' run, at `id_period_anterior` or `id_period_post`, is one of them are ignored. Default
-    #' none.
-    figure_of_merit_v = function(
-      id_period_anterior,
-      id_period_post,
-      id_run_reference,
-      id_run_simulated = 0L,
-      by_transition = FALSE,
-      exclude_id_lulc = integer(0)
-    ) {
-      create_method_binding(figure_of_merit_v)
-    },
-
-    #' @description Ensembles of simulated maps scored as probabilistic forecasts of the
-    #' observed map, see [brier_score_v()]
-    #' @param id_period_anterior Integer, period of the initial map
-    #' @param id_period_post Integer, period of the observed and simulated maps
-    #' @param id_run_reference Integer, run holding the initial and observed maps
-    #' @param ensembles Named list of integer vectors, the runs of each ensemble, each holding
-    #' a map of its own for `id_period_post`; or an integer vector for a single ensemble
-    #' @param by_anterior Logical; if `TRUE`, report per anterior class instead of overall.
-    #' @param changeable_only Logical; if `TRUE` (default), score only the cells whose
-    #' anterior class has a viable transition.
-    #' @param exclude_id_lulc Integer vector of classes to ignore, see [brier_score_v()].
-    brier_score_v = function(
-      id_period_anterior,
-      id_period_post,
-      id_run_reference,
-      ensembles,
-      by_anterior = FALSE,
-      changeable_only = TRUE,
-      exclude_id_lulc = integer(0)
-    ) {
-      create_method_binding(brier_score_v)
-    },
-
-    #' @description Cross-tabulation of land use between two periods, see [lulc_crosstab_v()]
-    #' @param id_period_anterior,id_period_post Integer, the two periods to compare
-    #' @param id_run_anterior Integer, run to read `id_period_anterior` from; defaults to the
-    #' root run, 0
-    #' @param id_run_post Integer, run to read `id_period_post` from; defaults to
-    #' `id_run_anterior`
-    lulc_crosstab_v = function(
-      id_period_anterior,
-      id_period_post,
-      id_run_anterior = 0L,
-      id_run_post = id_run_anterior
-    ) {
-      create_method_binding(lulc_crosstab_v)
     },
 
     ### Allocation methods ---

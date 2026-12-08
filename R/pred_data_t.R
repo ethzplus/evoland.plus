@@ -66,19 +66,18 @@ print.pred_data_t <- function(x, nrow = 10, ...) {
 #' [pred_meta_t] is either present in period 0 or for all other periods for a given run.
 #' Neighbor predictors are left out: they are computed from `lulc_data_t` where they are
 #' used, see [generate_neighbor_predictors()].
-pred_data_available_v <- function(self) {
-  self$get_query(
+pred_data_available_v <- function(db) {
+  db$get_query(
     read_sql("pred_data_present.sql"),
-    pred_data_read_expr = self$get_read_expr("pred_data_t"),
-    periods_read_expr = self$get_read_expr("periods_t"),
-    pred_meta_read_expr = self$get_read_expr("pred_meta_t"),
-    runs_read_expr = self$get_read_expr("runs_t")
+    pred_data_read_expr = db$get_read_expr("pred_data_t"),
+    periods_read_expr = db$get_read_expr("periods_t"),
+    pred_meta_read_expr = db$get_read_expr("pred_meta_t"),
+    runs_read_expr = db$get_read_expr("runs_t")
   )
 }
 
 #' @describeIn pred_data_t Get transitions along with their predictor data in a wide data.table
-#' @param self, [evoland_db] instance to query
-#' @param private The private fields of `self`
+#' @param db An [evoland_db] instance
 #' @param id_trans Integer transition ID, see [trans_meta_t]
 #' @param id_pred Optional integer vector of predictor IDs to include; if
 #'        missing, use all predictor IDs from [pred_meta_t]
@@ -89,9 +88,9 @@ pred_data_available_v <- function(self) {
 #' @return data.table with columns id_coord, id_period, did_transition (bool),
 #'         and one column per predictor (`id_pred_{n}`), ordered by id_coord and
 #'         id_period_anterior so that subsampling and order-sensitive learners replay
+#' @export
 pred_wide_train_v <- function(
-  self,
-  private,
+  db,
   id_trans,
   id_pred,
   id_period_anterior = NULL,
@@ -109,7 +108,7 @@ pred_wide_train_v <- function(
     "id_pred must be missing or a vector of integers" = missing(id_pred) || is_integerish(id_pred)
   )
 
-  pred_meta_t <- self$pred_meta_t
+  pred_meta_t <- db$pred_meta_t
   if (missing(id_pred)) {
     id_pred <- pred_meta_t[["id_pred"]]
   } else {
@@ -121,31 +120,31 @@ pred_wide_train_v <- function(
     }
   }
 
-  cols <- pred_wide_cols(self, id_pred, pred_meta_t)
+  cols <- pred_wide_cols(db, id_pred, pred_meta_t)
   result <-
-    self$get_query(
+    db$get_query(
       read_sql("pred_wide_train.sql"),
-      lulc_data_read_expr = self$get_read_expr("lulc_data_t", id_run = id_run),
-      period_read_expr = self$get_read_expr("periods_t"),
-      pred_data_read_expr = self$get_read_expr("pred_data_t", id_run = id_run),
-      trans_meta_read_expr = self$get_read_expr("trans_meta_t"),
+      lulc_data_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run),
+      period_read_expr = db$get_read_expr("periods_t"),
+      pred_data_read_expr = db$get_read_expr("pred_data_t", id_run = id_run),
+      trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
       id_trans = id_trans,
       id_pred = cols[["id_pred_stored"]],
       id_period_anterior_filter = if (is.null(id_period_anterior)) {
         DBI::SQL("true")
       } else {
-        self$interpolate_sql("id_period in ({as.integer(id_period_anterior)*})")
+        db$interpolate_sql("id_period in ({as.integer(id_period_anterior)*})")
       },
       stored_cols = cols[["stored_cols"]]
     )
 
   set_neighbor_counts(
-    self,
+    db,
     result,
     cols[["neighbors"]],
     result[["id_period_anterior"]],
     id_run,
-    private = private
+    private = db_private(db)
   )
   set_pred_coltypes(result, pred_meta_t)
   data.table::setcolorder(
@@ -163,8 +162,9 @@ pred_wide_train_v <- function(
 #' @param id_period_anterior Scalar integerish of anterior period ID, i.e. we
 #' get the predictors that explain the processes over the next N years
 #' @param id_run Integer, the run whose predictors and anterior map are read
+#' @export
 pred_wide_predict_v <- function(
-  self,
+  db,
   id_trans,
   id_period_anterior,
   id_run = 0L
@@ -180,37 +180,37 @@ pred_wide_predict_v <- function(
     trans_condition <- DBI::SQL("is_viable = TRUE")
     trans_filter <- DBI::SQL("")
   } else {
-    trans_condition <- self$interpolate_sql("id_trans in ({as.integer(id_trans)*})")
-    trans_filter <- self$interpolate_sql("and {trans_condition}")
+    trans_condition <- db$interpolate_sql("id_trans in ({as.integer(id_trans)*})")
+    trans_filter <- db$interpolate_sql("and {trans_condition}")
   }
 
   # the read expression resolves the lineage before the filter, so a run's deselection wins
   # over an inherited selection. The design matrix needs its columns spelled out, so the
   # selected predictors are passed to inst/pred_wide_predict.sql as a list
-  id_pred <- self$get_query(
-    "select distinct id_pred from {self$get_read_expr('trans_preds_t', id_run = id_run)}
+  id_pred <- db$get_query(
+    "select distinct id_pred from {db$get_read_expr('trans_preds_t', id_run = id_run)}
      where is_selected {trans_filter}
      order by id_pred",
     as_atomic = TRUE
   )
   stopifnot("no predictors in trans_preds_t for the transition(s)" = length(id_pred) > 0L)
 
-  pred_meta_t <- self$pred_meta_t
-  cols <- pred_wide_cols(self, id_pred, pred_meta_t)
+  pred_meta_t <- db$pred_meta_t
+  cols <- pred_wide_cols(db, id_pred, pred_meta_t)
   result <-
-    self$get_query(
+    db$get_query(
       read_sql("pred_wide_predict.sql"),
       # with is_viable resolved for the run, which id_trans = NA filters on
-      trans_meta_read_expr = trans_meta_read_expr(self, id_run),
-      lulc_data_read_expr = self$get_read_expr("lulc_data_t", id_run = id_run),
-      pred_data_read_expr = self$get_read_expr("pred_data_t", id_run = id_run),
+      trans_meta_read_expr = trans_meta_read_expr(db, id_run),
+      lulc_data_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run),
+      pred_data_read_expr = db$get_read_expr("pred_data_t", id_run = id_run),
       trans_condition = trans_condition,
       id_period_anterior = id_period_anterior,
       id_pred = cols[["id_pred_stored"]],
       stored_cols = cols[["stored_cols"]]
     )
 
-  set_neighbor_counts(self, result, cols[["neighbors"]], id_period_anterior, id_run)
+  set_neighbor_counts(db, result, cols[["neighbors"]], id_period_anterior, id_run)
   set_pred_coltypes(result, pred_meta_t)
   data.table::setcolorder(result, c("id_coord", "id_lulc", paste0("id_pred_", id_pred)))
 

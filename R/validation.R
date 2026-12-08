@@ -3,13 +3,13 @@
 #' @description
 #' Compare a simulated map against the observed one, both starting from the same initial map:
 #'
-#' - [lulc_crosstab_v()] (`evoland_db$lulc_crosstab_v()`): cross-tabulation of land use between
-#'   two periods, of one run or of two;
-#' - [figure_of_merit_v()] (`evoland_db$figure_of_merit_v()`): Pontius' figure of merit and its
-#'   components, cell by cell, with the value expected from random allocation for comparison;
-#' - [brier_score_v()] (`evoland_db$brier_score_v()`): ensembles of simulated maps scored as
-#'   probabilistic forecasts of the observed map, with the Brier score, its fair variant for
-#'   finite ensembles, and the skill against random allocation of the observed quantities;
+#' - [lulc_crosstab_v()]: cross-tabulation of land use between two periods, of one run or of
+#'   two;
+#' - [figure_of_merit_v()]: Pontius' figure of merit and its components, cell by cell, with the
+#'   value expected from random allocation for comparison;
+#' - [brier_score_v()]: ensembles of simulated maps scored as probabilistic forecasts of the
+#'   observed map, with the Brier score, its fair variant for finite ensembles, and the skill
+#'   against random allocation of the observed quantities;
 #' - [calc_transition_similarity()]: fuzzy similarity of differences for one transition, which
 #'   tolerates change placed near, rather than exactly on, the observed change.
 #'
@@ -46,7 +46,7 @@ create_change_map <- function(initial_map, final_map, from_class = NULL, to_clas
 #' simulated run from its initial period), or agreement between an observed and a simulated
 #' map of the same period (two runs, one period).
 #'
-#' @param self An [evoland_db] instance
+#' @param db An [evoland_db] instance
 #' @param id_period_anterior,id_period_post Integer, the two periods to compare
 #' @param id_run_anterior Integer, run to read `id_period_anterior` from; defaults to the root
 #'   run, 0
@@ -56,9 +56,9 @@ create_change_map <- function(initial_map, final_map, from_class = NULL, to_clas
 #'   `n_cells`, one row per pair of classes that occurs. Cells missing from either map are
 #'   ignored. Use [data.table::dcast()] for the matrix form.
 #'
-#' @keywords internal
+#' @export
 lulc_crosstab_v <- function(
-  self,
+  db,
   id_period_anterior,
   id_period_post,
   id_run_anterior = 0L,
@@ -73,7 +73,7 @@ lulc_crosstab_v <- function(
     "id_run_post must be a single integer" = is_scalar_integerish(id_run_post)
   )
 
-  self$get_query(
+  db$get_query(
     r"{
     select
       a.id_lulc as id_lulc_anterior,
@@ -92,8 +92,8 @@ lulc_crosstab_v <- function(
       a.id_lulc,
       p.id_lulc
     }",
-    anterior_read_expr = self$get_read_expr("lulc_data_t", id_run = id_run_anterior),
-    post_read_expr = self$get_read_expr("lulc_data_t", id_run = id_run_post)
+    anterior_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run_anterior),
+    post_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run_post)
   )
 }
 
@@ -126,7 +126,7 @@ lulc_crosstab_v <- function(
 #' For an ensemble of runs, the expected counts are the means of the per-run counts; recompute
 #' the ratios from those means rather than averaging the per-run ratios.
 #'
-#' @param self An [evoland_db] instance
+#' @param db An [evoland_db] instance
 #' @param id_period_anterior Integer, period of the initial map
 #' @param id_period_post Integer, period of the observed and simulated maps
 #' @param id_run_reference Integer, run holding the initial and observed maps
@@ -149,9 +149,9 @@ lulc_crosstab_v <- function(
 #' validation maps for several models of land change. The Annals of Regional Science, 42(1),
 #' 11-37. https://doi.org/10.1007/s00168-007-0138-2
 #'
-#' @keywords internal
+#' @export
 figure_of_merit_v <- function(
-  self,
+  db,
   id_period_anterior,
   id_period_post,
   id_run_reference,
@@ -170,11 +170,11 @@ figure_of_merit_v <- function(
   )
 
   # each run is read through its own lineage
-  lulc_read_expr <- function(id_run) self$get_read_expr("lulc_data_t", id_run = id_run)
+  lulc_read_expr <- function(id_run) db$get_read_expr("lulc_data_t", id_run = id_run)
   reference_read_expr <- lulc_read_expr(id_run_reference)
   simulated_read_expr <- glue::glue_sql_collapse(
     lapply(id_run_simulated, function(id_run) {
-      self$interpolate_sql(
+      db$interpolate_sql(
         "select {id_run}::integer as id_run, id_coord, id_lulc
         from {lulc_read_expr(id_run)} where id_period = {id_period_post}"
       )
@@ -182,14 +182,14 @@ figure_of_merit_v <- function(
     sep = " union all "
   )
   exclude_filter <- if (length(exclude_id_lulc) > 0L) {
-    self$interpolate_sql(
+    db$interpolate_sql(
       "and a.id_lulc not in ({exclude_id_lulc*}) and o.id_lulc not in ({exclude_id_lulc*})"
     )
   } else {
     DBI::SQL("")
   }
 
-  self$get_query(
+  db$get_query(
     read_sql("figure_of_merit.sql"),
     result = if (by_transition) "per_transition" else "overall"
   )
@@ -229,7 +229,7 @@ figure_of_merit_v <- function(
 #' would read the observed map and score as perfect. The reference run's maps are read through
 #' its lineage.
 #'
-#' @param self An [evoland_db] instance
+#' @param db An [evoland_db] instance
 #' @param id_period_anterior Integer, period of the initial map
 #' @param id_period_post Integer, period of the observed and simulated maps
 #' @param id_run_reference Integer, run holding the initial and observed maps
@@ -261,9 +261,9 @@ figure_of_merit_v <- function(
 #' the correlation coefficient. Monthly Weather Review, 116(12), 2417-2424.
 #' https://doi.org/10.1175/1520-0493(1988)116<2417:SSBOTM>2.0.CO;2
 #'
-#' @keywords internal
+#' @export
 brier_score_v <- function(
-  self,
+  db,
   id_period_anterior,
   id_period_post,
   id_run_reference,
@@ -294,16 +294,16 @@ brier_score_v <- function(
   )
 
   query <- function(result) {
-    self$get_query(
+    db$get_query(
       read_sql("brier_score.sql"),
       ensemble = rep(names(ensembles), lengths(ensembles)),
       ensemble_position = rep(seq_along(ensembles), lengths(ensembles)),
       id_run = unlist(ensembles, use.names = FALSE),
       # the reference run's maps may be inherited; the members' are read from their own rows
-      reference_read_expr = self$get_read_expr("lulc_data_t", id_run = id_run_reference),
-      lulc_data_read_expr = self$get_read_expr("lulc_data_t"),
+      reference_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run_reference),
+      lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
       # the scored cells are those of the comparison, so the reference run's viability applies
-      trans_meta_read_expr = trans_meta_read_expr(self, id_run_reference),
+      trans_meta_read_expr = trans_meta_read_expr(db, id_run_reference),
       result = result
     )
   }
