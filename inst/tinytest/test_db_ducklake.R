@@ -540,6 +540,43 @@ expect_equal(db_reader$row_count("iso_t"), 300L) # reader still sees the old sna
 db$execute("commit")
 expect_equal(db_reader$row_count("iso_t"), 50L)
 
+# a commit() inside a bare begin joins that transaction rather than opening its own
+db$execute("begin transaction")
+db$commit(data.table::data.table(id = 51L, value = 2), "iso_t", method = "append")
+expect_equal(db_reader$row_count("iso_t"), 50L)
+db$execute("commit")
+expect_equal(db_reader$row_count("iso_t"), 51L)
+
+# updates of one table conflict at commit. A bare commit runs once, so it reports the
+# conflict rather than, retried, that no transaction is active.
+db$execute("begin transaction")
+db$execute("update dl_db.iso_t set value = 3 where id = 1")
+db_reader$execute("update dl_db.iso_t set value = 4 where id = 2")
+expect_error(db$execute("commit"), "Transaction conflict")
+expect_equal(db$transaction(db$row_count("iso_t")), 51L) # no transaction left open
+
+# commit() retries such a conflict as a whole, uniqueness check included
+iso_private <- db$.__enclos_env__$private
+check_uniqueness <- iso_private$check_source_uniqueness
+n_checks <- 0L
+unlockBinding("check_source_uniqueness", iso_private)
+iso_private$check_source_uniqueness <- function(...) {
+  n_checks <<- n_checks + 1L
+  if (n_checks == 1L) {
+    db_reader$execute("update dl_db.iso_t set value = 5 where id = 3")
+  }
+  check_uniqueness(...)
+}
+db$commit(
+  as_ducklake_db_t(data.table::data.table(id = 1L, value = 6), key_cols = "id"),
+  "iso_t",
+  method = "upsert"
+)
+iso_private$check_source_uniqueness <- check_uniqueness
+lockBinding("check_source_uniqueness", iso_private)
+expect_equal(n_checks, 2L)
+expect_equal(db$fetch("iso_t", where = "id in (1, 3)")[order(id)][["value"]], c(6, 5))
+
 # Test 50: data files are written with zstd compression
 db$commit(
   # past the row limit below which DuckLake inlines into the catalog
@@ -769,9 +806,20 @@ db_upkeep$commit(upkeep_row(50:250), "upkeep_t", method = "upsert")
 expect_equal(snapshots() - before, 1) # the merge only, no comment rewrite
 expect_equal(db_upkeep$get_table_metadata("upkeep_t")[["key_cols"]], "id")
 
-# a commit that does bring new metadata still writes it
+# a commit that does bring new metadata still writes it, in the same snapshot as the data
+before <- snapshots()
 db_upkeep$commit(upkeep_row(251:300, epsg = 2056L), "upkeep_t", method = "upsert")
+expect_equal(snapshots() - before, 1)
 expect_equal(db_upkeep$get_table_metadata("upkeep_t")[["epsg"]], 2056L)
+
+# metadata that cannot be written takes the data down with it
+before <- snapshots()
+expect_error(
+  db_upkeep$commit(upkeep_row(301L, note = "two\nlines"), "upkeep_t", method = "upsert"),
+  "newline"
+)
+expect_equal(snapshots(), before)
+expect_equal(db_upkeep$row_count("upkeep_t"), 300L)
 
 # Test 56: with no retention configured, checkpoint() keeps every snapshot -- it
 # compacts, but discards nothing

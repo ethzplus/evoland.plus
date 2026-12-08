@@ -8,6 +8,9 @@ TRANSIENT_CATALOG_ERRORS <- paste(
   sep = "|"
 )
 
+# a statement that only opens or closes a transaction, see `control_transaction()`
+TRANSACTION_CONTROL <- "^\\s*(begin|start|commit|end|rollback|abort)(\\s+transaction)?\\s*;?\\s*$"
+
 # regex to identify remote URIs
 REMOTE_URI_PREFIX <- "^(s3|gcs|r2|az|abfss?|https?)://"
 
@@ -198,7 +201,8 @@ ducklake_db <- R6::R6Class(
 
     #' @description
     #' Execute a SQL statement. Retried on catalog lock contention, except inside a
-    #' `$transaction()`, which is retried as a whole instead.
+    #' transaction, which `$transaction()` retries as a whole instead. `begin`, `commit`
+    #' and `rollback` run once, so a conflicting `commit` reports the conflict.
     #' @param statement A SQL statement, interpolated with [glue::glue_sql()] in the
     #' caller's environment: `{value}` is quoted as a value, ``{`name`}`` as an
     #' identifier, ``{`names`*}`` as a comma-separated list of them, and a
@@ -217,6 +221,12 @@ ducklake_db <- R6::R6Class(
         .close = .close,
         .envir = parent.frame()
       )
+
+      control <- regmatches(statement, regexec(TRANSACTION_CONTROL, statement, ignore.case = TRUE))
+      if (length(control[[1L]])) {
+        return(private$control_transaction(statement, tolower(control[[1L]][[2L]])))
+      }
+
       private$with_retry(function() {
         DBI::dbExecute(self$connection, statement)
       })
@@ -435,7 +445,9 @@ ducklake_db <- R6::R6Class(
     },
 
     #' @description
-    #' Commit data using overwrite, append, or upsert modes. Handles partitioning,
+    #' Commit data using overwrite, append, or upsert modes, in one transaction: new
+    #' columns, data and the table's metadata land together or not at all, and the
+    #' uniqueness checks see the snapshot they land on. Handles partitioning,
     #' key identity columns, and list-to-MAP conversion. Which columns serve which
     #' purpose is read from `x`'s attributes, and otherwise from the metadata the
     #' target table carries -- so a character `x` inherits the target's specs,
@@ -457,19 +469,6 @@ ducklake_db <- R6::R6Class(
       method <- match.arg(method)
       stopifnot("database is attached read-only" = !self$read_only)
 
-      table_exists <- table_name %in% self$list_tables()
-
-      stored <- self$get_table_metadata(table_name)
-      specs <- private$col_specs(x, stored)
-      metadata <- private$resolve_metadata(x, stored)
-
-      on.exit(private$cleanup_new_data_v(), add = TRUE)
-      all_new_cols <- private$register_new_data_v(x, specs[["map_cols"]])
-
-      added_cols <- if (table_exists && method != "overwrite") {
-        private$new_target_columns(table_name, all_new_cols)
-      }
-
       # as_<table>_t() already rejected duplicates in the columns the object itself
       # declares. Only those: col_specs() falls back to the target table's stored
       # spec, which nothing validated the data against.
@@ -479,13 +478,29 @@ ducklake_db <- R6::R6Class(
         list()
       }
 
-      # the new columns land together with the data, or not at all
+      on.exit(private$cleanup_new_data_v(), add = TRUE)
+
+      # One snapshot: new columns, data and metadata land together or not at all. The
+      # table's state is read inside, so that a retry after a conflict re-reads it and
+      # re-runs the uniqueness checks against what the other writer committed.
       rows <- self$transaction({
+        table_exists <- table_name %in% self$list_tables()
+
+        stored <- self$get_table_metadata(table_name)
+        specs <- private$col_specs(x, stored)
+        metadata <- private$resolve_metadata(x, stored)
+
+        all_new_cols <- private$register_new_data_v(x, specs[["map_cols"]])
+
+        added_cols <- if (table_exists && method != "overwrite") {
+          private$new_target_columns(table_name, all_new_cols)
+        }
+
         if (length(added_cols)) {
           private$add_target_columns(table_name, added_cols)
         }
 
-        if (method == "overwrite" || !table_exists) {
+        written <- if (method == "overwrite" || !table_exists) {
           private$commit_overwrite(table_name, specs, replace = method == "overwrite")
         } else if (method == "append" || length(specs[["key_cols"]]) == 0L) {
           # if there are no key columns to join on, upsert becomes append
@@ -505,6 +520,16 @@ ducklake_db <- R6::R6Class(
         } else {
           private$commit_upsert(table_name, all_new_cols, specs, validated_cols)
         }
+
+        # `create or replace` drops the comment, so overwrite always passes an empty list
+        # to rewrite it
+        private$write_metadata(
+          table_name,
+          metadata,
+          current = if (method == "overwrite" || !table_exists) list() else stored
+        )
+
+        written
       })
 
       if (length(added_cols)) {
@@ -513,14 +538,6 @@ ducklake_db <- R6::R6Class(
           "{toString(paste0(names(added_cols), ' (', added_cols, ')'))}"
         ))
       }
-
-      # `create or replace` drops the comment, so overwrite always passes an empty list
-      # to rewrite it
-      private$write_metadata(
-        table_name,
-        metadata,
-        current = if (method == "overwrite" || !table_exists) list() else stored
-      )
 
       rows
     },
@@ -545,21 +562,17 @@ ducklake_db <- R6::R6Class(
 
       private$with_retry(function() {
         self$execute("begin transaction")
-        private$in_transaction <- TRUE
 
         # unwinds on error and on interrupt, so that a retry -- which
-        # re-enters this function -- starts from a clean connection
-        on.exit({
-          try(self$execute("rollback"), silent = TRUE)
-          private$in_transaction <- FALSE
-        })
+        # re-enters this function -- starts from a clean connection. A failed
+        # commit has already ended the transaction.
+        on.exit(if (private$in_transaction) try(self$execute("rollback"), silent = TRUE))
 
         result <- eval(code, envir)
 
         # the commit is the statement that actually contends for the catalog; failure
         # sends the whole block round again
         self$execute("commit")
-        on.exit(private$in_transaction <- FALSE)
 
         result
       })
@@ -793,8 +806,25 @@ ducklake_db <- R6::R6Class(
       c(catalog_ext, if (remote_data) "httpfs")
     },
 
-    # whether a transaction() is open on this connection
+    # whether a transaction is open on this connection, by `$transaction()` or by a
+    # bare `begin` through `$execute()`
     in_transaction = FALSE,
+
+    # Run a statement that opens or closes a transaction once, never through
+    # with_retry(): a commit that failed on a conflict has already ended its
+    # transaction, so replaying it would only report that none is active.
+    control_transaction = function(statement, verb) {
+      opens <- verb %in% c("begin", "start")
+      if (!opens) {
+        # failed or not, a commit or rollback leaves no transaction open
+        on.exit(private$in_transaction <- FALSE)
+      }
+      result <- DBI::dbExecute(self$connection, statement)
+      if (opens) {
+        private$in_transaction <- TRUE
+      }
+      result
+    },
 
     # Retry a catalog operation in the face of lock contention. DuckLake's own
     # `ducklake_max_retry_count` covers snapshot conflicts, but not contention on the
@@ -1125,9 +1155,9 @@ ducklake_db <- R6::R6Class(
       out
     },
 
-    # Writing the comment is a catalog change, and so costs a snapshot. Most
-    # commits do not touch the metadata at all, so only write when it differs
-    # from what the table already carries.
+    # Writing the comment alters the table in the catalog. Most commits do not
+    # touch the metadata at all, so only write when it differs from what the
+    # table already carries.
     write_metadata = function(table_name, metadata, current = list()) {
       comment <- serialize_metadata(metadata)
 
