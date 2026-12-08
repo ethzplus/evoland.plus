@@ -11,6 +11,8 @@ as_reporting_t(x)
 set_report(db, ...)
 }
 \arguments{
+\item{x}{A list or data.frame coercible to a data.table}
+
 \item{db}{An \link{evoland_db} instance}
 
 \item{...}{Each named argument is entered into the table with the argument name as its key.}

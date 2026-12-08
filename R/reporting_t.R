@@ -13,6 +13,7 @@ REPORTING_T <- table_spec(
 #' @name reporting_t
 #' @include ducklake_db_utils.R
 #'
+#' @param x A list or data.frame coercible to a data.table
 #' @eval table_spec_rd(REPORTING_T)
 #' @export
 as_reporting_t <- function(x) {
