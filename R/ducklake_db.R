@@ -870,8 +870,11 @@ ducklake_db <- R6::R6Class(
           )
         }
 
-        # The doubling stops at 2^6 = 64x the base wait
-        Sys.sleep(stats::runif(1L, 0, self$retry_wait * 2^min(attempt - 1L, 6L)))
+        # The doubling stops at 2^6 = 64x the base wait. The jitter comes from the clock
+        # and the process id rather than R's generator: a retry must not shift the
+        # caller's seeded random stream.
+        jitter <- (as.numeric(Sys.time()) * 1e3 + Sys.getpid() * 0.618) %% 1
+        Sys.sleep(jitter * self$retry_wait * 2^min(attempt - 1L, 6L))
       }
     },
 
