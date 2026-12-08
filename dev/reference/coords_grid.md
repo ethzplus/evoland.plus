@@ -9,7 +9,8 @@ point, to move values between rows keyed by `id_coord` and raster cells.
 - `coords_grid()` builds the grid.
 
 - `coords_cells()` finds the cell of every coordinate point in any
-  raster `x`; points outside it get `NA`.
+  raster `x`, projecting the points to the CRS of `x` if it differs;
+  points outside it get `NA`.
   [`extract_using_coords_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_terra.md)
   reads rasters through it.
 

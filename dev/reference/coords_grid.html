@@ -3,8 +3,9 @@
 tabular_to_raster()): a raster covering the coordinate points, and the raster cell of each
 point, to move values between rows keyed by id_coord and raster cells.
 coords_grid() builds the grid.
-coords_cells() finds the cell of every coordinate point in any raster x; points
-outside it get NA. extract_using_coords_t() reads rasters through it.
+coords_cells() finds the cell of every coordinate point in any raster x, projecting
+the points to the CRS of x if it differs; points outside it get NA.
+extract_using_coords_t() reads rasters through it.
 grid_values() lays values given per coordinate point out over every cell of the grid,
 in terra's cell order; cells without a coordinate point, or without a value, are NA.
 grid_to_rast() does the same, but returns a single-layer raster.
@@ -16,8 +17,9 @@ several points can fall into one cell."><meta property="og:description" content=
 tabular_to_raster()): a raster covering the coordinate points, and the raster cell of each
 point, to move values between rows keyed by id_coord and raster cells.
 coords_grid() builds the grid.
-coords_cells() finds the cell of every coordinate point in any raster x; points
-outside it get NA. extract_using_coords_t() reads rasters through it.
+coords_cells() finds the cell of every coordinate point in any raster x, projecting
+the points to the CRS of x if it differs; points outside it get NA.
+extract_using_coords_t() reads rasters through it.
 grid_values() lays values given per coordinate point out over every cell of the grid,
 in terra's cell order; cells without a coordinate point, or without a value, are NA.
 grid_to_rast() does the same, but returns a single-layer raster.
@@ -69,8 +71,9 @@ several points can fall into one cell."><meta name="robots" content="noindex"></
     <p>Internal helpers for the code that works on rasters (the CLUMPY and Dinamica allocators,
 <code><a href="util_terra.html">tabular_to_raster()</a></code>): a raster covering the coordinate points, and the raster cell of each
 point, to move values between rows keyed by <code>id_coord</code> and raster cells.</p><ul><li><p><code>coords_grid()</code> builds the grid.</p></li>
-<li><p><code>coords_cells()</code> finds the cell of every coordinate point in any raster <code>x</code>; points
-outside it get <code>NA</code>. <code><a href="util_terra.html">extract_using_coords_t()</a></code> reads rasters through it.</p></li>
+<li><p><code>coords_cells()</code> finds the cell of every coordinate point in any raster <code>x</code>, projecting
+the points to the CRS of <code>x</code> if it differs; points outside it get <code>NA</code>.
+<code><a href="util_terra.html">extract_using_coords_t()</a></code> reads rasters through it.</p></li>
 <li><p><code>grid_values()</code> lays values given per coordinate point out over every cell of the grid,
 in terra's cell order; cells without a coordinate point, or without a value, are <code>NA</code>.</p></li>
 <li><p><code>grid_to_rast()</code> does the same, but returns a single-layer raster.</p></li>
