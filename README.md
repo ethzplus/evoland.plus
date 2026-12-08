@@ -5,6 +5,8 @@
 [![R CMD check (develop)](https://img.shields.io/github/actions/workflow/status/ethzplus/evoland.plus/R-CMD-check.yaml?branch=develop&event=push&label=R%20CMD%20check%20%28develop%29)](https://github.com/ethzplus/evoland.plus/actions/workflows/R-CMD-check.yaml?query=branch%3Adevelop+event%3Apush)
 <!-- badges: end -->
 
+Documentation: [release](https://ethzplus.github.io/evoland.plus/) (from `main`), [development](https://ethzplus.github.io/evoland.plus/dev/) (from `develop`).
+
 ## Overview
 
 The `evoland.plus` R package (`evoland` for evolving land use, `plus` for [plus.ethz.ch](https://plus.ethz.ch/)) provides tools for land use change simulations. The package implements a statistically calibrated, constrained model for predicting locations of future land use / land cover change (LULCC).
