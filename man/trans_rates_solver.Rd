@@ -38,7 +38,7 @@ period are the initial state.}
 \item{shapes}{A data.table with \code{id_lulc} and \code{shape}, or \code{NULL} for no shape
 preference. See \link{trans_rate_lp}.}
 
-\item{...}{Further arguments to \code{trans_rate_lp$new()}, such as the penalty weights.}
+\item{...}{Further arguments to \href{trans_rates_lp}{trans_rate_lp$new()}, such as the penalty weights.}
 }
 \value{
 \code{trans_rate_bounds()} returns a data.table with \code{id_trans} (\code{NA} on the
@@ -56,11 +56,10 @@ as an alternative to \code{\link[=extrapolate_trans_rates]{extrapolate_trans_rat
 regression per transition and has no input for a scenario target.
 }
 \details{
-The model works in three unit layers, each at the layer where it is correct:
-scenario targets may be given as a share of the landscape (grid-independent), the LP
-itself is solved in shares and reported in cells (readable diagnostics), and the result
-is written to \link{trans_rates_t} as both a \code{rate} (what \link{evoland_db} \code{adjusted_trans_pot_v}
-and the allocators consume) and a \code{count} of cells.
+The model works in three unit layers: scenario targets may be given as a share of the landscape
+(grid-independent), the LP itself is solved in shares and reported in cells (readable
+diagnostics), and the result is written to \link{trans_rates_t} as both a \code{rate} (what \link{evoland_db}
+\code{adjusted_trans_pot_v} and the allocators consume) and a \code{count} of cells.
 
 The program is built and solved by the \link{trans_rate_lp} class; these functions are the
 one-call form of it. Decision variables are the per-period flows between classes and the

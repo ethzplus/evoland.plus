@@ -4,11 +4,10 @@
 #' as an alternative to [extrapolate_trans_rates()], which fits one independent univariate
 #' regression per transition and has no input for a scenario target.
 #'
-#' The model works in three unit layers, each at the layer where it is correct:
-#' scenario targets may be given as a share of the landscape (grid-independent), the LP
-#' itself is solved in shares and reported in cells (readable diagnostics), and the result
-#' is written to [trans_rates_t] as both a `rate` (what [evoland_db] `adjusted_trans_pot_v`
-#' and the allocators consume) and a `count` of cells.
+#' The model works in three unit layers: scenario targets may be given as a share of the landscape
+#' (grid-independent), the LP itself is solved in shares and reported in cells (readable
+#' diagnostics), and the result is written to [trans_rates_t] as both a `rate` (what [evoland_db]
+#' `adjusted_trans_pot_v` and the allocators consume) and a `count` of cells.
 #'
 #' The program is built and solved by the [trans_rate_lp] class; these functions are the
 #' one-call form of it. Decision variables are the per-period flows between classes and the
@@ -183,7 +182,7 @@ trans_rate_reachability <- function(lulc_data, bounds, periods) {
 #' `lulc_data`) or `share` (of the landscape, rehydrated against `lulc_data`).
 #' @param shapes A data.table with `id_lulc` and `shape`, or `NULL` for no shape
 #' preference. See [trans_rate_lp].
-#' @param ... Further arguments to `trans_rate_lp$new()`, such as the penalty weights.
+#' @param ... Further arguments to [trans_rate_lp$new()](trans_rates_lp), such as the penalty weights.
 #' @return `solve_trans_rates()` returns the solved [trans_rate_lp] object.
 #' @export
 solve_trans_rates <- function(lulc_data, targets, shapes, bounds, periods, ...) {
