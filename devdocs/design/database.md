@@ -13,7 +13,7 @@ Each table is declared once, as a `table_spec()` next to its `as_*_t()` construc
 The constructor, the reads through the lineage, the column lists in the help pages and the tables in this document are derived from that declaration; the registry of all of them is `EVOLAND_SCHEMA`.
 The keys, partitioning, map columns and inheritance of each table are also stored in the catalog as the table's comment, one `key: "value1", "value2"` line each, so that other tools can read them.
 An append or upsert that brings columns a table does not have adds them (`alter table ... add column`, which only touches the catalog; existing rows read `NULL`).
-The validators of the large per-coordinate tables (`coords_t`, `lulc_data_t`, `pred_data_t`, `neighbors_t`, `trans_pot_t`) reject columns they do not declare, to keep those tables lean.
+The validators of the large per-coordinate tables (`coords_t`, `lulc_data_t`, `pred_data_t`, `trans_pot_t`) reject columns they do not declare, to keep those tables lean.
 DuckLake also does not support ENUMs, so R factors are stored as strings and cast back by the `as_*_t()` constructors.
 
 Because other tools may read and write the catalog, the schema should be considered to be part of the package's API; see [../style/r.md](../style/r.md#schema-names).
@@ -29,7 +29,6 @@ Grouped by the [workflow](workflow.md) phase that writes them:
 - Data
   - `lulc_data_t`: observed (and later, allocated) LULC per coordinate and period
   - `pred_meta_t` + `pred_data_t`: predictor metadata and values
-  - `neighbors_t`: neighbor relationships between coordinates, for neighborhood predictors
 - Calibration
   - `trans_meta_t`: the transitions between classes and how often each was observed
   - `trans_viability_t`: whether each transition is viable for modelling, per run
@@ -73,11 +72,6 @@ erDiagram
         string pretty_name
         string description
         list src_classes
-    }
-    neighbors_t {
-        int id_coord_origin PK, FK
-        int id_coord_neighbor PK, FK
-        float distance
     }
     periods_t {
         int id_period UK
@@ -168,8 +162,6 @@ erDiagram
     lulc_data_t }o--|| coords_t : "id_coord"
     lulc_data_t }o--|| lulc_meta_t : "id_lulc"
     lulc_data_t }o--|| periods_t : "id_period"
-    neighbors_t }o--|| coords_t : "id_coord_origin"
-    neighbors_t }o--|| coords_t : "id_coord_neighbor"
     pred_data_t }o--|| runs_t : "id_run"
     pred_data_t }o--|| periods_t : "id_period"
     pred_data_t }o--|| pred_meta_t : "id_pred"
@@ -316,19 +308,19 @@ If they matter, add them as predictors, e.g. "number of years before or after th
 `pred_meta_t` describes each predictor.
 
 <!-- BEGIN GENERATED COLUMNS pred_meta_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
-| uniqueness | colname           | type   | description                                                                                                                                         |
-| ---------- | ----------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| alternate  | id_pred           | int    | Unique ID for each predictor                                                                                                                        |
-| \*         | name              | string | Concise name for use in code and queries, e.g. `distance_road`                                                                                      |
-|            | pretty_name       | string | Name for plots and output, e.g. _Distance To Closest Road_                                                                                          |
-|            | description       | string | Long description / operationalisation                                                                                                               |
-|            | orig_format       | string | Original format, e.g. "100m raster, daily"                                                                                                          |
-|            | sources           | list   | Where the data were fetched: list column of data.frames with columns `url` and `md5sum`                                                             |
-|            | unit              | string | SI units for physical properties, or more complex descriptors like "bed nights/year" as a proxy for touristic activity; `NA` for categorical values |
-|            | factor_levels     | list   | List of character vectors, the ordered level labels when `data_type` is "factor" or "ordered"                                                       |
-|            | data_type         | factor | Factor with levels "int", "float", "bool", "factor", "ordered": the type the stored values are cast back to                                         |
-|            | fill_value        | string | Value of the `coords_t` coordinate points that are not explicitly stored in `pred_data_t`                                                           |
-|            | neighbor_relation | map    | For neighbor predictors: all `id_lulc` x `distance_class` combinations to be counted                                                                |
+| uniqueness | colname           | type   | description                                                                                                                                                       |
+| ---------- | ----------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| alternate  | id_pred           | int    | Unique ID for each predictor                                                                                                                                      |
+| \*         | name              | string | Concise name for use in code and queries, e.g. `distance_road`                                                                                                    |
+|            | pretty_name       | string | Name for plots and output, e.g. _Distance To Closest Road_                                                                                                        |
+|            | description       | string | Long description / operationalisation                                                                                                                             |
+|            | orig_format       | string | Original format, e.g. "100m raster, daily"                                                                                                                        |
+|            | sources           | list   | Where the data were fetched: list column of data.frames with columns `url` and `md5sum`                                                                           |
+|            | unit              | string | SI units for physical properties, or more complex descriptors like "bed nights/year" as a proxy for touristic activity; `NA` for categorical values               |
+|            | factor_levels     | list   | List of character vectors, the ordered level labels when `data_type` is "factor" or "ordered"                                                                     |
+|            | data_type         | factor | Factor with levels "int", "float", "bool", "factor", "ordered": the type the stored values are cast back to                                                       |
+|            | fill_value        | string | Value of the `coords_t` coordinate points that are not explicitly stored in `pred_data_t`                                                                         |
+|            | neighbor_relation | map    | For neighbor predictors: the class counted, `id_lulc`, and the distance interval, `distance_min`, `distance_max` and `is_max_included`; see `neighbor_predictors` |
 <!-- END GENERATED COLUMNS pred_meta_t -->
 
 `pred_data_t` stores the predictor values.
@@ -345,7 +337,7 @@ All predictor types share one `value` column stored as float; `data_type` and `f
 <!-- END GENERATED COLUMNS pred_data_t -->
 
 Unlike `lulc_data_t`, `pred_data_t` need not hold a row for every coordinate point.
-Neighbor predictors, those with a `neighbor_relation`, have no rows at all: their values are counted from `neighbors_t` and the map of the anterior period wherever they are used (see [`neighbors_t`](#neighbors_t)), and rows stored for them are ignored.
+Neighbor predictors, those with a `neighbor_relation`, have no rows at all: their values are counted on the map of the anterior period wherever they are used (see [Neighbor predictors](#neighbor-predictors)), and rows stored for them are ignored.
 Values may be stored only where they are informative; reads join against `coords_t` and fill the remaining points with the predictor's `fill_value`.
 A population predictor, for instance, only needs rows where the population is greater than 0, with a `fill_value` of 0.
 
@@ -474,27 +466,18 @@ Patch statistics measured on the observed transitions, used to parameterize allo
 The CLUMPY allocator reads `mean_patch_size`, `patch_size_variance` and `patch_elongation`.
 `patch_isometry`, `frac_expander` and `frac_patcher` are only used by the Dinamica allocator; whether CLUMPY should split allocation into expansion and new patches too is open in ethzplus/evoland.plus#78.
 
-### `neighbors_t`
+### Neighbor predictors
 
-<!-- BEGIN GENERATED COLUMNS neighbors_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
-| uniqueness | colname           | type             | description                                                  |
-| ---------- | ----------------- | ---------------- | ------------------------------------------------------------ |
-| \*         | id_coord_origin   | int              | Foreign key to `coords_t`, the origin coordinate point       |
-| \*         | id_coord_neighbor | int              | Foreign key to `coords_t`, the neighbor coordinate point     |
-|            | distance          | float            | Distance between origin and neighbor, in the unit of the CRS |
-|            | distance_class    | factor, optional | Distance band, if `distance_breaks` were given               |
-<!-- END GENERATED COLUMNS neighbors_t -->
+A neighbor predictor counts, around each coordinate point, the points of one class within a distance interval, on the map of the anterior period.
+It has no table of its own: it is a row of `pred_meta_t` whose `neighbor_relation` holds the class (`id_lulc`) and the interval (`distance_min`, `distance_max`, `is_max_included`), registered by `$generate_neighbor_predictors()`.
+A point at euclidean distance `d` counts if `distance_min <= d < distance_max`, or `d <= distance_max` if `is_max_included`; a point is not its own neighbor, but coincident points count each other.
 
-Lists, for each coordinate point, the points within `max_distance`.
-`$set_neighbors()` builds it with a spatial hash (`distance_neighbors_cpp()`); `$generate_neighbor_predictors()` then registers a predictor in `pred_meta_t` for each class and distance band.
-Their values, the number of neighbors of the class within the band, are not stored but counted from the anterior map in the queries that build the design matrices for training and prediction, so that they follow every map a run allocates.
-This costs a pass over `neighbors_t` per query, but no counts per run and period in `pred_data_t`, which at a radius of ten cells take about ten times the space of the map they are counted from; `$neighbor_counts_v()` exports them.
+The counts are not stored but computed in C++ (`neighbor_counts_cpp()`) whenever a design matrix for training or prediction is built, so that they follow every map a run allocates; `$neighbor_counts_v()` exports them.
+The points are sorted into a grid of cells a quarter of the largest distance wide, and each origin scans the cells within reach, so the cost is proportional to the number of point pairs within that distance, and the points need not form a regular grid.
+Storing the pairs instead (`neighbors_t`, in earlier versions) took one row per pair, about 1.1 GB for 4 million points within 1000 m on a 100 m grid, and minutes to build, without making the counts faster to read.
+Stored counts per run and period in `pred_data_t` would take about ten times the space of the map they are counted from, at a radius of ten cells.
 
-On a dense raster this table is unnecessary: neighborhood counts follow from a focal (moving window) operation on the raster itself.
-It is also expensive, with one row per pair of nearby points.
-What it buys is generality: it works for irregular coordinate points, which have no raster to run a window over.
-
-A `bearing` or `bearing_class` column recording the direction in which a neighbor lies would allow directional neighborhood predictors; see ethzplus/evoland.plus#77.
+Directional neighborhood predictors (ethzplus/evoland.plus#77) would add a bearing interval to `neighbor_relation`, and a test of each pair's bearing to the count.
 
 ### `trans_pot_t`
 
