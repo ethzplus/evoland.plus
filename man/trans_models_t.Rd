@@ -12,7 +12,7 @@
 as_trans_models_t(x)
 
 fit_partial_models(
-  self,
+  db,
   learner,
   measures,
   sample_frac = 0.7,
@@ -24,7 +24,7 @@ fit_partial_models(
 )
 
 fit_full_models(
-  self,
+  db,
   learner = NULL,
   select_score = NULL,
   select_maximize = TRUE,
@@ -36,12 +36,12 @@ fit_full_models(
 
 \method{print}{trans_models_t}(x, ...)
 
-get_crossval_plots(self, id_run = NULL, id_trans = NULL, ...)
+get_crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 }
 \arguments{
 \item{x}{A list or data.frame coercible to a data.table}
 
-\item{self}{\link{evoland_db} instance}
+\item{db}{\link{evoland_db} instance}
 
 \item{learner}{An mlr3 \code{Learner} or \code{AutoTuner} object for direct-learner mode that
 supports twoclass classification. Its \code{predict_type} is coerced to \code{"prob"} if not

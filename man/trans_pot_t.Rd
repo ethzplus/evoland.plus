@@ -12,7 +12,7 @@ as_trans_pot_t(x)
 \method{print}{trans_pot_t}(x, nrow = 10, ...)
 
 predict_trans_pot(
-  self,
+  db,
   id_period_post,
   select_score,
   select_maximize,
@@ -27,7 +27,7 @@ predict_trans_pot(
 
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
 
-\item{self}{an \link{evoland_db} instance}
+\item{db}{An \link{evoland_db} instance}
 
 \item{id_period_post}{scalar integerish, passed to \code{\link[=pred_wide_predict_v]{pred_wide_predict_v()}}}
 

@@ -20,7 +20,8 @@ test_measures <- c("classif.auc")
 
 # test the package's featureless learner fit and append to disk
 expect_message(
-  db$trans_models_t <- db$fit_partial_models(
+  db$trans_models_t <- fit_partial_models(
+    db,
     learner = test_learner,
     measures = test_measures,
     seed = 1244244
@@ -30,7 +31,8 @@ expect_message(
 
 # Score-select mode: pick best partial model by classif.auc and retrain on full data
 expect_message(
-  db$trans_models_t <- db$fit_full_models(
+  db$trans_models_t <- fit_full_models(
+    db,
     select_score = "classif.auc",
     select_maximize = TRUE
   ),
@@ -448,16 +450,17 @@ db$trans_viability_t <- as_trans_viability_t(data.table::data.table(
 
 # calibration: predictor sets and models for the three transitions run 20 allows; the partial
 # models of transition 2 it inherits from run 0 are not refitted
-db$set_full_trans_preds(id_run = 20L)
+set_full_trans_preds(db, id_run = 20L)
 expect_equal(
   sort(unique(db$fetch("trans_preds_t", where = "id_run = 20")[["id_trans"]])),
   c(1L, 3L, 4L)
 )
 # run 20 still inherits run 0's predictor set of transition 2, which scoring skips
-run_20_scores <- suppressMessages(db$get_pred_filter_score("correlation", id_run = 20L))
+run_20_scores <- suppressMessages(get_pred_filter_score(db, "correlation", id_run = 20L))
 expect_equal(sort(unique(run_20_scores[["id_trans"]])), c(1L, 3L, 4L))
 expect_message(
-  db$trans_models_t <- db$fit_partial_models(
+  db$trans_models_t <- fit_partial_models(
+    db,
     learner = test_learner,
     measures = test_measures,
     seed = 1244244,
@@ -466,7 +469,7 @@ expect_message(
   "Fitting partial models for 3 transitions..."
 )
 expect_message(
-  db$trans_models_t <- db$fit_full_models(select_score = "classif.auc", id_run = 20L),
+  db$trans_models_t <- fit_full_models(db, select_score = "classif.auc", id_run = 20L),
   "Fitting full models for 3 transitions..."
 )
 

@@ -85,7 +85,7 @@ print.trans_pot_t <- function(x, nrow = 10, ...) {
 #' once rather than once per transition. The learners have
 #' `parallel_predict` enabled, see [mlr3::Learner]: the prediction task is automatically
 #' chunked out to any [future](https://future.futureverse.org/) workers available.
-#' @param self an [evoland_db] instance
+#' @param db An [evoland_db] instance
 #' @param id_period_post scalar integerish, passed to [pred_wide_predict_v()]
 #' @param select_score character scalar, name of score/measure to identify best fitting model
 #' @param select_maximize logical scalar, whether to maximize or minimize `select_score`
@@ -94,8 +94,9 @@ print.trans_pot_t <- function(x, nrow = 10, ...) {
 #' @param id_run integer, the run to predict for: its models, predictors and anterior map are
 #' read through its lineage, and the potentials are written under it
 #' @return `predict_trans_pot()`: called for side effect; commit `trans_pot_t` to database
+#' @export
 predict_trans_pot <- function(
-  self,
+  db,
   id_period_post,
   select_score,
   select_maximize,
@@ -103,24 +104,24 @@ predict_trans_pot <- function(
   id_run = 0L
 ) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
-  viable_trans <- viable_trans_meta(self, id_run = id_run)
+  viable_trans <- viable_trans_meta(db, id_run = id_run)
 
   # potentials may come from outside evoland.plus (written to trans_pot_t directly); models are only
   # needed for the transitions left to predict
   to_predict <- viable_trans[["id_trans"]]
   if (!force) {
     # with verbose logging, report the transitions skipped here (pass force = TRUE to recompute)
-    to_predict <- setdiff(to_predict, .predicted_trans(self, id_period_post, id_run))
+    to_predict <- setdiff(to_predict, .predicted_trans(db, id_period_post, id_run))
   }
   if (length(to_predict) == 0L) {
     return(invisible(NULL))
   }
-  .check_viable_trans_models(self, select_score, id_run) # error on missing models
+  .check_viable_trans_models(db, select_score, id_run) # error on missing models
   message(glue::glue("Predicting transition potential for {length(to_predict)} transitions"))
 
   # predictors at the coordinates of every anterior class at id_period_post - 1
   pred_data_all <- pred_wide_predict_v(
-    self,
+    db,
     id_trans = to_predict,
     id_period_anterior = id_period_post - 1,
     id_run = id_run
@@ -141,10 +142,10 @@ predict_trans_pot <- function(
     pred_data_post <- pred_data_all[id_lulc == id_lulc_anterior, !"id_lulc"]
 
     # Get model for this transition
-    model_blob <- self$get_query(
+    model_blob <- db$get_query(
       r"[
       select learner_full
-      from {self$get_read_expr("trans_models_t", id_run = id_run)}
+      from {db$get_read_expr("trans_models_t", id_run = id_run)}
       where id_trans = {id_trans}
         and learner_full is not null
       order by crossval_score[{select_score}] {sort_direction}
@@ -174,7 +175,7 @@ predict_trans_pot <- function(
     # Predict probabilities; probs keeps the pred_data_post ordering
     probs <- learner_obj$predict_newdata(pred_data_post)$prob[, "TRUE"]
 
-    self$trans_pot_t <- as_trans_pot_t(
+    db$trans_pot_t <- as_trans_pot_t(
       data.table::data.table(
         id_run = id_run,
         id_trans = id_trans,

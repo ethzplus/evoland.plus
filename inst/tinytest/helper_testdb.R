@@ -43,7 +43,7 @@ make_test_db <- function(
   }
 
   if (include_trans_preds) {
-    db$set_full_trans_preds()
+    set_full_trans_preds(db)
   }
 
   # the run lineage is what most callers are after and costs ~0.1s; deriving

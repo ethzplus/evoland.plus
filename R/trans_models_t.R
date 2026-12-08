@@ -293,7 +293,7 @@ fit_full_model_worker <- function(item, db, learner = NULL, id_period_anterior =
 #' transition; returns a [trans_models_t] object with one row per viable transition,
 #' containing the learner identity, serialized spec, cross-validation scores
 #' (`crossval_score`), and serialized held-out predictions (`crossval_predictions`).
-#' @param self [evoland_db] instance to query for transitions and predictor data
+#' @param db [evoland_db] instance to query for transitions and predictor data
 #' @param learner An mlr3 `Learner` or `AutoTuner` object that supports twoclass
 #'   classification. Its `predict_type` is coerced to `"prob"` if not already set.
 #'   A deep clone is trained for each transition. For `AutoTuner`,
@@ -317,8 +317,9 @@ fit_full_model_worker <- function(item, db, learner = NULL, id_period_anterior =
 #'   observed period.
 #' @param id_run Integer; the run to fit for. Its predictor selection is read through its
 #'   lineage, and the models are labelled with it.
+#' @export
 fit_partial_models <- function(
-  self,
+  db,
   learner,
   measures,
   sample_frac = 0.7,
@@ -334,7 +335,7 @@ fit_partial_models <- function(
     measures <- mlr3::msrs(measures)
   }
 
-  viable_trans <- selected_trans_preds_nested(self, id_trans, id_run)
+  viable_trans <- selected_trans_preds_nested(db, id_trans, id_run)
 
   coerce_learner_for_classif(learner)
   stopifnot(
@@ -357,7 +358,7 @@ fit_partial_models <- function(
     map_evoland(
       items = _,
       worker_fun = fit_partial_model_worker,
-      parent_db = self,
+      parent_db = db,
       compute = compute,
       learner = learner,
       measures = measures,
@@ -381,7 +382,7 @@ fit_partial_models <- function(
 #'   partial model per transition by `select_score`, reconstructs its learner from
 #'   `learner_spec`, and retrains on the full data. Requires [fit_partial_models()] to
 #'   have been run first.
-#' @param self [evoland_db] instance to query for transitions and predictor data
+#' @param db [evoland_db] instance to query for transitions and predictor data
 #' @param learner An mlr3 `Learner` or `AutoTuner` object for direct-learner mode that
 #'   supports twoclass classification. Its `predict_type` is coerced to `"prob"` if not
 #'   already set. Must be `NULL` when `select_score` is provided.
@@ -399,8 +400,9 @@ fit_partial_models <- function(
 #'   every observed period.
 #' @param id_run Integer; the run to fit for. Its predictor selection is read through its
 #'   lineage, and the models are labelled with it.
+#' @export
 fit_full_models <- function(
-  self,
+  db,
   learner = NULL,
   select_score = NULL,
   select_maximize = TRUE,
@@ -421,7 +423,7 @@ fit_full_models <- function(
     coerce_learner_for_classif(learner)
 
     # Direct mode: get viable transitions with their predictor lists
-    viable_trans <- selected_trans_preds_nested(self, id_trans, id_run)
+    viable_trans <- selected_trans_preds_nested(db, id_trans, id_run)
 
     message(glue::glue(
       "Fitting full models for {nrow(viable_trans)} transitions..."
@@ -432,7 +434,7 @@ fit_full_models <- function(
       map_evoland(
         items = _,
         worker_fun = fit_full_model_worker,
-        parent_db = self,
+        parent_db = db,
         compute = compute,
         learner = learner,
         id_period_anterior = id_period_anterior
@@ -444,7 +446,7 @@ fit_full_models <- function(
     stopifnot(
       "select_score must be a character string" = is_scalar_character(select_score),
       "select_maximize must be TRUE or FALSE" = is_scalar_logical(select_maximize),
-      "trans_models_t is missing" = self$row_count("trans_models_t") > 0L
+      "trans_models_t is missing" = db$row_count("trans_models_t") > 0L
     )
 
     # Identify the best partial model per transition (using QUALIFY window function)
@@ -453,14 +455,14 @@ fit_full_models <- function(
     # models are labelled with id_run. The partial models may be inherited from an ancestor
     # that allows transitions this run does not, hence the join to the viable transitions.
     best_models <-
-      self$get_query(
+      db$get_query(
         r"[
       with preds_nested as (
         select
           id_trans,
           list(distinct id_pred order by id_pred) as id_pred
         from
-          {self$get_read_expr("trans_preds_t", id_run = id_run)}
+          {db$get_read_expr("trans_preds_t", id_run = id_run)}
         where
           is_selected
         group by
@@ -476,9 +478,9 @@ fit_full_models <- function(
         tm.crossval_score,
         tm.crossval_predictions,
       from
-        {self$get_read_expr("trans_models_t", id_run = id_run)} tm
+        {db$get_read_expr("trans_models_t", id_run = id_run)} tm
       inner join preds_nested pn using (id_trans)
-      semi join {viable_trans_read_expr(self, id_trans, id_run)} using (id_trans)
+      semi join {viable_trans_read_expr(db, id_trans, id_run)} using (id_trans)
       where
         tm.learner_spec is not null
       qualify row_number() over (
@@ -505,7 +507,7 @@ fit_full_models <- function(
       map_evoland(
         items = _,
         worker_fun = fit_full_model_worker,
-        parent_db = self,
+        parent_db = db,
         compute = compute,
         id_period_anterior = id_period_anterior
       ) |>
@@ -559,11 +561,12 @@ print.trans_models_t <- function(x, ...) {
 
 #' @describeIn trans_models_t Deserialize cross-validation predictions and return
 #' plots via `mlr3viz::autoplot()`. Requires the `mlr3viz` package.
-#' @param self [evoland_db] instance
+#' @param db [evoland_db] instance
 #' @param id_run Optional integer; filter by run ID.
 #' @param id_trans Optional integer; filter by transition ID.
 #' @param ... Passed to [mlr3viz::autoplot.PredictionClassif()]
-get_crossval_plots <- function(self, id_run = NULL, id_trans = NULL, ...) {
+#' @export
+get_crossval_plots <- function(db, id_run = NULL, id_trans = NULL, ...) {
   require_suggested("mlr3viz", "plot cross-validation predictions")
 
   where_clauses <- c()
@@ -575,7 +578,7 @@ get_crossval_plots <- function(self, id_run = NULL, id_trans = NULL, ...) {
   }
   where <- if (length(where_clauses) > 0L) paste(where_clauses, collapse = " and ") else NULL
 
-  models <- self$fetch(
+  models <- db$fetch(
     "trans_models_t",
     cols = c("id_run", "id_trans", "learner_id", "crossval_predictions"),
     where = where

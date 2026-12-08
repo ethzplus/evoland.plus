@@ -180,9 +180,10 @@ db$trans_viability_t <- create_trans_viability_t(
   exclude_anterior = 4 # exclude immutable class
 )
 
-db$set_full_trans_preds()
+set_full_trans_preds(db)
 
-trans_pred_scored <- db$get_pred_filter_score(
+trans_pred_scored <- get_pred_filter_score(
+  db,
   filter = mlr3filters::FilterImportance$new(
     learner = mlr3::lrn("classif.rpart")
   )
@@ -203,7 +204,7 @@ Here, we train one single model per transition; see the main tutorial for an ill
 ```{r}
 #| label: fit-models
 #| seed: 666
-trans_models <- db$fit_full_models(learner = mlr3::lrn("classif.rpart"))
+trans_models <- fit_full_models(db, learner = mlr3::lrn("classif.rpart"))
 
 # which transitions produced a usable model (non-null learner_full)? read this
 # from the returned object before committing it

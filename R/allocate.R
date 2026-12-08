@@ -141,7 +141,8 @@ allocate <- function(
 
     # on the calling process, so that runs sharing potentials do not predict them twice
     for (potentials_run in unique(todo[["potentials_run"]])) {
-      db$predict_trans_pot(
+      predict_trans_pot(
+        db,
         id_period_post = id_period_post,
         select_score = select_score,
         select_maximize = select_maximize,
@@ -230,7 +231,8 @@ allocate_one_period <- function(
     }
   )
 
-  db$predict_trans_pot(
+  predict_trans_pot(
+    db,
     id_period_post = id_period_post,
     select_score = select_score,
     select_maximize = select_maximize,

@@ -25,7 +25,7 @@ TRANS_PREDS_T <- table_spec(
 #' @name trans_preds_t
 #' @include ducklake_db_utils.R
 #'
-#' @param self An [evoland_db] instance with populated trans_meta_t and pred_meta_t tables
+#' @param db An [evoland_db] instance with populated trans_meta_t and pred_meta_t tables
 #' @param x A list or data.frame coercible to a trans_preds_t object. If missing, an
 #' empty table will be created. If it has no `is_selected` column, every pair is selected.
 #'
@@ -33,7 +33,7 @@ TRANS_PREDS_T <- table_spec(
 #' @examples
 #' \dontrun{
 #' # a typical selection step
-#' scores <- db$get_pred_filter_score("importance")
+#' scores <- get_pred_filter_score(db, "importance")
 #' scores[, is_selected := importance > 100]
 #' db$trans_preds_t <- scores
 #' }
@@ -98,14 +98,15 @@ print.trans_preds_t <- function(x, nrow = 10, ...) {
 #' @param reset Bool, start the run's selection over? This removes the run's rows, including
 #' their score columns' values, before writing the full set.
 #' @param id_run Integer, the run to write the predictor sets for, or to score.
-set_full_trans_preds <- function(self, reset = FALSE, id_run = 0L) {
+#' @export
+set_full_trans_preds <- function(db, reset = FALSE, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
-  exists <- self$row_count("trans_preds_t", where = glue::glue("id_run = {id_run}")) > 0L
+  exists <- db$row_count("trans_preds_t", where = glue::glue("id_run = {id_run}")) > 0L
   if (exists && !reset) {
     stop("`trans_preds_t` already holds predictor sets for this run; use reset = TRUE")
   }
-  p <- self$pred_meta_t
-  t <- viable_trans_meta(self, id_run = id_run)
+  p <- db$pred_meta_t
+  t <- viable_trans_meta(db, id_run = id_run)
 
   full <- expand.grid(
     id_run = id_run,
@@ -115,12 +116,12 @@ set_full_trans_preds <- function(self, reset = FALSE, id_run = 0L) {
     KEEP.OUT.ATTRS = FALSE
   )
 
-  self$transaction({
+  invisible(db$transaction({
     if (exists) {
-      self$delete_from("trans_preds_t", where = glue::glue("id_run = {id_run}"))
+      db$delete_from("trans_preds_t", where = glue::glue("id_run = {id_run}"))
     }
-    self$commit(as_trans_preds_t(full), "trans_preds_t", method = "upsert")
-  })
+    db$commit(as_trans_preds_t(full), "trans_preds_t", method = "upsert")
+  }))
 }
 
 # The selected predictors of each viable transition, one row per transition with its id_pred as
@@ -213,8 +214,9 @@ pred_filter_worker <- function(item, db, filter) {
 #' @param compute Name of the mirai compute profile to run on, see [map_evoland()]: on its
 #'   daemons when they are set, serially otherwise.
 #' @param ... Additional arguments passed to `flt` if `filter` is a character string
+#' @export
 get_pred_filter_score <- function(
-  self,
+  db,
   filter = "correlation",
   id_trans = NULL,
   compute = "default",
@@ -229,18 +231,18 @@ get_pred_filter_score <- function(
     "id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans),
     "id_run must be a single integer" = is_scalar_integerish(id_run)
   )
-  if (self$row_count("trans_preds_t") == 0) {
-    self$set_full_trans_preds(id_run = id_run)
+  if (db$row_count("trans_preds_t") == 0) {
+    set_full_trans_preds(db, id_run = id_run)
   }
   # the scores are for id_run; the predictor sets may be inherited from an ancestor, so they
   # are labelled with id_run here. Only the key columns: scores of earlier filters are not
   # passed on to the workers. A run's own sets cover its viable transitions only, but it may
   # inherit the sets of transitions it disallows from an ancestor, which are skipped
   items <-
-    self$get_query(
+    db$get_query(
       "select {id_run}::integer as id_run, id_pred, id_trans, is_selected
-       from {self$get_read_expr('trans_preds_t', id_run = id_run)}
-       semi join {viable_trans_read_expr(self, id_trans, id_run)} using (id_trans)
+       from {db$get_read_expr('trans_preds_t', id_run = id_run)}
+       semi join {viable_trans_read_expr(db, id_trans, id_run)} using (id_trans)
        where is_selected"
     ) |>
     split(by = "id_trans")
@@ -250,7 +252,7 @@ get_pred_filter_score <- function(
   map_evoland(
     items = items,
     worker_fun = pred_filter_worker,
-    parent_db = self,
+    parent_db = db,
     compute = compute,
     filter = filter
   ) |>

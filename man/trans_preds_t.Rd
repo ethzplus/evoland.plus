@@ -12,10 +12,10 @@ as_trans_preds_t(x)
 
 \method{print}{trans_preds_t}(x, nrow = 10, ...)
 
-set_full_trans_preds(self, reset = FALSE, id_run = 0L)
+set_full_trans_preds(db, reset = FALSE, id_run = 0L)
 
 get_pred_filter_score(
-  self,
+  db,
   filter = "correlation",
   id_trans = NULL,
   compute = "default",
@@ -31,7 +31,7 @@ empty table will be created. If it has no \code{is_selected} column, every pair 
 
 \item{...}{Additional arguments passed to \code{flt} if \code{filter} is a character string}
 
-\item{self}{An \link{evoland_db} instance with populated trans_meta_t and pred_meta_t tables}
+\item{db}{An \link{evoland_db} instance with populated trans_meta_t and pred_meta_t tables}
 
 \item{reset}{Bool, start the run's selection over? This removes the run's rows, including
 their score columns' values, before writing the full set.}
@@ -88,7 +88,7 @@ refines the selection of the first.
 \examples{
 \dontrun{
 # a typical selection step
-scores <- db$get_pred_filter_score("importance")
+scores <- get_pred_filter_score(db, "importance")
 scores[, is_selected := importance > 100]
 db$trans_preds_t <- scores
 }

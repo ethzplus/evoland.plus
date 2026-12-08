@@ -84,7 +84,7 @@ It also accepts a `SpatVector`, see `?extract_using_coords_t`.
 
 # Add the predictor
 
-`$add_predictor()` stores the values together with their metadata.
+`add_predictor()` stores the values together with their metadata.
 Accessibility does not change over time, so we store it under the static period `0`.
 The `sources` table goes into the predictor metadata, so that the file can be fetched and verified again later.
 

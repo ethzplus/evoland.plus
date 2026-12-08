@@ -736,10 +736,10 @@ expect_equal(
 # set_full_trans_preds() refuses a run that holds predictor sets; reset = TRUE starts the run's
 # selection over, its scores included, and leaves the parent's rows alone
 expect_error(
-  db$set_full_trans_preds(id_run = 13L),
+  set_full_trans_preds(db, id_run = 13L),
   "already holds predictor sets for this run"
 )
-db$set_full_trans_preds(reset = TRUE, id_run = 13L)
+set_full_trans_preds(db, reset = TRUE, id_run = 13L)
 run_13 <- db$fetch("trans_preds_t", where = "id_run = 13")
 expect_true(all(run_13[["is_selected"]]))
 expect_true(all(is.na(run_13[["score"]])))
