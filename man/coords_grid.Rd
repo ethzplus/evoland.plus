@@ -47,8 +47,9 @@ Internal helpers for the code that works on rasters (the CLUMPY and Dinamica all
 point, to move values between rows keyed by \code{id_coord} and raster cells.
 \itemize{
 \item \code{coords_grid()} builds the grid.
-\item \code{coords_cells()} finds the cell of every coordinate point in any raster \code{x}; points
-outside it get \code{NA}. \code{\link[=extract_using_coords_t]{extract_using_coords_t()}} reads rasters through it.
+\item \code{coords_cells()} finds the cell of every coordinate point in any raster \code{x}, projecting
+the points to the CRS of \code{x} if it differs; points outside it get \code{NA}.
+\code{\link[=extract_using_coords_t]{extract_using_coords_t()}} reads rasters through it.
 \item \code{grid_values()} lays values given per coordinate point out over every cell of the grid,
 in terra's cell order; cells without a coordinate point, or without a value, are \code{NA}.
 \item \code{grid_to_rast()} does the same, but returns a single-layer raster.

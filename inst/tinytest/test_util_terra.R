@@ -81,6 +81,16 @@ expect_true(irregular_result$value[5] != irregular_result$value[6])
 expect_true(is.na(irregular_result$value[7]))
 expect_equal(extract_using_coords_t(layer2, irregular_coords)$id_coord, 1:6)
 
+# a raster in another CRS is read at the coordinate points projected to that CRS
+layer2_wgs84 <- terra::project(layer2, "EPSG:4326")
+expect_equal(
+  extract_using_coords_t(layer2_wgs84, coords_t, na_omit = FALSE)$value,
+  terra::vect(as.matrix(coords_t[, .(lon, lat)]), crs = "EPSG:2056") |>
+    terra::project("EPSG:4326") |>
+    terra::extract(x = layer2_wgs84, y = _) |>
+    _[[2L]]
+)
+
 # Test extract_using_coords_t with SpatVector ####
 vect_data <-
   coords_t[, .(
