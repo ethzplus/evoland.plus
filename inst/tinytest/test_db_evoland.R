@@ -233,7 +233,7 @@ expect_equal(db$pred_data_t[id_pred == 13L, unique(value)], 5) # "e", the fifth 
 expect_false(14L %in% db$pred_data_t[["id_pred"]])
 
 # neighbor predictors are recognized by their persisted neighbor_relation, not by their name:
-# a user predictor named like one keeps its values when the neighbor counts are updated
+# a user predictor named like one is read from pred_data_t
 expect_equal(
   db$pred_meta_t[name == "id_lulc_1_dist_[100,500)", neighbor_relation],
   list(list(id_lulc = 1L, distance_class = "[100,500)"))
@@ -243,9 +243,40 @@ db$add_predictor(
   name = "id_lulc_1_dist_smoothed_[100,500)",
   fill_value = "0"
 )
-db$upsert_new_neighbors(id_period = 1L)
 look_alike <- db$pred_meta_t[name == "id_lulc_1_dist_smoothed_[100,500)", id_pred]
-expect_equal(db$pred_data_t[id_pred == look_alike, unique(value)], -1)
+expect_equal(
+  db$pred_wide_train_v(id_trans = 1L, id_pred = look_alike)[[paste0("id_pred_", look_alike)]] |>
+    unique() |>
+    sort(),
+  c(-1, 0) # the stored value, and the fill value where it has none
+)
+
+# neighbor predictors are counted on the anterior map, here checked against a count in R; rows
+# stored for them, as earlier versions wrote, are ignored
+neighbor_pred <- db$pred_meta_t[name == "id_lulc_1_dist_[100,500)", id_pred]
+expected_counts <-
+  db$neighbors_t[distance_class == "[100,500)"][
+    db$lulc_data_t[id_period == 1L & id_lulc == 1L],
+    on = c(id_coord_neighbor = "id_coord"),
+    nomatch = NULL
+  ][,
+    .(value = as.numeric(.N)),
+    keyby = .(id_coord = id_coord_origin)
+  ]
+expect_equal(
+  db$neighbor_counts_v(id_period = 1L)[id_pred == neighbor_pred, .(id_coord, value)],
+  expected_counts,
+  check.attributes = FALSE
+)
+db$pred_data_t <- as_pred_data_t(
+  expected_counts[, .(id_run = 0L, id_period = 1L, id_pred = neighbor_pred, id_coord, value = -1)]
+)
+predicted <- db$pred_wide_predict_v(id_trans = 1L, id_period_anterior = 1L)
+expect_equal(
+  predicted[[paste0("id_pred_", neighbor_pred)]],
+  # coordinates without such a neighbor have no count, and take the fill value 0
+  expected_counts[predicted, on = "id_coord", data.table::fcoalesce(as.integer(value), 0L)]
+)
 
 # try adding predictor to DB without pred_meta_t
 empty_db <- evoland_db$new(tempfile("empty_evolanddb_"))

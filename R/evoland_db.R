@@ -115,19 +115,18 @@ evoland_db <- R6::R6Class(
       create_method_binding(set_neighbors)
     },
 
-    #' @description Generate neighbor prediction table, i.e. "how many neighbors within
+    #' @description Register neighbor predictors, i.e. "how many neighbors within
     #' distance X are of type Y", see [generate_neighbor_predictors()]
-    #' @param id_run Run whose map is counted and under which the predictors are written
-    generate_neighbor_predictors = function(id_run = 0L) {
+    generate_neighbor_predictors = function() {
       create_method_binding(generate_neighbor_predictors)
     },
 
-    #' @description Append new neighbors to predictor for a given period; depends on
-    #' generate_neighbor_predictors() having been run.
-    #' @param id_period Period to calculate predictors for
-    #' @param id_run Run whose map is counted and under which the predictors are written
-    upsert_new_neighbors = function(id_period, id_run = 0L) {
-      create_method_binding(upsert_new_neighbors)
+    #' @description The counts of the neighbor predictors on the map of a period, for export,
+    #' see [neighbor_counts_v()]
+    #' @param id_period Period whose map is counted
+    #' @param id_run Run whose map is counted, through its lineage
+    neighbor_counts_v = function(id_period, id_run = 0L) {
+      create_method_binding(neighbor_counts_v)
     },
 
     #' @description Add a predictor, see [add_predictor()]

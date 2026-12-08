@@ -24,7 +24,8 @@ PRED_DATA_T <- table_spec(
 #'
 #' Construct and validate a `pred_data_t` objects, which are used to store predictor
 #' data. Different data types (float, int, bool) have different subclasses
-#' (pred_data_t_float, ...)
+#' (pred_data_t_float, ...). Neighbor predictors are not stored, see
+#' [generate_neighbor_predictors()].
 #'
 #' @name pred_data_t
 #' @include ducklake_db_utils.R
@@ -63,6 +64,8 @@ print.pred_data_t <- function(x, nrow = 10, ...) {
 
 #' @describeIn pred_data_t Check if predictor data is complete, i.e. each entry in
 #' [pred_meta_t] is either present in period 0 or for all other periods for a given run.
+#' Neighbor predictors are left out: they are computed from `lulc_data_t` where they are
+#' used, see [generate_neighbor_predictors()].
 pred_data_available_v <- function(self) {
   self$get_query(
     read_sql("pred_data_present.sql"),
@@ -116,6 +119,7 @@ pred_wide_train_v <- function(
     }
   }
 
+  cols <- pred_wide_cols(self, id_pred, pred_meta_t)
   result <-
     self$get_query(
       read_sql("pred_wide_train.sql"),
@@ -123,17 +127,23 @@ pred_wide_train_v <- function(
       period_read_expr = self$get_read_expr("periods_t"),
       pred_data_read_expr = self$get_read_expr("pred_data_t", id_run = id_run),
       trans_meta_read_expr = self$get_read_expr("trans_meta_t"),
+      neighbors_read_expr = cols[["neighbors_read_expr"]],
       id_trans = id_trans,
-      id_pred = id_pred,
+      id_pred = cols[["id_pred_stored"]],
       id_period_anterior_filter = if (is.null(id_period_anterior)) {
         DBI::SQL("true")
       } else {
         self$interpolate_sql("id_period in ({as.integer(id_period_anterior)*})")
       },
-      pred_cols = paste0("id_pred_", id_pred)
+      stored_cols = cols[["stored_cols"]],
+      neighbor_cols = cols[["neighbor_cols"]]
     )
 
   set_pred_coltypes(result, pred_meta_t)
+  data.table::setcolorder(
+    result,
+    c("id_coord", "id_period_anterior", "did_transition", paste0("id_pred_", id_pred))
+  )
 
   result
 }
@@ -166,8 +176,8 @@ pred_wide_predict_v <- function(
   }
 
   # the read expression resolves the lineage before the filter, so a run's deselection wins
-  # over an inherited selection. The pivot needs its columns spelled out, so the selected
-  # predictors are passed to inst/pred_wide_predict.sql as a list
+  # over an inherited selection. The design matrix needs its columns spelled out, so the
+  # selected predictors are passed to inst/pred_wide_predict.sql as a list
   id_pred <- self$get_query(
     "select distinct id_pred from {self$get_read_expr('trans_preds_t', id_run = id_run)}
      where is_selected {trans_filter}
@@ -176,6 +186,8 @@ pred_wide_predict_v <- function(
   )
   stopifnot("no predictors in trans_preds_t for the transition(s)" = length(id_pred) > 0L)
 
+  pred_meta_t <- self$pred_meta_t
+  cols <- pred_wide_cols(self, id_pred, pred_meta_t)
   result <-
     self$get_query(
       read_sql("pred_wide_predict.sql"),
@@ -183,15 +195,81 @@ pred_wide_predict_v <- function(
       trans_meta_read_expr = trans_meta_read_expr(self, id_run),
       lulc_data_read_expr = self$get_read_expr("lulc_data_t", id_run = id_run),
       pred_data_read_expr = self$get_read_expr("pred_data_t", id_run = id_run),
+      neighbors_read_expr = cols[["neighbors_read_expr"]],
       trans_condition = trans_condition,
       id_period_anterior = id_period_anterior,
-      id_pred = id_pred,
-      pred_cols = paste0("id_pred_", id_pred)
+      id_pred = cols[["id_pred_stored"]],
+      stored_cols = cols[["stored_cols"]],
+      neighbor_cols = cols[["neighbor_cols"]]
     )
 
-  set_pred_coltypes(result, self$pred_meta_t)
+  set_pred_coltypes(result, pred_meta_t)
+  data.table::setcolorder(result, c("id_coord", "id_lulc", paste0("id_pred_", id_pred)))
 
   result
+}
+
+# The neighbor predictors, those with a neighbor_relation in pred_meta_t, with the land use
+# class and the distance band each counts
+neighbor_pred_meta <- function(pred_meta_t) {
+  relation <- pred_meta_t[["neighbor_relation"]]
+  is_neighbor <- !vapply(relation, \(r) is.null(r[["id_lulc"]]), logical(1L))
+  data.table::data.table(
+    id_pred = pred_meta_t[["id_pred"]][is_neighbor],
+    id_lulc = vapply(relation[is_neighbor], \(r) as.integer(r[["id_lulc"]]), integer(1L)),
+    distance_class = vapply(
+      relation[is_neighbor],
+      \(r) as.character(r[["distance_class"]]),
+      character(1L)
+    )
+  )
+}
+
+# The columns of the design matrices of inst/pred_wide_*.sql, `id_pred_<n>` for each of
+# `id_pred`. A stored predictor takes its value from pred_data_t; a neighbor predictor is
+# computed from the map instead, by counting the neighbors (n, from neighbors_t) that are of
+# its class on the map (m). Stored rows of a neighbor predictor, as written by earlier versions,
+# are therefore never read. Each list of columns comes with a leading comma, so that it may be
+# empty; without neighbor predictors, neighbors_t is neither required nor read.
+pred_wide_cols <- function(self, id_pred, pred_meta_t) {
+  neighbors <- neighbor_pred_meta(pred_meta_t)[id_pred %in% ids, env = list(ids = I(id_pred))]
+  id_pred_stored <- setdiff(id_pred, neighbors[["id_pred"]])
+  stored_cols <- vapply(
+    id_pred_stored,
+    \(id) {
+      self$interpolate_sql(
+        "first(value) filter (where id_pred = {id}) as {`col`}",
+        col = paste0("id_pred_", id)
+      )
+    },
+    character(1L)
+  )
+  neighbor_cols <- vapply(
+    seq_len(nrow(neighbors)),
+    \(i) {
+      self$interpolate_sql(
+        "count(*) filter (where m.id_lulc = {id_lulc} and n.distance_class = {class}) as {`col`}",
+        id_lulc = neighbors[["id_lulc"]][[i]],
+        class = neighbors[["distance_class"]][[i]],
+        col = paste0("id_pred_", neighbors[["id_pred"]][[i]])
+      )
+    },
+    character(1L)
+  )
+  list(
+    id_pred_stored = id_pred_stored,
+    # c("", x) puts the separator in front of the first column too
+    stored_cols = glue::glue_sql_collapse(c("", stored_cols), sep = ", "),
+    neighbor_cols = glue::glue_sql_collapse(c("", neighbor_cols), sep = ", "),
+    neighbors_read_expr = if (nrow(neighbors) > 0L) {
+      self$get_read_expr("neighbors_t")
+    } else {
+      DBI::SQL(
+        "(select null::integer as id_coord_origin, null::integer as id_coord_neighbor,
+          null::varchar as distance_class where false)"
+      )
+    }
+  )
 }
 
 #' @describeIn pred_data_t In-place casting of predictor columns to their

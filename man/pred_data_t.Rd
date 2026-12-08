@@ -107,7 +107,8 @@ id_period_anterior so that subsampling and order-sensitive learners replay
 \description{
 Construct and validate a \code{pred_data_t} objects, which are used to store predictor
 data. Different data types (float, int, bool) have different subclasses
-(pred_data_t_float, ...)
+(pred_data_t_float, ...). Neighbor predictors are not stored, see
+\code{\link[=generate_neighbor_predictors]{generate_neighbor_predictors()}}.
 }
 \section{Methods (by generic)}{
 \itemize{
@@ -118,6 +119,8 @@ data. Different data types (float, int, bool) have different subclasses
 \itemize{
 \item \code{pred_data_available_v()}: Check if predictor data is complete, i.e. each entry in
 \link{pred_meta_t} is either present in period 0 or for all other periods for a given run.
+Neighbor predictors are left out: they are computed from \code{lulc_data_t} where they are
+used, see \code{\link[=generate_neighbor_predictors]{generate_neighbor_predictors()}}.
 
 \item \code{pred_wide_train_v()}: Get transitions along with their predictor data in a wide data.table
 

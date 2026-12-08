@@ -2,21 +2,30 @@
 Provides design matrix for transitions (did / did not transition) for
 non-extrapolated periods. cross-joins the static predictors to all periods.
 Assumes that the read expressions return a single run.
+Neighbor predictors are not read from pred_data_t but counted on the anterior map.
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
 - {id_trans}
-- {id_pred*}
+- {id_pred*}: the stored predictors
 - {id_period_anterior_filter}: SQL condition on id_period, `true` to train on all periods
-Columns:
-- {pred_cols*}: the pivoted column names, `id_pred_<n>` for each of `id_pred`
+Columns, each a list with a leading comma that may be empty, see pred_wide_cols():
+- {stored_cols}: one `id_pred_<n>` per stored predictor, aggregating its rows in pred_data_t
+- {neighbor_cols}: one `id_pred_<n>` per neighbor predictor, counting neighbors n by
+  their class on the anterior map m
 Data sources:
 - {lulc_data_read_expr}
 - {period_read_expr}
 - {pred_data_read_expr}
 - {trans_meta_read_expr}
+- {neighbors_read_expr}
 */
 with
+  -- read once: the lineage is resolved here, and the neighbor counts read the maps again
+  lulc_data as (
+    from
+      {lulc_data_read_expr}
+  ),
   period_select as (
     -- only train on non-extrapolation periods
     -- exclude the last period, since we won't have lulc data for the subsequent period
@@ -53,11 +62,11 @@ with
       ant.id_period,
       (ts.id_lulc_posterior = post.id_lulc) as did_transition
     from
-      {lulc_data_read_expr} as ant
+      lulc_data as ant
       -- anterior timesteps where a transition might be observed
       inner join period_select as ps on ant.id_period = ps.id_period_anterior
       -- coordinates where a transition might be observed
-      inner join {lulc_data_read_expr} as post on post.id_coord = ant.id_coord
+      inner join lulc_data as post on post.id_coord = ant.id_coord
       and post.id_period = ant.id_period + 1
       -- land use class from which a transition might be observed
       inner join trans_select as ts on ant.id_lulc = ts.id_lulc_anterior
@@ -135,13 +144,31 @@ with
       using (id_pred, id_period, src_period)
   ),
   -- the explicit column list fixes the design matrix's columns, also for a predictor
-  -- without data. The parentheses matter: without them, the IN list binds to id_pred
-  -- alone, and DuckDB (>= 2.0) cannot infer the pivot values of a CTE.
-  pred_wide as (
-    pivot pred_data_resolved on ('id_pred_' || id_pred) in ({pred_cols*}) using first(value)
+  -- without data
+  stored_wide as (
+    select
+      id_coord,
+      id_period {stored_cols}
+    from
+      pred_data_resolved
     group by
       id_coord,
       id_period
+  ),
+  -- one pass over the neighborhoods for all neighbor predictors, rather than one per
+  -- predictor
+  neighbor_wide as (
+    select
+      tr.id_coord,
+      tr.id_period {neighbor_cols}
+    from
+      trans_result tr
+      inner join {neighbors_read_expr} n on n.id_coord_origin = tr.id_coord
+      inner join lulc_data m on m.id_coord = n.id_coord_neighbor
+      and m.id_period = tr.id_period
+    group by
+      tr.id_coord,
+      tr.id_period
   )
 -- id_coord and id_period_anterior identify each row. The fitting workers drop them before
 -- training, but they are kept for spatial or temporal resampling (ethzplus/evoland.plus#90).
@@ -154,11 +181,14 @@ select
   tr.id_coord,
   tr.id_period as id_period_anterior,
   tr.did_transition,
-  pdata.* exclude (id_coord, id_period)
+  sw.* exclude (id_coord, id_period),
+  nw.* exclude (id_coord, id_period)
 from
   trans_result as tr
-  left join pred_wide as pdata on tr.id_coord = pdata.id_coord
-  and tr.id_period = pdata.id_period
+  left join stored_wide as sw on tr.id_coord = sw.id_coord
+  and tr.id_period = sw.id_period
+  left join neighbor_wide as nw on tr.id_coord = nw.id_coord
+  and tr.id_period = nw.id_period
 -- DuckDB returns rows in no fixed order; subsampling and order-sensitive learners (ranger)
 -- replay only on a fixed one
 order by

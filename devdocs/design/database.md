@@ -345,6 +345,7 @@ All predictor types share one `value` column stored as float; `data_type` and `f
 <!-- END GENERATED COLUMNS pred_data_t -->
 
 Unlike `lulc_data_t`, `pred_data_t` need not hold a row for every coordinate point.
+Neighbor predictors, those with a `neighbor_relation`, have no rows at all: their values are counted from `neighbors_t` and the map of the anterior period wherever they are used (see [`neighbors_t`](#neighbors_t)), and rows stored for them are ignored.
 Values may be stored only where they are informative; reads join against `coords_t` and fill the remaining points with the predictor's `fill_value`.
 A population predictor, for instance, only needs rows where the population is greater than 0, with a `fill_value` of 0.
 
@@ -485,7 +486,9 @@ The CLUMPY allocator reads `mean_patch_size`, `patch_size_variance` and `patch_e
 <!-- END GENERATED COLUMNS neighbors_t -->
 
 Lists, for each coordinate point, the points within `max_distance`.
-`$set_neighbors()` builds it with a spatial hash (`distance_neighbors_cpp()`); `$generate_neighbor_predictors()` then counts, per point, the neighbors of each class within each distance band.
+`$set_neighbors()` builds it with a spatial hash (`distance_neighbors_cpp()`); `$generate_neighbor_predictors()` then registers a predictor in `pred_meta_t` for each class and distance band.
+Their values, the number of neighbors of the class within the band, are not stored but counted from the anterior map in the queries that build the design matrices for training and prediction, so that they follow every map a run allocates.
+This costs a pass over `neighbors_t` per query, but no counts per run and period in `pred_data_t`, which at a radius of ten cells take about ten times the space of the map they are counted from; `$neighbor_counts_v()` exports them.
 
 On a dense raster this table is unnecessary: neighborhood counts follow from a focal (moving window) operation on the raster itself.
 It is also expensive, with one row per pair of nearby points.

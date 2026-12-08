@@ -147,23 +147,20 @@ set_neighbors <- function(
 
 #' @describeIn neighbors_t Generates neighbor predictors based on neighbor land
 #' use counts by distance class, e.g. "10 coordinate points within 200-500m are
-#' of class forest". This requires that `neighbors_t`, `lulc_data_t`,
-#' `lulc_meta_t`, and `pred_meta_t` are all present in the database. The
-#' generated predictors are stored in `pred_data_t` and metadata in
-#' `pred_meta_t`.
+#' of class forest": one predictor per land use class in `lulc_meta_t` and distance class in
+#' `neighbors_t`. This writes only their metadata to `pred_meta_t`, with the counted class and
+#' distance class in `neighbor_relation`. The counts are not stored: they are computed from
+#' `neighbors_t` and the map of the anterior period wherever the predictors are used, so they
+#' follow every map a run allocates. Use [neighbor_counts_v()] to export them.
 #' @param self An evoland_db object
-generate_neighbor_predictors <- function(self, id_run = 0L) {
+generate_neighbor_predictors <- function(self) {
   tables_present <- self$list_tables()
   stopifnot(
-    "id_run must be a single integer" = is_scalar_integerish(id_run),
     "No neighbor data found. Run $set_neighbors() first." = {
       "neighbors_t" %in% tables_present
     },
     "No LULC metadata found. Add lulc_meta_t before generating neighbor predictors." = {
       "lulc_meta_t" %in% tables_present
-    },
-    "No LULC data found. Add lulc_data_t before generating neighbor predictors." = {
-      "lulc_data_t" %in% tables_present
     },
     "No predictor metadata found. Add pred_meta_t before generating neighbor predictors." = {
       "pred_meta_t" %in% tables_present
@@ -175,15 +172,9 @@ generate_neighbor_predictors <- function(self, id_run = 0L) {
   )
 
   neighbors_read_expr <- self$get_read_expr("neighbors_t")
-  lulc_data_read_expr <- self$get_read_expr("lulc_data_t", id_run = id_run)
   lulc_meta_read_expr <- self$get_read_expr("lulc_meta_t")
-  pred_meta_read_expr <- self$get_read_expr("pred_meta_t")
 
-  # one transaction: the predictor ids come from what pred_meta_t holds, and a
-  # failure between the two upserts would leave predictors with no data. The
-  # scratch tables below need no on.exit: a rollback discards temp tables
-  # created inside the transaction along with everything else, so dropping
-  # them on the way out covers the only case left, which is success.
+  # one transaction: the predictor ids are reserved against what pred_meta_t holds
   self$transaction({
     # Generate metadata rows based on all distinct distance class / id_lulc
     # permutations. The ids are reserved up front rather than taken from
@@ -201,9 +192,10 @@ generate_neighbor_predictors <- function(self, id_run = 0L) {
     )
     first_id_pred <- self$next_id("pred_meta_t", "id_pred", n = n_permutations)[[1L]]
 
-    n_predictors <- self$execute(
-      r"{
-    create or replace temp table pred_meta_neighbors_t as
+    # predictors that exist already keep their id_pred: pred_meta_t is upserted on name
+    self$pred_meta_t <-
+      self$get_query(
+        r"{
     with
       all_distance_classes as (select distinct distance_class from {neighbors_read_expr})
     select
@@ -223,147 +215,55 @@ generate_neighbor_predictors <- function(self, id_run = 0L) {
       map(
         ['id_lulc', 'distance_class'],
         [l.id_lulc::varchar, c.distance_class::varchar]
-      ) as neighbor_relation,
-      c.distance_class,
-      l.id_lulc
+      ) as neighbor_relation
     from
       {lulc_meta_read_expr} l
     cross join
       all_distance_classes c
     }"
-    )
-    self$pred_meta_t <-
-      self$get_query(
-        "select * exclude (distance_class, id_lulc) from pred_meta_neighbors_t"
       ) |>
       convert_list_cols("neighbor_relation", kv_df_to_list) |>
       as_pred_meta_t()
-
-    # Set the id_pred in pred_meta_neighbors_t based on the autoincremented IDs in pred_meta_t
-    self$execute(
-      r"{
-    update pred_meta_neighbors_t
-    set id_pred = m.id_pred
-    from {pred_meta_read_expr} m
-    where pred_meta_neighbors_t.name = m.name
-    }"
-    )
-
-    # Count the number of neighbours per origin, period, id_lulc and distance_class
-    n_data_points <- self$execute(
-      r"{
-    create or replace temp table pred_neighbors_t as
-    select
-      {id_run} as id_run,
-      p.id_pred,
-      n.id_coord_origin as id_coord,
-      t.id_period,
-      count(n.id_coord_neighbor) as value
-    from
-     {neighbors_read_expr} n,
-     {lulc_data_read_expr} t,
-     pred_meta_neighbors_t p
-    where
-      n.id_coord_neighbor = t.id_coord
-      and p.id_lulc = t.id_lulc
-      and p.distance_class = n.distance_class
-    group by
-      n.id_coord_origin,
-      n.distance_class,
-      t.id_period,
-      t.id_lulc,
-      p.id_pred
-    }"
-    )
-    self$commit("pred_neighbors_t", "pred_data_t", method = "upsert")
-
-    # pred_neighbors_t holds a row per coordinate, period and predictor, so
-    # leaving it on the connection would pin the whole result until the next call
-    self$execute("drop table pred_meta_neighbors_t")
-    self$execute("drop table pred_neighbors_t")
   })
 
-  message(glue::glue(
-    "Appended {n_predictors} neighbor predictor variables with ",
-    "{n_data_points} data points"
-  ))
+  message(glue::glue("Added {n_permutations} neighbor predictor variables"))
 
   invisible(self)
 }
 
-#' @describeIn neighbors_t Append neighbor predictors for a specific period.
-#' This is used after extrapolating transition rates to new periods, so we can
-#' generate predictors for those periods. This requires that `neighbors_t`,
-#' `lulc_data_t`, `lulc_meta_t`, and `pred_meta_t` are all present in the
-#' database. `pred_meta_t` must have neighbor predictors already generated by
-#' [generate_neighbor_predictors()], which are recognized by their `neighbor_relation`
-#' @param id_period Integer period ID for which to generate predictors; if
-#' missing, only use non-extrapolated periods
-#' @param id_run Integer, the run whose map is counted and under which the predictors are
-#' written
-upsert_new_neighbors <- function(self, id_period, id_run = 0L) {
+#' @describeIn neighbors_t The counts of the neighbor predictors on the map of a period, in the
+#' shape of [pred_data_t]: for export, as they are not stored. Coordinates without a neighbor of
+#' the counted class within the distance class have no row; their count is 0.
+#' @param id_period Integer period ID of the map to count on
+#' @param id_run Integer, the run whose map is counted, through its lineage
+neighbor_counts_v <- function(self, id_period, id_run = 0L) {
   stopifnot(
     "id_run must be a single integer" = is_scalar_integerish(id_run),
     "id_period must be a single integer" = is_scalar_integerish(id_period)
   )
 
-  # predictors generated before pred_meta_t had neighbor_relation are not recognized
-  no_neighbor_predictors <- paste(
-    "No neighbor predictors found in pred_meta_t, cannot upsert new neighbors.",
-    "Run $generate_neighbor_predictors() first."
-  )
-  if (!"neighbor_relation" %in% names(self$fetch("pred_meta_t", limit = 0L))) {
-    stop(no_neighbor_predictors, call. = FALSE)
-  }
-
-  self$execute(
+  self$get_query(
     r"{
-    create temp table pred_meta_neighbors_t as
     select
-      id_pred,
-      neighbor_relation['distance_class'] as distance_class,
-      neighbor_relation['id_lulc']::int as id_lulc
-    from {self$get_read_expr("pred_meta_t")}
-    where
-      neighbor_relation['distance_class'] is not null
-      and neighbor_relation['id_lulc'] is not null
-    }"
-  )
-  on.exit(self$execute("drop table pred_meta_neighbors_t"), add = TRUE)
-
-  if (self$get_query("from pred_meta_neighbors_t") |> nrow() == 0L) {
-    stop(no_neighbor_predictors, call. = FALSE)
-  }
-
-  self$execute(
-    r"{
-    create temp table pred_neighbors_t as
-    select
-      {id_run} as id_run,
+      {id_run}::integer as id_run,
+      {id_period}::integer as id_period,
       p.id_pred,
       n.id_coord_origin as id_coord,
-      t.id_period,
-      count(n.id_coord_neighbor) as value
+      count(*)::double as value
     from
-      {self$get_read_expr("neighbors_t")} n,
-      {self$get_read_expr("lulc_data_t", id_run = id_run)} t,
-      pred_meta_neighbors_t p
+      {self$get_read_expr("neighbors_t")} n
+      inner join {self$get_read_expr("lulc_data_t", id_run = id_run)} m
+        on m.id_coord = n.id_coord_neighbor
+      -- other predictors have no neighbor_relation, and so never match
+      inner join {self$get_read_expr("pred_meta_t")} p
+        on p.neighbor_relation['id_lulc']::integer = m.id_lulc
+        and p.neighbor_relation['distance_class'] = n.distance_class
     where
-      n.id_coord_neighbor = t.id_coord
-      and p.id_lulc = t.id_lulc
-      and p.distance_class = n.distance_class
-      and t.id_period = {id_period}
+      m.id_period = {id_period}
     group by
-      n.id_coord_origin,
-      n.distance_class,
-      t.id_period,
-      t.id_lulc,
-      p.id_pred
+      p.id_pred,
+      n.id_coord_origin
     }"
-  )
-  on.exit(self$execute("drop table pred_neighbors_t"), add = TRUE)
-
-  self$commit("pred_neighbors_t", "pred_data_t", method = "upsert")
-
-  invisible(self)
+  ) |>
+    as_pred_data_t()
 }

@@ -13,7 +13,6 @@ allocate(
   select_maximize,
   id_run = 0L,
   force_predict = FALSE,
-  update_neighbors = TRUE,
   checkpoint = FALSE,
   compute = "default"
 )
@@ -50,11 +49,6 @@ ancestor: their own rates and allocation parameters are not read.}
 \item{force_predict}{Logical; if \code{TRUE}, predict the transition potentials even if
 \code{trans_pot_t} already holds them for that run and the period.}
 
-\item{update_neighbors}{Logical; whether to recompute the neighbor predictors after the last
-period (default \code{TRUE}). Intermediate periods are always updated, since the next period's
-prediction reads them. Set \code{FALSE} when nothing is allocated onwards from the last period,
-e.g. for single-period ensembles.}
-
 \item{checkpoint}{Logical; if \code{TRUE}, run the database's \verb{$checkpoint()} once, after the
 last period (default \code{FALSE}). Every allocated period adds a snapshot to the catalog,
 and DuckLake neither expires snapshots nor merges small files on its own, so a study
@@ -77,7 +71,7 @@ makes sense if the parent's siblings share the same transition potentials too. \
 takes the parent's potentials where a run branches off, see Description.}
 }
 \value{
-\code{allocate()}: called for its side effects on \code{lulc_data_t} and \code{pred_data_t};
+\code{allocate()}: called for its side effects on \code{lulc_data_t} and \code{trans_pot_t};
 returns \code{NULL} invisibly. \code{allocate_one_period()}: an \link{lulc_data_t} with the posterior
 map of each run.
 }
@@ -94,16 +88,15 @@ the land use at the start of the period (the \emph{anterior} map) into the land 
 (\code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}}), the viable transitions, the quantity of change per
 transition and the allocation parameters;
 \item hands the context to the allocator, once per run, which returns the posterior map;
-\item commits the maps of all runs to \code{lulc_data_t}, together with the neighbor predictors the
-next period is predicted from, in one transaction.
+\item commits the maps of all runs to \code{lulc_data_t}. The neighbor predictors the next period is
+predicted from are computed from these maps, see \code{\link[=generate_neighbor_predictors]{generate_neighbor_predictors()}}.
 }
 
 \code{allocate_one_period()} runs steps 1-3 for one period and returns the maps without
 committing them. Use it to write your own loop: edit \code{trans_pot_t} between prediction and
 allocation (e.g. theory-driven shifts in potential due to policy interventions), edit the
 allocated map afterwards, or draw an ensemble of single-period realisations. Commit the map
-with \code{db$commit(x, "lulc_data_t", method = "upsert")} and, if a later period follows, run
-\code{db$upsert_new_neighbors(id_period_post)}.
+with \code{db$commit(x, "lulc_data_t", method = "upsert")}.
 
 The allocator is one of \code{\link[=alloc_clumpy_spec]{alloc_clumpy_spec()}} (stochastic, unbiased; the default),
 \code{\link[=alloc_greedy_spec]{alloc_greedy_spec()}} (deterministic rank-and-fill) or \code{\link[=alloc_dinamica_spec]{alloc_dinamica_spec()}} (Dinamica

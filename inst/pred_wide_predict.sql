@@ -3,19 +3,22 @@ Provides inference time design matrix for transitions for a chosen transition an
 Reads one resolved slice per predictor, preferring period-specific data over the
 id_period = 0 static fallback.
 Assumes that the read expressions return a single run.
+Neighbor predictors are not read from pred_data_t but counted on the anterior map.
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
 - {trans_condition}
 - {id_period_anterior}
-- {id_pred*}: the selected predictors of the transition(s)
-Columns:
-- {pred_cols*}: the pivoted column names, `id_pred_<n>` for every predictor of the
-  transition(s).
+- {id_pred*}: the selected stored predictors of the transition(s)
+Columns, each a list with a leading comma that may be empty, see pred_wide_cols():
+- {stored_cols}: one `id_pred_<n>` per stored predictor, aggregating its rows in pred_data_t
+- {neighbor_cols}: one `id_pred_<n>` per neighbor predictor, counting neighbors n by
+  their class on the anterior map m
 Data sources:
 - {trans_meta_read_expr}
 - {lulc_data_read_expr}
 - {pred_data_read_expr}
+- {neighbors_read_expr}
 */
 with
   trans_select as (
@@ -27,18 +30,30 @@ with
     where
       {trans_condition}
   ),
-  anterior_coords as (
-    -- we only infer the transition potential where id_coord had the anterior land cover
-    -- in the previous period
-    select distinct
+  anterior_map as (
+    select
       id_coord,
       id_lulc
     from
-      {lulc_data_read_expr} d,
-      trans_select s
+      {lulc_data_read_expr}
     where
-      d.id_period = {id_period_anterior}
-      and d.id_lulc = s.id_lulc_anterior
+      id_period = {id_period_anterior}
+  ),
+  anterior_coords as (
+    -- we only infer the transition potential where id_coord had the anterior land cover
+    -- in the previous period
+    select
+      id_coord,
+      id_lulc
+    from
+      anterior_map
+    where
+      id_lulc in (
+        select
+          id_lulc_anterior
+        from
+          trans_select
+      )
   ),
   -- a predictor may carry both a period-specific value and an id_period = 0
   -- fallback (e.g. a climate baseline overridden by a scenario projection).
@@ -85,21 +100,37 @@ with
       and pd.id_pred in ({id_pred*})
   ),
   -- a resolved slice need not cover any of the coordinates selected above, and a
-  -- predictor may have no slice at all. The explicit column list still yields a column
-  -- for each absent slice, filled with NULL. application side substitutes a fill value.
-  -- The parentheses matter: without them, the IN list binds to id_pred alone, and DuckDB
-  -- (>= 2.0) cannot infer the pivot values of a CTE.
-  pred_wide as (
-    pivot pred_data_long on ('id_pred_' || id_pred) in ({pred_cols*}) using first(value)
+  -- predictor may have no slice at all; its column is then NULL, and the application
+  -- side substitutes a fill value
+  stored_wide as (
+    select
+      id_coord {stored_cols}
+    from
+      pred_data_long
     group by
       id_coord
+  ),
+  -- one pass over the neighborhoods for all neighbor predictors, rather than one per
+  -- predictor
+  neighbor_wide as (
+    select
+      n.id_coord_origin as id_coord {neighbor_cols}
+    from
+      {neighbors_read_expr} n
+      semi join anterior_coords ac on ac.id_coord = n.id_coord_origin
+      inner join anterior_map m on m.id_coord = n.id_coord_neighbor
+    group by
+      n.id_coord_origin
   )
-  -- left join, so that a coordinate none of the resolved slices cover is still returned,
-  -- with NULL predictors, rather than going missing from the design matrix
+  -- left joins, so that a coordinate that neither the resolved slices nor any neighbor
+  -- covers is still returned, with NULL predictors, rather than going missing from the
+  -- design matrix
 select
   ac.id_coord,
   ac.id_lulc,
-  pdata.* exclude (id_coord)
+  sw.* exclude (id_coord),
+  nw.* exclude (id_coord)
 from
   anterior_coords ac
-  left join pred_wide pdata on pdata.id_coord = ac.id_coord
+  left join stored_wide sw on sw.id_coord = ac.id_coord
+  left join neighbor_wide nw on nw.id_coord = ac.id_coord
