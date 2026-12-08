@@ -9,19 +9,12 @@
 #' A neighbor predictor is a row of [pred_meta_t] whose `neighbor_relation` holds
 #' - `id_lulc`: the land use class counted;
 #' - `distance_min`, `distance_max`: the bounds of the distance interval, in the unit of the
-#'   coordinates;
-#' - `is_max_included`: whether `distance_max` belongs to the interval.
+#'   coordinates.
 #'
-#' A point at euclidean distance `d` counts if `distance_min <= d < distance_max`, or
-#' `d <= distance_max` if `is_max_included`. A point is never its own neighbor, but distinct
-#' points with the same coordinates count each other. The points need not lie on a regular
-#' grid.
-#'
-#' The counts are computed in C++, on one thread by default. With
-#' `options(evoland.plus.neighbor_threads = n)`, each count runs on `n` threads, which share
-#' their inputs, so that memory use does not grow with `n`. Processes that count at the same
-#' time, e.g. on [mirai][mirai::daemons()] daemons, use `n` threads each, so that the
-#' machine runs processes x `n` threads in all.
+#' A point at euclidean distance `d` counts if `distance_min <= d <= distance_max`, so a point
+#' lying exactly on a bound shared by two adjacent intervals counts in both. A point is never
+#' its own neighbor, but distinct points with the same coordinates count each other. The points
+#' need not lie on a regular grid.
 #'
 #' Training counts on the same maps for every transition. An [evoland_db] object therefore
 #' keeps the counts of each run and anterior period it has trained on, one integer per
@@ -32,9 +25,9 @@
 NULL
 
 #' @describeIn neighbor_predictors Register in `pred_meta_t` one neighbor predictor per land
-#' use class in `lulc_meta_t` and distance interval. The intervals are those of
-#' `cut(d, distance_breaks, right = FALSE, include.lowest = TRUE)`: `[b_k, b_k+1)`, the last
-#' one closed. Predictors that exist already, by name, keep their `id_pred`.
+#' use class in `lulc_meta_t` and interval `[b_k, b_k+1]` between consecutive
+#' `distance_breaks`, named e.g. `id_lulc_1_dist_100_500`. Predictors that exist already, by
+#' name, keep their `id_pred`.
 #' @param distance_breaks Increasing, non-negative numeric vector of at least two distances,
 #'   in the unit of the coordinates
 generate_neighbor_predictors <- function(self, distance_breaks = c(0, 100, 500, 1000)) {
@@ -56,13 +49,13 @@ generate_neighbor_predictors <- function(self, distance_breaks = c(0, 100, 500, 
   )
 
   n_bands <- length(distance_breaks) - 1L
+  # for the names: no scientific notation, no padding
+  bound <- trimws(formatC(distance_breaks, format = "fg", digits = 15L))
   bands <- data.table::data.table(
-    # the labels of cut(), which name the predictors
-    label = levels(cut(numeric(0), distance_breaks, right = FALSE, include.lowest = TRUE)),
+    label = paste(bound[-(n_bands + 1L)], bound[-1L], sep = "_"),
     # in full precision: the bounds of predictors made from different breaks must match exactly
     distance_min = sprintf("%.17g", distance_breaks[-(n_bands + 1L)]),
-    distance_max = sprintf("%.17g", distance_breaks[-1L]),
-    is_max_included = seq_len(n_bands) == n_bands
+    distance_max = sprintf("%.17g", distance_breaks[-1L])
   )
   lulc_meta <- self$lulc_meta_t[order(id_lulc)]
   preds <- cbind(
@@ -82,7 +75,12 @@ generate_neighbor_predictors <- function(self, distance_breaks = c(0, 100, 500, 
       preds[, .(
         id_pred = first_id_pred + seq_len(.N) - 1L,
         name = paste0("id_lulc_", id_lulc, "_dist_", label),
-        pretty_name = paste0("Count of ", pretty_name, " within distance class ", label),
+        pretty_name = paste0(
+          "Count of ",
+          pretty_name,
+          " at a distance of ",
+          sub("_", " to ", label, fixed = TRUE)
+        ),
         description = "Number of neighbors by land use class and distance interval",
         orig_format = "land use data",
         sources = list(NULL),
@@ -93,8 +91,7 @@ generate_neighbor_predictors <- function(self, distance_breaks = c(0, 100, 500, 
           list,
           id_lulc = id_lulc,
           distance_min = distance_min,
-          distance_max = distance_max,
-          is_max_included = is_max_included
+          distance_max = distance_max
         )
       )] |>
       as_pred_meta_t()
@@ -150,7 +147,7 @@ neighbor_counts_v <- function(self, id_period, id_run = 0L) {
 }
 
 # The neighbor predictors among `id_pred`, with their neighbor_relation as columns id_lulc,
-# distance_min, distance_max and is_max_included
+# distance_min and distance_max
 neighbor_pred_meta <- function(pred_meta_t, id_pred) {
   meta <- pred_meta_t[id_pred %in% ids, env = list(ids = I(id_pred))]
   relation <- meta[["neighbor_relation"]]
@@ -161,19 +158,17 @@ neighbor_pred_meta <- function(pred_meta_t, id_pred) {
     id_pred = meta[["id_pred"]][is_neighbor],
     id_lulc = field("id_lulc", as.integer),
     distance_min = field("distance_min", as.numeric),
-    distance_max = field("distance_max", as.numeric),
-    is_max_included = field("is_max_included", as.logical)
+    distance_max = field("distance_max", as.numeric)
   )
 
-  incomplete <- neighbors[is.na(distance_min) | is.na(distance_max) | is.na(is_max_included)]
+  incomplete <- neighbors[is.na(distance_min) | is.na(distance_max)]
   if (nrow(incomplete) > 0L) {
     stop(
       glue::glue(
         "The neighbor_relation of neighbor predictors {toString(incomplete[['id_pred']])} has ",
-        "no distance_min, distance_max or is_max_included: they were registered for ",
-        "neighbors_t, which is no longer used. Register them again with ",
-        "$generate_neighbor_predictors(distance_breaks), using the breaks of the earlier ",
-        "$set_neighbors() call; this updates them in place and keeps their id_pred."
+        "no distance_min or distance_max: they were registered for neighbors_t, which is no ",
+        "longer used. Delete them from pred_meta_t and trans_preds_t with $delete_from(), and ",
+        "register new ones with $generate_neighbor_predictors(distance_breaks)."
       ),
       call. = FALSE
     )
@@ -261,12 +256,6 @@ count_neighbors <- function(self, result, neighbors, id_period, id_run, rows) {
   if (length(new_cols) > 0L) {
     data.table::set(result, j = new_cols, value = rep(list(NA_integer_), length(new_cols)))
   }
-  threads <- getOption("evoland.plus.neighbor_threads", 1L)
-  stopifnot(
-    "option evoland.plus.neighbor_threads must be a positive integer" = {
-      is_scalar_integerish(threads) && threads >= 1L
-    }
-  )
   map <- self$get_query(
     "select c.id_coord::integer as id_coord, c.lon::double as lon, c.lat::double as lat,
        m.id_lulc::integer as id_lulc
@@ -280,8 +269,7 @@ count_neighbors <- function(self, result, neighbors, id_period, id_run, rows) {
     origin_id_coord = result[["id_coord"]][rows],
     rows = rows,
     relations = neighbors,
-    out = lapply(cols, \(col) result[[col]]),
-    n_threads = as.integer(threads)
+    out = lapply(cols, \(col) result[[col]])
   )
   invisible(result)
 }

@@ -32,20 +32,13 @@ A neighbor predictor is a row of \link{pred_meta_t} whose \code{neighbor_relatio
 \itemize{
 \item \code{id_lulc}: the land use class counted;
 \item \code{distance_min}, \code{distance_max}: the bounds of the distance interval, in the unit of the
-coordinates;
-\item \code{is_max_included}: whether \code{distance_max} belongs to the interval.
+coordinates.
 }
 
-A point at euclidean distance \code{d} counts if \verb{distance_min <= d < distance_max}, or
-\code{d <= distance_max} if \code{is_max_included}. A point is never its own neighbor, but distinct
-points with the same coordinates count each other. The points need not lie on a regular
-grid.
-
-The counts are computed in C++, on one thread by default. With
-\code{options(evoland.plus.neighbor_threads = n)}, each count runs on \code{n} threads, which share
-their inputs, so that memory use does not grow with \code{n}. Processes that count at the same
-time, e.g. on \link[mirai:daemons]{mirai} daemons, use \code{n} threads each, so that the
-machine runs processes x \code{n} threads in all.
+A point at euclidean distance \code{d} counts if \verb{distance_min <= d <= distance_max}, so a point
+lying exactly on a bound shared by two adjacent intervals counts in both. A point is never
+its own neighbor, but distinct points with the same coordinates count each other. The points
+need not lie on a regular grid.
 
 Training counts on the same maps for every transition. An \link{evoland_db} object therefore
 keeps the counts of each run and anterior period it has trained on, one integer per
@@ -54,9 +47,9 @@ coordinate point and neighbor predictor, until the next write to the database.
 \section{Functions}{
 \itemize{
 \item \code{generate_neighbor_predictors()}: Register in \code{pred_meta_t} one neighbor predictor per land
-use class in \code{lulc_meta_t} and distance interval. The intervals are those of
-\code{cut(d, distance_breaks, right = FALSE, include.lowest = TRUE)}: \verb{[b_k, b_k+1)}, the last
-one closed. Predictors that exist already, by name, keep their \code{id_pred}.
+use class in \code{lulc_meta_t} and interval \verb{[b_k, b_k+1]} between consecutive
+\code{distance_breaks}, named e.g. \code{id_lulc_1_dist_100_500}. Predictors that exist already, by
+name, keep their \code{id_pred}.
 
 \item \code{neighbor_counts_v()}: The counts of the neighbor predictors on the map of a period,
 in the shape of \link{pred_data_t}: for export, as they are not stored. Every coordinate point

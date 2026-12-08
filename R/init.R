@@ -81,7 +81,6 @@ utils::globalVariables(c(
   "id_trans",
   "ids",
   "is_extrapolated",
-  "is_max_included",
   "is_persistence",
   "is_selected",
   "is_viable",

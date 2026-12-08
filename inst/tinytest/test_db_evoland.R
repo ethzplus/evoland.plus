@@ -233,19 +233,19 @@ expect_false(14L %in% db$pred_data_t[["id_pred"]])
 
 # neighbor predictors are recognized by their persisted neighbor_relation
 expect_equal(
-  db$pred_meta_t[name == "id_lulc_1_dist_[100,500)", neighbor_relation],
-  list(list(id_lulc = 1L, distance_min = 100L, distance_max = 500L, is_max_included = FALSE))
+  db$pred_meta_t[name == "id_lulc_1_dist_100_500", neighbor_relation],
+  list(list(id_lulc = 1L, distance_min = 100L, distance_max = 500L))
 )
 
 # neighbor predictors are counted on the anterior map, here checked against a count in R; rows
 # stored for them, as earlier versions wrote, are ignored
-neighbor_pred <- db$pred_meta_t[name == "id_lulc_1_dist_[100,500)", id_pred]
+neighbor_pred <- db$pred_meta_t[name == "id_lulc_1_dist_100_500", id_pred]
 map_1 <- db$coords_minimal[db$lulc_data_t[id_period == 1L], on = "id_coord"]
 class_1 <- map_1[id_lulc == 1L]
 distances <- sqrt(outer(map_1$lon, class_1$lon, "-")^2 + outer(map_1$lat, class_1$lat, "-")^2)
 expected_counts <- data.table::data.table(
   id_coord = map_1$id_coord,
-  value = rowSums(distances >= 100 & distances < 500)
+  value = rowSums(distances >= 100 & distances <= 500)
 )[value > 0]
 expect_equal(
   db$neighbor_counts_v(id_period = 1L)[id_pred == neighbor_pred, .(id_coord, value)],
@@ -269,8 +269,8 @@ for (id_trans in rep(db$trans_meta_v()[is_viable == TRUE, id_trans], 2L)) {
     expected_counts[trained, on = "id_coord", data.table::fcoalesce(as.integer(value), 0L)]
   )
 }
-# a neighbor predictor registered for neighbors_t by an earlier version fails clearly, and is
-# repaired in place by registering it again
+# a neighbor predictor registered for neighbors_t by an earlier version fails clearly; registering
+# one under the same name replaces its neighbor_relation
 db$pred_meta_t <- db$pred_meta_t[id_pred == neighbor_pred][,
   neighbor_relation := list(list(list(id_lulc = 1L, distance_class = "[100,500)")))
 ]

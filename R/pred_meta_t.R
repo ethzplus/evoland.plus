@@ -43,8 +43,8 @@ PRED_META_T <- table_spec(
       "[pred_data_t]"
     ),
     neighbor_relation = paste(
-      "For neighbor predictors: the class counted, `id_lulc`, and the distance interval,",
-      "`distance_min`, `distance_max` and `is_max_included`; see [neighbor_predictors]"
+      "For neighbor predictors: the class counted, `id_lulc`, and the bounds of the distance",
+      "interval, `distance_min` and `distance_max`; see [neighbor_predictors]"
     )
   ),
   key_cols = "name",

@@ -308,19 +308,19 @@ If they matter, add them as predictors, e.g. "number of years before or after th
 `pred_meta_t` describes each predictor.
 
 <!-- BEGIN GENERATED COLUMNS pred_meta_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
-| uniqueness | colname           | type   | description                                                                                                                                                       |
-| ---------- | ----------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| alternate  | id_pred           | int    | Unique ID for each predictor                                                                                                                                      |
-| \*         | name              | string | Concise name for use in code and queries, e.g. `distance_road`                                                                                                    |
-|            | pretty_name       | string | Name for plots and output, e.g. _Distance To Closest Road_                                                                                                        |
-|            | description       | string | Long description / operationalisation                                                                                                                             |
-|            | orig_format       | string | Original format, e.g. "100m raster, daily"                                                                                                                        |
-|            | sources           | list   | Where the data were fetched: list column of data.frames with columns `url` and `md5sum`                                                                           |
-|            | unit              | string | SI units for physical properties, or more complex descriptors like "bed nights/year" as a proxy for touristic activity; `NA` for categorical values               |
-|            | factor_levels     | list   | List of character vectors, the ordered level labels when `data_type` is "factor" or "ordered"                                                                     |
-|            | data_type         | factor | Factor with levels "int", "float", "bool", "factor", "ordered": the type the stored values are cast back to                                                       |
-|            | fill_value        | string | Value of the `coords_t` coordinate points that are not explicitly stored in `pred_data_t`                                                                         |
-|            | neighbor_relation | map    | For neighbor predictors: the class counted, `id_lulc`, and the distance interval, `distance_min`, `distance_max` and `is_max_included`; see `neighbor_predictors` |
+| uniqueness | colname           | type   | description                                                                                                                                                  |
+| ---------- | ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| alternate  | id_pred           | int    | Unique ID for each predictor                                                                                                                                 |
+| \*         | name              | string | Concise name for use in code and queries, e.g. `distance_road`                                                                                               |
+|            | pretty_name       | string | Name for plots and output, e.g. _Distance To Closest Road_                                                                                                   |
+|            | description       | string | Long description / operationalisation                                                                                                                        |
+|            | orig_format       | string | Original format, e.g. "100m raster, daily"                                                                                                                   |
+|            | sources           | list   | Where the data were fetched: list column of data.frames with columns `url` and `md5sum`                                                                      |
+|            | unit              | string | SI units for physical properties, or more complex descriptors like "bed nights/year" as a proxy for touristic activity; `NA` for categorical values          |
+|            | factor_levels     | list   | List of character vectors, the ordered level labels when `data_type` is "factor" or "ordered"                                                                |
+|            | data_type         | factor | Factor with levels "int", "float", "bool", "factor", "ordered": the type the stored values are cast back to                                                  |
+|            | fill_value        | string | Value of the `coords_t` coordinate points that are not explicitly stored in `pred_data_t`                                                                    |
+|            | neighbor_relation | map    | For neighbor predictors: the class counted, `id_lulc`, and the bounds of the distance interval, `distance_min` and `distance_max`; see `neighbor_predictors` |
 <!-- END GENERATED COLUMNS pred_meta_t -->
 
 `pred_data_t` stores the predictor values.
@@ -469,8 +469,8 @@ The CLUMPY allocator reads `mean_patch_size`, `patch_size_variance` and `patch_e
 ### Neighbor predictors
 
 A neighbor predictor counts, around each coordinate point, the points of one class within a distance interval, on the map of the anterior period.
-It has no table of its own: it is a row of `pred_meta_t` whose `neighbor_relation` holds the class (`id_lulc`) and the interval (`distance_min`, `distance_max`, `is_max_included`), registered by `$generate_neighbor_predictors()`.
-A point at euclidean distance `d` counts if `distance_min <= d < distance_max`, or `d <= distance_max` if `is_max_included`; a point is not its own neighbor, but coincident points count each other.
+It has no table of its own: it is a row of `pred_meta_t` whose `neighbor_relation` holds the class (`id_lulc`) and the bounds of the interval (`distance_min`, `distance_max`), registered by `$generate_neighbor_predictors()`.
+A point at euclidean distance `d` counts if `distance_min <= d <= distance_max`, so a point exactly on a bound shared by two adjacent intervals counts in both; a point is not its own neighbor, but coincident points count each other.
 
 The counts are not stored but computed in C++ (`neighbor_counts_cpp()`) whenever a design matrix for training or prediction is built, so that they follow every map a run allocates; `$neighbor_counts_v()` exports them.
 The points are sorted into a grid of cells a quarter of the largest distance wide, and each origin scans the cells within reach, so the cost is proportional to the number of point pairs within that distance, and the points need not form a regular grid.

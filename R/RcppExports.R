@@ -168,8 +168,8 @@ greedy_fill_cpp <- function(cell, trans, quota, n_cells) {
     .Call(`_evoland_plus_greedy_fill_cpp`, cell, trans, quota, n_cells)
 }
 
-neighbor_counts_cpp <- function(map, origin_id_coord, rows, relations, out, n_threads = 1L) {
-    invisible(.Call(`_evoland_plus_neighbor_counts_cpp`, map, origin_id_coord, rows, relations, out, n_threads))
+neighbor_counts_cpp <- function(map, origin_id_coord, rows, relations, out) {
+    invisible(.Call(`_evoland_plus_neighbor_counts_cpp`, map, origin_id_coord, rows, relations, out))
 }
 
 #' Calculate class statistics (patch metrics) for a raster matrix.

@@ -13,7 +13,6 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
-#include <thread>
 #include <vector>
 
 using namespace Rcpp;
@@ -21,9 +20,10 @@ using namespace Rcpp;
 namespace {
 
 // The distinct bounds of the intervals b_0 < ... < b_{B-1} split distances into 2B - 1 bands:
-// band 2m holds d == b_m, band 2m + 1 holds b_m < d < b_{m+1}. Every interval [lo, hi) or
-// [lo, hi] is a run of consecutive bands. Band 2B - 1 takes the distances outside the bounds.
-// Bands are decided on squared distances; within rounding of a squared bound, on the distance.
+// band 2m holds d == b_m, band 2m + 1 holds b_m < d < b_{m+1}, and band 2B - 1 the distances
+// outside the bounds. An interval [lo, hi] is then the run of bands from the one holding d == lo
+// to the one holding d == hi. Bands are decided on squared distances; within rounding of a
+// squared bound, on the distance.
 class Bands {
 public:
   std::vector<double> brk, brk_sq;
@@ -124,23 +124,21 @@ public:
  *
  * A point j is a neighbor of origin i if j is a different point of the map (coincident points
  * do count each other). It counts towards relation r if its class is r's id_lulc and its
- * euclidean distance d satisfies distance_min <= d < distance_max, or d <= distance_max if
- * is_max_included. The R wrapper guarantees 0 <= distance_min < distance_max, a map without
- * duplicate id_coord, and rows within the length of the vectors in out.
+ * euclidean distance d satisfies distance_min <= d <= distance_max. The R wrapper guarantees
+ * 0 <= distance_min < distance_max, a map without duplicate id_coord, and rows within the length
+ * of the vectors in out.
  *
  * @param map DataFrame with id_coord, lon, lat (in the unit of the distances) and id_lulc, NA
  *   for points of no class
  * @param origin_id_coord id_coord of the origins, each a point of the map
  * @param rows 1-based row of the output columns to write each origin's counts to
- * @param relations DataFrame with id_lulc, distance_min, distance_max and is_max_included, one
- *   row per output column
+ * @param relations DataFrame with id_lulc, distance_min and distance_max, one row per output
+ *   column
  * @param out List of integer vectors, one per row of relations, written in place at rows
- * @param n_threads Number of threads; they share all inputs and write disjoint rows of out
  */
 // [[Rcpp::export]]
 void neighbor_counts_cpp(DataFrame map, IntegerVector origin_id_coord,
-                         IntegerVector rows, DataFrame relations, List out,
-                         int n_threads = 1) {
+                         IntegerVector rows, DataFrame relations, List out) {
   const IntegerVector id_coord = map["id_coord"];
   const NumericVector lon = map["lon"];
   const NumericVector lat = map["lat"];
@@ -148,7 +146,6 @@ void neighbor_counts_cpp(DataFrame map, IntegerVector origin_id_coord,
   const IntegerVector rel_lulc = relations["id_lulc"];
   const NumericVector rel_min = relations["distance_min"];
   const NumericVector rel_max = relations["distance_max"];
-  const LogicalVector rel_included = relations["is_max_included"];
   const int n = id_coord.size();
   const int n_orig = origin_id_coord.size();
   const int n_rel = rel_lulc.size();
@@ -182,7 +179,7 @@ void neighbor_counts_cpp(DataFrame map, IntegerVector origin_id_coord,
                               brk.begin());
     };
     from[r] = 2 * index(rel_min[r]);
-    to[r] = 2 * index(rel_max[r]) + (rel_included[r] ? 1 : 0);
+    to[r] = 2 * index(rel_max[r]) + 1;
     rel_cls[r] = static_cast<int>(
         std::lower_bound(classes.begin(), classes.end(), rel_lulc[r]) -
         classes.begin());
@@ -229,93 +226,68 @@ void neighbor_counts_cpp(DataFrame map, IntegerVector origin_id_coord,
                      [&](int a, int b) { return key[a] < key[b]; });
   }
 
-  // counts the origins visit[a] to visit[b - 1]; reads only shared inputs and writes only the
-  // rows of these origins, through plain pointers: the threads must not touch R objects
+  // plain pointers and local copies: through the containers, every increment of a count would
+  // force the compiler to reload them
   const double *x = REAL(lon), *y = REAL(lat);
   const int *row_1based = INTEGER(rows);
-  auto work = [&](long long a, long long b) {
-    const int nb = bands.n_brk;
-    const double *__restrict px = cells.xs.data();
-    const double *__restrict py = cells.ys.data();
-    const int *__restrict pc = cells.cls.data();
-    const double *__restrict bsq = bands.brk_sq.data();
-    const double *__restrict lower = bands.near_lower.data();
-    const double *__restrict upper = bands.near_upper.data();
-    const int *__restrict fast = bands.fast.data();
-    std::vector<int> acc(static_cast<size_t>(n_band) * w);
-    int *__restrict pa = acc.data();
-    for (long long t = a; t < b; ++t) {
-      const int o = visit[t];
-      const int i = origin[o];
-      const double xi = x[i], yi = y[i];
-      std::fill(acc.begin(), acc.end(), 0);
-      const long long cx =
-          static_cast<long long>(std::floor((xi - cells.x0) / cells.h));
-      const long long cy =
-          static_cast<long long>(std::floor((yi - cells.y0) / cells.h));
-      const long long gy0 = std::max(0LL, cy - reach);
-      const long long gy1 = std::min(cells.ny - 1, cy + reach);
-      for (long long gy = gy0; gy <= gy1; ++gy) {
-        const double ry0 = cells.y0 + gy * cells.h;
-        const double dy = std::max({ry0 - yi, 0.0, yi - (ry0 + cells.h)});
-        const double rem = radius_sq - dy * dy;
-        if (rem < -1e-9 * radius_sq) continue;
-        const double half =
-            std::sqrt(std::max(rem, 0.0)) * (1 + 1e-12) + 1e-9 * cells.h;
-        const long long gx0 =
-            std::max(0LL, static_cast<long long>(
-                              std::floor((xi - half - cells.x0) / cells.h)) -
-                              1);
-        const long long gx1 =
-            std::min(cells.nx - 1, static_cast<long long>(std::floor(
-                                       (xi + half - cells.x0) / cells.h)) +
-                                       1);
-        if (gx0 > gx1) continue;
-        const int s = cells.start[gy * cells.nx + gx0];
-        const int e = cells.start[gy * cells.nx + gx1 + 1];
-        for (int p = s; p < e; ++p) {
-          const double dxp = xi - px[p], dyp = yi - py[p];
-          const double d2 = dxp * dxp + dyp * dyp;
-          int c = 0;
-          for (int m = 0; m < nb; ++m) c += d2 >= bsq[m];
-          int k = fast[c];
-          if (d2 <= lower[c] || d2 >= upper[c])
-            k = bands.of_distance(std::sqrt(d2));
-          pa[k * w + pc[p]]++;
-        }
-      }
-      // the origin was counted as its own neighbor, at distance 0
-      pa[self_band * w + origin_cls[o]]--;
-      const int row = row_1based[o] - 1;
-      for (int r = 0; r < n_rel; ++r) {
-        int count = 0;
-        for (int k = from[r]; k < to[r]; ++k) count += pa[k * w + rel_cls[r]];
-        out_col[r][row] = count;
+  const int nb = bands.n_brk;
+  const double *__restrict px = cells.xs.data();
+  const double *__restrict py = cells.ys.data();
+  const int *__restrict pc = cells.cls.data();
+  const double *__restrict bsq = bands.brk_sq.data();
+  const double *__restrict lower = bands.near_lower.data();
+  const double *__restrict upper = bands.near_upper.data();
+  const int *__restrict fast = bands.fast.data();
+  std::vector<int> acc(static_cast<size_t>(n_band) * w);
+  int *__restrict pa = acc.data();
+  for (int t = 0; t < n_orig; ++t) {
+    if (t % 4096 == 0) checkUserInterrupt();
+    const int o = visit[t];
+    const int i = origin[o];
+    const double xi = x[i], yi = y[i];
+    std::fill(acc.begin(), acc.end(), 0);
+    const long long cx =
+        static_cast<long long>(std::floor((xi - cells.x0) / cells.h));
+    const long long cy =
+        static_cast<long long>(std::floor((yi - cells.y0) / cells.h));
+    const long long gy0 = std::max(0LL, cy - reach);
+    const long long gy1 = std::min(cells.ny - 1, cy + reach);
+    for (long long gy = gy0; gy <= gy1; ++gy) {
+      const double ry0 = cells.y0 + gy * cells.h;
+      const double dy = std::max({ry0 - yi, 0.0, yi - (ry0 + cells.h)});
+      const double rem = radius_sq - dy * dy;
+      if (rem < -1e-9 * radius_sq) continue;
+      const double half =
+          std::sqrt(std::max(rem, 0.0)) * (1 + 1e-12) + 1e-9 * cells.h;
+      const long long gx0 = std::max(
+          0LL,
+          static_cast<long long>(std::floor((xi - half - cells.x0) / cells.h)) -
+              1);
+      const long long gx1 = std::min(
+          cells.nx - 1,
+          static_cast<long long>(std::floor((xi + half - cells.x0) / cells.h)) +
+              1);
+      if (gx0 > gx1) continue;
+      const int s = cells.start[gy * cells.nx + gx0];
+      const int e = cells.start[gy * cells.nx + gx1 + 1];
+      for (int p = s; p < e; ++p) {
+        const double dxp = xi - px[p], dyp = yi - py[p];
+        const double d2 = dxp * dxp + dyp * dyp;
+        int c = 0;
+        for (int m = 0; m < nb; ++m) c += d2 >= bsq[m];
+        int k = fast[c];
+        if (d2 <= lower[c] || d2 >= upper[c])
+          k = bands.of_distance(std::sqrt(d2));
+        pa[k * w + pc[p]]++;
       }
     }
-  };
-
-  // blocks of origins, one per thread at a time, with a check for interrupts in between: the
-  // threads must not call into R
-  const long long block = 1 << 14;
-  for (long long a = 0; a < n_orig; a += block * n_threads) {
-    checkUserInterrupt();
-    if (n_threads <= 1) {
-      work(a, std::min<long long>(n_orig, a + block));
-      continue;
+    // the origin was counted as its own neighbor, at distance 0
+    pa[self_band * w + origin_cls[o]]--;
+    const int row = row_1based[o] - 1;
+    for (int r = 0; r < n_rel; ++r) {
+      int count = 0;
+      for (int k = from[r]; k < to[r]; ++k) count += pa[k * w + rel_cls[r]];
+      out_col[r][row] = count;
     }
-    std::vector<std::thread> pool;
-    try {
-      for (long long lo = a;
-           lo < std::min<long long>(n_orig, a + block * n_threads);
-           lo += block) {
-        pool.emplace_back(work, lo, std::min<long long>(n_orig, lo + block));
-      }
-    } catch (...) {
-      // a thread that cannot be started must not leave the others running unjoined
-      for (std::thread &th : pool) th.join();
-      throw;
-    }
-    for (std::thread &th : pool) th.join();
   }
 }
