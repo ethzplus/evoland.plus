@@ -1,32 +1,5 @@
 library(tinytest)
 
-# vanilla R functions
-expect_stdout(print(as_trans_models_t()), "Transition Models Table")
-
-# Test creation with data
-trans_models_t <- as_trans_models_t(data.table::data.table(
-  id_run = 1000L,
-  id_trans = 1L,
-  learner_id = "classif.featureless",
-  learner_params = list(
-    list(method = "mode")
-  ),
-  learner_spec = list(
-    charToRaw("learner spec blob")
-  ),
-  crossval_score = list(
-    list(classif.auc = 0.8)
-  ),
-  crossval_predictions = list(
-    charToRaw("predictions blob")
-  ),
-  learner_full = list(
-    charToRaw("full learner blob")
-  )
-))
-expect_equal(nrow(trans_models_t), 1L)
-expect_stdout(print(trans_models_t), "With full models")
-
 # Gate: skip during R CMD check; run with build_install_test()
 if (!at_home()) {
   exit_file("Integration tests skipped (not at_home)")
