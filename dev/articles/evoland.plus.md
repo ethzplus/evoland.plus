@@ -443,7 +443,7 @@ db$pred_meta_t
      9:       6 id_lulc_4_dist_[300,1e+03]
     10:       3            random_nuisance
     11:       2               site_quality
-    8 variables not shown: [pretty_name <char>, description <char>, orig_format <char>, sources <list>, unit <char>, factor_levels <list>, data_type <fctr>, fill_value <char>]
+    9 variables not shown: [pretty_name <char>, description <char>, orig_format <char>, sources <list>, unit <char>, factor_levels <list>, data_type <fctr>, fill_value <char>, neighbor_relation <list>]
 
 ## 3 Calibration
 

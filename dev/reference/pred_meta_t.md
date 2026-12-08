@@ -67,6 +67,11 @@ A data.table of class "pred_meta_t" with columns:
   coordinate points that are not explicitly stored in
   [pred_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
 
+- `neighbor_relation`: For neighbor predictors, the neighbors counted: a
+  map of `id_lulc` and the `distance_class` of
+  [neighbors_t](https://ethzplus.github.io/evoland.plus/dev/reference/neighbors_t.md);
+  empty for other predictors
+
 ## Methods (by generic)
 
 - `print(pred_meta_t)`: Print an `pred_meta_t` object, passing params to
@@ -118,5 +123,5 @@ create_pred_meta_t(list(
 #>      <int>           <char>                   <char>
 #> 1:       2 distance_to_lake Distance to closest lake
 #> 2:       1            noise   Maximum noise exposure
-#> 7 variables not shown: [description <char>, orig_format <char>, sources <list>, unit <char>, factor_levels <list>, data_type <fctr>, fill_value <char>]
+#> 8 variables not shown: [description <char>, orig_format <char>, sources <list>, unit <char>, factor_levels <list>, data_type <fctr>, fill_value <char>, neighbor_relation <list>]
 ```
