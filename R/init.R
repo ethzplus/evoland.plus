@@ -44,6 +44,7 @@ utils::globalVariables(c(
   ".SD",
   ".stop", # mirai_map() collection option
   "area",
+  "block",
   "cardinality",
   "catalog", # set on mirai daemons by map_evoland()
   "cell",
@@ -62,6 +63,7 @@ utils::globalVariables(c(
   "frac_patcher",
   "frequency_rel",
   "i.area",
+  "i.block",
   "i.cell",
   "i.gain",
   "i.id_lulc",

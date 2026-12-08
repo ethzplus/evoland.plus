@@ -20,9 +20,10 @@ TRANS_MODELS_T <- table_spec(
     ),
     learner_params = paste(
       "MAP of atomic scalar learner hyperparameters for querying; complete hyperparameters",
-      "are captured by `learner_spec`. A fit that failed is recorded as a sentinel row whose",
-      "`learner_params` holds a single `error_message` entry, and whose `learner_full` is",
-      "`NULL`"
+      "are captured by `learner_spec`. A full model trained on a subsample also holds",
+      "`max_train_rows` and, if seeded, `train_seed`, see `fit_full_models()`. A fit that",
+      "failed is recorded as a sentinel row whose `learner_params` holds a single",
+      "`error_message` entry, and whose `learner_full` is `NULL`"
     ),
     learner_spec = paste(
       "BLOB of serialized untrained mlr3 `Learner`; for AutoTuners, this is the optimal inner",
@@ -83,6 +84,110 @@ coerce_learner_for_classif <- function(learner) {
   invisible(learner)
 }
 
+# The mlr3 task of one transition, shared by the fitting and filtering workers: the selected
+# predictors are the features and did_transition the target. id_coord and id_period_anterior
+# stay in the task without a role, so that its rows can be split by place and time. With
+# `block_size`, each row's cell in a square grid of that size (in the unit of the CRS) is
+# added as `block`, for a spatial holdout.
+trans_task <- function(
+  db,
+  id_trans,
+  id_pred,
+  id_period_anterior = NULL,
+  id_run = 0L,
+  block_size = NULL
+) {
+  data <- db$pred_wide_train_v(
+    id_trans = id_trans,
+    id_pred = id_pred,
+    id_period_anterior = id_period_anterior,
+    id_run = id_run
+  )
+  if (nrow(data) == 0L) {
+    stop(glue::glue("No data for transition {id_trans}"), call. = FALSE)
+  }
+  # mlr3 uses factors internally also for twoclass classification
+  data[, did_transition := factor(did_transition, levels = c("FALSE", "TRUE"))]
+  if (!is.null(block_size)) {
+    blocks <- db$get_query(
+      "select
+         id_coord,
+         dense_rank() over (
+           order by floor(lon / {block_size}), floor(lat / {block_size})
+         )::integer as block
+       from {db$get_read_expr('coords_t')}"
+    )
+    data[blocks, on = "id_coord", block := i.block]
+  }
+
+  task <- mlr3::as_task_classif(data, target = "did_transition", positive = "TRUE")
+  task$set_col_roles(
+    intersect(c("id_coord", "id_period_anterior", "block"), names(data)),
+    roles = character()
+  )
+  task
+}
+
+# The held-out split of a transition's task as an instantiated mlr3 Resampling, see
+# fit_partial_models(). A random holdout is stratified by did_transition; a spatial one
+# groups the rows by block instead, as mlr3 cannot stratify grouped rows.
+holdout_resampling <- function(task, holdout, sample_frac) {
+  if (holdout == "random") {
+    task$set_col_roles("did_transition", add_to = "stratum")
+  } else if (holdout == "spatial") {
+    task$set_col_roles("block", roles = "group")
+  }
+  if (holdout != "temporal") {
+    return(mlr3::rsmp("holdout", ratio = sample_frac)$instantiate(task))
+  }
+  periods <- task$backend$data(
+    task$row_ids,
+    c(task$backend$primary_key, "id_period_anterior")
+  )
+  is_test <- periods[["id_period_anterior"]] == max(periods[["id_period_anterior"]])
+  if (all(is_test)) {
+    stop("A temporal holdout needs transitions from two anterior periods or more", call. = FALSE)
+  }
+  mlr3::rsmp("custom")$instantiate(
+    task,
+    train_sets = list(periods[[1L]][!is_test]),
+    test_sets = list(periods[[1L]][is_test])
+  )
+}
+
+# Reduce a transition's task to `max_train_rows` rows: the rarer class of did_transition in
+# full, up to half of them, and a random sample of the other, as in a case-control design.
+# Undersampling a class shifts a learner's probabilities away from it, and
+# adjusted_trans_pot_v() compares their absolute levels across transitions. Each row is
+# therefore weighted by the inverse of its class's sampling fraction, so that the weighted
+# rows keep the class balance of all rows; the weights are scaled to a mean of 1.
+subsample_task <- function(task, max_train_rows) {
+  truth <- task$truth()
+  n_class <- table(truth)
+  rare <- which.min(n_class)
+  n_keep <- n_class
+  n_keep[rare] <- min(
+    n_class[rare],
+    max(max_train_rows %/% 2L, max_train_rows - sum(n_class[-rare]))
+  )
+  n_keep[-rare] <- max_train_rows - n_keep[rare]
+
+  kept <- Map(\(ids, n) ids[sample.int(length(ids), n)], split(task$row_ids, truth), n_keep)
+  weights <- Map(
+    \(ids, w) rep(w, length(ids)),
+    kept,
+    n_class / n_keep * max_train_rows / length(truth)
+  )
+
+  # sorted, so that the rows reach the learner in the order of pred_wide_train_v()
+  task$filter(sort(unlist(kept)))
+  data.table::data.table(unlist(kept), unlist(weights)) |>
+    data.table::setnames(c(task$backend$primary_key, "weight")) |>
+    task$cbind()
+  task$set_col_roles("weight", roles = "weights_learner")
+  invisible(task)
+}
+
 # Worker function for partial model fitting
 # Not exported; used internally by fit_partial_models
 fit_partial_model_worker <- function(
@@ -92,51 +197,33 @@ fit_partial_model_worker <- function(
   measures,
   seed = NULL,
   sample_frac = 0.7,
+  holdout = "random",
+  block_size = NULL,
   id_period_anterior = NULL
 ) {
   tryCatch(
     {
-      # Fetch ALL data into memory
-      pred_wide_train <- db$pred_wide_train_v(
+      task <- trans_task(
+        db,
         id_trans = item[["id_trans"]],
         id_pred = item[["id_pred"]][[1L]],
         id_period_anterior = id_period_anterior,
-        id_run = item[["id_run"]]
-      )[, -c("id_coord", "id_period_anterior")]
-
-      if (nrow(pred_wide_train) == 0L) {
-        stop(glue::glue(
-          "No data for transition {item[['id_trans']]}, skipping"
-        ))
-      }
-
-      pred_cols <- grep("^id_pred_", names(pred_wide_train), value = TRUE)
-      if (length(pred_cols) == 0L) {
-        stop(glue::glue(
-          "No predictor columns for transition {item[['id_trans']]}, skipping"
-        ))
-      }
-
-      # Build mlr3 task and train a fresh clone of the learner
-      full_task <- mlr3::as_task_classif(
-        pred_wide_train,
-        target = "did_transition",
-        positive = "TRUE"
+        id_run = item[["id_run"]],
+        block_size = if (holdout == "spatial") block_size
       )
-      full_task$set_col_roles("did_transition", add_to = "stratum")
       if (!is.null(seed)) {
         caller_rng <- get_rng_state()
         on.exit(set_rng_state(caller_rng), add = TRUE)
         set.seed(seed)
       }
-      split <- mlr3::partition(full_task, ratio = sample_frac)
+      resampling <- holdout_resampling(task, holdout, sample_frac)
 
       # Clone learner to train
       trained_learner <- learner$clone(deep = TRUE)
-      trained_learner$train(full_task, row_ids = split$train)
+      trained_learner$train(task, row_ids = resampling$train_set(1L))
 
-      # Predict on test data; test_data includes did_transition as truth
-      prediction <- trained_learner$predict(full_task, row_ids = split$test)
+      # Predict on the held-out rows, with did_transition as truth
+      prediction <- trained_learner$predict(task, row_ids = resampling$test_set(1L))
 
       # Score with supplied measures
       scores <- as.list(prediction$score(measures))
@@ -192,32 +279,22 @@ fit_partial_model_worker <- function(
 # Operates in two modes depending on whether `learner` is NULL:
 #  - direct mode (learner != NULL): train the passed learner clone on full data
 #  - score-select mode (learner == NULL): reconstruct from item$learner_spec and retrain
-fit_full_model_worker <- function(item, db, learner = NULL, id_period_anterior = NULL) {
+fit_full_model_worker <- function(
+  item,
+  db,
+  learner = NULL,
+  seed = NULL,
+  max_train_rows = NULL,
+  id_period_anterior = NULL
+) {
   tryCatch(
     {
-      # Fetch full data
-      pred_wide_train <- db$pred_wide_train_v(
+      full_task <- trans_task(
+        db,
         id_trans = item[["id_trans"]],
         id_pred = item[["id_pred"]][[1L]],
         id_period_anterior = id_period_anterior,
         id_run = item[["id_run"]]
-      )
-
-      if (nrow(pred_wide_train) == 0L) {
-        stop(glue::glue(
-          "No data for transition {item[['id_trans']]}, skipping"
-        ))
-      }
-
-      pred_cols <- grep("^id_pred_", names(pred_wide_train), value = TRUE)
-      task_cols <- c("did_transition", pred_cols)
-      task_data <- pred_wide_train[, .SD, .SDcols = task_cols]
-      task_data[, did_transition := factor(did_transition, levels = c("FALSE", "TRUE"))]
-
-      full_task <- mlr3::as_task_classif(
-        task_data,
-        target = "did_transition",
-        positive = "TRUE"
       )
 
       if (!is.null(learner)) {
@@ -255,6 +332,26 @@ fit_full_model_worker <- function(item, db, learner = NULL, id_period_anterior =
         crossval_predictions_val <- item[["crossval_predictions"]]
       }
 
+      if (!is.null(seed)) {
+        caller_rng <- get_rng_state()
+        on.exit(set_rng_state(caller_rng), add = TRUE)
+        set.seed(seed)
+      }
+      if (!is.null(max_train_rows) && full_task$nrow > max_train_rows) {
+        # unweighted, the subsample would bias the probabilities, see subsample_task()
+        stopifnot(
+          "the learner must use weights to train on a subsample" = {
+            trained_learner$use_weights == "use"
+          }
+        )
+        subsample_task(full_task, max_train_rows)
+        # so that a subsampled fit can be told apart, and replayed
+        learner_params_val <- c(
+          learner_params_val,
+          list(max_train_rows = max_train_rows),
+          if (!is.null(seed)) list(train_seed = seed)
+        )
+      }
       trained_learner$train(full_task)
 
       list(
@@ -303,8 +400,23 @@ fit_full_model_worker <- function(item, db, learner = NULL, id_period_anterior =
 #' @param sample_frac Numeric between 0 and 1 indicating
 #' the fraction of data to use for training the partial models. The rest is used for
 #' testing and calculating goodness-of-fit metrics. Default is 0.7 (70% training, 30%
-#' testing).
-#' @param seed Optional integer seed for reproducible subsampling.
+#' testing). With `holdout = "spatial"`, the fraction of blocks; unused by
+#' `holdout = "temporal"`.
+#' @param holdout Character, how the held-out rows are chosen. Land use change is clustered
+#'   in space and time, so rows held out at random have neighbors in space or time among the
+#'   training rows, and their scores tend to be optimistic about predicting new places or
+#'   periods.
+#'   - `"random"` (default): a random holdout, stratified by `did_transition`.
+#'   - `"temporal"`: train on the earlier anterior periods, test on the latest one; needs
+#'     transitions from two anterior periods or more.
+#'   - `"spatial"`: a random holdout of square blocks of `block_size`, each block in either
+#'     the training or the test rows. Not stratified, so a test set may lack transitions
+#'     when they are rare and the blocks few.
+#' @param block_size Numeric, the side of the blocks of a spatial holdout, in the unit of
+#'   the CRS of [coords_t]. Required by `holdout = "spatial"` and ignored otherwise.
+#' @param seed Optional integer seed, set before each transition's fit, so that the held-out
+#'   split, the sample of `max_train_rows`, and a learner drawing from R's random number
+#'   generator replay.
 #' @param compute Name of the mirai compute profile to run on, see [map_evoland()]: on its
 #'   daemons when they are set, serially otherwise.
 #' @param id_trans Optional integer vector of transition IDs; only these transitions are
@@ -320,13 +432,20 @@ fit_partial_models <- function(
   learner,
   measures,
   sample_frac = 0.7,
+  holdout = c("random", "temporal", "spatial"),
+  block_size = NULL,
   seed = NULL,
   compute = "default",
   id_trans = NULL,
   id_period_anterior = NULL,
   id_run = 0L
 ) {
-  stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
+  holdout <- match.arg(holdout)
+  stopifnot(
+    "id_run must be a single integer" = is_scalar_integerish(id_run),
+    "block_size must be a positive number for a spatial holdout" = holdout != "spatial" ||
+      (is_scalar_numeric(block_size) && block_size > 0)
+  )
   # Accept either a character vector of measure IDs or a list of Measure objects
   if (is.character(measures)) {
     measures <- mlr3::msrs(measures)
@@ -361,6 +480,8 @@ fit_partial_models <- function(
       measures = measures,
       seed = seed,
       sample_frac = sample_frac,
+      holdout = holdout,
+      block_size = block_size,
       id_period_anterior = id_period_anterior
     ) |>
     data.table::rbindlist() |>
@@ -387,6 +508,15 @@ fit_partial_models <- function(
 #'   rank partial models in score-select mode. Must be `NULL` when `learner` is provided.
 #' @param select_maximize Logical; if `TRUE` (default) the model with the highest
 #'   `select_score` is selected; if `FALSE`, the lowest. Only used in score-select mode.
+#' @param max_train_rows Optional integer, the most rows a full model is trained on, to
+#'   bound the cost of fitting on large domains. `NULL` (default) trains on every row. A
+#'   transition with more rows is trained on a case-control sample: its rarer class of
+#'   `did_transition` in full, up to half of `max_train_rows`, and a random sample of the
+#'   other class. Each row is weighted by the inverse of its class's sampling fraction, so
+#'   that the predicted probabilities keep the level of a fit on every row, which
+#'   [adjusted_trans_pot_v()] relies on to compare transitions. The learner must therefore
+#'   support weights (`"weights"` in its `$properties`). The fit records `max_train_rows`
+#'   and, if given, `seed` (as `train_seed`) in `learner_params`.
 #' @param compute Name of the mirai compute profile to run on, see [map_evoland()]: on its
 #'   daemons when they are set, serially otherwise.
 #' @param id_trans Optional integer vector of transition IDs; only these transitions are
@@ -402,12 +532,18 @@ fit_full_models <- function(
   learner = NULL,
   select_score = NULL,
   select_maximize = TRUE,
+  max_train_rows = NULL,
+  seed = NULL,
   compute = "default",
   id_trans = NULL,
   id_period_anterior = NULL,
   id_run = 0L
 ) {
-  stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
+  stopifnot(
+    "id_run must be a single integer" = is_scalar_integerish(id_run),
+    "max_train_rows must be NULL or a positive integer" = is.null(max_train_rows) ||
+      (is_scalar_integerish(max_train_rows) && max_train_rows > 0)
+  )
   has_learner <- !is.null(learner)
   has_score <- !is.null(select_score)
 
@@ -433,6 +569,8 @@ fit_full_models <- function(
         parent_db = self,
         compute = compute,
         learner = learner,
+        seed = seed,
+        max_train_rows = max_train_rows,
         id_period_anterior = id_period_anterior
       ) |>
       data.table::rbindlist() |>
@@ -505,6 +643,8 @@ fit_full_models <- function(
         worker_fun = fit_full_model_worker,
         parent_db = self,
         compute = compute,
+        seed = seed,
+        max_train_rows = max_train_rows,
         id_period_anterior = id_period_anterior
       ) |>
       data.table::rbindlist() |>

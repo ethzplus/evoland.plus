@@ -16,6 +16,8 @@ fit_partial_models(
   learner,
   measures,
   sample_frac = 0.7,
+  holdout = c("random", "temporal", "spatial"),
+  block_size = NULL,
   seed = NULL,
   compute = "default",
   id_trans = NULL,
@@ -28,6 +30,8 @@ fit_full_models(
   learner = NULL,
   select_score = NULL,
   select_maximize = TRUE,
+  max_train_rows = NULL,
+  seed = NULL,
   compute = "default",
   id_trans = NULL,
   id_period_anterior = NULL,
@@ -55,9 +59,28 @@ converted via \code{mlr3::msrs()} internally. Results are written to \code{cross
 \item{sample_frac}{Numeric between 0 and 1 indicating
 the fraction of data to use for training the partial models. The rest is used for
 testing and calculating goodness-of-fit metrics. Default is 0.7 (70\% training, 30\%
-testing).}
+testing). With \code{holdout = "spatial"}, the fraction of blocks; unused by
+\code{holdout = "temporal"}.}
 
-\item{seed}{Optional integer seed for reproducible subsampling.}
+\item{holdout}{Character, how the held-out rows are chosen. Land use change is clustered
+in space and time, so rows held out at random have neighbors in space or time among the
+training rows, and their scores tend to be optimistic about predicting new places or
+periods.
+\itemize{
+\item \code{"random"} (default): a random holdout, stratified by \code{did_transition}.
+\item \code{"temporal"}: train on the earlier anterior periods, test on the latest one; needs
+transitions from two anterior periods or more.
+\item \code{"spatial"}: a random holdout of square blocks of \code{block_size}, each block in either
+the training or the test rows. Not stratified, so a test set may lack transitions
+when they are rare and the blocks few.
+}}
+
+\item{block_size}{Numeric, the side of the blocks of a spatial holdout, in the unit of
+the CRS of \link{coords_t}. Required by \code{holdout = "spatial"} and ignored otherwise.}
+
+\item{seed}{Optional integer seed, set before each transition's fit, so that the held-out
+split, the sample of \code{max_train_rows}, and a learner drawing from R's random number
+generator replay.}
 
 \item{compute}{Name of the mirai compute profile to run on, see \code{\link[=map_evoland]{map_evoland()}}: on its
 daemons when they are set, serially otherwise.}
@@ -77,6 +100,16 @@ rank partial models in score-select mode. Must be \code{NULL} when \code{learner
 \item{select_maximize}{Logical; if \code{TRUE} (default) the model with the highest
 \code{select_score} is selected; if \code{FALSE}, the lowest. Only used in score-select mode.}
 
+\item{max_train_rows}{Optional integer, the most rows a full model is trained on, to
+bound the cost of fitting on large domains. \code{NULL} (default) trains on every row. A
+transition with more rows is trained on a case-control sample: its rarer class of
+\code{did_transition} in full, up to half of \code{max_train_rows}, and a random sample of the
+other class. Each row is weighted by the inverse of its class's sampling fraction, so
+that the predicted probabilities keep the level of a fit on every row, which
+\code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} relies on to compare transitions. The learner must therefore
+support weights (\code{"weights"} in its \verb{$properties}). The fit records \code{max_train_rows}
+and, if given, \code{seed} (as \code{train_seed}) in \code{learner_params}.}
+
 \item{...}{Passed to \code{\link[mlr3viz:autoplot.PredictionClassif]{mlr3viz::autoplot.PredictionClassif()}}}
 }
 \value{
@@ -85,7 +118,7 @@ A data.table of class "trans_models_t" with columns:
 \item \code{id_run}: Foreign key to \link{runs_t}
 \item \code{id_trans}: Foreign key to \link{trans_meta_t}
 \item \code{learner_id}: mlr3 twoclass \href{https://mlr3.mlr-org.com/reference/LearnerClassif.html}{LearnerClassif} key, e.g. \code{"classif.ranger"}
-\item \code{learner_params}: MAP of atomic scalar learner hyperparameters for querying; complete hyperparameters are captured by \code{learner_spec}. A fit that failed is recorded as a sentinel row whose \code{learner_params} holds a single \code{error_message} entry, and whose \code{learner_full} is \code{NULL}
+\item \code{learner_params}: MAP of atomic scalar learner hyperparameters for querying; complete hyperparameters are captured by \code{learner_spec}. A full model trained on a subsample also holds \code{max_train_rows} and, if seeded, \code{train_seed}, see \code{fit_full_models()}. A fit that failed is recorded as a sentinel row whose \code{learner_params} holds a single \code{error_message} entry, and whose \code{learner_full} is \code{NULL}
 \item \code{learner_spec}: BLOB of serialized untrained mlr3 \code{Learner}; for AutoTuners, this is the optimal inner learner after tuning
 \item \code{crossval_score}: MAP of cross-validation performance scores (from \code{prediction$score(measures)})
 \item \code{crossval_predictions}: BLOB of serialized mlr3 \code{PredictionClassif} on the held-out test split

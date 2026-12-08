@@ -279,6 +279,9 @@ evoland_db <- R6::R6Class(
     #' @param select_score Measure ID string for score-select mode, e.g. `"classif.auc"`
     #'   (`NULL` when `learner` is used).
     #' @param select_maximize Logical; maximize (`TRUE`) or minimize (`FALSE`) the score.
+    #' @param max_train_rows Optional integer; train each model on a weighted case-control
+    #'   sample of at most this many rows. `NULL` (default) trains on every row.
+    #' @param seed Optional integer seed for the sample and the learner
     #' @param compute Name of the mirai compute profile to run on, see [map_evoland()]
     #' @param id_trans Optional integer vector; fit only these transitions.
     #' @param id_period_anterior Optional integer vector; train only on transitions
@@ -289,6 +292,8 @@ evoland_db <- R6::R6Class(
       learner = NULL,
       select_score = NULL,
       select_maximize = TRUE,
+      max_train_rows = NULL,
+      seed = NULL,
       compute = "default",
       id_trans = NULL,
       id_period_anterior = NULL,
@@ -297,13 +302,17 @@ evoland_db <- R6::R6Class(
       create_method_binding(fit_full_models)
     },
 
-    #' @description Fit partial models for each viable transition using stratified
-    #' sampling. Models are trained on a subsample and evaluated on held-out data, see
+    #' @description Fit partial models for each viable transition. Models are trained on a
+    #' subsample and evaluated on the held-out data, see
     #' [fit_partial_models()] for details.
     #' @param learner An mlr3 `Learner` or `AutoTuner` R6 object.
     #' @param measures A vector of `Measure` names passed to [mlr3::msr] or a list of
     #' `Measure` objects for scoring the held-out split.
-    #' @param sample_frac Fraction in \(0, 1\) for stratified sampling.
+    #' @param sample_frac Fraction in \(0, 1\) of the rows, or blocks, to train on.
+    #' @param holdout Character, how the held-out rows are chosen: `"random"` (default),
+    #'   `"temporal"` (the latest anterior period) or `"spatial"` (blocks of `block_size`).
+    #' @param block_size Numeric, the side of the blocks of a spatial holdout, in the unit
+    #'   of the CRS.
     #' @param seed Random seed for reproducible sampling
     #' @param compute Name of the mirai compute profile to run on, see [map_evoland()]
     #' @param id_trans Optional integer vector; fit only these transitions.
@@ -316,6 +325,8 @@ evoland_db <- R6::R6Class(
       learner,
       measures,
       sample_frac = 0.7,
+      holdout = c("random", "temporal", "spatial"),
+      block_size = NULL,
       seed = NULL,
       compute = "default",
       id_trans = NULL,

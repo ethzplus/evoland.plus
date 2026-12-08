@@ -159,6 +159,46 @@ n_scored <- function(models) length(qs2::qs_deserialize(models$crossval_predicti
 expect_equal(n_scored(partial_t1), 210L)
 expect_equal(n_scored(partial_t1_held_out), 113L)
 
+# a temporal holdout scores the 326 rows from the latest anterior period, 2, and needs two
+partial_t1_temporal <- suppressMessages(db$fit_partial_models(
+  learner = test_learner,
+  measures = test_measures,
+  holdout = "temporal",
+  id_trans = 1L
+))
+expect_equal(n_scored(partial_t1_temporal), 326L)
+expect_warning(
+  suppressMessages(db$fit_partial_models(
+    learner = test_learner,
+    measures = test_measures,
+    holdout = "temporal",
+    id_trans = 1L,
+    id_period_anterior = 1L
+  )),
+  "A temporal holdout needs transitions from two anterior periods or more"
+)
+
+# a spatial holdout scores whole blocks: none of them holds a training row. The rows of a
+# transition do not depend on its predictors, so the task's blocks match the fit's rows
+partial_t1_spatial <- suppressMessages(db$fit_partial_models(
+  learner = test_learner,
+  measures = test_measures,
+  holdout = "spatial",
+  block_size = 300,
+  seed = 123,
+  id_trans = 1L
+))
+task_t1 <- evoland.plus:::trans_task(db, id_trans = 1L, id_pred = 1L, block_size = 300)
+row_blocks <- task_t1$backend$data(task_t1$row_ids, c("..row_id", "block"))
+is_scored <- row_blocks[["..row_id"]] %in%
+  qs2::qs_deserialize(partial_t1_spatial$crossval_predictions[[1L]])$row_ids
+expect_true(any(is_scored))
+expect_false(any(row_blocks[["block"]][is_scored] %in% row_blocks[["block"]][!is_scored]))
+expect_error(
+  db$fit_partial_models(learner = test_learner, measures = test_measures, holdout = "spatial"),
+  "block_size must be a positive number for a spatial holdout"
+)
+
 # fit_partial_models: id_trans must be integers
 expect_error(
   db$fit_partial_models(learner = test_learner, measures = test_measures, id_trans = "1"),
@@ -201,6 +241,45 @@ expect_message(
 n_trained <- function(models) sum(qs2::qs_deserialize(models$learner_full[[1L]])$model$tab)
 expect_equal(n_trained(full_direct_t1), 700L)
 expect_equal(n_trained(full_direct_t1_held_out), 374L)
+
+# fit_full_models (direct mode): a sample of 100 rows draws 50 of the 84 transitions, the
+# rarer class, and 50 of the 616 persisting cells. Weighted, its class balance is that of all
+# 700 rows, so the predicted probability matches the full fit's; the fit is marked and replays
+fit_sampled <- function() {
+  suppressMessages(db$fit_full_models(
+    learner = test_learner,
+    max_train_rows = 100L,
+    seed = 1L,
+    id_trans = 1L
+  ))
+}
+full_direct_t1_sampled <- fit_sampled()
+sampled_rows <- qs2::qs_deserialize(full_direct_t1_sampled$learner_full[[1L]])$state$train_task$row_ids
+expect_equal(c(table(task_t1$truth(sampled_rows))), c("TRUE" = 50L, "FALSE" = 50L))
+class_share <- function(models) {
+  tab <- qs2::qs_deserialize(models$learner_full[[1L]])$model$tab
+  tab / sum(tab)
+}
+expect_equal(class_share(full_direct_t1_sampled), class_share(full_direct_t1))
+expect_equal(
+  full_direct_t1_sampled$learner_params[[1L]][c("max_train_rows", "train_seed")],
+  list(max_train_rows = 100L, train_seed = 1L)
+)
+expect_identical(
+  qs2::qs_deserialize(fit_sampled()$learner_full[[1L]])$state$train_task$row_ids,
+  sampled_rows
+)
+# a learner that ignores weights would bias the probabilities of a sample
+unweighted_learner <- test_learner$clone()
+unweighted_learner$use_weights <- "ignore"
+expect_warning(
+  suppressMessages(db$fit_full_models(
+    learner = unweighted_learner,
+    max_train_rows = 100L,
+    id_trans = 1L
+  )),
+  "the learner must use weights to train on a subsample"
+)
 
 # Test error handling - missing learner parameter
 expect_error(

@@ -574,6 +574,8 @@ directly, or pass \code{select_score} to pick the best partial model by score.
   learner = NULL,
   select_score = NULL,
   select_maximize = TRUE,
+  max_train_rows = NULL,
+  seed = NULL,
   compute = "default",
   id_trans = NULL,
   id_period_anterior = NULL,
@@ -589,6 +591,9 @@ when \code{select_score} is used).}
       \item{\code{select_score}}{Measure ID string for score-select mode, e.g. \code{"classif.auc"}
 (\code{NULL} when \code{learner} is used).}
       \item{\code{select_maximize}}{Logical; maximize (\code{TRUE}) or minimize (\code{FALSE}) the score.}
+      \item{\code{max_train_rows}}{Optional integer; train each model on a weighted case-control
+sample of at most this many rows. \code{NULL} (default) trains on every row.}
+      \item{\code{seed}}{Optional integer seed for the sample and the learner}
       \item{\code{compute}}{Name of the mirai compute profile to run on, see \code{\link[=map_evoland]{map_evoland()}}}
       \item{\code{id_trans}}{Optional integer vector; fit only these transitions.}
       \item{\code{id_period_anterior}}{Optional integer vector; train only on transitions
@@ -604,8 +609,8 @@ lineage, and the models are labelled with it.}
 \if{html}{\out{<a id="method-evoland_db-fit_partial_models"></a>}}
 \if{latex}{\out{\hypertarget{method-evoland_db-fit_partial_models}{}}}
 \subsection{\code{evoland_db$fit_partial_models()}}{
-  Fit partial models for each viable transition using stratified
-sampling. Models are trained on a subsample and evaluated on held-out data, see
+  Fit partial models for each viable transition. Models are trained on a
+subsample and evaluated on the held-out data, see
 \code{\link[=fit_partial_models]{fit_partial_models()}} for details.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -613,6 +618,8 @@ sampling. Models are trained on a subsample and evaluated on held-out data, see
   learner,
   measures,
   sample_frac = 0.7,
+  holdout = c("random", "temporal", "spatial"),
+  block_size = NULL,
   seed = NULL,
   compute = "default",
   id_trans = NULL,
@@ -627,7 +634,11 @@ sampling. Models are trained on a subsample and evaluated on held-out data, see
       \item{\code{learner}}{An mlr3 \code{Learner} or \code{AutoTuner} R6 object.}
       \item{\code{measures}}{A vector of \code{Measure} names passed to \link[mlr3:msr]{mlr3::msr} or a list of
 \code{Measure} objects for scoring the held-out split.}
-      \item{\code{sample_frac}}{Fraction in \(0, 1\) for stratified sampling.}
+      \item{\code{sample_frac}}{Fraction in \(0, 1\) of the rows, or blocks, to train on.}
+      \item{\code{holdout}}{Character, how the held-out rows are chosen: \code{"random"} (default),
+\code{"temporal"} (the latest anterior period) or \code{"spatial"} (blocks of \code{block_size}).}
+      \item{\code{block_size}}{Numeric, the side of the blocks of a spatial holdout, in the unit
+of the CRS.}
       \item{\code{seed}}{Random seed for reproducible sampling}
       \item{\code{compute}}{Name of the mirai compute profile to run on, see \code{\link[=map_evoland]{map_evoland()}}}
       \item{\code{id_trans}}{Optional integer vector; fit only these transitions.}
