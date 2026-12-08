@@ -7,8 +7,7 @@
 NULL
 
 #' @describeIn util_download Download a set of files and check their integrity against
-#'    their md5 checksum. Each download may take at most `getOption("timeout")`
-#'    seconds, but no less than an hour.
+#'    their md5 checksum
 #' @param df_in Data frame with 'url' and 'md5sum' columns. This can be
 #' retrieved from the `sources` column of [pred_meta_t].
 #' @param target_dir Target directory for downloads, defaults to option
@@ -28,9 +27,6 @@ download_and_verify <- function(
     "need url and md5 as input" = all(c("url", "md5sum") %in% names(df_in))
   )
   ensure_dir(target_dir)
-  # download.file() aborts the whole transfer after this many seconds; rasters can be large
-  o_timeout <- options(timeout = max(3600, getOption("timeout")))
-  on.exit(options(o_timeout), add = TRUE)
 
   # makes a copy while ensuring DT semantics
   df_in <- data.table::as.data.table(df_in)
@@ -68,12 +64,11 @@ download_and_verify <- function(
       if (to_download) {
         message("Downloading: ", url)
         temp_file <- tempfile(tmpdir = target_dir)
-        # errors on HTTP failure, so no error page is stored
-        utils::download.file(url, temp_file, quiet = TRUE, mode = "wb")
+        res <- curl::curl_fetch_disk(url, temp_file)
         md5sum_actual <- tools::md5sum(temp_file)
 
         # the content-disposition header might contain a filename; else use basename
-        filename_final <- filename_cd_header(curlGetHeaders(url)) %||% basename(url)
+        filename_final <- filename_cd_header(res) %||% basename(url)
         md5dir <- ensure_dir(file.path(target_dir, md5sum_actual))
         target_path <- file.path(md5dir, filename_final)
 
@@ -127,18 +122,14 @@ download_and_verify <- function(
   df_in[df_out, on = c("url", "md5sum")]
 }
 
-# parse header lines as returned by curlGetHeaders() and return a filename
-# indicated by content-disposition or NULL
-filename_cd_header <- function(headers) {
+# parse a curl::curl_fetch_disk result and return a filename indicated by
+# content-disposition or NULL
+filename_cd_header <- function(res) {
   # pilfered from https://regex101.com/r/hJ7tS6/179
   filename_match <- r"{filename[^;=\n]*=(?:(\\?['"])(.*?)\1|(?:[^\s]+'.*?')?([^;\n]*))}"
 
-  cd_headers <-
-    # curlGetHeaders() lists every redirect hop; only the final response counts
-    headers[max(0L, grep("^HTTP/", headers)):length(headers)] |>
-    # header names are case-insensitive, and HTTP/2 sends them in lowercase
-    grep("^Content-Disposition:", x = _, ignore.case = TRUE, value = TRUE) |>
-    trimws()
+  headers <- curl::parse_headers(res[["headers"]])
+  cd_headers <- headers[grepl("Content-Disposition:", headers, fixed = TRUE)]
 
   if (length(cd_headers) == 0L) {
     return(NULL)
