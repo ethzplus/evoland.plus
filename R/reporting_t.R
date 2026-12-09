@@ -8,7 +8,9 @@ REPORTING_T <- table_spec(
 #' Create Reporting Table
 #'
 #' The reporting table holds information handy for writing out reports (tables,
-#' graphs...)
+#' graphs...). [evoland_db]`$new()` fills it when a database is opened: the named
+#' arguments given to it, defaults for a report's name and creator on first opening,
+#' and when and by whom the database was last opened.
 #'
 #' @name reporting_t
 #' @include ducklake_db_utils.R
@@ -20,11 +22,8 @@ as_reporting_t <- function(x) {
   as_table_t(x, REPORTING_T)
 }
 
-#' @describeIn reporting_t Set or update reporting metadata in the database; called when a
-#' database is opened, with the `...` given to `evoland_db$new()`.
-#' @param ... Each named argument is entered into the table with the argument name as its key.
-#' @param db An [evoland_db] instance
-#' @export
+# Called by evoland_db$new() with its `...`: each named argument is entered with its name
+# as the key
 set_report <- function(db, ...) {
   params <- list(...)
   if (db$row_count("reporting_t") == 0L) {

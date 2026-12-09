@@ -124,7 +124,7 @@ initialization; if TRUE, the catalog is attached read-only.}
       \item{\code{sqlite_journal_mode}}{Character. Journal mode for a SQLite catalog, see \link{ducklake_db}.}
       \item{\code{expire_older_than, delete_older_than}}{Retention for \verb{$checkpoint()}, see \link{ducklake_db}.}
       \item{\code{binding_timeout}}{Seconds a read through a table binding may take, see \link{ducklake_db}.}
-      \item{\code{...}}{passed on to \code{\link[=set_report]{set_report()}}}
+      \item{\code{...}}{Named values to record in \link{reporting_t}, the argument names as keys.}
     }
     \if{html}{\out{</div>}}
   }

@@ -35,7 +35,7 @@ evoland_db <- R6::R6Class(
     #' @param sqlite_journal_mode Character. Journal mode for a SQLite catalog, see [ducklake_db].
     #' @param expire_older_than,delete_older_than Retention for `$checkpoint()`, see [ducklake_db].
     #' @param binding_timeout Seconds a read through a table binding may take, see [ducklake_db].
-    #' @param ... passed on to [set_report()]
+    #' @param ... Named values to record in [reporting_t], the argument names as keys.
     #'
     #' @return A new `evoland_db` object
     initialize = function(
