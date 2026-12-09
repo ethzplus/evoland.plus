@@ -369,8 +369,9 @@ and a table first created from one has none.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{x}}{If data.table, the data to commit; use \link{as_ducklake_db_t} for setting
-constraints. If character, treated as an in-DuckDB-memory table or view name.}
+      \item{\code{x}}{If data.table, the data to commit; its attributes, as set by the \verb{as_*_t()}
+constructors, define the key, partition and map columns. If character,
+treated as an in-DuckDB-memory table or view name.}
       \item{\code{table_name}}{Target table name to commit to.}
       \item{\code{method}}{Character, one of "overwrite", "append", "upsert" (upsert being an
 update for existing rows, and insert for new rows). "overwrite" replaces the table's

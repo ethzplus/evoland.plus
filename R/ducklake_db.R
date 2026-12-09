@@ -440,8 +440,9 @@ ducklake_db <- R6::R6Class(
     #' purpose is read from `x`'s attributes, and otherwise from the metadata the
     #' target table carries -- so a character `x` inherits the target's specs,
     #' and a table first created from one has none.
-    #' @param x If data.table, the data to commit; use [as_ducklake_db_t] for setting
-    #' constraints. If character, treated as an in-DuckDB-memory table or view name.
+    #' @param x If data.table, the data to commit; its attributes, as set by the `as_*_t()`
+    #' constructors, define the key, partition and map columns. If character,
+    #' treated as an in-DuckDB-memory table or view name.
     #' @param table_name Target table name to commit to.
     #' @param method Character, one of "overwrite", "append", "upsert" (upsert being an
     #' update for existing rows, and insert for new rows). "overwrite" replaces the table's

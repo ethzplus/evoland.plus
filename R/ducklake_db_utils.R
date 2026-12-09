@@ -25,7 +25,6 @@ NULL
 #'        MAP type, used to store named unnested lists from R.
 #' @param partition_cols Optional character vector. Used to specify columns for
 #'        hive style partitioning of the data files.
-#' @export
 as_ducklake_db_t <- function(
   x,
   class_name = character(),

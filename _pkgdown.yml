@@ -56,6 +56,3 @@ reference:
       - ducklake_db
       - runs_t
       - reporting_t
-  - title: Utilities
-    contents:
-      - util

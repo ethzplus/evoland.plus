@@ -1127,7 +1127,7 @@ expect_error(interp_db$fetch("no_such_table"), "does not exist")
 # the table's stored spec, which nothing validated the object against.
 uniq_db <- ducklake_db$new(path = tempfile("ducklake_db_uniq_"))
 uniq_db$commit(
-  as_ducklake_db_t(
+  evoland.plus:::as_ducklake_db_t(
     data.table::data.table(id = 1:2, alt = c("x", "y"), value = c(1, 2)),
     key_cols = "id",
     alternate_key_cols = "alt"
@@ -1140,7 +1140,7 @@ uniq_db$commit(
 # duplicate in it is caught
 expect_error(
   uniq_db$commit(
-    as_ducklake_db_t(
+    evoland.plus:::as_ducklake_db_t(
       data.table::data.table(id = 3:4, alt = c("z", "z"), value = c(3, 4)),
       key_cols = "id"
     ),
@@ -1154,7 +1154,7 @@ expect_error(
 # stored rows, so no constructor can have covered it
 expect_error(
   uniq_db$commit(
-    as_ducklake_db_t(
+    evoland.plus:::as_ducklake_db_t(
       data.table::data.table(id = 9L, alt = "x", value = 9),
       key_cols = "id",
       alternate_key_cols = "alt"
