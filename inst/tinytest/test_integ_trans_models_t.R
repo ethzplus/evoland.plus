@@ -327,19 +327,19 @@ expect_true(all(vapply(full_models_direct$learner_full, is.raw, logical(1))))
 deserialized_direct <- qs2::qs_deserialize(full_models_direct$learner_full[[1]])$reset()
 expect_equal(deserialized_direct, test_learner)
 
-# Test get_crossval_plots (requires mlr3viz)
+# Test crossval_plots (requires mlr3viz)
 if (!requireNamespace("mlr3viz", quietly = TRUE)) {
-  exit_file("mlr3viz not available; skipping get_crossval_plots tests")
+  exit_file("mlr3viz not available; skipping crossval_plots tests")
 }
 
 db$trans_models_t <- partial_models # overwrite learner_full
-plots <- get_crossval_plots(db)
+plots <- crossval_plots(db)
 expect_true(is.list(plots))
 expect_equal(length(plots), nrow(db$trans_models_t))
 expect_true(all(vapply(plots, inherits, logical(1), "gg")))
 
 # Filter by id_trans
-plots_filtered <- get_crossval_plots(db, id_trans = 2L)
+plots_filtered <- crossval_plots(db, id_trans = 2L)
 expect_equal(length(plots_filtered), 1L)
 plot_trans <- plots_filtered[[1]]
 expect_true(inherits(plot_trans, "gg"))

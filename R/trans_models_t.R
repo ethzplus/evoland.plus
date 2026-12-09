@@ -559,14 +559,14 @@ print.trans_models_t <- function(x, ...) {
   invisible(x)
 }
 
-#' @describeIn trans_models_t Deserialize cross-validation predictions and return
-#' plots via `mlr3viz::autoplot()`. Requires the `mlr3viz` package.
+#' @describeIn trans_models_t Deserialize the cross-validation predictions and return their
+#' plots, made with `mlr3viz::autoplot()`, one per model. Requires the `mlr3viz` package.
 #' @param db [evoland_db] instance
 #' @param id_run Optional integer; filter by run ID.
 #' @param id_trans Optional integer; filter by transition ID.
 #' @param ... Passed to [mlr3viz::autoplot.PredictionClassif()]
 #' @export
-get_crossval_plots <- function(db, id_run = NULL, id_trans = NULL, ...) {
+crossval_plots <- function(db, id_run = NULL, id_trans = NULL, ...) {
   require_suggested("mlr3viz", "plot cross-validation predictions")
 
   where_clauses <- c()

@@ -6,7 +6,7 @@
 \alias{fit_partial_models}
 \alias{fit_full_models}
 \alias{print.trans_models_t}
-\alias{get_crossval_plots}
+\alias{crossval_plots}
 \title{Create Transition Models Table}
 \usage{
 as_trans_models_t(x)
@@ -36,7 +36,7 @@ fit_full_models(
 
 \method{print}{trans_models_t}(x, ...)
 
-get_crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
+crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 }
 \arguments{
 \item{x}{A list or data.frame coercible to a data.table}
@@ -125,7 +125,7 @@ partial model per transition by \code{select_score}, reconstructs its learner fr
 have been run first.
 }
 
-\item \code{get_crossval_plots()}: Deserialize cross-validation predictions and return
-plots via \code{mlr3viz::autoplot()}. Requires the \code{mlr3viz} package.
+\item \code{crossval_plots()}: Deserialize the cross-validation predictions and return their
+plots, made with \code{mlr3viz::autoplot()}, one per model. Requires the \code{mlr3viz} package.
 
 }}
