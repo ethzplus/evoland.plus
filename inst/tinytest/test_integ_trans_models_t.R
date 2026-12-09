@@ -254,7 +254,8 @@ fit_sampled <- function() {
   ))
 }
 full_direct_t1_sampled <- fit_sampled()
-sampled_rows <- qs2::qs_deserialize(full_direct_t1_sampled$learner_full[[1L]])$state$train_task$row_ids
+sampled_learner <- qs2::qs_deserialize(full_direct_t1_sampled$learner_full[[1L]])
+sampled_rows <- sampled_learner$state$train_task$row_ids
 expect_equal(c(table(task_t1$truth(sampled_rows))), c("TRUE" = 50L, "FALSE" = 50L))
 class_share <- function(models) {
   tab <- qs2::qs_deserialize(models$learner_full[[1L]])$model$tab
