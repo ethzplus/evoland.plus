@@ -13,15 +13,14 @@
 #'    ([adjusted_trans_pot_v()]), the viable transitions, the quantity of change per
 #'    transition and the allocation parameters;
 #' 3. hands the context to the allocator, once per run, which returns the posterior map;
-#' 4. commits the maps of all runs to `lulc_data_t`, together with the neighbor predictors the
-#'    next period is predicted from, in one transaction.
+#' 4. commits the maps of all runs to `lulc_data_t`, in which the neighbor predictors of the
+#'    next period are counted, see [neighbor_predictors].
 #'
 #' `allocate_one_period()` runs steps 1-3 for one period and returns the maps without
 #' committing them. Use it to write your own loop: edit `trans_pot_t` between prediction and
 #' allocation (e.g. theory-driven shifts in potential due to policy interventions), edit the
 #' allocated map afterwards, or draw an ensemble of single-period realisations. Commit the map
-#' with `db$commit(x, "lulc_data_t", method = "upsert")` and, if a later period follows, run
-#' `db$upsert_new_neighbors(id_period_post)`.
+#' with `db$commit(x, "lulc_data_t", method = "upsert")`.
 #'
 #' The allocator is one of [alloc_clumpy_spec()] (stochastic, unbiased; the default),
 #' [alloc_greedy_spec()] (deterministic rank-and-fill) or [alloc_dinamica_spec()] (Dinamica
@@ -80,10 +79,6 @@
 #'   takes the parent's potentials where a run branches off, see Description.
 #' @param force_predict Logical; if `TRUE`, predict the transition potentials even if
 #'   `trans_pot_t` already holds them for that run and the period.
-#' @param update_neighbors Logical; whether to recompute the neighbor predictors after the last
-#'   period (default `TRUE`). Intermediate periods are always updated, since the next period's
-#'   prediction reads them. Set `FALSE` when nothing is allocated onwards from the last period,
-#'   e.g. for single-period ensembles.
 #' @param checkpoint Logical; if `TRUE`, run the database's `$checkpoint()` once, after the
 #'   last period (default `FALSE`). Every allocated period adds a snapshot to the catalog,
 #'   and DuckLake neither expires snapshots nor merges small files on its own, so a study
@@ -95,7 +90,7 @@
 #' @param compute Name of the mirai compute profile to allocate the runs of a period on, see
 #'   [map_evoland()].
 #'
-#' @return `allocate()`: called for its side effects on `lulc_data_t` and `pred_data_t`;
+#' @return `allocate()`: called for its side effects on `lulc_data_t` and `trans_pot_t`;
 #'   returns `NULL` invisibly. `allocate_one_period()`: an [lulc_data_t] with the posterior
 #'   map of each run.
 #'
@@ -113,7 +108,6 @@ allocate <- function(
   select_maximize,
   id_run = 0L,
   force_predict = FALSE,
-  update_neighbors = TRUE,
   checkpoint = FALSE,
   compute = "default"
 ) {
@@ -176,15 +170,7 @@ allocate <- function(
       data.table::rbindlist() |>
       as_lulc_data_t()
 
-    # the maps and the neighbor counts derived from them land together or not at all
-    db$transaction({
-      db$commit(posterior, "lulc_data_t", method = "upsert")
-      if (update_neighbors || id_period_post != max(id_periods)) {
-        for (run in todo[["id_run"]]) {
-          db$upsert_new_neighbors(id_period_post, id_run = run)
-        }
-      }
-    })
+    db$commit(posterior, "lulc_data_t", method = "upsert")
   }
 
   if (checkpoint) {

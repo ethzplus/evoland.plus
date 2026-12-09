@@ -157,12 +157,7 @@ Now we add a simple set of neighbor relations as predictors.
 ```{r}
 #| label: predictors4
 #| code-fold: true
-db$set_neighbors(
-  max_distance = 1000,
-  distance_breaks = c(0, 300, 1000),
-  quiet = TRUE
-)
-db$generate_neighbor_predictors()
+db$add_predictor_neighbors(distance_breaks = c(0, 300, 1000))
 ```
 
 ## Calibration

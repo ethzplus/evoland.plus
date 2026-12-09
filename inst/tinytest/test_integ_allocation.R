@@ -113,8 +113,7 @@ expect_message(
 )
 expect_equal(nrow(lulc_of(3L, 4L)), 900L)
 
-# force_predict predicts again, also with prefetching
-options("evoland.plus.use_prefetch_predict" = TRUE)
+# force_predict predicts again
 expect_message(
   allocate(
     db,
@@ -127,7 +126,6 @@ expect_message(
   ),
   "Predicting transition potential"
 )
-options("evoland.plus.use_prefetch_predict" = NULL)
 
 # --------------------------------------------------------------------------
 # several periods: run 2 allocates period 3 from the observed period 2, then period 4 from its
@@ -159,7 +157,8 @@ expect_equal(
   changes_by_trans(lulc_of(2L, 4L), anterior = lulc_of(2L, 3L)),
   ctx_4$quota[, .(id_trans, N = quota)]
 )
-# potentials were predicted, and neighbor predictors written, for both periods under run 2
+# potentials were predicted for both periods under run 2, those of period 4 from the
+# neighbor counts in run 2's LULC data of period 3
 expect_equal(
   db$get_query(
     "select id_period_post, count(*) as n from dl_db.trans_pot_t where id_run = 2
@@ -169,13 +168,6 @@ expect_equal(
     id_period_post = 3:4,
     n = c(n_potentials(lulc_of(0L, 2L)), n_potentials(lulc_of(2L, 3L)))
   )
-)
-expect_equal(
-  db$get_query(
-    "select distinct id_period from dl_db.pred_data_t where id_run = 2 order by all",
-    as_atomic = TRUE
-  ),
-  3:4
 )
 
 # --------------------------------------------------------------------------
@@ -236,25 +228,15 @@ expect_equal(
 )
 
 # --------------------------------------------------------------------------
-# update_neighbors = FALSE skips the neighbor predictors after the last requested period
+# checkpoint = TRUE checkpoints once after the last period: with a retention of zero, every
+# older snapshot is expired. DuckLake cannot unset the option again; nothing below checkpoints
 # --------------------------------------------------------------------------
 db$runs_t <- as_runs_t(rbind(
   db$runs_t,
-  list(
-    id_run = 5,
-    parent_id_run = 3,
-    description = "no neighbour update",
-    id_period_eval_start = 4
-  ),
+  list(id_run = 5, parent_id_run = 3, description = "checkpoint", id_period_eval_start = 4),
   fill = TRUE
 ))
-count_run_5_preds <- function() {
-  db$get_query(
-    "select count(*) from dl_db.pred_data_t where id_run = 5 and id_period = 4",
-    as_atomic = TRUE
-  )
-}
-alloc_run_5 <- function(update_neighbors, checkpoint = FALSE) {
+alloc_run_5 <- function(checkpoint = FALSE) {
   allocate(
     db,
     id_periods = 4L,
@@ -262,29 +244,21 @@ alloc_run_5 <- function(update_neighbors, checkpoint = FALSE) {
     select_score = "classif.auc",
     select_maximize = TRUE,
     id_run = 5L,
-    update_neighbors = update_neighbors,
     checkpoint = checkpoint
   )
 }
-expect_message(alloc_run_5(update_neighbors = FALSE), "Allocating with greedy")
-expect_equal(count_run_5_preds(), 0)
-expect_message(alloc_run_5(update_neighbors = TRUE), "Allocating with greedy")
-expect_true(count_run_5_preds() > 0)
-
-# checkpoint = TRUE checkpoints once after the last period: with a retention of zero, every
-# older snapshot is expired. DuckLake cannot unset the option again; nothing below checkpoints
 count_snapshots <- function() {
   db$get_query("select count(*) from ducklake_snapshots(dl_db)", as_atomic = TRUE)
 }
 db$execute("call dl_db.set_option('expire_older_than', '0 seconds')")
 # allocating one period commits once
 snapshots_before <- count_snapshots()
-expect_message(alloc_run_5(update_neighbors = FALSE), "Allocating with greedy")
+expect_message(alloc_run_5(), "Allocating with greedy")
 expect_equal(count_snapshots(), snapshots_before + 1)
 # the allocation commits once more, then the checkpoint expires every snapshot before its own
 # two: one flushes the inlined rows to files, one merges adjacent files
 expect_message(
-  alloc_run_5(update_neighbors = FALSE, checkpoint = TRUE),
+  alloc_run_5(checkpoint = TRUE),
   "Allocating with greedy"
 )
 expect_equal(count_snapshots(), 2)
@@ -378,8 +352,7 @@ alloc_clumpy <- function(id_run) {
     allocator = alloc_clumpy_spec(),
     select_score = "classif.auc",
     select_maximize = TRUE,
-    id_run = id_run,
-    update_neighbors = FALSE
+    id_run = id_run
   ))
 }
 set.seed(1)

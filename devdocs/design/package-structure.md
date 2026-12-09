@@ -52,7 +52,7 @@ This also leaves room for ad-hoc adaptations in a specific analysis: a table can
 ## Allocation backends
 
 Allocation (placing the projected quantity of change on the map) runs through one entry point, `allocate()` (`R/allocate.R`).
-For each period it predicts the transition potentials if needed, gathers everything an allocator reads into an allocation context (anterior map, adjusted potentials, viable transitions, quantity of change, allocation parameters, and on demand a raster grid), hands the context to the allocator, and commits the posterior map together with the neighbor predictors derived from it.
+For each period it predicts the transition potentials if needed, gathers everything an allocator reads into an allocation context (anterior map, adjusted potentials, viable transitions, quantity of change, allocation parameters, and on demand a raster grid), hands the context to the allocator, and commits the posterior map, from which the neighbor predictors of the next period are counted.
 An allocator is a specification (`alloc_*_spec()`) holding its arguments and a function from context to posterior map; it does not touch the database.
 There are three interchangeable allocators:
 

@@ -24,7 +24,7 @@ PRED_DATA_T <- table_spec(
 #'
 #' Construct and validate a `pred_data_t` objects, which are used to store predictor
 #' data. Different data types (float, int, bool) have different subclasses
-#' (pred_data_t_float, ...)
+#' (pred_data_t_float, ...). Neighbor predictors are not stored, see [neighbor_predictors].
 #'
 #' @name pred_data_t
 #' @include ducklake_db_utils.R
@@ -63,6 +63,7 @@ print.pred_data_t <- function(x, nrow = 10, ...) {
 
 #' @describeIn pred_data_t Check if predictor data is complete, i.e. each entry in
 #' [pred_meta_t] is either present in period 0 or for all other periods for a given run.
+#' Neighbor predictors are left out, see [neighbor_predictors].
 pred_data_available_v <- function(self) {
   self$get_query(
     read_sql("pred_data_present.sql"),
@@ -75,6 +76,7 @@ pred_data_available_v <- function(self) {
 
 #' @describeIn pred_data_t Get transitions along with their predictor data in a wide data.table
 #' @param self, [evoland_db] instance to query
+#' @param private The private fields of `self`
 #' @param id_trans Integer transition ID, see [trans_meta_t]
 #' @param id_pred Optional integer vector of predictor IDs to include; if
 #'        missing, use all predictor IDs from [pred_meta_t]
@@ -87,6 +89,7 @@ pred_data_available_v <- function(self) {
 #'         id_period_anterior so that subsampling and order-sensitive learners replay
 pred_wide_train_v <- function(
   self,
+  private,
   id_trans,
   id_pred,
   id_period_anterior = NULL,
@@ -116,6 +119,10 @@ pred_wide_train_v <- function(
     }
   }
 
+  neighbors <- neighbor_pred_meta(pred_meta_t, id_pred)
+  # neighbor predictors are counted below: pivoting their empty columns would cost DuckDB about
+  # as much memory as the stored predictors
+  stored <- setdiff(id_pred, neighbors[["id_pred"]])
   result <-
     self$get_query(
       read_sql("pred_wide_train.sql"),
@@ -124,17 +131,26 @@ pred_wide_train_v <- function(
       pred_data_read_expr = self$get_read_expr("pred_data_t", id_run = id_run),
       trans_meta_read_expr = self$get_read_expr("trans_meta_t"),
       id_trans = id_trans,
-      id_pred = id_pred,
+      id_pred = stored,
       id_period_anterior_filter = if (is.null(id_period_anterior)) {
         DBI::SQL("true")
       } else {
         self$interpolate_sql("id_period in ({as.integer(id_period_anterior)*})")
       },
-      pred_cols = paste0("id_pred_", id_pred)
+      pred_cols = paste0("id_pred_", stored, recycle0 = TRUE)
     )
 
-  set_pred_coltypes(result, pred_meta_t)
-
+  if (nrow(neighbors) > 0L) {
+    cols <- paste0("id_pred_", neighbors[["id_pred"]])
+    for (period in unique(result[["id_period_anterior"]])) {
+      result[
+        cached_neighbor_counts(self, private, period, id_run),
+        on = c("id_coord", id_period_anterior = "id_period"),
+        (cols) := mget(paste0("i.", cols))
+      ]
+    }
+  }
+  finish_pred_wide(result, pred_meta_t, id_pred, stored)
   result
 }
 
@@ -176,6 +192,10 @@ pred_wide_predict_v <- function(
   )
   stopifnot("no predictors in trans_preds_t for the transition(s)" = length(id_pred) > 0L)
 
+  pred_meta_t <- self$pred_meta_t
+  neighbors <- neighbor_pred_meta(pred_meta_t, id_pred)
+  # neighbor predictors are counted below, see pred_wide_train_v()
+  stored <- setdiff(id_pred, neighbors[["id_pred"]])
   result <-
     self$get_query(
       read_sql("pred_wide_predict.sql"),
@@ -185,13 +205,32 @@ pred_wide_predict_v <- function(
       pred_data_read_expr = self$get_read_expr("pred_data_t", id_run = id_run),
       trans_condition = trans_condition,
       id_period_anterior = id_period_anterior,
-      id_pred = id_pred,
-      pred_cols = paste0("id_pred_", id_pred)
+      id_pred = stored,
+      pred_cols = paste0("id_pred_", stored, recycle0 = TRUE)
     )
 
-  set_pred_coltypes(result, self$pred_meta_t)
-
+  if (nrow(neighbors) > 0L) {
+    cols <- paste0("id_pred_", neighbors[["id_pred"]])
+    result[
+      count_neighbors(self, neighbors, id_period_anterior, id_run, result[["id_coord"]]),
+      on = "id_coord",
+      (cols) := mget(paste0("i.", cols))
+    ]
+  }
+  finish_pred_wide(result, pred_meta_t, id_pred, stored)
   result
+}
+
+# Cast and fill the predictor columns of a design matrix, and order them by id_pred, by
+# reference
+finish_pred_wide <- function(result, pred_meta_t, id_pred, stored) {
+  # without a stored predictor, the pivot's column list is NULL, and so is its column's name
+  if (length(stored) == 0L) {
+    result[, "NULL" := NULL]
+  }
+  set_pred_coltypes(result, pred_meta_t)
+  pred_cols <- paste0("id_pred_", id_pred)
+  data.table::setcolorder(result, c(setdiff(names(result), pred_cols), pred_cols))
 }
 
 #' @describeIn pred_data_t In-place casting of predictor columns to their

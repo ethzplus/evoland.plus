@@ -36,7 +36,7 @@ flowchart LR
 ```
 
 Calibration happens once, on the observed periods.
-Extrapolation is autoregressive: each allocated map is the starting point for the next period, so neighborhood predictors are recomputed from it before the transition potentials for the next period are predicted with the already calibrated models.
+Extrapolation is autoregressive: each allocated map is the starting point for the next period, so neighborhood predictors are counted on it when the transition potentials for the next period are predicted with the already calibrated models.
 Evaluation compares allocated maps with observations withheld from calibration (a backcast), scores ensembles as probabilistic forecasts, and summarises them as per-cell change frequencies.
 
 The pink boxes are what may vary between runs (`runs_t`). The setup tables (`coords_t`, `periods_t`, `lulc_meta_t`) are not keyed on `id_run`, so they are the same for every run.

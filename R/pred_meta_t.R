@@ -42,7 +42,10 @@ PRED_META_T <- table_spec(
       "Value of the [coords_t] coordinate points that are not explicitly stored in",
       "[pred_data_t]"
     ),
-    neighbor_relation = "For neighbor predictors: all `id_lulc` x `distance_class` combinations to be counted"
+    neighbor_relation = paste(
+      "For neighbor predictors: the class counted, `id_lulc`, and the bounds of the distance",
+      "interval, `distance_min` and `distance_max`; see [neighbor_predictors]"
+    )
   ),
   key_cols = "name",
   alternate_key_cols = "id_pred",

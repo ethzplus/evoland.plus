@@ -17,7 +17,7 @@ This file covers what those don't decide, and where this package deliberately di
 | Coercing constructor             | `as_<entity>_t(x)`                          | `as_periods_t()`                         |
 | Constructor from a specification | `create_<entity>_t(...)`                    | `create_periods_t(period_length_str =)`  |
 | View (computed, not stored)      | `<name>_v`                                  | `trans_v`, `adjusted_trans_pot_v`        |
-| Rcpp export                      | `<name>_cpp`                                | `distance_neighbors_cpp()`               |
+| Rcpp export                      | `<name>_cpp`                                | `neighbor_counts_cpp()`                  |
 | Function bound as an R6 method   | takes `self` (and `private`, `super`) first | `set_full_trans_preds(self, reset)`      |
 | Constant                         | `SCREAMING_SNAKE_CASE`                      | `TRANSIENT_CATALOG_ERRORS`               |
 

@@ -359,7 +359,6 @@ expect_message(
   db$trans_models_t <- db$fit_full_models(learner = mlr3::lrn("classif.rpart")),
   "Fitting full"
 )
-options("evoland.plus.use_prefetch_predict" = FALSE)
 expect_message(
   db$predict_trans_pot(id_period_post = 4, select_score = "no.crossval", select_maximize = TRUE),
   "Predicting transition 4/4 (id_trans=4)",
@@ -374,7 +373,6 @@ expect_silent(
 expect_silent(
   db$predict_trans_pot(id_period_post = 4, select_score = "classif.bogus", select_maximize = TRUE)
 )
-options("evoland.plus.use_prefetch_predict" = TRUE)
 expect_message(
   db$predict_trans_pot(
     id_period_post = 4,
