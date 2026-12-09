@@ -186,7 +186,10 @@ preds <- as_pred_data_t(
   ]
 )
 pred_rast <- terra::rast(preds, coords = coords_t)
-expect_equal(names(pred_rast), c("id_run_0_id_period_0_id_pred_1", "id_run_0_id_period_0_id_pred_2"))
+expect_equal(
+  names(pred_rast),
+  c("id_run_0_id_period_0_id_pred_1", "id_run_0_id_period_0_id_pred_2")
+)
 expect_equal(
   terra::extract(pred_rast, coords_t[id_coord <= 3L])[["value"]],
   c(11, 12, 13, 21, 22, 23)
