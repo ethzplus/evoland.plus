@@ -64,19 +64,19 @@ Files already in the cache are not downloaded again.
 
 # Read the raster and extract its values
 
-We read the cached file with `terra` and extract one value per coordinate point with `extract_using_coords_t()`.
+We read the cached file with `terra` and extract one value per coordinate point with terra's `extract()`, which takes our `coords_t` as the locations.
 
 ```{r}
 #| label: extract
 accessibility_at_coords <-
   terra::rast(fetched$local_path) |>
-  extract_using_coords_t(db$coords_t)
+  terra::extract(db$coords_t)
 accessibility_at_coords
 ```
 
 Each of the 1600 coordinate points received a value.
-`extract_using_coords_t()` reads the raster cell that contains each point, without resampling; a raster on another grid should first be brought onto the grid of the coordinates, e.g. with `terra::project()` or `terra::resample()`.
-It also accepts a `SpatVector`, see `?extract_using_coords_t`.
+`extract()` reads the raster cell that contains each point, without resampling; a raster on another grid should first be brought onto the grid of the coordinates, e.g. with `terra::project()` or `terra::resample()`.
+It also accepts a `SpatVector`, see `?terra_methods`.
 
 # Add the predictor
 

@@ -256,12 +256,12 @@ lulc_colors <- data.frame(value = 1:4, color = c("#91B690", "#EB9486", "#F3DE8A"
 plot(landscape$lulc, nc = 3, col = lulc_colors)
 ```
 
-We now extract the generated values at our coordinates using `extract_using_coords_t`, giving us a tabular representation of `id_coord, id_period, src_class` tuples.
+We now extract the generated values at our coordinates using terra's `extract()`, giving us a tabular representation of `id_coord, id_period, src_class` tuples.
 In a second step, we join in a long representation of the LULC metadata, associating `id_lulc` with `src_class`.
 
 ```{r}
 #| label: extract-and-join-lulc
-synthetic_at_coords <- extract_using_coords_t(landscape$lulc, db$coords_t)
+synthetic_at_coords <- extract(landscape$lulc, db$coords_t)
 
 synthetic_joint_meta <-
   synthetic_at_coords[, .(
@@ -297,8 +297,8 @@ trans_v(db)[id_lulc_anterior != id_lulc_posterior]
 
 ## Add Predictors and Neighbors
 
-You have seen above how [`extract_using_coords_t`](../reference/util_terra.html) can be used to transform a `SpatRaster` into a tabular form.
-It can also be used with `SpatVector` objects, and the resulting tables need not just be LULC data: we use it to extract the drivers of the synthetic landscape as predictors.
+You have seen above how [`extract()`](../reference/terra_methods.html) at a `coords_t` transforms a `SpatRaster` into a tabular form.
+It also accepts `SpatVector` objects, and the resulting tables need not just be LULC data: we use it to extract the drivers of the synthetic landscape as predictors.
 Two of them, `accessibility` and `site_quality`, drive the change; `random_nuisance` does not, and a good model should learn to ignore it.
 
 The drivers do not change over time, so we store them under the static period `0`.
@@ -310,7 +310,7 @@ The metadata holds a `fill_value` used to define what value should be used at a 
 #| fig-asp: 0.3
 plot(landscape$drivers, nc = 3)
 
-drivers_at_coords <- extract_using_coords_t(landscape$drivers, db$coords_t)
+drivers_at_coords <- extract(landscape$drivers, db$coords_t)
 for (driver in names(landscape$drivers)) {
   add_predictor(
     db,
@@ -459,7 +459,7 @@ allocate(
 
 ## Visualization
 
-Finally, we can extract the simulated LULC maps into `SpatRaster` objects to visualize them.
+Finally, we lay the simulated land use out as a `SpatRaster` to visualize it.
 
 ```{r}
 #| label: visualization-cats
@@ -468,7 +468,7 @@ labels <- db$periods_t[
   paste0(year(start_date), " to ", year(end_date))
 ]
 plot_maps <-
-  lulc_data_as_rast(db) |>
+  rast(db$lulc_data_t, coords = db$coords_t) |>
   categories(
     layer = 0, # set for all layers
     value = data.frame(id = 1:4, name = db$lulc_meta_t$pretty_name)

@@ -16,9 +16,11 @@ LULC_DATA_T <- table_spec(
 
 #' Create LULC Data Table
 #'
-#' Creates an `lulc_data_t` table and validates that it matches the schema.
+#' Creates an `lulc_data_t` table and validates that it matches the schema. To lay it out as
+#' a raster, use `terra::rast(x, coords = db$coords_t)`, see [terra_methods].
 #'
 #' @name lulc_data_t
+#' @aliases lulc_data_t-class
 #' @include ducklake_db_utils.R
 #'
 #' @param x An object that can be passed to [data.table::setDT()]
@@ -31,7 +33,7 @@ as_lulc_data_t <- function(x) {
 }
 
 #' @export
-#' @describeIn lulc_data_t Print an lulc_data_t object, passing params to data.table print
+#' @rdname lulc_data_t
 #' @param nrow see [data.table::print.data.table]
 #' @param ... passed to [data.table::print.data.table]
 print.lulc_data_t <- function(x, nrow = 10, ...) {
@@ -50,30 +52,4 @@ print.lulc_data_t <- function(x, nrow = 10, ...) {
   }
   NextMethod(nrow = nrow, ...)
   invisible(x)
-}
-
-#' @describeIn lulc_data_t Retrieve LULC data as SpatRaster
-#' @param id_period Integer or vector of integers specifying which periods to
-#' retrieve; returned as layers. `NULL` (default) retrieves every period.
-#' @param db An [evoland_db] instance
-#' @param id_run Integer; the run whose land use is read, through its lineage
-#' @export
-lulc_data_as_rast <- function(db, id_period = NULL, id_run = 0L) {
-  # Build query to join lulc_data_t with coords_t
-  where_clause <- NULL
-  if (!is.null(id_period)) {
-    where_clause <- db$interpolate_sql("id_period in ({id_period*})")
-  }
-
-  data <- db$fetch("lulc_data_t", where = where_clause, id_run = id_run)
-
-  if (nrow(data) == 0L) {
-    stop("No LULC data found for the specified periods")
-  }
-
-  tabular_to_raster(
-    data = data,
-    coords = db$coords_minimal,
-    value_col = "id_lulc"
-  )
 }

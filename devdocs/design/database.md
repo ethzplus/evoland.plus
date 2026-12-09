@@ -222,8 +222,8 @@ Triangular or hexagonal tilings, and a polygon column describing the surface eac
 The CRS and grid geometry are stored as table metadata: `epsg`, the bounding box (`xmin`, `xmax`, `ymin`, `ymax`) and `resolution` for regular grids.
 
 Every other spatial table refers to `id_coord` instead of carrying coordinates, so data are stored in long format, one row per coordinate point.
-To turn a slice of `lulc_data_t` or `pred_data_t` back into a map, join it to `coords_t` and rasterize the points with `terra::rasterize()` against a template built from the grid metadata (see `lulc_data_as_rast()`).
-This works for irregular coordinate points as well as for dense grids.
+To turn a slice of `lulc_data_t` back into a map, `terra::rast(x, coords = db$coords_t)` lays it out on a template built from the grid metadata; this accepts irregular coordinate points as well as dense grids.
+Other tables join the coordinates and use terra's `rast(type = "xyz")`, which needs a regular grid.
 
 ### `periods_t`
 

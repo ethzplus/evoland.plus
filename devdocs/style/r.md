@@ -111,6 +111,7 @@ A function's name says what it does, and so whether it touches the database:
 - `derive_*`, `fit_*` and `*_v` leave the database as it is; the caller commits what they return: `db$trans_meta_t <- derive_trans_meta_t(db)`.
 - `add_*`, `predict_*` and `allocate()` commit and return invisibly.
 - Conversions are methods for the other package's generic, not functions of our own: `as_coords_t()` for a `SpatRaster`, a `terra::rast()` method for a table. Don't write a generic for a workflow step that has one method.
+- terra's generics are S4: a method for a table class needs the class registered with `methods::setOldClass()` first, so that it wins over terra's method for data.frames (`R/util_terra.R`).
 
 ## R6 classes and functions on the database
 

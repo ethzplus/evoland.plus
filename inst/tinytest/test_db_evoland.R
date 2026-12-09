@@ -169,15 +169,20 @@ db$delete_from("trans_viability_t", where = "id_trans = 4")
 expect_equal(viable_ids(2L), 1:4)
 db$trans_viability_t <- as_trans_viability_t(list(id_run = 0L, id_trans = 4L, is_viable = TRUE))
 
-# fetch back as rast
+# lay the land use out as a raster; the table binding keeps the class that terra::rast()
+# dispatches on, through subsetting too, while $fetch() returns a plain data.table
 expect_equal(
-  lulc_data_as_rast(db)["id_run_0_id_period_1"],
-  m <- lulc_data_as_rast(db, id_period = 1L)
+  terra::rast(db$lulc_data_t, coords = db$coords_t)["id_run_0_id_period_1"],
+  m <- terra::rast(db$lulc_data_t[id_period == 1L], coords = db$coords_t)
 )
 expect_length(as.vector(m["id_run_0_id_period_1"]), 900L)
 expect_equal(
   unique(db$lulc_data_t$id_lulc),
   unique(as.vector(m["id_run_0_id_period_1"]))
+)
+expect_equal(
+  terra::rast(as_lulc_data_t(db$fetch("lulc_data_t", id_run = 0L)), coords = db$coords_minimal),
+  terra::rast(db$lulc_data_t, coords = db$coords_t)
 )
 
 # add predictor via sugar add_predictor()

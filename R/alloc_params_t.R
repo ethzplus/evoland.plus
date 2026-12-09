@@ -268,7 +268,14 @@ derive_alloc_params_t <- function(db, id_period_post = NULL, id_run = 0L) {
     message(glue::glue("  Processing period {period_ant} -> {period_post}"))
 
     # Get LULC data as rasters for both periods
-    lulc_rast <- lulc_data_as_rast(db, id_period = c(period_ant, period_post), id_run = id_run)
+    lulc_rast <-
+      db$fetch(
+        "lulc_data_t",
+        where = db$interpolate_sql("id_period in ({c(period_ant, period_post)*})"),
+        id_run = id_run
+      ) |>
+      as_lulc_data_t() |>
+      terra::rast(coords = db$coords_minimal)
 
     # Loop over transitions
     for (j in seq_len(nrow(viable_trans))) {

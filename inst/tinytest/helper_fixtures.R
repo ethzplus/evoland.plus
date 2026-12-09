@@ -43,7 +43,7 @@ fixture_lulc_meta_t <- function() {
 }
 
 fixture_lulc_data_t <- function(landscape, coords) {
-  extract_using_coords_t(landscape$lulc, coords)[, .(
+  terra::extract(landscape$lulc, coords)[, .(
     id_run = 0L,
     id_coord,
     id_lulc = as.integer(value),
@@ -101,7 +101,7 @@ fixture_pred_meta_t <- function() {
 # - soil type (static, period 0) is the nuisance field, which the process ignores.
 fixture_pred_data_t <- function(landscape, coords) {
   drivers <- data.table::dcast(
-    extract_using_coords_t(landscape$drivers, coords),
+    terra::extract(landscape$drivers, coords),
     id_coord ~ layer,
     value.var = "value"
   )

@@ -118,7 +118,7 @@ lulc_palette <- data.frame(
 plot(landscape$lulc, nc = 3, col = lulc_palette)
 
 db$lulc_data_t <-
-  extract_using_coords_t(landscape$lulc, db$coords_t)[,
+  terra::extract(landscape$lulc, db$coords_t)[,
     .(
       id_run = 0L,
       id_coord,
@@ -138,7 +138,7 @@ The drivers of the synthetic landscape serve as static predictors: `accessibilit
 #| fig-asp: 0.3
 plot(landscape$drivers, nc = 3)
 
-drivers_at_coords <- extract_using_coords_t(landscape$drivers, db$coords_t)
+drivers_at_coords <- terra::extract(landscape$drivers, db$coords_t)
 for (driver in names(landscape$drivers)) {
   add_predictor(
     db,
@@ -345,12 +345,15 @@ change_maps <-
       mode_simulated = id_lulc_simulated |> tabulate() |> which.max() |> as.double()
     ),
     by = .(id_coord)
+  ][
+    db$coords_t,
+    on = .(id_coord),
+    .(lon, lat, n_changed, p_changed, observed, mode_simulated)
   ] |>
-  data.table::melt(id.vars = "id_coord") |>
-  tabular_to_raster(coords = db$coords_minimal, value_col = "value")
+  terra::rast(type = "xyz", crs = "EPSG:3857")
 ```
 
-The chunk above melts these four per-cell summaries into long form and rasterizes them with `tabular_to_raster()`, producing one map layer per statistic. Below we plot the change-frequency layer as a heatmap.
+The chunk above joins these four per-cell summaries to the coordinates and rasterizes them with terra's `rast(type = "xyz")`, producing one map layer per statistic. Below we plot the change-frequency layer as a heatmap.
 
 ## Heatmap of stochastic change consistency
 
@@ -359,7 +362,7 @@ The chunk above melts these four per-cell summaries into long form and rasterize
 #| fig-width: 4
 #| fig-height: 4
 plot(
-  change_maps$variable_p_variable_changed,
+  change_maps$p_changed,
   main = "Share of runs in which a cell changes class"
 )
 ```
@@ -385,8 +388,9 @@ Rather than printing 30 static panels, we stitch the realizations into a short l
 #| fig-height: 3
 #| fig-cap: "Each frame is one stochastic allocation of the single extrapolated period."
 realisation_rasters <-
-  simulated_extrap |>
-  tabular_to_raster(coords = db$coords_minimal, value_col = "id_lulc_simulated")
+  db$fetch("lulc_data_t", id_run = NULL, where = "id_run > 0 and id_period = 4") |>
+  as_lulc_data_t() |>
+  terra::rast(coords = db$coords_t)
 
 # one plot per layer -> one GIF frame per realization
 for (i in seq_len(terra::nlyr(realisation_rasters))) {
@@ -415,8 +419,12 @@ urban_frequency <-
       p_urban = mean(id_lulc_simulated == 3L) # urban id
     ),
     by = .(id_coord)
+  ][
+    db$coords_t,
+    on = .(id_coord),
+    .(lon, lat, p_urban)
   ] |>
-  tabular_to_raster(db$coords_minimal, value_col = "p_urban")
+  terra::rast(type = "xyz", crs = "EPSG:3857")
 
 plot(
   urban_frequency,

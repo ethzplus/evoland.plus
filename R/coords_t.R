@@ -18,15 +18,20 @@ COORDS_T <- table_spec(
 #' boundaries) or with arbitrary distribution (e.g. square, hexagonal, voronoi, polygon
 #' tesselations).
 #'
+#' `as_coords_t()` casts and validates a table. For a [terra::SpatRaster] with an EPSG CRS,
+#' it returns one coordinate point per cell, numbered row by row from the top left; the
+#' raster's values are ignored.
+#'
 #' @param x A table that can be coerced to a valid `coords_t` object, or a
 #'   [terra::SpatRaster] whose cell centres become the coordinate points.
 #' @param ... Passed on to methods.
 #'
 #' @name coords_t
+#' @aliases coords_t-class
 #' @include ducklake_db_utils.R
 NULL
 
-#' @describeIn coords_t Cast and validate as coords_t
+#' @rdname coords_t
 #' @eval table_spec_rd(COORDS_T)
 #' @examples
 #' # a square grid of 100 m cells
@@ -46,8 +51,7 @@ as_coords_t.default <- function(x, ...) {
   as_table_t(x, COORDS_T)
 }
 
-#' @describeIn coords_t One coordinate point per cell of a raster with an EPSG CRS, numbered
-#'   row by row from the top left; the raster's values are ignored.
+#' @rdname coords_t
 #' @export
 as_coords_t.SpatRaster <- function(x, ...) {
   epsg <- as.integer(terra::crs(x, describe = TRUE)[["code"]])
@@ -71,7 +75,7 @@ as_coords_t.SpatRaster <- function(x, ...) {
 }
 
 #' @export
-#' @describeIn coords_t Print a coords_t object, passing params to data.table print
+#' @rdname coords_t
 #' @param nrow see [data.table::print.data.table]
 #' @param ... passed to [data.table::print.data.table]
 print.coords_t <- function(x, nrow = 10, ...) {

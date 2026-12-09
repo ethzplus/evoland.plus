@@ -2,6 +2,7 @@
 % Please edit documentation in R/coords_t.R
 \name{coords_t}
 \alias{coords_t}
+\alias{coords_t-class}
 \alias{as_coords_t}
 \alias{as_coords_t.SpatRaster}
 \alias{print.coords_t}
@@ -36,19 +37,11 @@ declared as points, you can describe sparse domains (e.g. following polity
 boundaries) or with arbitrary distribution (e.g. square, hexagonal, voronoi, polygon
 tesselations).
 }
-\section{Methods (by generic)}{
-\itemize{
-\item \code{print(coords_t)}: Print a coords_t object, passing params to data.table print
-
-}}
-\section{Functions}{
-\itemize{
-\item \code{as_coords_t()}: Cast and validate as coords_t
-
-\item \code{as_coords_t(SpatRaster)}: One coordinate point per cell of a raster with an EPSG CRS, numbered
-row by row from the top left; the raster's values are ignored.
-
-}}
+\details{
+\code{as_coords_t()} casts and validates a table. For a \link[terra:SpatRaster]{terra::SpatRaster} with an EPSG CRS,
+it returns one coordinate point per cell, numbered row by row from the top left; the
+raster's values are ignored.
+}
 \examples{
 # a square grid of 100 m cells
 terra::rast(
