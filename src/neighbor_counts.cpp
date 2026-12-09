@@ -129,9 +129,21 @@ List neighbor_counts_cpp(DataFrame points, DataFrame origins,
   if (n_orig == 0 || px.empty()) return out;
 
   const CellList cells(px, py, pcls, radius / 4);
-  std::vector<int> acc((brk.size() + 1) * n_cls);
+  // origins in the order of their cells, so that consecutive origins scan the
+  // same points while these are still in the CPU cache
+  std::vector<long long> key(n_orig);
+  std::vector<int> visit(n_orig);
   for (int o = 0; o < n_orig; ++o) {
-    if (o % 1000 == 0) checkUserInterrupt();
+    key[o] = cells.row(oy[o]) * cells.nx + cells.col(ox[o]);
+    visit[o] = o;
+  }
+  std::sort(visit.begin(), visit.end(),
+            [&](int a, int b) { return key[a] < key[b]; });
+
+  std::vector<int> acc((brk.size() + 1) * n_cls);
+  for (int t = 0; t < n_orig; ++t) {
+    if (t % 1000 == 0) checkUserInterrupt();
+    const int o = visit[t];
     std::fill(acc.begin(), acc.end(), 0);
     // the cells within the radius, and one more on each side against rounding
     const long long gy0 = std::max(0LL, cells.row(oy[o] - radius) - 1);
@@ -142,6 +154,7 @@ List neighbor_counts_cpp(DataFrame points, DataFrame origins,
       const double half = std::sqrt(std::max(radius_sq - dy * dy, 0.0));
       const long long gx0 = std::max(0LL, cells.col(ox[o] - half) - 1);
       const long long gx1 = std::min(cells.nx - 1, cells.col(ox[o] + half) + 1);
+      if (gx0 > gx1) continue;
       const int end = cells.start[gy * cells.nx + gx1 + 1];
       for (int p = cells.start[gy * cells.nx + gx0]; p < end; ++p) {
         const double dx = ox[o] - cells.x[p], dyp = oy[o] - cells.y[p];
