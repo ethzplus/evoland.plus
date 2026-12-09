@@ -122,7 +122,7 @@ neighbor_counts_v <- function(self, id_period, id_run = 0L) {
 neighbor_pred_meta <- function(pred_meta_t, id_pred = pred_meta_t[["id_pred"]]) {
   pred_meta_t[
     id_pred %in% ids & lengths(neighbor_relation) > 0L,
-    c(.(id_pred = id_pred), data.table::rbindlist(neighbor_relation)),
+    c(list(id_pred = id_pred), data.table::rbindlist(neighbor_relation)),
     env = list(ids = I(id_pred))
   ]
 }
