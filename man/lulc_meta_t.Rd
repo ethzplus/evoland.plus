@@ -12,8 +12,8 @@ as_lulc_meta_t(x, ...)
 }
 \arguments{
 \item{x}{A table of land use classes, or anything \code{\link[data.table:as.data.table]{data.table::as.data.table()}} turns
-into one; or a named list of land use class specifications, numbered in their order,
-see examples.}
+into one; or a named list of land use class specifications, each a list, numbered in
+their order, see examples.}
 
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
 

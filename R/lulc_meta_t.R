@@ -27,8 +27,8 @@ LULC_META_T <- table_spec(
 #' @include ducklake_db_utils.R
 #'
 #' @param x A table of land use classes, or anything [data.table::as.data.table()] turns
-#'   into one; or a named list of land use class specifications, numbered in their order,
-#'   see examples.
+#'   into one; or a named list of land use class specifications, each a list, numbered in
+#'   their order, see examples.
 #' @param ... Passed on to methods.
 #' @eval table_spec_rd(LULC_META_T)
 #' @examples as_lulc_meta_t(list(
@@ -55,6 +55,10 @@ as_lulc_meta_t.default <- function(x, ...) {
 
 #' @export
 as_lulc_meta_t.list <- function(x, ...) {
+  # a list of columns rather than of specifications, one list per element
+  if (!all(vapply(x, is.list, logical(1)))) {
+    return(NextMethod())
+  }
   class_names <- names(x)
   stopifnot(
     "the class specification must be a non-empty list" = length(x) > 0L,

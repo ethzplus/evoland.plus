@@ -61,7 +61,7 @@ PRED_META_T <- table_spec(
 #' @include ducklake_db_utils.R
 #'
 #' @param x A table of predictors, or anything [data.table::as.data.table()] turns into
-#'   one; or a named list of predictor specifications, see examples.
+#'   one; or a named list of predictor specifications, each a list, see examples.
 #' @param ... Passed on to methods.
 #'
 #' @eval table_spec_rd(PRED_META_T)
@@ -133,6 +133,10 @@ as_pred_meta_t.default <- function(x, ...) {
 #' @param starting_id Integer, the ID of the first predictor of a specification list.
 #' @export
 as_pred_meta_t.list <- function(x, starting_id = 1L, ...) {
+  # a list of columns rather than of specifications, one list per element
+  if (!all(vapply(x, is.list, logical(1)))) {
+    return(NextMethod())
+  }
   pred_names <- names(x)
   if (is.null(pred_names) || any(pred_names == "")) {
     stop("All pred_data_spec entries must have names")
