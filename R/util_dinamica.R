@@ -98,9 +98,6 @@ require_dinamica <- function(allow_fallback = TRUE, warn = TRUE) {
 #' each run (see ethzplus/evoland.plus#104).
 #' @param write_logfile bool, write stdout&stderr to a file?
 #' @param echo bool, direct echo to console?
-#'
-#' @export
-
 exec_dinamica <- function(
   model_path,
   log_level = NULL,

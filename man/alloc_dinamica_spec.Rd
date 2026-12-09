@@ -33,5 +33,5 @@ option, \code{-predefined-seed}, makes it use a built-in seed instead of a time-
 Together with running single-threaded (\code{-processors=1}, \code{-disable-parallel-functors},
 \code{-disable-parallel-map-load}, \code{-disable-parallel-steps}), it still does not make a run
 reproducible: as of Dinamica 8.14.1, the same inputs give a different allocation on each
-run. These options can be passed to \code{\link[=exec_dinamica]{exec_dinamica()}} as \code{additional_args}.
+run. evoland.plus does not pass these options.
 }

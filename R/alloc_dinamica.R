@@ -16,7 +16,7 @@
 #' Together with running single-threaded (`-processors=1`, `-disable-parallel-functors`,
 #' `-disable-parallel-map-load`, `-disable-parallel-steps`), it still does not make a run
 #' reproducible: as of Dinamica 8.14.1, the same inputs give a different allocation on each
-#' run. These options can be passed to [exec_dinamica()] as `additional_args`.
+#' run. evoland.plus does not pass these options.
 #'
 #' @param work_dir Character or `NULL`; directory under which each period gets its own working
 #'   directory, `run_<id_run>_period_<id_period_post>`. `NULL` (default) uses a temporary
