@@ -25,7 +25,7 @@ PRED_DATA_T <- table_spec(
 #' Construct and validate a `pred_data_t` objects, which are used to store predictor
 #' data. Different data types (float, int, bool) have different subclasses
 #' (pred_data_t_float, ...). Neighbor predictors are not stored, see
-#' [generate_neighbor_predictors()].
+#' [add_predictor_neighbors()].
 #'
 #' @name pred_data_t
 #' @include ducklake_db_utils.R
@@ -65,7 +65,7 @@ print.pred_data_t <- function(x, nrow = 10, ...) {
 #' @describeIn pred_data_t Check if predictor data is complete, i.e. each entry in
 #' [pred_meta_t] is either present in period 0 or for all other periods for a given run.
 #' Neighbor predictors are left out: they are computed from `lulc_data_t` where they are
-#' used, see [generate_neighbor_predictors()].
+#' used, see [add_predictor_neighbors()].
 pred_data_available_v <- function(self) {
   self$get_query(
     read_sql("pred_data_present.sql"),

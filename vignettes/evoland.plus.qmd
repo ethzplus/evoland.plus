@@ -326,13 +326,13 @@ for (driver in names(landscape$drivers)) {
 ```
 
 Statistical models like GLMs or random forests lack inherent spatial concepts, so we explicitly calculate neighborhood relations for each coordinate to create spatial predictors (e.g., "number of neighboring forest cells within 100m").
-This is done by registering a predictor for each distance interval and land use category ([`db$generate_neighbor_predictors()`](../reference/neighbor_predictors.html)).
+This is done by registering a predictor for each distance interval and land use category ([`db$add_predictor_neighbors()`](../reference/neighbor_predictors.html)).
 The number of neighbors is not stored, but counted on the map whenever a model is trained or a transition potential predicted, so that it follows the maps the simulation allocates.
 
 ```{r}
 #| label: neighbors
 #| out: false
-db$generate_neighbor_predictors(distance_breaks = c(0, 300, 1000))
+db$add_predictor_neighbors(distance_breaks = c(0, 300, 1000))
 ```
 
 Have a look at the predictor metadata we have defined, it now contains new rows for the neighbor predictors:

@@ -276,10 +276,10 @@ db$pred_meta_t <- db$pred_meta_t[id_pred == neighbor_pred][,
 ]
 expect_error(
   db$pred_wide_predict_v(id_trans = 1L, id_period_anterior = 1L),
-  "generate_neighbor_predictors"
+  "add_predictor_neighbors"
 )
 expect_message(
-  db$generate_neighbor_predictors(distance_breaks = c(100, 500, 1000)),
+  db$add_predictor_neighbors(distance_breaks = c(100, 500, 1000)),
   "neighbor predictor variables"
 )
 expect_equal(

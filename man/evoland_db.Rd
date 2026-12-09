@@ -66,9 +66,9 @@ Use \code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} for allocation-r
     \item \href{#method-evoland_db-get_read_expr}{\code{evoland_db$get_read_expr()}}
     \item \href{#method-evoland_db-print}{\code{evoland_db$print()}}
     \item \href{#method-evoland_db-set_report}{\code{evoland_db$set_report()}}
-    \item \href{#method-evoland_db-generate_neighbor_predictors}{\code{evoland_db$generate_neighbor_predictors()}}
-    \item \href{#method-evoland_db-neighbor_counts_v}{\code{evoland_db$neighbor_counts_v()}}
     \item \href{#method-evoland_db-add_predictor}{\code{evoland_db$add_predictor()}}
+    \item \href{#method-evoland_db-add_predictor_neighbors}{\code{evoland_db$add_predictor_neighbors()}}
+    \item \href{#method-evoland_db-neighbor_counts_v}{\code{evoland_db$neighbor_counts_v()}}
     \item \href{#method-evoland_db-pred_wide_train_v}{\code{evoland_db$pred_wide_train_v()}}
     \item \href{#method-evoland_db-pred_wide_predict_v}{\code{evoland_db$pred_wide_predict_v()}}
     \item \href{#method-evoland_db-trans_meta_v}{\code{evoland_db$trans_meta_v()}}
@@ -235,47 +235,6 @@ as its key}
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-generate_neighbor_predictors"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-generate_neighbor_predictors}{}}}
-\subsection{\code{evoland_db$generate_neighbor_predictors()}}{
-  Register neighbor predictors, i.e. "how many neighbors within
-distance X are of type Y", see \code{\link[=generate_neighbor_predictors]{generate_neighbor_predictors()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$generate_neighbor_predictors(distance_breaks = c(0, 100, 500, 1000))}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{distance_breaks}}{Increasing, non-negative distances bounding the intervals}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-neighbor_counts_v"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-neighbor_counts_v}{}}}
-\subsection{\code{evoland_db$neighbor_counts_v()}}{
-  The counts of the neighbor predictors on the map of a period, for export,
-see \code{\link[=neighbor_counts_v]{neighbor_counts_v()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$neighbor_counts_v(id_period, id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_period}}{Period whose map is counted}
-      \item{\code{id_run}}{Run whose map is counted, through its lineage}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-evoland_db-add_predictor"></a>}}
 \if{latex}{\out{\hypertarget{method-evoland_db-add_predictor}{}}}
 \subsection{\code{evoland_db$add_predictor()}}{
@@ -310,6 +269,47 @@ underlying raw data, see \code{\link[=download_and_verify]{download_and_verify()
       \item{\code{unit}}{char, SI unit for physical predictors, or descriptions like
 "bed nights/year" as a proxy for touristic activity}
       \item{\code{id_run}}{Integer; the run the predictor data are written under}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-evoland_db-add_predictor_neighbors"></a>}}
+\if{latex}{\out{\hypertarget{method-evoland_db-add_predictor_neighbors}{}}}
+\subsection{\code{evoland_db$add_predictor_neighbors()}}{
+  Register neighbor predictors, i.e. "how many neighbors within
+distance X are of type Y", see \code{\link[=add_predictor_neighbors]{add_predictor_neighbors()}}
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{evoland_db$add_predictor_neighbors(distance_breaks = c(0, 100, 500, 1000))}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{distance_breaks}}{Increasing, non-negative distances bounding the intervals}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-evoland_db-neighbor_counts_v"></a>}}
+\if{latex}{\out{\hypertarget{method-evoland_db-neighbor_counts_v}{}}}
+\subsection{\code{evoland_db$neighbor_counts_v()}}{
+  The counts of the neighbor predictors on the map of a period, for export,
+see \code{\link[=neighbor_counts_v]{neighbor_counts_v()}}
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{evoland_db$neighbor_counts_v(id_period, id_run = 0L)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{id_period}}{Period whose map is counted}
+      \item{\code{id_run}}{Run whose map is counted, through its lineage}
     }
     \if{html}{\out{</div>}}
   }

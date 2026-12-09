@@ -2,11 +2,11 @@
 % Please edit documentation in R/neighbor_predictors.R
 \name{neighbor_predictors}
 \alias{neighbor_predictors}
-\alias{generate_neighbor_predictors}
+\alias{add_predictor_neighbors}
 \alias{neighbor_counts_v}
 \title{Neighbor Predictors}
 \usage{
-generate_neighbor_predictors(self, distance_breaks = c(0, 100, 500, 1000))
+add_predictor_neighbors(self, distance_breaks = c(0, 100, 500, 1000))
 
 neighbor_counts_v(self, id_period, id_run = 0L)
 }
@@ -46,7 +46,7 @@ coordinate point and neighbor predictor, until the next write to the database.
 }
 \section{Functions}{
 \itemize{
-\item \code{generate_neighbor_predictors()}: Register in \code{pred_meta_t} one neighbor predictor per land
+\item \code{add_predictor_neighbors()}: Register in \code{pred_meta_t} one neighbor predictor per land
 use class in \code{lulc_meta_t} and interval \verb{[b_k, b_k+1]} between consecutive
 \code{distance_breaks}, named e.g. \code{id_lulc_1_dist_100_500}. Predictors that exist already, by
 name, keep their \code{id_pred}.

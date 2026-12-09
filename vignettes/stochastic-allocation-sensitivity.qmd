@@ -157,7 +157,7 @@ Now we add a simple set of neighbor relations as predictors.
 ```{r}
 #| label: predictors4
 #| code-fold: true
-db$generate_neighbor_predictors(distance_breaks = c(0, 300, 1000))
+db$add_predictor_neighbors(distance_breaks = c(0, 300, 1000))
 ```
 
 ## Calibration

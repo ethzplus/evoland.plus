@@ -99,21 +99,6 @@ evoland_db <- R6::R6Class(
       create_method_binding(db_set_report)
     },
 
-    #' @description Register neighbor predictors, i.e. "how many neighbors within
-    #' distance X are of type Y", see [generate_neighbor_predictors()]
-    #' @param distance_breaks Increasing, non-negative distances bounding the intervals
-    generate_neighbor_predictors = function(distance_breaks = c(0, 100, 500, 1000)) {
-      create_method_binding(generate_neighbor_predictors)
-    },
-
-    #' @description The counts of the neighbor predictors on the map of a period, for export,
-    #' see [neighbor_counts_v()]
-    #' @param id_period Period whose map is counted
-    #' @param id_run Run whose map is counted, through its lineage
-    neighbor_counts_v = function(id_period, id_run = 0L) {
-      create_method_binding(neighbor_counts_v)
-    },
-
     #' @description Add a predictor, see [add_predictor()]
     #' @param pred_data_raw Data frame with columns `id_coord`, `id_period`, and `value`
     #' @param name Unique short name
@@ -139,6 +124,21 @@ evoland_db <- R6::R6Class(
       id_run = 0L
     ) {
       create_method_binding(add_predictor, with_private = TRUE)
+    },
+
+    #' @description Register neighbor predictors, i.e. "how many neighbors within
+    #' distance X are of type Y", see [add_predictor_neighbors()]
+    #' @param distance_breaks Increasing, non-negative distances bounding the intervals
+    add_predictor_neighbors = function(distance_breaks = c(0, 100, 500, 1000)) {
+      create_method_binding(add_predictor_neighbors)
+    },
+
+    #' @description The counts of the neighbor predictors on the map of a period, for export,
+    #' see [neighbor_counts_v()]
+    #' @param id_period Period whose map is counted
+    #' @param id_run Run whose map is counted, through its lineage
+    neighbor_counts_v = function(id_period, id_run = 0L) {
+      create_method_binding(neighbor_counts_v)
     },
 
     #' @description Get transitions along with their predictor data in a wide

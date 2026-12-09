@@ -89,7 +89,7 @@ the land use at the start of the period (the \emph{anterior} map) into the land 
 transition and the allocation parameters;
 \item hands the context to the allocator, once per run, which returns the posterior map;
 \item commits the maps of all runs to \code{lulc_data_t}. The neighbor predictors the next period is
-predicted from are computed from these maps, see \code{\link[=generate_neighbor_predictors]{generate_neighbor_predictors()}}.
+predicted from are computed from these maps, see \code{\link[=add_predictor_neighbors]{add_predictor_neighbors()}}.
 }
 
 \code{allocate_one_period()} runs steps 1-3 for one period and returns the maps without

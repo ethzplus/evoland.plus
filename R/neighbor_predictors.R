@@ -30,7 +30,7 @@ NULL
 #' name, keep their `id_pred`.
 #' @param distance_breaks Increasing, non-negative numeric vector of at least two distances,
 #'   in the unit of the coordinates
-generate_neighbor_predictors <- function(self, distance_breaks = c(0, 100, 500, 1000)) {
+add_predictor_neighbors <- function(self, distance_breaks = c(0, 100, 500, 1000)) {
   tables_present <- self$list_tables()
   stopifnot(
     "distance_breaks must be at least two increasing, non-negative numbers" = {
@@ -40,10 +40,10 @@ generate_neighbor_predictors <- function(self, distance_breaks = c(0, 100, 500, 
         distance_breaks[[1L]] >= 0 &&
         all(diff(distance_breaks) > 0)
     },
-    "No LULC metadata found. Add lulc_meta_t before generating neighbor predictors." = {
+    "No LULC metadata found. Add lulc_meta_t before adding neighbor predictors." = {
       "lulc_meta_t" %in% tables_present
     },
-    "No predictor metadata found. Add pred_meta_t before generating neighbor predictors." = {
+    "No predictor metadata found. Add pred_meta_t before adding neighbor predictors." = {
       "pred_meta_t" %in% tables_present
     }
   )
@@ -168,7 +168,7 @@ neighbor_pred_meta <- function(pred_meta_t, id_pred) {
         "The neighbor_relation of neighbor predictors {toString(incomplete[['id_pred']])} has ",
         "no distance_min or distance_max: they were registered for neighbors_t, which is no ",
         "longer used. Delete them from pred_meta_t and trans_preds_t with $delete_from(), and ",
-        "register new ones with $generate_neighbor_predictors(distance_breaks)."
+        "register new ones with $add_predictor_neighbors(distance_breaks)."
       ),
       call. = FALSE
     )
