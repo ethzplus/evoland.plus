@@ -2,6 +2,36 @@ url: https://ethzplus.github.io/evoland.plus/
 template:
   bootstrap: 5
 
+# devdocs/ is rendered by GitHub, which keeps its relative links and Mermaid diagrams working
+navbar:
+  structure:
+    left: [intro, reference, articles, devdocs, tutorials, news]
+  components:
+    devdocs:
+      text: Developer documentation
+      menu:
+        - text: Overview
+          href: https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md
+        - text: -------
+        - text: Design
+        - text: Modelling workflow
+          href: https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md
+        - text: Data model
+          href: https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md
+        - text: Package structure
+          href: https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md
+        - text: -------
+        - text: Style guide
+          href: https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/README.md
+        - text: R style
+          href: https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/r.md
+        - text: C++ / Rcpp style
+          href: https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/cpp.md
+        - text: SQL style
+          href: https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/sql.md
+        - text: Prose style
+          href: https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/prose.md
+
 reference:
   - title: Setup
     desc: The land use classes, the spatial domain and the periods, the same for every run.
