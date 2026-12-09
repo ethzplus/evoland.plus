@@ -106,8 +106,7 @@ id_period_anterior so that subsampling and order-sensitive learners replay
 \description{
 Construct and validate a \code{pred_data_t} objects, which are used to store predictor
 data. Different data types (float, int, bool) have different subclasses
-(pred_data_t_float, ...). Neighbor predictors are not stored, see
-\code{\link[=generate_neighbor_predictors]{generate_neighbor_predictors()}}.
+(pred_data_t_float, ...). Neighbor predictors are not stored, see \link{neighbor_predictors}.
 }
 \section{Methods (by generic)}{
 \itemize{
@@ -118,15 +117,12 @@ data. Different data types (float, int, bool) have different subclasses
 \itemize{
 \item \code{pred_data_available_v()}: Check if predictor data is complete, i.e. each entry in
 \link{pred_meta_t} is either present in period 0 or for all other periods for a given run.
-Neighbor predictors are left out: they are computed from \code{lulc_data_t} where they are
-used, see \code{\link[=generate_neighbor_predictors]{generate_neighbor_predictors()}}.
+Neighbor predictors are left out, see \link{neighbor_predictors}.
 
 \item \code{pred_wide_train_v()}: Get transitions along with their predictor data in a wide data.table
 
 \item \code{pred_wide_predict_v()}: Get predictor data in a wide data.table for transition potential
-prediction (cols \verb{id_coord, id_lulc, id_pred_\{n\}}), for one or several transitions, or for
-all viable ones if \code{id_trans} is \code{NA}. The columns are the union of the transitions'
-selected predictors, and the rows the coordinates of their anterior classes.
+prediction (cols \verb{id_coord, id_pred_\{n\}})
 
 \item \code{set_pred_coltypes()}: In-place casting of predictor columns to their
 correct data types based on pred_meta_t; also fills NA values with fill_value

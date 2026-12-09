@@ -199,7 +199,7 @@ evoland_db <- R6::R6Class(
   ),
 
   private = list(
-    # the neighbor counts training has computed, see cached_neighbor_counts()
+    # neighbor counts for training, see cached_neighbor_counts()
     neighbor_counts = NULL
   )
 )

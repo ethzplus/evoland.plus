@@ -49,6 +49,7 @@ utils::globalVariables(c(
   "cell",
   "cells",
   "chunk",
+  "class_name",
   "context_run",
   "data_path", # set on mirai daemons by map_evoland()
   "description",
@@ -99,6 +100,7 @@ utils::globalVariables(c(
   "n_cells_covered",
   "n_daemons", # set on mirai daemons by map_evoland()
   "n_rows",
+  "neighbor_relation",
   "no_found_files",
   "parent_id_run",
   "patch_elongation",

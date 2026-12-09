@@ -123,17 +123,16 @@ BEGIN_RCPP
 END_RCPP
 }
 // neighbor_counts_cpp
-void neighbor_counts_cpp(DataFrame map, IntegerVector origin_id_coord, IntegerVector rows, DataFrame relations, List out);
-RcppExport SEXP _evoland_plus_neighbor_counts_cpp(SEXP mapSEXP, SEXP origin_id_coordSEXP, SEXP rowsSEXP, SEXP relationsSEXP, SEXP outSEXP) {
+List neighbor_counts_cpp(DataFrame points, DataFrame origins, DataFrame relations);
+RcppExport SEXP _evoland_plus_neighbor_counts_cpp(SEXP pointsSEXP, SEXP originsSEXP, SEXP relationsSEXP) {
 BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< DataFrame >::type map(mapSEXP);
-    Rcpp::traits::input_parameter< IntegerVector >::type origin_id_coord(origin_id_coordSEXP);
-    Rcpp::traits::input_parameter< IntegerVector >::type rows(rowsSEXP);
+    Rcpp::traits::input_parameter< DataFrame >::type points(pointsSEXP);
+    Rcpp::traits::input_parameter< DataFrame >::type origins(originsSEXP);
     Rcpp::traits::input_parameter< DataFrame >::type relations(relationsSEXP);
-    Rcpp::traits::input_parameter< List >::type out(outSEXP);
-    neighbor_counts_cpp(map, origin_id_coord, rows, relations, out);
-    return R_NilValue;
+    rcpp_result_gen = Rcpp::wrap(neighbor_counts_cpp(points, origins, relations));
+    return rcpp_result_gen;
 END_RCPP
 }
 // calculate_class_stats_cpp
@@ -158,7 +157,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_evoland_plus_grow_patch_cpp", (DL_FUNC) &_evoland_plus_grow_patch_cpp, 12},
     {"_evoland_plus_urn_bins_cpp", (DL_FUNC) &_evoland_plus_urn_bins_cpp, 10},
     {"_evoland_plus_greedy_fill_cpp", (DL_FUNC) &_evoland_plus_greedy_fill_cpp, 4},
-    {"_evoland_plus_neighbor_counts_cpp", (DL_FUNC) &_evoland_plus_neighbor_counts_cpp, 5},
+    {"_evoland_plus_neighbor_counts_cpp", (DL_FUNC) &_evoland_plus_neighbor_counts_cpp, 3},
     {"_evoland_plus_calculate_class_stats_cpp", (DL_FUNC) &_evoland_plus_calculate_class_stats_cpp, 3},
     {NULL, NULL, 0}
 };
