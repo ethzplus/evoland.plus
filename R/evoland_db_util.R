@@ -4,6 +4,7 @@
 #' `evoland_db` and its subclasses.
 #'
 #' @name evoland_db_util
+#' @keywords internal
 NULL
 
 #' @describeIn evoland_db_util Gets the read expression for a given table, taking into
@@ -146,8 +147,12 @@ get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
   )
 }
 
-#' @describeIn evoland_db_util Apply a worker function to each item, on mirai daemons when
-#' they are set and serially otherwise, and return the results once all items are done.
+#' Run a worker on each item, in parallel where possible
+#'
+#' @description
+#' Apply a worker function to each item, on mirai daemons when they are set and serially
+#' otherwise, and return the results once all items are done. The workflow steps run their
+#' work through it; call it directly to run a worker of your own on the database.
 #'
 #' Turn parallelism on with `mirai::daemons()`, e.g. `mirai::daemons(4)`, and off with
 #' `mirai::daemons(0)`; nothing else changes. With daemons set for `compute`, each daemon opens

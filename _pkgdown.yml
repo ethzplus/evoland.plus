@@ -36,6 +36,7 @@ reference:
       - alloc_params_t
       - trans_pot_v
       - allocate
+      - map_evoland
       - alloc_greedy_spec
       - alloc_clumpy_spec
       - alloc_dinamica_spec
@@ -55,7 +56,6 @@ reference:
       - ducklake_db
       - runs_t
       - reporting_t
-      - evoland_db_util
   - title: Utilities
     contents:
       - util
