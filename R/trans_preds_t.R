@@ -18,7 +18,7 @@ TRANS_PREDS_T <- table_spec(
 #' Creates a trans_preds_t table, which lists the transition / predictor pairs a run
 #' considers. `is_selected` says which of them the transition models use: feature
 #' selection sets it to `FALSE` for the predictors it prunes. Further columns, such as the
-#' scores of [get_pred_filter_score()], are added to the table as they are written; they
+#' filter scores of [derive_trans_preds_t()], are added to the table as they are written; they
 #' are for reporting only. When writing a selection back, assign the scored table with its
 #' flags rather than a subset of it: rows left out of the assignment keep the flags they had.
 #'
@@ -33,7 +33,8 @@ TRANS_PREDS_T <- table_spec(
 #' @examples
 #' \dontrun{
 #' # a typical selection step
-#' scores <- get_pred_filter_score(db, "importance")
+#' db$trans_preds_t <- derive_trans_preds_t(db)
+#' scores <- derive_trans_preds_t(db, filter = "importance")
 #' scores[, is_selected := importance > 100]
 #' db$trans_preds_t <- scores
 #' }
@@ -93,23 +94,6 @@ print.trans_preds_t <- function(x, nrow = 10, ...) {
   invisible(x)
 }
 
-#' @describeIn trans_preds_t The full set of transition / predictor relations for a run:
-#' every predictor for every transition viable in the run, all selected. Assign it to start
-#' or reset a run's selection: `db$trans_preds_t <- derive_trans_preds_t(db)`.
-#' @param id_run Integer, the run to derive the predictor sets for, or to score.
-#' @export
-derive_trans_preds_t <- function(db, id_run = 0L) {
-  stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
-  expand.grid(
-    id_run = id_run,
-    id_pred = db$pred_meta_t[["id_pred"]],
-    id_trans = viable_trans_meta(db, id_run = id_run)[["id_trans"]],
-    is_selected = TRUE,
-    KEEP.OUT.ATTRS = FALSE
-  ) |>
-    as_trans_preds_t()
-}
-
 # The selected predictors of each viable transition, one row per transition with its id_pred as
 # a list, optionally narrowed to `id_trans`. Selection and viability are read through the
 # lineage of `id_run`; the rows are labelled with it, as the models fitted from them belong to
@@ -127,7 +111,7 @@ selected_trans_preds_nested <- function(self, id_trans = NULL, id_run = 0L) {
 }
 
 # Worker function for parallel mlr3filter::Filter
-# Not exported; used internally by get_pred_filter_score
+# Not exported; used internally by derive_trans_preds_t
 pred_filter_worker <- function(item, db, filter) {
   stopifnot(inherits(filter, "Filter"), inherits(item, "data.frame"))
   # item has constant id_run and id_trans; extract first value into scalar
@@ -184,53 +168,66 @@ pred_filter_worker <- function(item, db, filter) {
   )
 }
 
-#' @describeIn trans_preds_t Get a filter score for the selected transition-predictor
-#' relationships based on mlr3filters. Returns trans_preds_t with an additional
-#' column named after the filter$id. The filter score can be used for feature
-#' selection: set `is_selected` according to the score and write the table back, e.g.
-#' `scores[, is_selected := importance > 100]; db$trans_preds_t <- scores`. Writing it
-#' back also stores the scores. Only the selected pairs are scored, so a second filter
-#' refines the selection of the first.
-#' @param filter An [mlr3filters::Filter] object or a character string
-#' specifying the filter method, retrieved via [mlr3filters::flt]. Note that your
-#' filter must be compatible with the feature data types; compare your
-#' `pred_meta_t` table to <https://mlr3filters.mlr-org.com> for filter compatibility.
-#' @param id_trans Optional integer vector of transition IDs; only these transitions are
-#' scored. `NULL` (default) scores every transition with selected predictors.
-#' @param compute Name of the mirai compute profile to run on, see [map_evoland()]: on its
+#' @describeIn trans_preds_t The transition / predictor pairs of a run, for the caller to
+#' assign. Without `filter`, every predictor for every transition viable in the run, all
+#' selected; assigning it starts or resets a run's selection. With `filter`, the pairs the run
+#' selects, scored by an mlr3filters filter: the table gains a column named after the filter's
+#' id. Set `is_selected` from the score and assign the table, e.g.
+#' `scores[, is_selected := importance > 100]; db$trans_preds_t <- scores`, which also stores
+#' the scores. Since only the selected pairs are scored, a second filter refines the selection
+#' of the first. A run without any pairs is scored on every pair.
+#' @param id_run Integer, the run to derive the pairs for.
+#' @param filter `NULL`, an [mlr3filters::Filter] object, or a character string naming a
+#' filter for [mlr3filters::flt()]. The filter must be compatible with the feature data
+#' types; compare your `pred_meta_t` table to <https://mlr3filters.mlr-org.com>.
+#' @param id_trans Optional integer vector of transition IDs; only their pairs are returned.
+#' `NULL` (default) returns the pairs of every viable transition.
+#' @param compute Name of the mirai compute profile to score on, see [map_evoland()]: on its
 #'   daemons when they are set, serially otherwise.
-#' @param ... Additional arguments passed to `flt` if `filter` is a character string
+#' @param ... Additional arguments passed to [mlr3filters::flt()] if `filter` is a string.
 #' @export
-get_pred_filter_score <- function(
+derive_trans_preds_t <- function(
   db,
-  filter = "correlation",
+  id_run = 0L,
+  filter = NULL,
   id_trans = NULL,
   compute = "default",
-  id_run = 0L,
   ...
 ) {
-  # Accept either a character vector of measure IDs or a list of Measure objects
+  stopifnot(
+    "id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans),
+    "id_run must be a single integer" = is_scalar_integerish(id_run)
+  )
+  viable <- viable_trans_meta(db, id_run = id_run)[["id_trans"]]
+  full <-
+    expand.grid(
+      id_run = id_run,
+      id_pred = db$pred_meta_t[["id_pred"]],
+      id_trans = if (is.null(id_trans)) viable else intersect(viable, id_trans),
+      is_selected = TRUE,
+      KEEP.OUT.ATTRS = FALSE
+    ) |>
+    as_trans_preds_t()
+  if (is.null(filter)) {
+    return(full)
+  }
   if (is.character(filter)) {
     filter <- mlr3filters::flt(filter, ...)
   }
-  stopifnot(
-    "id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans),
-    "id_run must be a single integer" = is_scalar_integerish(id_run),
-    "trans_preds_t is empty; start the selection with derive_trans_preds_t()" = {
-      db$row_count("trans_preds_t") > 0L
-    }
-  )
-  # the scores are for id_run; the predictor sets may be inherited from an ancestor, so they
-  # are labelled with id_run here. Only the key columns: scores of earlier filters are not
-  # passed on to the workers. A run's own sets cover its viable transitions only, but it may
-  # inherit the sets of transitions it disallows from an ancestor, which are skipped
-  items <-
+
+  # the scores are for id_run; the pairs may be inherited from an ancestor, so they are
+  # labelled with id_run here. Only the key columns: scores of earlier filters are not passed
+  # on to the workers. A run's own pairs cover its viable transitions only, but it may
+  # inherit the pairs of transitions it disallows from an ancestor, which are skipped
+  stored <- if (db$row_count("trans_preds_t") > 0L) {
     db$get_query(
       "select {id_run}::integer as id_run, id_pred, id_trans, is_selected
        from {db$get_read_expr('trans_preds_t', id_run = id_run)}
-       semi join {viable_trans_read_expr(db, id_trans, id_run)} using (id_trans)
-       where is_selected"
-    ) |>
+       semi join {viable_trans_read_expr(db, id_trans, id_run)} using (id_trans)"
+    )
+  }
+  items <-
+    (if (NROW(stored) > 0L) stored else full)[is_selected == TRUE] |>
     split(by = "id_trans")
 
   message(glue::glue("Processing {length(items)} transitions..."))

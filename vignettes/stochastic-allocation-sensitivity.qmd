@@ -178,7 +178,7 @@ db$trans_viability_t <- derive_trans_viability_t(
 
 db$trans_preds_t <- derive_trans_preds_t(db)
 
-trans_pred_scored <- get_pred_filter_score(
+trans_pred_scored <- derive_trans_preds_t(
   db,
   filter = mlr3filters::FilterImportance$new(
     learner = mlr3::lrn("classif.rpart")

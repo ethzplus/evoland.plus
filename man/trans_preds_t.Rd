@@ -5,21 +5,18 @@
 \alias{as_trans_preds_t}
 \alias{print.trans_preds_t}
 \alias{derive_trans_preds_t}
-\alias{get_pred_filter_score}
 \title{Create Transition-Predictor Relationship Table}
 \usage{
 as_trans_preds_t(x)
 
 \method{print}{trans_preds_t}(x, nrow = 10, ...)
 
-derive_trans_preds_t(db, id_run = 0L)
-
-get_pred_filter_score(
+derive_trans_preds_t(
   db,
-  filter = "correlation",
+  id_run = 0L,
+  filter = NULL,
   id_trans = NULL,
   compute = "default",
-  id_run = 0L,
   ...
 )
 }
@@ -29,21 +26,20 @@ empty table will be created. If it has no \code{is_selected} column, every pair 
 
 \item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
 
-\item{...}{Additional arguments passed to \code{flt} if \code{filter} is a character string}
+\item{...}{Additional arguments passed to \code{\link[mlr3filters:flt]{mlr3filters::flt()}} if \code{filter} is a string.}
 
 \item{db}{An \link{evoland_db} instance with populated trans_meta_t and pred_meta_t tables}
 
-\item{id_run}{Integer, the run to derive the predictor sets for, or to score.}
+\item{id_run}{Integer, the run to derive the pairs for.}
 
-\item{filter}{An \link[mlr3filters:Filter]{mlr3filters::Filter} object or a character string
-specifying the filter method, retrieved via \link[mlr3filters:flt]{mlr3filters::flt}. Note that your
-filter must be compatible with the feature data types; compare your
-\code{pred_meta_t} table to \url{https://mlr3filters.mlr-org.com} for filter compatibility.}
+\item{filter}{\code{NULL}, an \link[mlr3filters:Filter]{mlr3filters::Filter} object, or a character string naming a
+filter for \code{\link[mlr3filters:flt]{mlr3filters::flt()}}. The filter must be compatible with the feature data
+types; compare your \code{pred_meta_t} table to \url{https://mlr3filters.mlr-org.com}.}
 
-\item{id_trans}{Optional integer vector of transition IDs; only these transitions are
-scored. \code{NULL} (default) scores every transition with selected predictors.}
+\item{id_trans}{Optional integer vector of transition IDs; only their pairs are returned.
+\code{NULL} (default) returns the pairs of every viable transition.}
 
-\item{compute}{Name of the mirai compute profile to run on, see \code{\link[=map_evoland]{map_evoland()}}: on its
+\item{compute}{Name of the mirai compute profile to score on, see \code{\link[=map_evoland]{map_evoland()}}: on its
 daemons when they are set, serially otherwise.}
 }
 \value{
@@ -59,7 +55,7 @@ A data.table of class "trans_preds_t" with columns:
 Creates a trans_preds_t table, which lists the transition / predictor pairs a run
 considers. \code{is_selected} says which of them the transition models use: feature
 selection sets it to \code{FALSE} for the predictors it prunes. Further columns, such as the
-scores of \code{\link[=get_pred_filter_score]{get_pred_filter_score()}}, are added to the table as they are written; they
+filter scores of \code{\link[=derive_trans_preds_t]{derive_trans_preds_t()}}, are added to the table as they are written; they
 are for reporting only. When writing a selection back, assign the scored table with its
 flags rather than a subset of it: rows left out of the assignment keep the flags they had.
 }
@@ -70,23 +66,21 @@ flags rather than a subset of it: rows left out of the assignment keep the flags
 }}
 \section{Functions}{
 \itemize{
-\item \code{derive_trans_preds_t()}: The full set of transition / predictor relations for a run:
-every predictor for every transition viable in the run, all selected. Assign it to start
-or reset a run's selection: \code{db$trans_preds_t <- derive_trans_preds_t(db)}.
-
-\item \code{get_pred_filter_score()}: Get a filter score for the selected transition-predictor
-relationships based on mlr3filters. Returns trans_preds_t with an additional
-column named after the filter$id. The filter score can be used for feature
-selection: set \code{is_selected} according to the score and write the table back, e.g.
-\verb{scores[, is_selected := importance > 100]; db$trans_preds_t <- scores}. Writing it
-back also stores the scores. Only the selected pairs are scored, so a second filter
-refines the selection of the first.
+\item \code{derive_trans_preds_t()}: The transition / predictor pairs of a run, for the caller to
+assign. Without \code{filter}, every predictor for every transition viable in the run, all
+selected; assigning it starts or resets a run's selection. With \code{filter}, the pairs the run
+selects, scored by an mlr3filters filter: the table gains a column named after the filter's
+id. Set \code{is_selected} from the score and assign the table, e.g.
+\verb{scores[, is_selected := importance > 100]; db$trans_preds_t <- scores}, which also stores
+the scores. Since only the selected pairs are scored, a second filter refines the selection
+of the first. A run without any pairs is scored on every pair.
 
 }}
 \examples{
 \dontrun{
 # a typical selection step
-scores <- get_pred_filter_score(db, "importance")
+db$trans_preds_t <- derive_trans_preds_t(db)
+scores <- derive_trans_preds_t(db, filter = "importance")
 scores[, is_selected := importance > 100]
 db$trans_preds_t <- scores
 }

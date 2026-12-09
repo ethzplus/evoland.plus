@@ -363,7 +363,7 @@ trans_meta_v(db)
 ```
 
 Because each transition may be modelled using different predictors (aka *features*), we start out by setting the `trans_preds_t` table to the full cross product of viable transitions and predictors.
-We then carry out a feature selection step in `get_pred_filter_score`, which here is used with a variable [importance filter](https://mlr3filters.mlr-org.com/reference/mlr_filters_importance.html) - an [mlr3 Learner](https://mlr3.mlr-org.com/reference/Learner.html) is passed that returns an importance score for each predictor.
+We then carry out a feature selection step: `derive_trans_preds_t()` with a `filter` scores the selected pairs, here with a variable [importance filter](https://mlr3filters.mlr-org.com/reference/mlr_filters_importance.html) - an [mlr3 Learner](https://mlr3.mlr-org.com/reference/Learner.html) is passed that returns an importance score for each predictor.
 We then set `is_selected` from the score and assign the scored table back to `db$trans_preds_t`.
 The assignment is an upsert: it updates the `is_selected` fields and adds the score column to the DB table for reporting purposes.
 
@@ -374,7 +374,7 @@ The assignment is an upsert: it updates the `is_selected` fields and adds the sc
 db$trans_preds_t <- derive_trans_preds_t(db)
 
 # return importance scores for each predictor - transition combination
-trans_pred_scored <- get_pred_filter_score(
+trans_pred_scored <- derive_trans_preds_t(
   db,
   filter = mlr3filters::FilterImportance$new(
     learner = mlr3::lrn("classif.rpart")

@@ -380,8 +380,8 @@ Including or excluding a transition is relevant for the path along which a certa
 ### `trans_preds_t`
 
 An m to n relation listing the predictors each transition's model may use.
-`derive_trans_preds_t()` derives its initial state, the cartesian product of predictors and viable transitions, all selected.
-Feature selection then prunes it: `get_pred_filter_score()` scores the selected transition-predictor pairs with an [mlr3filters](https://mlr3filters.mlr-org.com) filter, the caller sets `is_selected` from the score, and the scored table is upserted.
+`derive_trans_preds_t()` without a filter derives its initial state, the cartesian product of predictors and viable transitions, all selected.
+Feature selection then prunes it: with a `filter`, `derive_trans_preds_t()` scores the selected transition-predictor pairs with an [mlr3filters](https://mlr3filters.mlr-org.com) filter, the caller sets `is_selected` from the score, and the scored table is upserted.
 Repeating this with different filters prunes the selection step by step, e.g. a cheap correlation filter first and an importance-based one on what remains.
 
 Pruning flips `is_selected` rather than deleting rows, for two reasons.
