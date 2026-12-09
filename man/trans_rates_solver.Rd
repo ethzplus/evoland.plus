@@ -15,7 +15,7 @@ solve_trans_rates(lulc_data, targets, shapes, bounds, periods, ...)
 }
 \arguments{
 \item{obs_rates}{A \link{trans_rates_t} table of observed rates for a single \code{id_run}, as
-returned by \code{\link[=get_obs_trans_rates]{get_obs_trans_rates()}}.}
+returned by \code{\link[=derive_trans_rates_t]{derive_trans_rates_t()}}.}
 
 \item{periods}{A \link{periods_t} table, used for the true period lengths.}
 

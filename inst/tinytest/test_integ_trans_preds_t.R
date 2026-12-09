@@ -22,6 +22,8 @@ expect_stdout(print(as_trans_preds_t()), "Transition-Predictor Relationships")
 # suppress info logs from mlr3 during testing
 lgr::get_logger("mlr3")$set_threshold("warn")
 
+db$trans_preds_t <- derive_trans_preds_t(db)
+
 set.seed(123)
 # Test covariance filter
 expect_message(
@@ -91,7 +93,7 @@ importance_expected <-
 expect_equal(importance_results, importance_expected, tol = 1e-6)
 
 # get_pred_filter_score restricted to id_trans == 1; expect exactly 1 transition processed
-set_full_trans_preds(db, reset = TRUE)
+db$trans_preds_t <- derive_trans_preds_t(db)
 
 set.seed(123)
 expect_message(
@@ -111,7 +113,7 @@ expect_equal(
 )
 
 # a second filter only scores the pairs the first one kept
-set_full_trans_preds(db, reset = TRUE)
+db$trans_preds_t <- derive_trans_preds_t(db)
 importance_results[, is_selected := id_trans != 1L | importance > 5]
 suppressMessages(db$trans_preds_t <- importance_results)
 set.seed(123)

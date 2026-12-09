@@ -3,7 +3,7 @@
 \name{trans_rates_t}
 \alias{trans_rates_t}
 \alias{as_trans_rates_t}
-\alias{get_obs_trans_rates}
+\alias{derive_trans_rates_t}
 \alias{extrapolate_trans_rates}
 \alias{print.trans_rates_t}
 \alias{trans_rate_areas}
@@ -11,7 +11,7 @@
 \usage{
 as_trans_rates_t(x)
 
-get_obs_trans_rates(db, id_run = 0L)
+derive_trans_rates_t(db, id_run = 0L)
 
 extrapolate_trans_rates(obs_rates, periods)
 
@@ -77,7 +77,7 @@ by regression, whose count depends on the map they will be applied to.
 }}
 \section{Functions}{
 \itemize{
-\item \code{get_obs_trans_rates()}: Calculate observed transition rates from historical data.
+\item \code{derive_trans_rates_t()}: Calculate observed transition rates from historical data.
 For each period and transition type, calculates the rate as the proportion of
 id_lulc_anterior cells that transitioned to id_lulc_posterior.
 

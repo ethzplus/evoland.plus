@@ -115,7 +115,7 @@ isometry_from_elongation <- function(
 
 #' @describeIn alloc_params_t
 #' Compute allocation parameters for a single transition and period pair.
-#' This is an internal function used by `create_alloc_params_t`.
+#' This is an internal function used by `derive_alloc_params_t`.
 #'
 #' @param lulc_ant SpatRast with LULC data for the anterior (earlier) period
 #' @param lulc_post SpatRast with LULC data for the posterior (later) period
@@ -231,7 +231,7 @@ compute_alloc_params_single <- function(
 #' @param id_run Integer; the run whose land use the parameters are estimated from, through
 #'   its lineage, and whose `id_run` they carry.
 #' @export
-create_alloc_params_t <- function(db, id_period_post = NULL, id_run = 0L) {
+derive_alloc_params_t <- function(db, id_period_post = NULL, id_run = 0L) {
   stopifnot(
     "id_run must be a single integer" = is_scalar_integerish(id_run),
     "id_period_post must be integerish or NULL" = {

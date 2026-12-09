@@ -25,14 +25,14 @@ expect_identical(
 )
 expect_equal(db$reporting_t["report_name", value], "evoland_scenario")
 
-# create_alloc_params_t() returns one best estimate per viable transition, for run 1
+# derive_alloc_params_t() returns one best estimate per viable transition, for run 1
 expect_equal(
   sort(db$fetch("alloc_params_t", id_run = 1L)[["id_trans"]]),
   sort(trans_meta_v(db)[is_viable == TRUE, id_trans])
 )
 # id_period_post restricts the estimate to the given period pairs; an empty selection errors
 expect_error(
-  suppressMessages(create_alloc_params_t(db, id_period_post = -1L)),
+  suppressMessages(derive_alloc_params_t(db, id_period_post = -1L)),
   "No observed periods"
 )
 
@@ -106,9 +106,9 @@ db$trans_pot_t <- pots(2L, 0)
 expect_equal(db$fetch("trans_pot_t", id_run = 2L)[["value"]], c(0, 0, 0))
 expect_equal(db$fetch("trans_pot_t", id_run = 1L)[["value"]], c(0.5, 0.5, 0.5))
 
-# create_trans_meta_t() counts the observed changes of class and numbers them by class pair
+# derive_trans_meta_t() counts the observed changes of class and numbers them by class pair
 expect_equal(
-  create_trans_meta_t(db),
+  derive_trans_meta_t(db),
   data.table::data.table(
     id_trans = 1:4,
     id_lulc_anterior = c(1L, 1L, 2L, 2L),
@@ -120,9 +120,9 @@ expect_equal(
   check.attributes = FALSE
 )
 
-# create_trans_viability_t() derives a run's rows from thresholds and exclusions; with both
+# derive_trans_viability_t() derives a run's rows from thresholds and exclusions; with both
 # thresholds, meeting either keeps a transition viable
-viable_by <- function(...) create_trans_viability_t(db, ...)[order(id_trans), is_viable]
+viable_by <- function(...) derive_trans_viability_t(db, ...)[order(id_trans), is_viable]
 expect_equal(viable_by(min_cardinality_abs = 50L), c(TRUE, FALSE, FALSE, FALSE))
 expect_equal(viable_by(min_frequency_rel = 0.2), c(TRUE, FALSE, FALSE, TRUE))
 expect_equal(
@@ -130,7 +130,7 @@ expect_equal(
   c(TRUE, FALSE, FALSE, TRUE)
 )
 expect_equal(viable_by(exclude_anterior = 2L, exclude_posterior = 2L), c(FALSE, TRUE, FALSE, FALSE))
-expect_equal(create_trans_viability_t(db, id_run = 2L)[["id_run"]], rep(2L, 4L))
+expect_equal(derive_trans_viability_t(db, id_run = 2L)[["id_run"]], rep(2L, 4L))
 
 # viability is resolved per run, through its lineage; the defaults are rows of the root run:
 # the child disallows transition 1; the grandchild allows it again and disallows 4 instead
@@ -720,14 +720,11 @@ expect_equal(
   paste0("id_pred_", base_preds[id_trans == child_trans][1:2, id_pred])
 )
 
-# set_full_trans_preds() refuses a run that holds predictor sets; reset = TRUE starts the run's
-# selection over, its scores included, and leaves the parent's rows alone
-expect_error(
-  set_full_trans_preds(db, id_run = 13L),
-  "already holds predictor sets for this run"
-)
-set_full_trans_preds(db, reset = TRUE, id_run = 13L)
-run_13 <- db$fetch("trans_preds_t", where = "id_run = 13")
+# derive_trans_preds_t() selects every predictor for every viable transition of the run,
+# without writing; assigning it reselects what the run had deselected
+run_13 <- derive_trans_preds_t(db, id_run = 13L)
+expect_equal(nrow(run_13), nrow(db$pred_meta_t) * data.table::uniqueN(base_preds[["id_trans"]]))
 expect_true(all(run_13[["is_selected"]]))
-expect_true(all(is.na(run_13[["score"]])))
-expect_equal(db$row_count("trans_preds_t", where = "id_run = 0"), 48L)
+expect_equal(db$row_count("trans_preds_t", where = "id_run = 13"), 10L)
+db$trans_preds_t <- run_13
+expect_true(all(db$fetch("trans_preds_t", where = "id_run = 13")[["is_selected"]]))

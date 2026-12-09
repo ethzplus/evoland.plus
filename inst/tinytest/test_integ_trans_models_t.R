@@ -181,7 +181,7 @@ expect_match(
 )
 
 # fit_full_models (direct mode): restricted to id_trans == 1
-set_full_trans_preds(db, reset = TRUE)
+db$trans_preds_t <- derive_trans_preds_t(db)
 expect_message(
   full_direct_t1 <- fit_full_models(
     db,
@@ -313,7 +313,7 @@ expect_warning(
 expect_equal(partial_models_error$learner_id, "classif.featureless")
 
 # Test direct-learner mode: fit_full_models with a learner
-set_full_trans_preds(db, reset = TRUE)
+db$trans_preds_t <- derive_trans_preds_t(db)
 expect_message(
   db$trans_models_t <- full_models_direct <- fit_full_models(db, learner = test_learner),
   "Fitting full models for"
@@ -400,7 +400,7 @@ expect_message(
   fixed = TRUE
 )
 db$trans_rates_t <-
-  get_obs_trans_rates(db) |>
+  derive_trans_rates_t(db) |>
   extrapolate_trans_rates(db$periods_t)
 expect_equal(db$row_count("trans_rates_t"), 4L)
 # one potential per viable transition and cell of its anterior class in period 3

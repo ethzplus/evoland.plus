@@ -9,7 +9,7 @@
 #'
 #' @seealso
 #' The workflow steps and the views that take parameters are functions taking the database
-#' first, e.g. [add_predictor()], [set_full_trans_preds()], [fit_full_models()],
+#' first, e.g. [add_predictor()], [derive_trans_preds_t()], [fit_full_models()],
 #' [predict_trans_pot()], [allocate()], [trans_v()], [figure_of_merit_v()].
 #'
 #' @include ducklake_db.R ducklake_db_utils.R alloc_params_t.R coords_t.R lulc_data_t.R

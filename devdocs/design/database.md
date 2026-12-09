@@ -346,7 +346,7 @@ The table is partitioned by `(id_run, id_period)`.
 ### `trans_meta_t`
 
 Relates _anterior_ and _posterior_ classes to each other as _transitions_, with statistics about their frequency in the observed data.
-`create_trans_meta_t(db)` derives it from the observed transitions (`trans_v(db)`).
+`derive_trans_meta_t(db)` derives it from the observed transitions (`trans_v(db)`).
 The table is the same for every run: `id_trans` identifies a pair of classes everywhere it is referenced.
 
 <!-- BEGIN GENERATED COLUMNS trans_meta_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
@@ -380,7 +380,7 @@ Including or excluding a transition is relevant for the path along which a certa
 ### `trans_preds_t`
 
 An m to n relation listing the predictors each transition's model may use.
-`set_full_trans_preds()` initializes it with the cartesian product of predictors and viable transitions, all selected.
+`derive_trans_preds_t()` derives its initial state, the cartesian product of predictors and viable transitions, all selected.
 Feature selection then prunes it: `get_pred_filter_score()` scores the selected transition-predictor pairs with an [mlr3filters](https://mlr3filters.mlr-org.com) filter, the caller sets `is_selected` from the score, and the scored table is upserted.
 Repeating this with different filters prunes the selection step by step, e.g. a cheap correlation filter first and an importance-based one on what remains.
 
@@ -413,7 +413,7 @@ Rates are not probabilities: for observed periods they describe the change that 
 |            | rate      | float | Transition rate: count of transitions in (id_trans, id_period) over count of cells of id_lulc_anterior in id_period |
 <!-- END GENERATED COLUMNS trans_rates_t -->
 
-Observed rates come from `get_obs_trans_rates()`.
+Observed rates come from `derive_trans_rates_t()`.
 Rates for extrapolated periods can be extrapolated from the observed ones with a linear regression (`extrapolate_trans_rates()`), or derived from target class shares or areas with a linear program that yields a constrained optimal set of rates (`solve_trans_rates()`, see `trans_rates_lp`).
 
 ### `trans_models_t`
@@ -461,7 +461,7 @@ Multiclass learners (ethzplus/evoland.plus#58) would fit one model per anterior 
 <!-- END GENERATED COLUMNS alloc_params_t -->
 
 Patch statistics measured on the observed transitions, used to parameterize allocation.
-`create_alloc_params_t()` estimates one set per viable transition on the active run; perturbed variants for sensitivity analysis go on child runs.
+`derive_alloc_params_t()` estimates one set per viable transition on the active run; perturbed variants for sensitivity analysis go on child runs.
 
 The CLUMPY allocator reads `mean_patch_size`, `patch_size_variance` and `patch_elongation`.
 `patch_isometry`, `frac_expander` and `frac_patcher` are only used by the Dinamica allocator; whether CLUMPY should split allocation into expansion and new patches too is open in ethzplus/evoland.plus#78.
@@ -507,7 +507,7 @@ A view without parameters is an active binding of `evoland_db` (`db$lulc_meta_lo
 
 | View                                                    | Returns                                                                                                                                                                     |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `trans_v(db)`                                           | Observed transitions: one row per coordinate point and period, with the class in the preceding period as anterior. Input to `create_trans_meta_t()` and the observed rates. |
+| `trans_v(db)`                                           | Observed transitions: one row per coordinate point and period, with the class in the preceding period as anterior. Input to `derive_trans_meta_t()` and the observed rates. |
 | `lulc_meta_long_v`                                      | `lulc_meta_t` unrolled to one row per source class, for reclassifying source data.                                                                                          |
 | `pred_sources_v`                                        | Distinct predictor source URLs and their MD5 checksums.                                                                                                                     |
 | `pred_wide_train_v(db, id_trans, id_pred)`              | The design matrix for fitting one transition's model: `id_coord`, `id_period_anterior`, `did_transition`, and one `id_pred_<n>` column per predictor.                       |

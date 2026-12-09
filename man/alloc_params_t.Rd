@@ -6,7 +6,7 @@
 \alias{print.alloc_params_t}
 \alias{isometry_from_elongation}
 \alias{compute_alloc_params_single}
-\alias{create_alloc_params_t}
+\alias{derive_alloc_params_t}
 \title{Create Allocation Parameters Table}
 \usage{
 as_alloc_params_t(x)
@@ -22,7 +22,7 @@ isometry_from_elongation(
 
 compute_alloc_params_single(lulc_ant, lulc_post, id_lulc_ant, id_lulc_post)
 
-create_alloc_params_t(db, id_period_post = NULL, id_run = 0L)
+derive_alloc_params_t(db, id_period_post = NULL, id_run = 0L)
 }
 \arguments{
 \item{x}{A list or data.frame coercible to a data.table}
@@ -93,9 +93,9 @@ structure for storing allocation parameters.
 parameter, c.f. fig. 3.10 in Mazy, 2022 https://theses.hal.science/tel-04382012v1
 
 \item \code{compute_alloc_params_single()}: Compute allocation parameters for a single transition and period pair.
-This is an internal function used by \code{create_alloc_params_t}.
+This is an internal function used by \code{derive_alloc_params_t}.
 
-\item \code{create_alloc_params_t()}: Estimate allocation parameters for each viable transition from
+\item \code{derive_alloc_params_t()}: Estimate allocation parameters for each viable transition from
 the observed periods, averaged across period pairs, and return them for \code{id_run}.
 Only the best estimate is returned: how to perturb it, e.g. to probe the sensitivity of an
 allocation to patch geometry, is left to the caller, who writes the perturbed sets onto

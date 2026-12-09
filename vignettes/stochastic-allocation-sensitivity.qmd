@@ -173,14 +173,14 @@ These will then be used to train models.
 ```{r}
 #| label: transitions-and-predictors
 #| seed: 666
-db$trans_meta_t <- create_trans_meta_t(db)
-db$trans_viability_t <- create_trans_viability_t(
+db$trans_meta_t <- derive_trans_meta_t(db)
+db$trans_viability_t <- derive_trans_viability_t(
   db,
   min_cardinality_abs = 20,
   exclude_anterior = 4 # exclude immutable class
 )
 
-set_full_trans_preds(db)
+db$trans_preds_t <- derive_trans_preds_t(db)
 
 trans_pred_scored <- get_pred_filter_score(
   db,
@@ -244,8 +244,8 @@ We prescribe the transition rates (i.e. share of cells to transition from one la
 ```{r}
 #| label: transition-rates
 #| seed: 666
-db$trans_rates_t <- get_obs_trans_rates(db)[id_period == 3L][, id_period := 4L][]
-db$alloc_params_t <- create_alloc_params_t(db)
+db$trans_rates_t <- derive_trans_rates_t(db)[id_period == 3L][, id_period := 4L][]
+db$alloc_params_t <- derive_alloc_params_t(db)
 ```
 
 ## Registering stochastic realizations in `runs_t`

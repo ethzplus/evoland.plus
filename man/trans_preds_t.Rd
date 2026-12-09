@@ -4,7 +4,7 @@
 \alias{trans_preds_t}
 \alias{as_trans_preds_t}
 \alias{print.trans_preds_t}
-\alias{set_full_trans_preds}
+\alias{derive_trans_preds_t}
 \alias{get_pred_filter_score}
 \title{Create Transition-Predictor Relationship Table}
 \usage{
@@ -12,7 +12,7 @@ as_trans_preds_t(x)
 
 \method{print}{trans_preds_t}(x, nrow = 10, ...)
 
-set_full_trans_preds(db, reset = FALSE, id_run = 0L)
+derive_trans_preds_t(db, id_run = 0L)
 
 get_pred_filter_score(
   db,
@@ -33,10 +33,7 @@ empty table will be created. If it has no \code{is_selected} column, every pair 
 
 \item{db}{An \link{evoland_db} instance with populated trans_meta_t and pred_meta_t tables}
 
-\item{reset}{Bool, start the run's selection over? This removes the run's rows, including
-their score columns' values, before writing the full set.}
-
-\item{id_run}{Integer, the run to write the predictor sets for, or to score.}
+\item{id_run}{Integer, the run to derive the predictor sets for, or to score.}
 
 \item{filter}{An \link[mlr3filters:Filter]{mlr3filters::Filter} object or a character string
 specifying the filter method, retrieved via \link[mlr3filters:flt]{mlr3filters::flt}. Note that your
@@ -73,8 +70,9 @@ flags rather than a subset of it: rows left out of the assignment keep the flags
 }}
 \section{Functions}{
 \itemize{
-\item \code{set_full_trans_preds()}: Set an initial full set of transition / predictor relations for
-a run: every predictor for every transition viable in the run, all selected
+\item \code{derive_trans_preds_t()}: The full set of transition / predictor relations for a run:
+every predictor for every transition viable in the run, all selected. Assign it to start
+or reset a run's selection: \code{db$trans_preds_t <- derive_trans_preds_t(db)}.
 
 \item \code{get_pred_filter_score()}: Get a filter score for the selected transition-predictor
 relationships based on mlr3filters. Returns trans_preds_t with an additional

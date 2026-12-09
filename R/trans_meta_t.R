@@ -32,8 +32,8 @@ TRANS_META_T <- table_spec(
 #' The usual workflow derives both tables from the observed transitions:
 #'
 #' ```r
-#' db$trans_meta_t <- create_trans_meta_t(db)
-#' db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
+#' db$trans_meta_t <- derive_trans_meta_t(db)
+#' db$trans_viability_t <- derive_trans_viability_t(db, min_cardinality_abs = 5L)
 #' ```
 #'
 #' @name trans_meta_t
@@ -52,7 +52,7 @@ as_trans_meta_t <- function(x) {
 #' in the land use data of a run (`trans_v(db, id_run)`). `id_trans` numbers the transitions in
 #' the order of their classes.
 #' @export
-create_trans_meta_t <- function(db, id_run = 0L) {
+derive_trans_meta_t <- function(db, id_run = 0L) {
   db$get_query(
     r"{
     with trans as (from {trans_read_expr(db, id_run)}),
@@ -129,7 +129,7 @@ trans_meta_read_expr <- function(self, id_run) {
 #' @describeIn trans_meta_t The transition metadata with `is_viable` resolved for a run,
 #' see [trans_viability_t]
 #' @export
-#' @param id_run Integer, the run whose land use data (`create_trans_meta_t()`) or viability
+#' @param id_run Integer, the run whose land use data (`derive_trans_meta_t()`) or viability
 #'   overrides (`trans_meta_v()`) are read, through its lineage
 trans_meta_v <- function(db, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))

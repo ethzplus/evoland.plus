@@ -357,8 +357,8 @@ Here, the defaults of the base run require a minimum number of observed occurren
 
 ```{r}
 #| label: eligible-transitions-and-predictors
-db$trans_meta_t <- create_trans_meta_t(db)
-db$trans_viability_t <- create_trans_viability_t(
+db$trans_meta_t <- derive_trans_meta_t(db)
+db$trans_viability_t <- derive_trans_viability_t(
   db,
   min_cardinality_abs = 20,
   exclude_anterior = 4 # the lake
@@ -375,7 +375,7 @@ The assignment is an upsert: it updates the `is_selected` fields and adds the sc
 #| seed: 666
 #| label: prune-trans-preds
 # set full crossproduct of transitions - predictors
-set_full_trans_preds(db)
+db$trans_preds_t <- derive_trans_preds_t(db)
 
 # return importance scores for each predictor - transition combination
 trans_pred_scored <- get_pred_filter_score(
@@ -431,18 +431,18 @@ In a simple approach, we can extrapolate the rate of each transition from the ob
 #| seed: 666
 #| label: transition-rates-alloc-params
 db$trans_rates_t <-
-  get_obs_trans_rates(db) |>
+  derive_trans_rates_t(db) |>
   extrapolate_trans_rates(periods = db$periods_t)
 ```
 
 We estimate allocation parameters, which determine the shape and size of new patches, respectively which fraction of converted land use is in new versus expanded patches.
 This estimation procedure is not unbiased and hence a single estimate may not be enough:
 normally, we would perturb the estimate, write each perturbed set onto an `id_run` of its own, and identify the best parametrization.
-For simplicity, we now just take the estimate for granted; `create_alloc_params_t()` returns it for the active run, here the base run `id_run=0`.
+For simplicity, we now just take the estimate for granted; `derive_alloc_params_t()` returns it for the active run, here the base run `id_run=0`.
 
 ```{r}
 #| seed: 666
-db$alloc_params_t <- create_alloc_params_t(db) # estimated for the active id_run 0
+db$alloc_params_t <- derive_alloc_params_t(db) # estimated for the active id_run 0
 ```
 
 # Prediction + Allocation

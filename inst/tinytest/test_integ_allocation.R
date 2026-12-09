@@ -12,7 +12,7 @@ if (!at_home()) {
 source(file.path(system.file("tinytest", package = "evoland.plus"), "helper_testdb.R"))
 db <- make_test_db()
 
-db$trans_rates_t <- get_obs_trans_rates(db)
+db$trans_rates_t <- derive_trans_rates_t(db)
 db$trans_rates_t <- extrapolate_trans_rates(db$trans_rates_t, db$periods_t)
 
 test_learner <- mlr3::lrn("classif.featureless", predict_type = "prob")
@@ -450,7 +450,7 @@ db$trans_viability_t <- as_trans_viability_t(data.table::data.table(
 
 # calibration: predictor sets and models for the three transitions run 20 allows; the partial
 # models of transition 2 it inherits from run 0 are not refitted
-set_full_trans_preds(db, id_run = 20L)
+db$trans_preds_t <- derive_trans_preds_t(db, id_run = 20L)
 expect_equal(
   sort(unique(db$fetch("trans_preds_t", where = "id_run = 20")[["id_trans"]])),
   c(1L, 3L, 4L)

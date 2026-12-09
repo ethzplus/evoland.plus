@@ -56,7 +56,7 @@ as_trans_rates_t <- function(x) {
 #' @param id_run Integer; the run whose land use is read, through its lineage, and whose
 #'   `id_run` the rates carry
 #' @export
-get_obs_trans_rates <- function(db, id_run = 0L) {
+derive_trans_rates_t <- function(db, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
   meta_expr <- db$get_read_expr("trans_meta_t")
 
