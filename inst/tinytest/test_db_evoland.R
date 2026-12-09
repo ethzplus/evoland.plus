@@ -265,6 +265,11 @@ for (id_trans in rep(db$trans_meta_v()[is_viable == TRUE, id_trans], 2L)) {
     expected_counts[trained, on = "id_coord", data.table::fcoalesce(as.integer(value), 0L)]
   )
 }
+# a design matrix of neighbor predictors only
+expect_equal(
+  names(db$pred_wide_train_v(id_trans = 1L, id_pred = neighbor_pred)),
+  c("id_coord", "id_period_anterior", "did_transition", paste0("id_pred_", neighbor_pred))
+)
 # adding the same neighbor predictors again keeps their id_pred
 suppressMessages(db$add_predictor_neighbors(distance_breaks = c(100, 500, 1000)))
 expect_equal(db$pred_meta_t[name == "id_lulc_1_dist_100_500", id_pred], neighbor_pred)
