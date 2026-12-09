@@ -88,8 +88,8 @@ the land use at the start of the period (the \emph{anterior} map) into the land 
 (\code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}}), the viable transitions, the quantity of change per
 transition and the allocation parameters;
 \item hands the context to the allocator, once per run, which returns the posterior map;
-\item commits the maps of all runs to \code{lulc_data_t}. The neighbor predictors the next period is
-predicted from are computed from these maps, see \code{\link[=add_predictor_neighbors]{add_predictor_neighbors()}}.
+\item commits the maps of all runs to \code{lulc_data_t}, in which the neighbor predictors of the
+next period are counted, see \link{neighbor_predictors}.
 }
 
 \code{allocate_one_period()} runs steps 1-3 for one period and returns the maps without

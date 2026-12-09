@@ -133,10 +133,10 @@ evoland_db <- R6::R6Class(
       create_method_binding(add_predictor_neighbors)
     },
 
-    #' @description The counts of the neighbor predictors on the map of a period, for export,
-    #' see [neighbor_counts_v()]
-    #' @param id_period Period whose map is counted
-    #' @param id_run Run whose map is counted, through its lineage
+    #' @description The counts of the neighbor predictors in the LULC data of a period, for
+    #' export, see [neighbor_counts_v()]
+    #' @param id_period Period whose LULC data is counted
+    #' @param id_run Run whose LULC data is counted, through its lineage
     neighbor_counts_v = function(id_period, id_run = 0L) {
       create_method_binding(neighbor_counts_v)
     },
@@ -158,7 +158,7 @@ evoland_db <- R6::R6Class(
     },
 
     #' @description Retrieve a wide view of the predictor data, see [pred_wide_predict_v()]
-    #' @param id_trans Integer transition IDs, see [trans_meta_t]; `NA` for all viable ones
+    #' @param id_trans Integer transition ID, see [trans_meta_t]
     #' @param id_period_anterior Integer ID of period to retrieve data for
     #' @param id_run Integer, the run whose predictors and anterior map are read
     pred_wide_predict_v = function(id_trans, id_period_anterior, id_run = 0L) {
@@ -444,7 +444,7 @@ evoland_db <- R6::R6Class(
   ),
 
   private = list(
-    # the neighbor counts training has computed, see cached_neighbor_counts()
+    # neighbor counts for training, see cached_neighbor_counts()
     neighbor_counts = NULL
   )
 )

@@ -3,16 +3,15 @@ Provides inference time design matrix for transitions for a chosen transition an
 Reads one resolved slice per predictor, preferring period-specific data over the
 id_period = 0 static fallback.
 Assumes that the read expressions return a single run.
-Neighbor predictors are neither read nor returned: they are counted on the anterior map
-afterwards, see set_neighbor_counts().
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
 - {trans_condition}
 - {id_period_anterior}
-- {id_pred*}: the selected stored predictors of the transition(s)
-Columns, a list with a leading comma that may be empty, see pred_wide_cols():
-- {stored_cols}: one `id_pred_<n>` per stored predictor, aggregating its rows in pred_data_t
+- {id_pred*}: the selected predictors of the transition(s)
+Columns:
+- {pred_cols*}: the pivoted column names, `id_pred_<n>` for every predictor of the
+  transition(s).
 Data sources:
 - {trans_meta_read_expr}
 - {lulc_data_read_expr}
@@ -86,13 +85,12 @@ with
       and pd.id_pred in ({id_pred*})
   ),
   -- a resolved slice need not cover any of the coordinates selected above, and a
-  -- predictor may have no slice at all; its column is then NULL, and the application
-  -- side substitutes a fill value
-  stored_wide as (
-    select
-      id_coord {stored_cols}
-    from
-      pred_data_long
+  -- predictor may have no slice at all. The explicit column list still yields a column
+  -- for each absent slice, filled with NULL. application side substitutes a fill value.
+  -- The parentheses matter: without them, the IN list binds to id_pred alone, and DuckDB
+  -- (>= 2.0) cannot infer the pivot values of a CTE.
+  pred_wide as (
+    pivot pred_data_long on ('id_pred_' || id_pred) in ({pred_cols*}) using first(value)
     group by
       id_coord
   )
@@ -101,7 +99,7 @@ with
 select
   ac.id_coord,
   ac.id_lulc,
-  sw.* exclude (id_coord)
+  pdata.* exclude (id_coord)
 from
   anterior_coords ac
-  left join stored_wide sw on sw.id_coord = ac.id_coord
+  left join pred_wide pdata on pdata.id_coord = ac.id_coord

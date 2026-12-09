@@ -13,8 +13,8 @@
 #'    ([adjusted_trans_pot_v()]), the viable transitions, the quantity of change per
 #'    transition and the allocation parameters;
 #' 3. hands the context to the allocator, once per run, which returns the posterior map;
-#' 4. commits the maps of all runs to `lulc_data_t`. The neighbor predictors the next period is
-#'    predicted from are computed from these maps, see [add_predictor_neighbors()].
+#' 4. commits the maps of all runs to `lulc_data_t`, in which the neighbor predictors of the
+#'    next period are counted, see [neighbor_predictors].
 #'
 #' `allocate_one_period()` runs steps 1-3 for one period and returns the maps without
 #' committing them. Use it to write your own loop: edit `trans_pot_t` between prediction and

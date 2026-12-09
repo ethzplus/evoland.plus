@@ -158,7 +158,7 @@ expect_equal(
   ctx_4$quota[, .(id_trans, N = quota)]
 )
 # potentials were predicted for both periods under run 2, those of period 4 from the
-# neighbor counts on run 2's map of period 3
+# neighbor counts in run 2's LULC data of period 3
 expect_equal(
   db$get_query(
     "select id_period_post, count(*) as n from dl_db.trans_pot_t where id_run = 2

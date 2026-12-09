@@ -80,9 +80,8 @@ print.trans_pot_t <- function(x, nrow = 10, ...) {
 #' transition potential for a given period and store it in `trans_pot_t` in the database. Raw
 #' potentials are per-transition MLR3 model probabilities; they are **not** yet allocation-ready
 #' (not column-scaled to target rates, not row-closed to max probability of 1). Use
-#' [adjusted_trans_pot_v()] to obtain allocation-ready values. The predictors of all
-#' transitions are read in one query, which counts the neighbor predictors on the anterior map
-#' once rather than once per transition. The learners have
+#' [adjusted_trans_pot_v()] to obtain allocation-ready values. The predictors of all viable
+#' transitions are read at once, so the neighbor predictors are counted once. The learners have
 #' `parallel_predict` enabled, see [mlr3::Learner]: the prediction task is automatically
 #' chunked out to any [future](https://future.futureverse.org/) workers available.
 #' @param self an [evoland_db] instance
@@ -118,9 +117,8 @@ predict_trans_pot <- function(
   .check_viable_trans_models(self, select_score, id_run) # error on missing models
   message(glue::glue("Predicting transition potential for {length(to_predict)} transitions"))
 
-  # predictors at the coordinates of every anterior class at id_period_post - 1
   pred_data_all <- self$pred_wide_predict_v(
-    id_trans = to_predict,
+    id_trans = NA,
     id_period_anterior = id_period_post - 1,
     id_run = id_run
   )
@@ -136,7 +134,6 @@ predict_trans_pot <- function(
       id_lulc_anterior,
       env = list(id_sel = id_trans)
     ]
-    # the learner picks its own predictors from the columns of all transitions
     pred_data_post <- pred_data_all[id_lulc == id_lulc_anterior, !"id_lulc"]
 
     # Get model for this transition

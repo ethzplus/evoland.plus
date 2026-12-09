@@ -298,8 +298,8 @@ distance X are of type Y", see \code{\link[=add_predictor_neighbors]{add_predict
 \if{html}{\out{<a id="method-evoland_db-neighbor_counts_v"></a>}}
 \if{latex}{\out{\hypertarget{method-evoland_db-neighbor_counts_v}{}}}
 \subsection{\code{evoland_db$neighbor_counts_v()}}{
-  The counts of the neighbor predictors on the map of a period, for export,
-see \code{\link[=neighbor_counts_v]{neighbor_counts_v()}}
+  The counts of the neighbor predictors in the LULC data of a period, for
+export, see \code{\link[=neighbor_counts_v]{neighbor_counts_v()}}
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{evoland_db$neighbor_counts_v(id_period, id_run = 0L)}
@@ -308,8 +308,8 @@ see \code{\link[=neighbor_counts_v]{neighbor_counts_v()}}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{id_period}}{Period whose map is counted}
-      \item{\code{id_run}}{Run whose map is counted, through its lineage}
+      \item{\code{id_period}}{Period whose LULC data is counted}
+      \item{\code{id_run}}{Run whose LULC data is counted, through its lineage}
     }
     \if{html}{\out{</div>}}
   }
@@ -357,7 +357,7 @@ data.table, see \code{\link[=pred_wide_train_v]{pred_wide_train_v()}}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{id_trans}}{Integer transition IDs, see \link{trans_meta_t}; \code{NA} for all viable ones}
+      \item{\code{id_trans}}{Integer transition ID, see \link{trans_meta_t}}
       \item{\code{id_period_anterior}}{Integer ID of period to retrieve data for}
       \item{\code{id_run}}{Integer, the run whose predictors and anterior map are read}
     }

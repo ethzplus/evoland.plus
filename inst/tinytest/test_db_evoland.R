@@ -237,14 +237,13 @@ expect_equal(
   list(list(id_lulc = 1L, distance_min = 100L, distance_max = 500L))
 )
 
-# neighbor predictors are counted on the anterior map, here checked against a count in R; rows
-# stored for them, as earlier versions wrote, are ignored
+# neighbor predictors are counted in the anterior LULC data, here checked against a count in R
 neighbor_pred <- db$pred_meta_t[name == "id_lulc_1_dist_100_500", id_pred]
-map_1 <- db$coords_minimal[db$lulc_data_t[id_period == 1L], on = "id_coord"]
-class_1 <- map_1[id_lulc == 1L]
-distances <- sqrt(outer(map_1$lon, class_1$lon, "-")^2 + outer(map_1$lat, class_1$lat, "-")^2)
+lulc_1 <- db$coords_minimal[db$lulc_data_t[id_period == 1L], on = "id_coord"]
+class_1 <- lulc_1[id_lulc == 1L]
+distances <- sqrt(outer(lulc_1$lon, class_1$lon, "-")^2 + outer(lulc_1$lat, class_1$lat, "-")^2)
 expected_counts <- data.table::data.table(
-  id_coord = map_1$id_coord,
+  id_coord = lulc_1$id_coord,
   value = rowSums(distances > 100 & distances <= 500)
 )[value > 0]
 expect_equal(
@@ -252,16 +251,13 @@ expect_equal(
   expected_counts,
   check.attributes = FALSE
 )
-db$pred_data_t <- as_pred_data_t(
-  expected_counts[, .(id_run = 0L, id_period = 1L, id_pred = neighbor_pred, id_coord, value = -1)]
-)
 predicted <- db$pred_wide_predict_v(id_trans = 1L, id_period_anterior = 1L)
 expect_equal(
   predicted[[paste0("id_pred_", neighbor_pred)]],
   # coordinates without such a neighbor have no count, and take the fill value 0
   expected_counts[predicted, on = "id_coord", data.table::fcoalesce(as.integer(value), 0L)]
 )
-# training counts on each anterior map too; later transitions read what earlier ones cached
+# training counts in each anterior period too; later transitions read what earlier ones cached
 for (id_trans in rep(db$trans_meta_v()[is_viable == TRUE, id_trans], 2L)) {
   trained <- db$pred_wide_train_v(id_trans = id_trans)[id_period_anterior == 1L]
   expect_equal(
@@ -269,23 +265,9 @@ for (id_trans in rep(db$trans_meta_v()[is_viable == TRUE, id_trans], 2L)) {
     expected_counts[trained, on = "id_coord", data.table::fcoalesce(as.integer(value), 0L)]
   )
 }
-# a neighbor predictor registered for neighbors_t by an earlier version fails clearly; registering
-# one under the same name replaces its neighbor_relation
-db$pred_meta_t <- db$pred_meta_t[id_pred == neighbor_pred][,
-  neighbor_relation := list(list(list(id_lulc = 1L, distance_class = "[100,500)")))
-]
-expect_error(
-  db$pred_wide_predict_v(id_trans = 1L, id_period_anterior = 1L),
-  "add_predictor_neighbors"
-)
-expect_message(
-  db$add_predictor_neighbors(distance_breaks = c(100, 500, 1000)),
-  "neighbor predictor variables"
-)
-expect_equal(
-  db$pred_wide_predict_v(id_trans = 1L, id_period_anterior = 1L)[order(id_coord)],
-  predicted[order(id_coord)]
-)
+# adding the same neighbor predictors again keeps their id_pred
+suppressMessages(db$add_predictor_neighbors(distance_breaks = c(100, 500, 1000)))
+expect_equal(db$pred_meta_t[name == "id_lulc_1_dist_100_500", id_pred], neighbor_pred)
 
 # try adding predictor to DB without pred_meta_t
 empty_db <- evoland_db$new(tempfile("empty_evolanddb_"))
