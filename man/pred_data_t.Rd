@@ -7,7 +7,6 @@
 \alias{pred_data_available_v}
 \alias{pred_wide_train_v}
 \alias{pred_wide_predict_v}
-\alias{set_pred_coltypes}
 \alias{add_predictor}
 \title{Create Predictor Data Table}
 \usage{
@@ -26,8 +25,6 @@ pred_wide_train_v(
 )
 
 pred_wide_predict_v(db, id_trans, id_period_anterior, id_run = 0L)
-
-set_pred_coltypes(result, pred_meta_t)
 
 add_predictor(
   db,
@@ -60,10 +57,6 @@ missing, use all predictor IDs from \link{pred_meta_t}}
 get the predictors that explain the processes over the next N years}
 
 \item{id_run}{Integer; the run the predictor data are written under}
-
-\item{result}{data.table with predictor columns named \verb{id_pred_\{n\}}}
-
-\item{pred_meta_t}{see \link{pred_meta_t}}
 
 \item{pred_data_raw}{data.table with columns id_coord, id_period, and value
 (predictor value); the data type of the value is stored in \link{pred_meta_t}}
@@ -124,12 +117,7 @@ Neighbor predictors are left out, see \link{neighbor_predictors}.
 \item \code{pred_wide_predict_v()}: Get predictor data in a wide data.table for transition potential
 prediction (cols \verb{id_coord, id_pred_\{n\}})
 
-\item \code{set_pred_coltypes()}: In-place casting of predictor columns to their
-correct data types based on pred_meta_t; also fills NA values with fill_value
-from pred_meta_t if specified
-
 \item \code{add_predictor()}: Add a predictor to the database, given a data.table with
 columns \code{id_coord}, \code{id_period}, and \code{value} (predictor value), under \code{id_run}.
 
 }}
-\keyword{internal}

@@ -238,7 +238,7 @@ finish_pred_wide <- function(result, pred_meta_t, id_pred, stored) {
 #' from pred_meta_t if specified
 #' @param result data.table with predictor columns named `id_pred_{n}`
 #' @param pred_meta_t see [pred_meta_t]
-#' @keywords internal
+#' @noRd
 set_pred_coltypes <- function(result, pred_meta_t) {
   # look up data type for each predictor and cast accordingly; also convert factors to R
   # factors with correct levels

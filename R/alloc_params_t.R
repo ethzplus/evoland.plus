@@ -130,7 +130,7 @@ isometry_from_elongation <- function(
 #'   - frac_expander: Fraction of transition cells adjacent to old patches in \[0, 1\]
 #'   - frac_patcher: Fraction of transition cells forming new patches in \[0, 1\]
 #'
-#' @keywords internal
+#' @noRd
 compute_alloc_params_single <- function(
   lulc_ant,
   lulc_post,

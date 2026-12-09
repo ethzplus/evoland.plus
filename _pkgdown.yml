@@ -2,3 +2,60 @@ url: https://ethzplus.github.io/evoland.plus/
 template:
   bootstrap: 5
 
+reference:
+  - title: Setup
+    desc: The land use classes, the spatial domain and the periods, the same for every run.
+    contents:
+      - lulc_meta_t
+      - coords_t
+      - periods_t
+  - title: Data
+    desc: Observed land use and the predictors of its change.
+    contents:
+      - lulc_data_t
+      - pred_meta_t
+      - pred_data_t
+      - neighbor_predictors
+      - terra_methods
+      - util_download
+      - synthetic_landscape
+  - title: Calibration
+    desc: Which transitions to model, with which predictors, and the models of their potential.
+    contents:
+      - trans_v
+      - trans_meta_t
+      - trans_viability_t
+      - trans_preds_t
+      - trans_models_t
+      - trans_pot_t
+  - title: Allocation
+    desc: How much land changes in each period, and where.
+    contents:
+      - trans_rates_t
+      - trans_rates_solver
+      - alloc_params_t
+      - trans_pot_v
+      - allocate
+      - alloc_greedy_spec
+      - alloc_clumpy_spec
+      - alloc_dinamica_spec
+      - util_dinamica
+  - title: Evaluation
+    desc: Simulated against observed change, and summaries of ensembles.
+    contents:
+      - figure_of_merit_v
+      - brier_score_v
+      - lulc_crosstab_v
+      - validation
+      - calc_transition_similarity
+  - title: Database
+    desc: The database, its runs and its tables.
+    contents:
+      - evoland_db
+      - ducklake_db
+      - runs_t
+      - reporting_t
+      - evoland_db_util
+  - title: Utilities
+    contents:
+      - util
