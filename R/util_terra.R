@@ -8,15 +8,19 @@
 #'   [coords_t] `y`, without resampling: from the raster cell, or the geometry, that contains
 #'   each point. It returns a long data.table with `id_coord`, `layer` (for a raster) or
 #'   `attribute` (for a vector), and `value`.
-#' - `rast(x, coords)` lays an [lulc_data_t] out on the grid of `coords`: one layer per run and
-#'   period, named `id_run_<id_run>_id_period_<id_period>`, ordered by run and period.
+#' - `rast(x, coords)` lays a table of values per coordinate point out on the grid of `coords`,
+#'   one layer per combination of the other key columns, named after them
+#'   (`id_run_0_id_period_1`) and ordered by them:
+#'   - [lulc_data_t]: one layer of `id_lulc` per run and period;
+#'   - [pred_data_t]: one layer of `value` per run, period and predictor;
+#'   - [trans_pot_t]: one layer of `value` per run, posterior period and transition.
 #'
 #' Other tables keyed by `id_coord` become rasters through terra's own method for data.frames:
 #' join them to the coordinates and keep `lon`, `lat` and one column per layer, then call
 #' `terra::rast(type = "xyz", crs = ...)`.
 #'
 #' @param x A [terra::SpatRaster] or [terra::SpatVector] to extract from; for `rast()`, an
-#'   [lulc_data_t].
+#'   [lulc_data_t], [pred_data_t] or [trans_pot_t].
 #' @param y,coords A [coords_t] with its `epsg` attribute, such as `db$coords_t`. A plain
 #'   data.table of coordinates goes to terra's own method; convert it with [as_coords_t()].
 #'   Selecting rows with `[` keeps both class and attribute; selecting columns keeps the class
@@ -36,7 +40,7 @@
 #' terra::rast(lulc, coords = coords)
 #'
 #' @name terra_methods
-#' @include ducklake_db_utils.R coords_t.R lulc_data_t.R
+#' @include ducklake_db_utils.R coords_t.R lulc_data_t.R pred_data_t.R trans_pot_t.R
 NULL
 
 # terra's generics dispatch with S4; registering the table classes makes a method for a table
@@ -44,6 +48,8 @@ NULL
 methods::setOldClass(c("ducklake_db_t", "data.table", "data.frame"))
 methods::setOldClass(c("coords_t", "ducklake_db_t"))
 methods::setOldClass(c("lulc_data_t", "ducklake_db_t"))
+methods::setOldClass(c("pred_data_t", "ducklake_db_t"))
+methods::setOldClass(c("trans_pot_t", "ducklake_db_t"))
 
 #' @rdname terra_methods
 #' @export
@@ -117,17 +123,38 @@ methods::setMethod("extract", c("SpatVector", "coords_t"), function(x, y, ..., n
 #' @rdname terra_methods
 #' @export
 methods::setMethod("rast", "lulc_data_t", function(x, coords, ...) {
-  stopifnot("coords must have an epsg attribute" = !is.null(attr(coords, "epsg")))
-  # the grid of all coordinate points, so that every layer covers it whatever its values;
-  # unlike terra's rast(type = "xyz"), this also accepts points off a regular grid, each in the
-  # cell that contains it
-  grid <- coords_grid(coords)
-  x <- x[order(id_run, id_period)]
-  split(x, by = c("id_run", "id_period")) |>
-    lapply(\(layer) grid_to_rast(grid, layer, "id_lulc")) |>
-    terra::rast() |>
-    stats::setNames(x[, unique(paste0("id_run_", id_run, "_id_period_", id_period))])
+  rast_by_layer(x, coords, c("id_run", "id_period"), "id_lulc")
 })
+
+#' @rdname terra_methods
+#' @export
+methods::setMethod("rast", "pred_data_t", function(x, coords, ...) {
+  rast_by_layer(x, coords, c("id_run", "id_period", "id_pred"), "value")
+})
+
+#' @rdname terra_methods
+#' @export
+methods::setMethod("rast", "trans_pot_t", function(x, coords, ...) {
+  rast_by_layer(x, coords, c("id_run", "id_period_post", "id_trans"), "value")
+})
+
+# one layer of value_col per combination of layer_cols, on the grid of all coordinate points,
+# so that every layer covers it whatever its values
+rast_by_layer <- function(x, coords, layer_cols, value_col) {
+  stopifnot("coords must have an epsg attribute" = !is.null(attr(coords, "epsg")))
+  grid <- coords_grid(coords)
+  layers <-
+    data.table::copy(x) |>
+    data.table::setorderv(layer_cols) |>
+    split(by = layer_cols)
+  lapply(layers, \(layer) grid_to_rast(grid, layer, value_col)) |>
+    terra::rast() |>
+    stats::setNames(vapply(
+      layers,
+      \(layer) paste0(layer_cols, "_", layer[1L, layer_cols, with = FALSE], collapse = "_"),
+      character(1)
+    ))
+}
 
 #' Raster grid of a coordinate table
 #'

@@ -27,6 +27,7 @@ PRED_DATA_T <- table_spec(
 #' (pred_data_t_float, ...). Neighbor predictors are not stored, see [neighbor_predictors].
 #'
 #' @name pred_data_t
+#' @aliases pred_data_t-class
 #' @include ducklake_db_utils.R
 #'
 #' @param x Coercible to data.table
@@ -38,7 +39,8 @@ as_pred_data_t <- function(x) {
 }
 
 #' @export
-#' @describeIn pred_data_t Print a pred_data_t object, passing params to data.table print
+#' @rdname pred_data_t
+#' @details `print()`: Print a pred_data_t object, passing params to data.table print
 #' @param nrow see [data.table::print.data.table]
 #' @param ... passed to [data.table::print.data.table]
 print.pred_data_t <- function(x, nrow = 10, ...) {
@@ -61,9 +63,10 @@ print.pred_data_t <- function(x, nrow = 10, ...) {
   invisible(x)
 }
 
-#' @describeIn pred_data_t Check if predictor data is complete, i.e. each entry in
-#' [pred_meta_t] is either present in period 0 or for all other periods for a given run.
-#' Neighbor predictors are left out, see [neighbor_predictors].
+#' @rdname pred_data_t
+#' @details `pred_data_available_v()`: Check if predictor data is complete, i.e. each entry in
+#'   [pred_meta_t] is either present in period 0 or for all other periods for a given run. Neighbor
+#'   predictors are left out, see [neighbor_predictors].
 pred_data_available_v <- function(db) {
   db$get_query(
     read_sql("pred_data_present.sql"),
@@ -74,7 +77,9 @@ pred_data_available_v <- function(db) {
   )
 }
 
-#' @describeIn pred_data_t Get transitions along with their predictor data in a wide data.table
+#' @rdname pred_data_t
+#' @details `pred_wide_train_v()`: Get transitions along with their predictor data in a wide
+#'   data.table
 #' @param db An [evoland_db] instance
 #' @param id_trans Integer transition ID, see [trans_meta_t]
 #' @param id_pred Optional integer vector of predictor IDs to include; if
@@ -153,8 +158,9 @@ pred_wide_train_v <- function(
   result
 }
 
-#' @describeIn pred_data_t Get predictor data in a wide data.table for transition potential
-#' prediction (cols `id_coord, id_pred_{n}`)
+#' @rdname pred_data_t
+#' @details `pred_wide_predict_v()`: Get predictor data in a wide data.table for transition
+#'   potential prediction (cols `id_coord, id_pred_{n}`)
 #' @param id_period_anterior Scalar integerish of anterior period ID, i.e. we
 #' get the predictors that explain the processes over the next N years
 #' @param id_run Integer, the run whose predictors and anterior map are read
@@ -233,9 +239,9 @@ finish_pred_wide <- function(result, pred_meta_t, id_pred, stored) {
   data.table::setcolorder(result, c(setdiff(names(result), pred_cols), pred_cols))
 }
 
-#' @describeIn pred_data_t In-place casting of predictor columns to their
-#' correct data types based on pred_meta_t; also fills NA values with fill_value
-#' from pred_meta_t if specified
+#' @rdname pred_data_t
+#' @details `set_pred_coltypes()`: In-place casting of predictor columns to their correct data types
+#'   based on pred_meta_t; also fills NA values with fill_value from pred_meta_t if specified
 #' @param result data.table with predictor columns named `id_pred_{n}`
 #' @param pred_meta_t see [pred_meta_t]
 #' @noRd
@@ -278,8 +284,9 @@ set_pred_coltypes <- function(result, pred_meta_t) {
   }
 }
 
-#' @describeIn pred_data_t Add a predictor to the database, given a data.table with
-#' columns `id_coord`, `id_period`, and `value` (predictor value), under `id_run`.
+#' @rdname pred_data_t
+#' @details `add_predictor()`: Add a predictor to the database, given a data.table with columns
+#'   `id_coord`, `id_period`, and `value` (predictor value), under `id_run`.
 #' @param pred_data_raw data.table with columns id_coord, id_period, and value
 #' (predictor value); the data type of the value is stored in [pred_meta_t]
 #' @param name Character scalar, unique name of predictor. If already present in

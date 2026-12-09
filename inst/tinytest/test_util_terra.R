@@ -179,6 +179,23 @@ expect_equal(
 )
 expect_equal(class(terra::rast(lulc[id_period == 2L], coords = coords_t))[1], "SpatRaster")
 
+# predictor data and transition potentials get one layer per predictor or transition
+preds <- as_pred_data_t(
+  data.table::CJ(id_run = 0L, id_period = 0L, id_pred = 2:1, id_coord = 1:3)[,
+    value := id_pred * 10 + id_coord
+  ]
+)
+pred_rast <- terra::rast(preds, coords = coords_t)
+expect_equal(names(pred_rast), c("id_run_0_id_period_0_id_pred_1", "id_run_0_id_period_0_id_pred_2"))
+expect_equal(
+  terra::extract(pred_rast, coords_t[id_coord <= 3L])[["value"]],
+  c(11, 12, 13, 21, 22, 23)
+)
+pots <- as_trans_pot_t(
+  list(id_run = 0L, id_trans = 1L, id_period_post = 4L, id_coord = 1L, value = 0.5)
+)
+expect_equal(names(terra::rast(pots, coords = coords_t)), "id_run_0_id_period_post_4_id_trans_1")
+
 # Test coords_grid and friends ####
 # a 3 x 3 grid; terra numbers cells from the top left, so id_coord 1 (bottom left) is cell 7
 grid_coords <- data.table::CJ(lat = c(5, 15, 25), lon = c(5, 15, 25))[,

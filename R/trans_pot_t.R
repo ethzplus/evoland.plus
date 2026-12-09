@@ -25,6 +25,7 @@ TRANS_POT_T <- table_spec(
 #' Estimate transition potential at `id_period_post`. Based on the LULC at `id_period_anterior`
 #'
 #' @name trans_pot_t
+#' @aliases trans_pot_t-class
 #' @include ducklake_db_utils.R
 #'
 #' @param x A list or data.frame coercible to a data.table
@@ -53,7 +54,8 @@ validate.trans_pot_t <- function(x, ...) {
   return(x)
 }
 
-#' @describeIn trans_pot_t Print a trans_pot_t object, passing params to data.table print
+#' @rdname trans_pot_t
+#' @details `print()`: Print a trans_pot_t object, passing params to data.table print
 #' @param nrow see [data.table::print.data.table]
 #' @param ... passed to [data.table::print.data.table]
 #' @export
@@ -76,14 +78,15 @@ print.trans_pot_t <- function(x, nrow = 10, ...) {
 }
 
 
-#' @describeIn trans_pot_t For each viable transition in `id_run`, predict the raw
-#' transition potential for a given period and store it in `trans_pot_t` in the database. Raw
-#' potentials are per-transition MLR3 model probabilities; they are **not** yet allocation-ready
-#' (not column-scaled to target rates, not row-closed to max probability of 1). Use
-#' [trans_pot_v()] to obtain allocation-ready values. The predictors of all viable
-#' transitions are read at once, so the neighbor predictors are counted once. The learners have
-#' `parallel_predict` enabled, see [mlr3::Learner]: the prediction task is automatically
-#' chunked out to any [future](https://future.futureverse.org/) workers available.
+#' @rdname trans_pot_t
+#' @details `predict_trans_pot()`: For each viable transition in `id_run`, predict the raw
+#'   transition potential for a given period and store it in `trans_pot_t` in the database. Raw
+#'   potentials are per-transition MLR3 model probabilities; they are **not** yet allocation-ready
+#'   (not column-scaled to target rates, not row-closed to max probability of 1). Use
+#'   [trans_pot_v()] to obtain allocation-ready values. The predictors of all viable transitions are
+#'   read at once, so the neighbor predictors are counted once. The learners have `parallel_predict`
+#'   enabled, see [mlr3::Learner]: the prediction task is automatically chunked out to any
+#'   [future](https://future.futureverse.org/) workers available.
 #' @param db An [evoland_db] instance
 #' @param id_period_post scalar integerish, passed to [pred_wide_predict_v()]
 #' @param select_score character scalar, name of score/measure to identify best fitting model

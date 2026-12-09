@@ -5,6 +5,8 @@
 \alias{extract,SpatRaster,coords_t-method}
 \alias{extract,SpatVector,coords_t-method}
 \alias{rast,lulc_data_t-method}
+\alias{rast,pred_data_t-method}
+\alias{rast,trans_pot_t-method}
 \title{Convert between tables and terra objects}
 \usage{
 \S4method{extract}{SpatRaster,coords_t}(x, y, ..., na_omit = TRUE)
@@ -12,10 +14,14 @@
 \S4method{extract}{SpatVector,coords_t}(x, y, ..., na_omit = TRUE)
 
 \S4method{rast}{lulc_data_t}(x, coords, ...)
+
+\S4method{rast}{pred_data_t}(x, coords, ...)
+
+\S4method{rast}{trans_pot_t}(x, coords, ...)
 }
 \arguments{
 \item{x}{A \link[terra:SpatRaster]{terra::SpatRaster} or \link[terra:SpatVector]{terra::SpatVector} to extract from; for \code{rast()}, an
-\link{lulc_data_t}.}
+\link{lulc_data_t}, \link{pred_data_t} or \link{trans_pot_t}.}
 
 \item{y, coords}{A \link{coords_t} with its \code{epsg} attribute, such as \code{db$coords_t}. A plain
 data.table of coordinates goes to terra's own method; convert it with \code{\link[=as_coords_t]{as_coords_t()}}.
@@ -37,8 +43,14 @@ evoland.plus, whose rows refer to coordinate points by \code{id_coord}:
 \link{coords_t} \code{y}, without resampling: from the raster cell, or the geometry, that contains
 each point. It returns a long data.table with \code{id_coord}, \code{layer} (for a raster) or
 \code{attribute} (for a vector), and \code{value}.
-\item \code{rast(x, coords)} lays an \link{lulc_data_t} out on the grid of \code{coords}: one layer per run and
-period, named \verb{id_run_<id_run>_id_period_<id_period>}, ordered by run and period.
+\item \code{rast(x, coords)} lays a table of values per coordinate point out on the grid of \code{coords},
+one layer per combination of the other key columns, named after them
+(\code{id_run_0_id_period_1}) and ordered by them:
+\itemize{
+\item \link{lulc_data_t}: one layer of \code{id_lulc} per run and period;
+\item \link{pred_data_t}: one layer of \code{value} per run, period and predictor;
+\item \link{trans_pot_t}: one layer of \code{value} per run, posterior period and transition.
+}
 }
 
 Other tables keyed by \code{id_coord} become rasters through terra's own method for data.frames:

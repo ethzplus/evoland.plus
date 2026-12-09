@@ -3,6 +3,7 @@
 \name{trans_pot_t}
 \alias{trans_pot_t}
 \alias{as_trans_pot_t}
+\alias{trans_pot_t-class}
 \alias{print.trans_pot_t}
 \alias{predict_trans_pot}
 \title{Calculate Transition Potential}
@@ -56,20 +57,15 @@ A data.table of class "trans_pot_t" with columns:
 \description{
 Estimate transition potential at \code{id_period_post}. Based on the LULC at \code{id_period_anterior}
 }
-\section{Methods (by generic)}{
-\itemize{
-\item \code{print(trans_pot_t)}: Print a trans_pot_t object, passing params to data.table print
+\details{
+\code{print()}: Print a trans_pot_t object, passing params to data.table print
 
-}}
-\section{Functions}{
-\itemize{
-\item \code{predict_trans_pot()}: For each viable transition in \code{id_run}, predict the raw
+\code{predict_trans_pot()}: For each viable transition in \code{id_run}, predict the raw
 transition potential for a given period and store it in \code{trans_pot_t} in the database. Raw
 potentials are per-transition MLR3 model probabilities; they are \strong{not} yet allocation-ready
 (not column-scaled to target rates, not row-closed to max probability of 1). Use
-\code{\link[=trans_pot_v]{trans_pot_v()}} to obtain allocation-ready values. The predictors of all viable
-transitions are read at once, so the neighbor predictors are counted once. The learners have
-\code{parallel_predict} enabled, see \link[mlr3:Learner]{mlr3::Learner}: the prediction task is automatically
-chunked out to any \href{https://future.futureverse.org/}{future} workers available.
-
-}}
+\code{\link[=trans_pot_v]{trans_pot_v()}} to obtain allocation-ready values. The predictors of all viable transitions are
+read at once, so the neighbor predictors are counted once. The learners have \code{parallel_predict}
+enabled, see \link[mlr3:Learner]{mlr3::Learner}: the prediction task is automatically chunked out to any
+\href{https://future.futureverse.org/}{future} workers available.
+}
