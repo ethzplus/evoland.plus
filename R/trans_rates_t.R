@@ -28,15 +28,42 @@ TRANS_RATES_T <- table_spec(
 #'
 #' Creates a trans_rates_t table that stores transition rates for each transition type in
 #' each time period. For observed periods, rates describe the change that happened; for
-#' extrapolated periods, they prescribe the change allocation has to produce. Future rates
-#' can be extrapolated with a linear regression ([extrapolate_trans_rates()]) or derived from
-#' target class shares or areas with a linear program ([solve_trans_rates()]).
+#' extrapolated periods, they prescribe the change allocation has to produce.
+#' [derive_trans_rates_t()] finds both for a run.
 #'
 #' `rate` is the quantity of change: [allocate()] changes `round(rate * n_anterior)` cells of
-#' each transition, with `n_anterior` taken from the anterior map it allocates from. `count`
-#' is for reporting only: the observed number of transitioning cells for observed periods, the
-#' planned number for rates solved by [solve_trans_rates()], and `NA` for rates extrapolated
-#' by regression, whose count depends on the map they will be applied to.
+#' each transition, with `n_anterior` taken from the anterior land use it allocates from.
+#' `count` is for reporting only: the observed number of transitioning cells for observed
+#' periods, the planned number for `method = "demand"`, and `NA` for `method = "trend"`, whose
+#' count depends on the land use the rates will be applied to.
+#'
+#' @section Deriving rates:
+#' `derive_trans_rates_t()` returns the rates of a run, ready to commit. The observed rates
+#' are, per period and transition, the share of the cells of `id_lulc_anterior` that turned
+#' into `id_lulc_posterior`, in the observed periods of the run's land use. `method` chooses
+#' whether and how the extrapolated periods get rates too:
+#'
+#' - `"observed"`: the observed rates only.
+#' - `"trend"`: the observed rates, and per transition a linear regression of the rate on the
+#'   mid date of the period, extrapolated to the extrapolated periods. Negative predictions
+#'   are set to 0. The regressions are independent of each other and take no scenario.
+#' - `"demand"`: the observed rates, and the rates a linear program finds to take the
+#'   landscape from its last observed state to class `targets` over the extrapolated
+#'   periods, staying within the envelope of observed rates where the targets allow; see
+#'   [trans_rates_solver]. The solver's diagnostics, how far it departed from the targets and
+#'   from observed history, are attached to the result as the attribute `"diagnostics"` (see
+#'   `diagnostics` in [trans_rate_lp]). Committing the rates discards them.
+#'
+#' The `...` of `method = "demand"` carry the scenario, everything else comes from `db`:
+#'
+#' - `targets`: a data.table with `id_lulc` and either `area` (cells) or `share` (of the
+#'   landscape), for every class of the last observed period.
+#' - `shapes`: a data.table with `id_lulc` and `shape`, the elicited trajectory per class;
+#'   `NULL` (the default) for none.
+#' - the solver options of [trans_rate_lp], such as the penalty weights, `monotone`,
+#'   `terminal_band` and `max_reachability_ratio`.
+#'
+#' `"observed"` and `"trend"` take no `...`.
 #'
 #' @name trans_rates_t
 #' @include ducklake_db_utils.R
@@ -49,14 +76,43 @@ as_trans_rates_t <- function(x) {
   as_table_t(x, TRANS_RATES_T)
 }
 
-#' @describeIn trans_rates_t Calculate observed transition rates from historical data.
-#' For each period and transition type, calculates the rate as the proportion of
-#' id_lulc_anterior cells that transitioned to id_lulc_posterior.
+#' @rdname trans_rates_t
 #' @param db An [evoland_db] instance
 #' @param id_run Integer; the run whose land use is read, through its lineage, and whose
 #'   `id_run` the rates carry
+#' @param method One of `"observed"`, `"trend"` or `"demand"`, see Deriving rates
 #' @export
-derive_trans_rates_t <- function(db, id_run = 0L) {
+derive_trans_rates_t <- function(
+  db,
+  id_run = 0L,
+  method = c("observed", "trend", "demand"),
+  ...
+) {
+  method <- match.arg(method)
+  periods <- db$periods_t
+  # a run's lineage also holds the land use it allocated, which is not history
+  observed <-
+    observed_trans_rates(db, id_run)[id_period %in% periods[is_extrapolated == FALSE, id_period]]
+
+  if (method != "demand") {
+    chkDots(...)
+  }
+  switch(
+    method,
+    observed = observed,
+    trend = rbind(observed, extrapolate_trans_rates(observed, periods)) |> as_trans_rates_t(),
+    demand = {
+      solver <- trans_rate_program(db, id_run, periods, observed, ...)
+      solver$solve()
+      rbind(observed, solver$trans_rates_t(id_run)) |>
+        as_trans_rates_t() |>
+        structure(diagnostics = solver$diagnostics)
+    }
+  )
+}
+
+# The rates realised in the land use of a run's lineage, in every period it covers
+observed_trans_rates <- function(db, id_run) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
   meta_expr <- db$get_read_expr("trans_meta_t")
 
@@ -105,13 +161,8 @@ derive_trans_rates_t <- function(db, id_run = 0L) {
   as_trans_rates_t(result)
 }
 
-#' @describeIn trans_rates_t Return future transition rates using linear regression. For
-#' each id_run + id_trans, fits a linear model of rate vs period number and extrapolates
-#' to future periods. Negative predicted rates are set to 0. The extrapolated rows have no
-#' `count`: it depends on the anterior map the rate will be applied to.
-#' @param obs_rates A trans_rates_t table of observed transition rates for historical periods
-#' @param periods A periods_t table with is_extrapolated = TRUE for future periods
-#' @export
+# The rates of the extrapolated periods of `periods`, from a linear regression of each
+# id_run's and id_trans' `obs_rates` on the mid date of the period; see derive_trans_rates_t()
 extrapolate_trans_rates <- function(obs_rates, periods) {
   stopifnot(
     inherits(obs_rates, "trans_rates_t"),
@@ -173,7 +224,8 @@ validate.trans_rates_t <- function(x, ...) {
 #' @export
 #' @describeIn trans_rates_t Print a trans_rates_t object, passing params to data.table print
 #' @param nrow see [data.table::print.data.table]
-#' @param ... passed to [data.table::print.data.table]
+#' @param ... For `derive_trans_rates_t(method = "demand")`, `targets`, `shapes` and solver
+#'   options, see Deriving rates; for `print()`, passed to [data.table::print.data.table]
 print.trans_rates_t <- function(x, nrow = 10, ...) {
   if (nrow(x) > 0) {
     n_periods <- length(unique(x[["id_period"]]))
@@ -193,33 +245,30 @@ print.trans_rates_t <- function(x, nrow = 10, ...) {
   invisible(x)
 }
 
-#' @describeIn trans_rates_t Replay a rate table forward from an observed state to recover
-#' the class areas it implies. Transitions not recorded in `rates` are implied to be zero,
-#' so the residual `1 - sum(rate)` of each class persists. This is what makes a solved
-#' trajectory recoverable from a [trans_rates_t] alone, and therefore comparable against
-#' the areas an allocation run actually realised.
+#' @describeIn trans_rates_t Replay the committed rates of a run's extrapolated periods
+#' forward from its last observed land use, to recover the class areas they imply.
+#' Transitions without a rate are implied to be zero, so the residual `1 - sum(rate)` of each
+#' class persists. This is what makes a solved trajectory recoverable from a [trans_rates_t]
+#' alone, and therefore comparable against the areas an allocation run actually realised.
 #'
-#' @param lulc_data A [lulc_data_t] for a single `id_run`; the areas of its last period are
-#' the state the replay starts from.
-#' @param rates A [trans_rates_t] table for a single `id_run`.
-#' @param trans_meta A [trans_meta_t] table, resolving `id_trans` to a pair of classes.
 #' @return `trans_rate_areas()` returns a data.table with `id_lulc`, `id_period` and
 #' `area`; `id_period` is the period whose *state* the area describes, so the initial state
-#' carries the last period of `lulc_data`.
+#' carries the last observed period.
 #' @export
-trans_rate_areas <- function(lulc_data, rates, trans_meta) {
-  stopifnot(
-    inherits(lulc_data, "lulc_data_t"),
-    inherits(rates, "trans_rates_t"),
-    inherits(trans_meta, "trans_meta_t"),
-    "lulc_data must contain exactly one id_run" = {
-      data.table::uniqueN(lulc_data[["id_run"]]) == 1L
-    },
-    "rates must contain exactly one id_run" = {
-      data.table::uniqueN(rates[["id_run"]]) == 1L
-    }
-  )
+trans_rate_areas <- function(db, id_run = 0L) {
+  periods <- db$periods_t
+  rates <-
+    db$get_query(
+      "from {db$get_read_expr('trans_rates_t', id_run = id_run)}
+      where id_period in ({periods[is_extrapolated == TRUE, id_period]*})"
+    ) |>
+    as_trans_rates_t()
+  replay_trans_rates(anchor_lulc_data(db, id_run, periods), rates, trans_meta_v(db, id_run))
+}
 
+# The class areas `rates` imply, starting from the last period of `lulc_data`, with
+# `trans_meta` resolving id_trans to a pair of classes
+replay_trans_rates <- function(lulc_data, rates, trans_meta) {
   transitions <-
     rates[
       trans_meta,

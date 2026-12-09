@@ -63,13 +63,13 @@ bounds <- data.table::data.table(
   is_viable = TRUE
 )
 
-solver <- solve_trans_rates(
+solver <- evoland.plus:::trans_rate_lp$new(
   lulc_data = lulc_data,
   bounds = bounds,
   periods = periods,
-  targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5)),
-  shapes = NULL
+  targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5))
 )
+solver$solve()
 solver$areas
 
 }

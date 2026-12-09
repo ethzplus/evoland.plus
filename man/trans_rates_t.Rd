@@ -4,20 +4,22 @@
 \alias{trans_rates_t}
 \alias{as_trans_rates_t}
 \alias{derive_trans_rates_t}
-\alias{extrapolate_trans_rates}
 \alias{print.trans_rates_t}
 \alias{trans_rate_areas}
 \title{Create Transition Rates Table}
 \usage{
 as_trans_rates_t(x)
 
-derive_trans_rates_t(db, id_run = 0L)
-
-extrapolate_trans_rates(obs_rates, periods)
+derive_trans_rates_t(
+  db,
+  id_run = 0L,
+  method = c("observed", "trend", "demand"),
+  ...
+)
 
 \method{print}{trans_rates_t}(x, nrow = 10, ...)
 
-trans_rate_areas(lulc_data, rates, trans_meta)
+trans_rate_areas(db, id_run = 0L)
 }
 \arguments{
 \item{x}{A list or data.frame coercible to a data.table}
@@ -27,20 +29,12 @@ trans_rate_areas(lulc_data, rates, trans_meta)
 \item{id_run}{Integer; the run whose land use is read, through its lineage, and whose
 \code{id_run} the rates carry}
 
-\item{obs_rates}{A trans_rates_t table of observed transition rates for historical periods}
+\item{method}{One of \code{"observed"}, \code{"trend"} or \code{"demand"}, see Deriving rates}
 
-\item{periods}{A periods_t table with is_extrapolated = TRUE for future periods}
+\item{...}{For \code{derive_trans_rates_t(method = "demand")}, \code{targets}, \code{shapes} and solver
+options, see Deriving rates; for \code{print()}, passed to \link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
-
-\item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
-
-\item{lulc_data}{A \link{lulc_data_t} for a single \code{id_run}; the areas of its last period are
-the state the replay starts from.}
-
-\item{rates}{A \link{trans_rates_t} table for a single \code{id_run}.}
-
-\item{trans_meta}{A \link{trans_meta_t} table, resolving \code{id_trans} to a pair of classes.}
 }
 \value{
 A data.table of class "trans_rates_t" with columns:
@@ -54,21 +48,20 @@ A data.table of class "trans_rates_t" with columns:
 
 \code{trans_rate_areas()} returns a data.table with \code{id_lulc}, \code{id_period} and
 \code{area}; \code{id_period} is the period whose \emph{state} the area describes, so the initial state
-carries the last period of \code{lulc_data}.
+carries the last observed period.
 }
 \description{
 Creates a trans_rates_t table that stores transition rates for each transition type in
 each time period. For observed periods, rates describe the change that happened; for
-extrapolated periods, they prescribe the change allocation has to produce. Future rates
-can be extrapolated with a linear regression (\code{\link[=extrapolate_trans_rates]{extrapolate_trans_rates()}}) or derived from
-target class shares or areas with a linear program (\code{\link[=solve_trans_rates]{solve_trans_rates()}}).
+extrapolated periods, they prescribe the change allocation has to produce.
+\code{\link[=derive_trans_rates_t]{derive_trans_rates_t()}} finds both for a run.
 }
 \details{
 \code{rate} is the quantity of change: \code{\link[=allocate]{allocate()}} changes \code{round(rate * n_anterior)} cells of
-each transition, with \code{n_anterior} taken from the anterior map it allocates from. \code{count}
-is for reporting only: the observed number of transitioning cells for observed periods, the
-planned number for rates solved by \code{\link[=solve_trans_rates]{solve_trans_rates()}}, and \code{NA} for rates extrapolated
-by regression, whose count depends on the map they will be applied to.
+each transition, with \code{n_anterior} taken from the anterior land use it allocates from.
+\code{count} is for reporting only: the observed number of transitioning cells for observed
+periods, the planned number for \code{method = "demand"}, and \code{NA} for \code{method = "trend"}, whose
+count depends on the land use the rates will be applied to.
 }
 \section{Methods (by generic)}{
 \itemize{
@@ -77,19 +70,42 @@ by regression, whose count depends on the map they will be applied to.
 }}
 \section{Functions}{
 \itemize{
-\item \code{derive_trans_rates_t()}: Calculate observed transition rates from historical data.
-For each period and transition type, calculates the rate as the proportion of
-id_lulc_anterior cells that transitioned to id_lulc_posterior.
-
-\item \code{extrapolate_trans_rates()}: Return future transition rates using linear regression. For
-each id_run + id_trans, fits a linear model of rate vs period number and extrapolates
-to future periods. Negative predicted rates are set to 0. The extrapolated rows have no
-\code{count}: it depends on the anterior map the rate will be applied to.
-
-\item \code{trans_rate_areas()}: Replay a rate table forward from an observed state to recover
-the class areas it implies. Transitions not recorded in \code{rates} are implied to be zero,
-so the residual \code{1 - sum(rate)} of each class persists. This is what makes a solved
-trajectory recoverable from a \link{trans_rates_t} alone, and therefore comparable against
-the areas an allocation run actually realised.
+\item \code{trans_rate_areas()}: Replay the committed rates of a run's extrapolated periods
+forward from its last observed land use, to recover the class areas they imply.
+Transitions without a rate are implied to be zero, so the residual \code{1 - sum(rate)} of each
+class persists. This is what makes a solved trajectory recoverable from a \link{trans_rates_t}
+alone, and therefore comparable against the areas an allocation run actually realised.
 
 }}
+\section{Deriving rates}{
+
+\code{derive_trans_rates_t()} returns the rates of a run, ready to commit. The observed rates
+are, per period and transition, the share of the cells of \code{id_lulc_anterior} that turned
+into \code{id_lulc_posterior}, in the observed periods of the run's land use. \code{method} chooses
+whether and how the extrapolated periods get rates too:
+\itemize{
+\item \code{"observed"}: the observed rates only.
+\item \code{"trend"}: the observed rates, and per transition a linear regression of the rate on the
+mid date of the period, extrapolated to the extrapolated periods. Negative predictions
+are set to 0. The regressions are independent of each other and take no scenario.
+\item \code{"demand"}: the observed rates, and the rates a linear program finds to take the
+landscape from its last observed state to class \code{targets} over the extrapolated
+periods, staying within the envelope of observed rates where the targets allow; see
+\link{trans_rates_solver}. The solver's diagnostics, how far it departed from the targets and
+from observed history, are attached to the result as the attribute \code{"diagnostics"} (see
+\code{diagnostics} in \link{trans_rate_lp}). Committing the rates discards them.
+}
+
+The \code{...} of \code{method = "demand"} carry the scenario, everything else comes from \code{db}:
+\itemize{
+\item \code{targets}: a data.table with \code{id_lulc} and either \code{area} (cells) or \code{share} (of the
+landscape), for every class of the last observed period.
+\item \code{shapes}: a data.table with \code{id_lulc} and \code{shape}, the elicited trajectory per class;
+\code{NULL} (the default) for none.
+\item the solver options of \link{trans_rate_lp}, such as the penalty weights, \code{monotone},
+\code{terminal_band} and \code{max_reachability_ratio}.
+}
+
+\code{"observed"} and \code{"trend"} take no \code{...}.
+}
+

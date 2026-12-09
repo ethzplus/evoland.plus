@@ -41,7 +41,7 @@ obs_rates <-
   as_trans_rates_t()
 
 bounds <-
-  trans_rate_bounds(obs_rates, periods, trans_meta) |>
+  evoland.plus:::rate_bounds(obs_rates, periods, trans_meta) |>
   data.table::setindex(NULL)
 
 # id_trans 3 is absent in period 2: that is a rate of 0, not a missing observation
@@ -88,7 +88,11 @@ simple_lulc_data <-
   as_lulc_data_t()
 
 expect_equal(
-  trans_rate_reachability(simple_lulc_data, simple_bounds, periods),
+  evoland.plus:::trans_rate_lp$new(
+    lulc_data = simple_lulc_data,
+    bounds = simple_bounds,
+    periods = periods
+  )[["reachability"]],
   data.table::data.table(
     id_lulc = c(1L, 2L, 1L, 2L),
     id_period = c(4L, 4L, 5L, 5L),
@@ -109,11 +113,23 @@ lulc_data <-
   ) |>
   as_lulc_data_t()
 
+# The program behind derive_trans_rates_t(method = "demand"), on tables
+solve_lp <- function(targets, shapes = NULL, ...) {
+  evoland.plus:::trans_rate_lp$new(
+    lulc_data = lulc_data,
+    bounds = bounds,
+    periods = periods,
+    targets = targets,
+    shapes = shapes,
+    ...
+  )$solve()
+}
+
 # A three-class scenario the observed bounds can accommodate.
 area_targets <- data.table::data.table(id_lulc = 1:3, area = c(4600, 3200, 2200))
 shapes <- data.table::data.table(id_lulc = 1:3, shape = c("Instant decline", "Delayed growth", NA))
 
-area_solution <- solve_trans_rates(lulc_data, area_targets, shapes, bounds, periods)
+area_solution <- solve_lp(area_targets, shapes)
 
 expect_inherits(area_solution, "trans_rate_lp")
 expect_equal(area_solution[["status"]], 0L)
@@ -154,7 +170,7 @@ expect_true(
 
 # Targets stated as a share of the landscape are grid independent, and rehydrate exactly.
 share_targets <- data.table::data.table(id_lulc = 1:3, share = c(0.46, 0.32, 0.22))
-share_solution <- solve_trans_rates(lulc_data, share_targets, shapes, bounds, periods)
+share_solution <- solve_lp(share_targets, shapes)
 expect_equal(
   share_solution[["diagnostics"]][["target_error"]],
   area_solution[["diagnostics"]][["target_error"]],
@@ -164,7 +180,7 @@ expect_equal(
 # Elicited targets are normative and routinely lie outside the observed envelope, so the
 # precheck reports rather than gates: the target is still met, by paying rate-bound slack.
 stretch_targets <- data.table::data.table(id_lulc = 1:3, area = c(1000, 7000, 2000))
-stretch_solution <- solve_trans_rates(lulc_data, stretch_targets, NULL, bounds, periods)
+stretch_solution <- solve_lp(stretch_targets)
 expect_equal(
   stretch_solution[["diagnostics"]][["reachability"]][, verdict := as.character(verdict)],
   data.table::fread(
@@ -183,14 +199,7 @@ expect_equal(round(stretch_solution[["diagnostics"]][["target_error"]][["error"]
 
 # Only gross violations fail, on a configurable threshold.
 expect_error(
-  solve_trans_rates(
-    lulc_data,
-    stretch_targets,
-    NULL,
-    bounds,
-    periods,
-    max_reachability_ratio = 2
-  ),
+  solve_lp(stretch_targets, max_reachability_ratio = 2),
   "max_reachability_ratio"
 )
 
@@ -205,7 +214,7 @@ expect_true(all(rates_t[["id_trans"]] %in% trans_meta[is_viable == TRUE, id_tran
 # The area trajectory has to be recoverable from the rate table alone, otherwise realised
 # areas cannot be compared against the ones the solver promised.
 expect_equal(
-  trans_rate_areas(lulc_data, rates_t, trans_meta),
+  evoland.plus:::replay_trans_rates(lulc_data, rates_t, trans_meta),
   area_solution[["areas"]],
   tolerance = 1e-6
 )
@@ -218,15 +227,7 @@ expect_equal(
   tolerance = 1e-6
 )
 
-bent <- solve_trans_rates(
-  lulc_data,
-  area_targets,
-  shapes,
-  bounds,
-  periods,
-  shape_strictness = 0.5,
-  mu_smooth = 0
-)
+bent <- solve_lp(area_targets, shapes, shape_strictness = 0.5, mu_smooth = 0)
 # "instant decline" front-loads the change: the first step moves more than the last
 front_loaded <- bent[["areas"]][id_lulc == 1][order(id_period), diff(area)]
 expect_true(abs(front_loaded[1]) > abs(front_loaded[length(front_loaded)]) + 1e-6)

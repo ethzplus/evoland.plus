@@ -1094,7 +1094,8 @@ ducklake_db <- R6::R6Class(
 
     # Merge the atomic attributes of `x` into the metadata a table already
     # carries. Existing metadata wins, because it cannot be safely overwritten
-    # by a partial commit; non-atomic values are dropped with a warning.
+    # by a partial commit. Non-atomic attributes are results that travel with the
+    # data, such as solver diagnostics, not metadata, and are dropped.
     resolve_metadata = function(x, existing = list()) {
       new_metadata <- attributes(x)
 
@@ -1112,12 +1113,7 @@ ducklake_db <- R6::R6Class(
         )
       )
 
-      out <- c(existing, new_metadata[names_to_add])
-
-      for (key in names(out)[!vapply(out, is.atomic, logical(1))]) {
-        warning("Metadata key '", key, "' has non-atomic value; dropping metadata")
-      }
-      out <- Filter(is.atomic, out)
+      out <- c(existing, new_metadata[names_to_add]) |> Filter(f = is.atomic)
 
       if (inherits(x, "ducklake_db_t")) {
         out[["ducklake_db_t_class"]] <- class(x)[1L]

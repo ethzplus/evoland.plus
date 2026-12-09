@@ -413,8 +413,8 @@ Rates are not probabilities: for observed periods they describe the change that 
 |            | rate      | float | Transition rate: count of transitions in (id_trans, id_period) over count of cells of id_lulc_anterior in id_period |
 <!-- END GENERATED COLUMNS trans_rates_t -->
 
-Observed rates come from `derive_trans_rates_t()`.
-Rates for extrapolated periods can be extrapolated from the observed ones with a linear regression (`extrapolate_trans_rates()`), or derived from target class shares or areas with a linear program that yields a constrained optimal set of rates (`solve_trans_rates()`, see `trans_rates_lp`).
+`derive_trans_rates_t()` returns the observed rates of a run.
+With `method = "trend"` it adds rates for the extrapolated periods from a linear regression on the observed ones, and with `method = "demand"` from a linear program that takes target class shares or areas and yields a constrained optimal set of rates (see `trans_rates_lp`).
 
 ### `trans_models_t`
 

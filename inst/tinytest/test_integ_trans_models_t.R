@@ -399,10 +399,22 @@ expect_message(
   "Predicting transition 4/4 (id_trans=4)",
   fixed = TRUE
 )
-db$trans_rates_t <-
-  derive_trans_rates_t(db) |>
-  extrapolate_trans_rates(db$periods_t)
-expect_equal(db$row_count("trans_rates_t"), 4L)
+# the solver's diagnostics come with the demand rates, but are not committed with them
+demand_rates <- derive_trans_rates_t(
+  db,
+  method = "demand",
+  targets = data.table::data.table(id_lulc = 1:4, area = c(270, 447, 165, 18))
+)
+expect_true(is.list(attr(demand_rates, "diagnostics")))
+expect_silent(db$trans_rates_t <- demand_rates)
+committed_rates <- db$trans_rates_t
+expect_null(attr(committed_rates, "diagnostics"))
+expect_equal(committed_rates, demand_rates, check.attributes = FALSE)
+expect_equal(
+  trans_rate_areas(db)[id_period == 4L, area],
+  attr(demand_rates, "diagnostics")[["target_error"]][["area_final"]],
+  tolerance = 1e-6
+)
 # one potential per viable transition and cell of its anterior class in period 3
 expect_equal(
   db$row_count("trans_pot_t"),
@@ -428,6 +440,8 @@ expect_equal(
   ),
   data.table::as.data.table(
     db$trans_rates_t[
+      id_period == 4L
+    ][
       order(id_trans),
       .(id_trans, rate)
     ]

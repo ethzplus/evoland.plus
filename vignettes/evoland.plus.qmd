@@ -421,15 +421,15 @@ db$trans_models_t <- fit_full_models(
 ## Transition Rates and Allocation Parameters
 
 As a constrained pattern-based model, we need to provide transition rates to the DinamicaEGO allocator.
-In a simple approach, we can extrapolate the rate of each transition from the observed data:
+In a simple approach, we can extrapolate the trend of each transition's observed rate:
 
 ```{r}
 #| seed: 666
 #| label: transition-rates-alloc-params
-db$trans_rates_t <-
-  derive_trans_rates_t(db) |>
-  extrapolate_trans_rates(periods = db$periods_t)
+db$trans_rates_t <- derive_trans_rates_t(db, method = "trend")
 ```
+
+A scenario of class areas or shares to reach would instead use `method = "demand"`, which solves for the rates that get there within the envelope of the observed ones, see `?trans_rates_t`.
 
 We estimate allocation parameters, which determine the shape and size of new patches, respectively which fraction of converted land use is in new versus expanded patches.
 This estimation procedure is not unbiased and hence a single estimate may not be enough:
