@@ -2,7 +2,9 @@
 
 Construct and validate a `pred_data_t` objects, which are used to store
 predictor data. Different data types (float, int, bool) have different
-subclasses (pred_data_t_float, ...)
+subclasses (pred_data_t_float, ...). Neighbor predictors are not stored,
+see
+[neighbor_predictors](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md).
 
 ## Usage
 
@@ -16,6 +18,7 @@ pred_data_available_v(self)
 
 pred_wide_train_v(
   self,
+  private,
   id_trans,
   id_pred,
   id_period_anterior = NULL,
@@ -61,6 +64,10 @@ add_predictor(
 
   [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
   instance to query
+
+- private:
+
+  The private fields of `self`
 
 - id_trans:
 
@@ -174,7 +181,8 @@ replay
   each entry in
   [pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
   is either present in period 0 or for all other periods for a given
-  run.
+  run. Neighbor predictors are left out, see
+  [neighbor_predictors](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md).
 
 - `pred_wide_train_v()`: Get transitions along with their predictor data
   in a wide data.table

@@ -105,10 +105,9 @@ database
   column-scaled to target rates, not row-closed to max probability of
   1). Use
   [`adjusted_trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db_views.md)
-  to obtain allocation-ready values. Set
-  `options(evoland.plus.use_prefetch_predict=TRUE)` to prefetch all
-  predictors; this causes higher memory pressure but only needs to go to
-  disk once. The learners have `parallel_predict` enabled, see
+  to obtain allocation-ready values. The predictors of all viable
+  transitions are read at once, so the neighbor predictors are counted
+  once. The learners have `parallel_predict` enabled, see
   [mlr3::Learner](https://mlr3.mlr-org.com/reference/Learner.html): the
   prediction task is automatically chunked out to any
   [future](https://future.futureverse.org/) workers available.

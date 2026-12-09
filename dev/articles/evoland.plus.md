@@ -131,12 +131,12 @@ db
       transaction
 
     Public Methods:
-      add_predictor, adjusted_trans_pot_v, brier_score_v, create_alloc_params_t,
-      figure_of_merit_v, fit_full_models, fit_partial_models,
-      generate_neighbor_predictors, get_crossval_plots, get_obs_trans_rates,
-      get_pred_filter_score, lulc_crosstab_v, lulc_data_as_rast, pred_wide_predict_v,
-      pred_wide_train_v, predict_trans_pot, set_full_trans_preds, set_neighbors,
-      set_report, trans_meta_v, trans_v, upsert_new_neighbors
+      add_predictor, add_predictor_neighbors, adjusted_trans_pot_v, brier_score_v,
+      create_alloc_params_t, figure_of_merit_v, fit_full_models, fit_partial_models,
+      get_crossval_plots, get_obs_trans_rates, get_pred_filter_score,
+      lulc_crosstab_v, lulc_data_as_rast, neighbor_counts_v, pred_wide_predict_v,
+      pred_wide_train_v, predict_trans_pot, set_full_trans_preds, set_report,
+      trans_meta_v, trans_v
 
     Active Bindings:
       coords_minimal, extent, lulc_meta_long_v, pred_sources_v
@@ -394,30 +394,22 @@ for (driver in names(landscape$drivers)) {
 Statistical models like GLMs or random forests lack inherent spatial
 concepts, so we explicitly calculate neighborhood relations for each
 coordinate to create spatial predictors (e.g., “number of neighboring
-forest cells within 100m”). This is done by creating a neighbor lookup
-table
-([`db$set_neighbors`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbors_t.md)
-and then counting the number of neighbors within each distance break
-class and land use category (`db$generate_neighbor_predictors`).
+forest cells within 100m”). This is done by registering a predictor for
+each distance interval and land use category
+([`db$add_predictor_neighbors()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md)).
+The number of neighbors is not stored, but counted in the LULC data of
+the anterior period whenever a model is trained or a transition
+potential predicted, so that it follows the land use the simulation
+allocates.
 
 ``` r
 
-db$set_neighbors(
-  max_distance = 1000,
-  distance_breaks = c(0, 300, 1000),
-  quiet = TRUE
-)
-```
-
-``` r
-
-db$generate_neighbor_predictors()
+db$add_predictor_neighbors(distance_breaks = c(0, 300, 1000))
 ```
 
 Messages
 
-    Computed 659800 neighbor relationships in 1 chunk(s)
-    Appended 8 neighbor predictor variables with 42724 data points
+    Added 8 neighbor predictor variables
 
 Have a look at the predictor metadata we have defined, it now contains
 new rows for the neighbor predictors:
@@ -430,19 +422,19 @@ db$pred_meta_t
     Predictor Metadata Table
     Number of predictors: 11
     Key: <name>
-        id_pred                       name
-          <int>                     <char>
-     1:       1              accessibility
-     2:       9     id_lulc_1_dist_[0,300)
-     3:       5 id_lulc_1_dist_[300,1e+03]
-     4:       8     id_lulc_2_dist_[0,300)
-     5:       4 id_lulc_2_dist_[300,1e+03]
-     6:      11     id_lulc_3_dist_[0,300)
-     7:       7 id_lulc_3_dist_[300,1e+03]
-     8:      10     id_lulc_4_dist_[0,300)
-     9:       6 id_lulc_4_dist_[300,1e+03]
-    10:       3            random_nuisance
-    11:       2               site_quality
+        id_pred                    name
+          <int>                  <char>
+     1:       1           accessibility
+     2:       4    id_lulc_1_dist_0_300
+     3:       5 id_lulc_1_dist_300_1000
+     4:       6    id_lulc_2_dist_0_300
+     5:       7 id_lulc_2_dist_300_1000
+     6:       8    id_lulc_3_dist_0_300
+     7:       9 id_lulc_3_dist_300_1000
+     8:      10    id_lulc_4_dist_0_300
+     9:      11 id_lulc_4_dist_300_1000
+    10:       3         random_nuisance
+    11:       2            site_quality
     9 variables not shown: [pretty_name <char>, description <char>, orig_format <char>, sources <list>, unit <char>, factor_levels <list>, data_type <fctr>, fill_value <char>, neighbor_relation <list>]
 
 ## 3 Calibration

@@ -123,9 +123,8 @@ read through its lineage, and the potentials are written under it</p></dd>
 transition potential for a given period and store it in <code>trans_pot_t</code> in the database. Raw
 potentials are per-transition MLR3 model probabilities; they are <strong>not</strong> yet allocation-ready
 (not column-scaled to target rates, not row-closed to max probability of 1). Use
-<code><a href="evoland_db_views.html">adjusted_trans_pot_v()</a></code> to obtain allocation-ready values. Set
-<code>options(evoland.plus.use_prefetch_predict=TRUE)</code> to prefetch all predictors; this causes higher
-memory pressure but only needs to go to disk once. The learners have
+<code><a href="evoland_db_views.html">adjusted_trans_pot_v()</a></code> to obtain allocation-ready values. The predictors of all viable
+transitions are read at once, so the neighbor predictors are counted once. The learners have
 <code>parallel_predict</code> enabled, see <a href="https://mlr3.mlr-org.com/reference/Learner.html" class="external-link">mlr3::Learner</a>: the prediction task is automatically
 chunked out to any <a href="https://future.futureverse.org/" class="external-link">future</a> workers available.</p></li>
 </ul></div>

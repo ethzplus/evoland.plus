@@ -95,11 +95,6 @@ separate files:
   [`adjusted_trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db_views.md)
   for allocation-ready values.
 
-- `neighbors_t`:
-
-  Get or upsert
-  [neighbors_t](https://ethzplus.github.io/evoland.plus/dev/reference/neighbors_t.md)
-
 - `reporting_t`:
 
   Get or upsert
@@ -126,13 +121,11 @@ separate files:
 
 - [`evoland_db$set_report()`](#method-evoland_db-set_report)
 
-- [`evoland_db$set_neighbors()`](#method-evoland_db-set_neighbors)
-
-- [`evoland_db$generate_neighbor_predictors()`](#method-evoland_db-generate_neighbor_predictors)
-
-- [`evoland_db$upsert_new_neighbors()`](#method-evoland_db-upsert_new_neighbors)
-
 - [`evoland_db$add_predictor()`](#method-evoland_db-add_predictor)
+
+- [`evoland_db$add_predictor_neighbors()`](#method-evoland_db-add_predictor_neighbors)
+
+- [`evoland_db$neighbor_counts_v()`](#method-evoland_db-neighbor_counts_v)
 
 - [`evoland_db$pred_wide_train_v()`](#method-evoland_db-pred_wide_train_v)
 
@@ -330,84 +323,6 @@ Set reporting metadata, see
 
 ------------------------------------------------------------------------
 
-### `evoland_db$set_neighbors()`
-
-Set the neighbors table, see
-[`set_neighbors()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbors_t.md)
-
-#### Usage
-
-    evoland_db$set_neighbors(
-      max_distance = 1000,
-      distance_breaks = c(0, 100, 500, 1000),
-      overwrite = FALSE,
-      quiet = FALSE,
-      chunksize = 1e+07
-    )
-
-#### Arguments
-
-- `max_distance`:
-
-  Maximum distance
-
-- `distance_breaks`:
-
-  Numeric vector of distance breaks
-
-- `overwrite`:
-
-  Logical, whether to overwrite existing neighbors_t table
-
-- `quiet`:
-
-  Logical, whether to suppress messages about progress
-
-- `chunksize`:
-
-  Integer, chunksize for writing; keeps down memory pressure
-
-------------------------------------------------------------------------
-
-### `evoland_db$generate_neighbor_predictors()`
-
-Generate neighbor prediction table, i.e. "how many neighbors within
-distance X are of type Y", see
-[`generate_neighbor_predictors()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbors_t.md)
-
-#### Usage
-
-    evoland_db$generate_neighbor_predictors(id_run = 0L)
-
-#### Arguments
-
-- `id_run`:
-
-  Run whose map is counted and under which the predictors are written
-
-------------------------------------------------------------------------
-
-### `evoland_db$upsert_new_neighbors()`
-
-Append new neighbors to predictor for a given period; depends on
-generate_neighbor_predictors() having been run.
-
-#### Usage
-
-    evoland_db$upsert_new_neighbors(id_period, id_run = 0L)
-
-#### Arguments
-
-- `id_period`:
-
-  Period to calculate predictors for
-
-- `id_run`:
-
-  Run whose map is counted and under which the predictors are written
-
-------------------------------------------------------------------------
-
 ### `evoland_db$add_predictor()`
 
 Add a predictor, see
@@ -469,6 +384,46 @@ Add a predictor, see
 - `id_run`:
 
   Integer; the run the predictor data are written under
+
+------------------------------------------------------------------------
+
+### `evoland_db$add_predictor_neighbors()`
+
+Register neighbor predictors, i.e. "how many neighbors within distance X
+are of type Y", see
+[`add_predictor_neighbors()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md)
+
+#### Usage
+
+    evoland_db$add_predictor_neighbors(distance_breaks = c(0, 100, 500, 1000))
+
+#### Arguments
+
+- `distance_breaks`:
+
+  Increasing, non-negative distances bounding the intervals
+
+------------------------------------------------------------------------
+
+### `evoland_db$neighbor_counts_v()`
+
+The counts of the neighbor predictors in the LULC data of a period, for
+export, see
+[`neighbor_counts_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md)
+
+#### Usage
+
+    evoland_db$neighbor_counts_v(id_period, id_run = 0L)
+
+#### Arguments
+
+- `id_period`:
+
+  Period whose LULC data is counted
+
+- `id_run`:
+
+  Run whose LULC data is counted, through its lineage
 
 ------------------------------------------------------------------------
 

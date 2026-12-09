@@ -136,24 +136,12 @@ Code
 
 ``` r
 
-db$set_neighbors(
-  max_distance = 1000,
-  distance_breaks = c(0, 300, 1000),
-  quiet = TRUE
-)
-```
-
-Code
-
-``` r
-
-db$generate_neighbor_predictors()
+db$add_predictor_neighbors(distance_breaks = c(0, 300, 1000))
 ```
 
 Messages
 
-    Computed 659800 neighbor relationships in 1 chunk(s)
-    Appended 8 neighbor predictor variables with 42724 data points
+    Added 8 neighbor predictor variables
 
 ## 5 Calibration
 

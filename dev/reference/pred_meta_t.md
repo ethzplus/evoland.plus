@@ -67,10 +67,10 @@ A data.table of class "pred_meta_t" with columns:
   coordinate points that are not explicitly stored in
   [pred_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
 
-- `neighbor_relation`: For neighbor predictors, the neighbors counted: a
-  map of `id_lulc` and the `distance_class` of
-  [neighbors_t](https://ethzplus.github.io/evoland.plus/dev/reference/neighbors_t.md);
-  empty for other predictors
+- `neighbor_relation`: For neighbor predictors: the class counted,
+  `id_lulc`, and the bounds of the distance interval, `distance_min` and
+  `distance_max`; see
+  [neighbor_predictors](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md)
 
 ## Methods (by generic)
 

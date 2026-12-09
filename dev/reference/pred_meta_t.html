@@ -88,7 +88,7 @@ metadata.</p>
 <li><p><code>factor_levels</code>: List of character vectors, the ordered level labels when <code>data_type</code> is "factor" or "ordered"</p></li>
 <li><p><code>data_type</code>: Factor with levels "int", "float", "bool", "factor", "ordered": the type the stored values are cast back to</p></li>
 <li><p><code>fill_value</code>: Value of the <a href="coords_t.html">coords_t</a> coordinate points that are not explicitly stored in <a href="pred_data_t.html">pred_data_t</a></p></li>
-<li><p><code>neighbor_relation</code>: For neighbor predictors, the neighbors counted: a map of <code>id_lulc</code> and the <code>distance_class</code> of <a href="neighbors_t.html">neighbors_t</a>; empty for other predictors</p></li>
+<li><p><code>neighbor_relation</code>: For neighbor predictors: the class counted, <code>id_lulc</code>, and the bounds of the distance interval, <code>distance_min</code> and <code>distance_max</code>; see <a href="neighbor_predictors.html">neighbor_predictors</a></p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="methods-by-generic-">Methods (by generic)<a class="anchor" aria-label="anchor" href="#methods-by-generic-"></a></h2>

@@ -22,7 +22,6 @@
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/coords_grid.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/coords_t.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/create_change_map.html</loc></url>
-<url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/distance_neighbors_chunked_cpp.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/dot-build_weight_matrix.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/dot-change_membership.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/ducklake_db.html</loc></url>
@@ -39,7 +38,8 @@
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/lulc_meta_t.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/must_cpp.html</loc></url>
-<url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/neighbors_t.html</loc></url>
+<url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_counts_cpp.html</loc></url>
+<url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/periods_t.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.html</loc></url>

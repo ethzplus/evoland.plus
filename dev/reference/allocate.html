@@ -9,16 +9,15 @@ builds the allocation context: the anterior map, the allocation-ready potentials
 (adjusted_trans_pot_v()), the viable transitions, the quantity of change per
 transition and the allocation parameters;
 hands the context to the allocator, once per run, which returns the posterior map;
-commits the maps of all runs to lulc_data_t, together with the neighbor predictors the
-next period is predicted from, in one transaction.
+commits the maps of all runs to lulc_data_t, in which the neighbor predictors of the
+next period are counted, see neighbor_predictors.
 
 
 allocate_one_period() runs steps 1-3 for one period and returns the maps without
 committing them. Use it to write your own loop: edit trans_pot_t between prediction and
 allocation (e.g. theory-driven shifts in potential due to policy interventions), edit the
 allocated map afterwards, or draw an ensemble of single-period realisations. Commit the map
-with db$commit(x, &quot;lulc_data_t&quot;, method = &quot;upsert&quot;) and, if a later period follows, run
-db$upsert_new_neighbors(id_period_post).
+with db$commit(x, &quot;lulc_data_t&quot;, method = &quot;upsert&quot;).
 The allocator is one of alloc_clumpy_spec() (stochastic, unbiased; the default),
 alloc_greedy_spec() (deterministic rank-and-fill) or alloc_dinamica_spec() (Dinamica
 EGO's expander and patcher). It is not recorded: to document it, add a column to
@@ -32,16 +31,15 @@ builds the allocation context: the anterior map, the allocation-ready potentials
 (adjusted_trans_pot_v()), the viable transitions, the quantity of change per
 transition and the allocation parameters;
 hands the context to the allocator, once per run, which returns the posterior map;
-commits the maps of all runs to lulc_data_t, together with the neighbor predictors the
-next period is predicted from, in one transaction.
+commits the maps of all runs to lulc_data_t, in which the neighbor predictors of the
+next period are counted, see neighbor_predictors.
 
 
 allocate_one_period() runs steps 1-3 for one period and returns the maps without
 committing them. Use it to write your own loop: edit trans_pot_t between prediction and
 allocation (e.g. theory-driven shifts in potential due to policy interventions), edit the
 allocated map afterwards, or draw an ensemble of single-period realisations. Commit the map
-with db$commit(x, &quot;lulc_data_t&quot;, method = &quot;upsert&quot;) and, if a later period follows, run
-db$upsert_new_neighbors(id_period_post).
+with db$commit(x, &quot;lulc_data_t&quot;, method = &quot;upsert&quot;).
 The allocator is one of alloc_clumpy_spec() (stochastic, unbiased; the default),
 alloc_greedy_spec() (deterministic rank-and-fill) or alloc_dinamica_spec() (Dinamica
 EGO's expander and patcher). It is not recorded: to document it, add a column to
@@ -95,14 +93,13 @@ the land use at the start of the period (the <em>anterior</em> map) into the lan
 (<code><a href="evoland_db_views.html">adjusted_trans_pot_v()</a></code>), the viable transitions, the quantity of change per
 transition and the allocation parameters;</p></li>
 <li><p>hands the context to the allocator, once per run, which returns the posterior map;</p></li>
-<li><p>commits the maps of all runs to <code>lulc_data_t</code>, together with the neighbor predictors the
-next period is predicted from, in one transaction.</p></li>
+<li><p>commits the maps of all runs to <code>lulc_data_t</code>, in which the neighbor predictors of the
+next period are counted, see <a href="neighbor_predictors.html">neighbor_predictors</a>.</p></li>
 </ol><p><code>allocate_one_period()</code> runs steps 1-3 for one period and returns the maps without
 committing them. Use it to write your own loop: edit <code>trans_pot_t</code> between prediction and
 allocation (e.g. theory-driven shifts in potential due to policy interventions), edit the
 allocated map afterwards, or draw an ensemble of single-period realisations. Commit the map
-with <code>db$commit(x, "lulc_data_t", method = "upsert")</code> and, if a later period follows, run
-<code>db$upsert_new_neighbors(id_period_post)</code>.</p>
+with <code>db$commit(x, "lulc_data_t", method = "upsert")</code>.</p>
 <p>The allocator is one of <code><a href="alloc_clumpy_spec.html">alloc_clumpy_spec()</a></code> (stochastic, unbiased; the default),
 <code><a href="alloc_greedy_spec.html">alloc_greedy_spec()</a></code> (deterministic rank-and-fill) or <code><a href="alloc_dinamica_spec.html">alloc_dinamica_spec()</a></code> (Dinamica
 EGO's expander and patcher). It is not recorded: to document it, add a column to
@@ -119,7 +116,6 @@ EGO's expander and patcher). It is not recorded: to document it, add a column to
 <span>  <span class="va">select_maximize</span>,</span>
 <span>  id_run <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  force_predict <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  update_neighbors <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  checkpoint <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  compute <span class="op">=</span> <span class="st">"default"</span></span>
 <span><span class="op">)</span></span>
@@ -174,13 +170,6 @@ ancestor: their own rates and allocation parameters are not read.</p></dd>
 <code>trans_pot_t</code> already holds them for that run and the period.</p></dd>
 
 
-<dt id="arg-update-neighbors">update_neighbors<a class="anchor" aria-label="anchor" href="#arg-update-neighbors"></a></dt>
-<dd><p>Logical; whether to recompute the neighbor predictors after the last
-period (default <code>TRUE</code>). Intermediate periods are always updated, since the next period's
-prediction reads them. Set <code>FALSE</code> when nothing is allocated onwards from the last period,
-e.g. for single-period ensembles.</p></dd>
-
-
 <dt id="arg-checkpoint">checkpoint<a class="anchor" aria-label="anchor" href="#arg-checkpoint"></a></dt>
 <dd><p>Logical; if <code>TRUE</code>, run the database's <code>$checkpoint()</code> once, after the
 last period (default <code>FALSE</code>). Every allocated period adds a snapshot to the catalog,
@@ -212,7 +201,7 @@ takes the parent's potentials where a run branches off, see Description.</p></dd
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>allocate()</code>: called for its side effects on <code>lulc_data_t</code> and <code>pred_data_t</code>;
+    <p><code>allocate()</code>: called for its side effects on <code>lulc_data_t</code> and <code>trans_pot_t</code>;
 returns <code>NULL</code> invisibly. <code>allocate_one_period()</code>: an <a href="lulc_data_t.html">lulc_data_t</a> with the posterior
 map of each run.</p>
     </div>

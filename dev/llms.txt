@@ -154,10 +154,6 @@ implementation.
   [`create_coords_t_square()`](https://ethzplus.github.io/evoland.plus/dev/reference/coords_t.md)
   : Coordinate Tables
 
-- [`distance_neighbors_chunked_cpp()`](https://ethzplus.github.io/evoland.plus/dev/reference/distance_neighbors_chunked_cpp.md)
-  : Neighbours within a distance, handed out in chunks of complete
-  neighbourhoods
-
 - [`ducklake_db`](https://ethzplus.github.io/evoland.plus/dev/reference/ducklake_db.md)
   : R6 Base Class for DuckLake-Backed Storage
 
@@ -185,12 +181,9 @@ implementation.
   [`print(`*`<lulc_meta_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_meta_t.md)
   : Create LULC Metadata Table
 
-- [`as_neighbors_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbors_t.md)
-  [`print(`*`<neighbors_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbors_t.md)
-  [`set_neighbors()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbors_t.md)
-  [`generate_neighbor_predictors()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbors_t.md)
-  [`upsert_new_neighbors()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbors_t.md)
-  : Create Neighbors Table
+- [`add_predictor_neighbors()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md)
+  [`neighbor_counts_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md)
+  : Neighbor Predictors
 
 - [`as_periods_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/periods_t.md)
   [`create_periods_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/periods_t.md)

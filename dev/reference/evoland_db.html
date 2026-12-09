@@ -119,10 +119,6 @@ These are per-transition model probabilities stored by <code><a href="trans_pot_
 Use <code><a href="evoland_db_views.html">adjusted_trans_pot_v()</a></code> for allocation-ready values.</p></dd>
 
 
-    <dt><code>neighbors_t</code></dt>
-<dd><p>Get or upsert <a href="neighbors_t.html">neighbors_t</a></p></dd>
-
-
     <dt><code>reporting_t</code></dt>
 <dd><p>Get or upsert <a href="reporting_t.html">reporting_t</a></p></dd>
 
@@ -144,10 +140,9 @@ Use <code><a href="evoland_db_views.html">adjusted_trans_pot_v()</a></code> for 
 <li><p><a href="#method-evoland_db-get_read_expr"><code>evoland_db$get_read_expr()</code></a></p></li>
 <li><p><a href="#method-evoland_db-print"><code>evoland_db$print()</code></a></p></li>
 <li><p><a href="#method-evoland_db-set_report"><code>evoland_db$set_report()</code></a></p></li>
-<li><p><a href="#method-evoland_db-set_neighbors"><code>evoland_db$set_neighbors()</code></a></p></li>
-<li><p><a href="#method-evoland_db-generate_neighbor_predictors"><code>evoland_db$generate_neighbor_predictors()</code></a></p></li>
-<li><p><a href="#method-evoland_db-upsert_new_neighbors"><code>evoland_db$upsert_new_neighbors()</code></a></p></li>
 <li><p><a href="#method-evoland_db-add_predictor"><code>evoland_db$add_predictor()</code></a></p></li>
+<li><p><a href="#method-evoland_db-add_predictor_neighbors"><code>evoland_db$add_predictor_neighbors()</code></a></p></li>
+<li><p><a href="#method-evoland_db-neighbor_counts_v"><code>evoland_db$neighbor_counts_v()</code></a></p></li>
 <li><p><a href="#method-evoland_db-pred_wide_train_v"><code>evoland_db$pred_wide_train_v()</code></a></p></li>
 <li><p><a href="#method-evoland_db-pred_wide_predict_v"><code>evoland_db$pred_wide_predict_v()</code></a></p></li>
 <li><p><a href="#method-evoland_db-trans_meta_v"><code>evoland_db$trans_meta_v()</code></a></p></li>
@@ -307,81 +302,10 @@ as its key</p></dd>
 
 </div>
 
-<p></p><hr><a id="method-evoland_db-set_neighbors"></a><div class="section">
-<h3 id="evoland-db-set-neighbors-"><code>evoland_db$set_neighbors()</code><a class="anchor" aria-label="anchor" href="#evoland-db-set-neighbors-"></a></h3>
-<p>Set the neighbors table, see <code><a href="neighbors_t.html">set_neighbors()</a></code></p><div class="section">
-<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">set_neighbors</span><span class="op">(</span></span>
-<span>  max_distance <span class="op">=</span> <span class="fl">1000</span>,</span>
-<span>  distance_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">100</span>, <span class="fl">500</span>, <span class="fl">1000</span><span class="op">)</span>,</span>
-<span>  overwrite <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  quiet <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  chunksize <span class="op">=</span> <span class="fl">1e+07</span></span>
-<span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>max_distance</code></dt>
-<dd><p>Maximum distance</p></dd>
-
-      <dt><code>distance_breaks</code></dt>
-<dd><p>Numeric vector of distance breaks</p></dd>
-
-      <dt><code>overwrite</code></dt>
-<dd><p>Logical, whether to overwrite existing neighbors_t table</p></dd>
-
-      <dt><code>quiet</code></dt>
-<dd><p>Logical, whether to suppress messages about progress</p></dd>
-
-      <dt><code>chunksize</code></dt>
-<dd><p>Integer, chunksize for writing; keeps down memory pressure</p></dd>
-
-
-</dl><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-evoland_db-generate_neighbor_predictors"></a><div class="section">
-<h3 id="evoland-db-generate-neighbor-predictors-"><code>evoland_db$generate_neighbor_predictors()</code><a class="anchor" aria-label="anchor" href="#evoland-db-generate-neighbor-predictors-"></a></h3>
-<p>Generate neighbor prediction table, i.e. "how many neighbors within
-distance X are of type Y", see <code><a href="neighbors_t.html">generate_neighbor_predictors()</a></code></p><div class="section">
-<h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">generate_neighbor_predictors</span><span class="op">(</span>id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>id_run</code></dt>
-<dd><p>Run whose map is counted and under which the predictors are written</p></dd>
-
-
-</dl><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-evoland_db-upsert_new_neighbors"></a><div class="section">
-<h3 id="evoland-db-upsert-new-neighbors-"><code>evoland_db$upsert_new_neighbors()</code><a class="anchor" aria-label="anchor" href="#evoland-db-upsert-new-neighbors-"></a></h3>
-<p>Append new neighbors to predictor for a given period; depends on
-generate_neighbor_predictors() having been run.</p><div class="section">
-<h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">upsert_new_neighbors</span><span class="op">(</span><span class="va">id_period</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>id_period</code></dt>
-<dd><p>Period to calculate predictors for</p></dd>
-
-      <dt><code>id_run</code></dt>
-<dd><p>Run whose map is counted and under which the predictors are written</p></dd>
-
-
-</dl><p></p></div>
-</div>
-
-</div>
-
 <p></p><hr><a id="method-evoland_db-add_predictor"></a><div class="section">
 <h3 id="evoland-db-add-predictor-"><code>evoland_db$add_predictor()</code><a class="anchor" aria-label="anchor" href="#evoland-db-add-predictor-"></a></h3>
 <p>Add a predictor, see <code><a href="pred_data_t.html">add_predictor()</a></code></p><div class="section">
-<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
+<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">add_predictor</span><span class="op">(</span></span>
 <span>  <span class="va">pred_data_raw</span>,</span>
 <span>  <span class="va">name</span>,</span>
@@ -394,7 +318,7 @@ generate_neighbor_predictors() having been run.</p><div class="section">
 <span>  id_run <span class="op">=</span> <span class="fl">0L</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
+<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>pred_data_raw</code></dt>
 <dd><p>Data frame with columns <code>id_coord</code>, <code>id_period</code>, and <code>value</code></p></dd>
 
@@ -431,11 +355,48 @@ underlying raw data, see <code><a href="util_download.html">download_and_verify(
 
 </div>
 
+<p></p><hr><a id="method-evoland_db-add_predictor_neighbors"></a><div class="section">
+<h3 id="evoland-db-add-predictor-neighbors-"><code>evoland_db$add_predictor_neighbors()</code><a class="anchor" aria-label="anchor" href="#evoland-db-add-predictor-neighbors-"></a></h3>
+<p>Register neighbor predictors, i.e. "how many neighbors within
+distance X are of type Y", see <code><a href="neighbor_predictors.html">add_predictor_neighbors()</a></code></p><div class="section">
+<h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">add_predictor_neighbors</span><span class="op">(</span>distance_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">100</span>, <span class="fl">500</span>, <span class="fl">1000</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>distance_breaks</code></dt>
+<dd><p>Increasing, non-negative distances bounding the intervals</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-evoland_db-neighbor_counts_v"></a><div class="section">
+<h3 id="evoland-db-neighbor-counts-v-"><code>evoland_db$neighbor_counts_v()</code><a class="anchor" aria-label="anchor" href="#evoland-db-neighbor-counts-v-"></a></h3>
+<p>The counts of the neighbor predictors in the LULC data of a period, for
+export, see <code><a href="neighbor_predictors.html">neighbor_counts_v()</a></code></p><div class="section">
+<h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">neighbor_counts_v</span><span class="op">(</span><span class="va">id_period</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>id_period</code></dt>
+<dd><p>Period whose LULC data is counted</p></dd>
+
+      <dt><code>id_run</code></dt>
+<dd><p>Run whose LULC data is counted, through its lineage</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div>
+
 <p></p><hr><a id="method-evoland_db-pred_wide_train_v"></a><div class="section">
 <h3 id="evoland-db-pred-wide-train-v-"><code>evoland_db$pred_wide_train_v()</code><a class="anchor" aria-label="anchor" href="#evoland-db-pred-wide-train-v-"></a></h3>
 <p>Get transitions along with their predictor data in a wide
 data.table, see <code><a href="pred_data_t.html">pred_wide_train_v()</a></code></p><div class="section">
-<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
+<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">pred_wide_train_v</span><span class="op">(</span></span>
 <span>  <span class="va">id_trans</span>,</span>
 <span>  <span class="va">id_pred</span>,</span>
@@ -443,7 +404,7 @@ data.table, see <code><a href="pred_data_t.html">pred_wide_train_v()</a></code><
 <span>  id_run <span class="op">=</span> <span class="fl">0L</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
+<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id_trans</code></dt>
 <dd><p>Integer transition ID, see <a href="trans_meta_t.html">trans_meta_t</a></p></dd>
 
@@ -466,10 +427,10 @@ data.table, see <code><a href="pred_data_t.html">pred_wide_train_v()</a></code><
 <p></p><hr><a id="method-evoland_db-pred_wide_predict_v"></a><div class="section">
 <h3 id="evoland-db-pred-wide-predict-v-"><code>evoland_db$pred_wide_predict_v()</code><a class="anchor" aria-label="anchor" href="#evoland-db-pred-wide-predict-v-"></a></h3>
 <p>Retrieve a wide view of the predictor data, see <code><a href="pred_data_t.html">pred_wide_predict_v()</a></code></p><div class="section">
-<h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
+<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">pred_wide_predict_v</span><span class="op">(</span><span class="va">id_trans</span>, <span class="va">id_period_anterior</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
+<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id_trans</code></dt>
 <dd><p>Integer transition ID, see <a href="trans_meta_t.html">trans_meta_t</a></p></dd>
 
@@ -489,10 +450,10 @@ data.table, see <code><a href="pred_data_t.html">pred_wide_train_v()</a></code><
 <h3 id="evoland-db-trans-meta-v-"><code>evoland_db$trans_meta_v()</code><a class="anchor" aria-label="anchor" href="#evoland-db-trans-meta-v-"></a></h3>
 <p>The transition metadata with <code>is_viable</code> resolved for a run, see
 <code><a href="trans_meta_t.html">trans_meta_v()</a></code> and <a href="trans_viability_t.html">trans_viability_t</a></p><div class="section">
-<h4 id="usage-12">Usage<a class="anchor" aria-label="anchor" href="#usage-12"></a></h4>
+<h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">trans_meta_v</span><span class="op">(</span>id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
+<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id_run</code></dt>
 <dd><p>Integer, the run whose viability overrides are read, through its lineage</p></dd>
 
@@ -506,7 +467,7 @@ data.table, see <code><a href="pred_data_t.html">pred_wide_train_v()</a></code><
 <h3 id="evoland-db-figure-of-merit-v-"><code>evoland_db$figure_of_merit_v()</code><a class="anchor" aria-label="anchor" href="#evoland-db-figure-of-merit-v-"></a></h3>
 <p>Pontius' figure of merit of simulated against observed change, see
 <code><a href="figure_of_merit_v.html">figure_of_merit_v()</a></code></p><div class="section">
-<h4 id="usage-13">Usage<a class="anchor" aria-label="anchor" href="#usage-13"></a></h4>
+<h4 id="usage-12">Usage<a class="anchor" aria-label="anchor" href="#usage-12"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">figure_of_merit_v</span><span class="op">(</span></span>
 <span>  <span class="va">id_period_anterior</span>,</span>
 <span>  <span class="va">id_period_post</span>,</span>
@@ -516,7 +477,7 @@ data.table, see <code><a href="pred_data_t.html">pred_wide_train_v()</a></code><
 <span>  exclude_id_lulc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
+<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id_period_anterior</code></dt>
 <dd><p>Integer, period of the initial map</p></dd>
 
@@ -548,7 +509,7 @@ none.</p></dd>
 <h3 id="evoland-db-brier-score-v-"><code>evoland_db$brier_score_v()</code><a class="anchor" aria-label="anchor" href="#evoland-db-brier-score-v-"></a></h3>
 <p>Ensembles of simulated maps scored as probabilistic forecasts of the
 observed map, see <code><a href="brier_score_v.html">brier_score_v()</a></code></p><div class="section">
-<h4 id="usage-14">Usage<a class="anchor" aria-label="anchor" href="#usage-14"></a></h4>
+<h4 id="usage-13">Usage<a class="anchor" aria-label="anchor" href="#usage-13"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">brier_score_v</span><span class="op">(</span></span>
 <span>  <span class="va">id_period_anterior</span>,</span>
 <span>  <span class="va">id_period_post</span>,</span>
@@ -559,7 +520,7 @@ observed map, see <code><a href="brier_score_v.html">brier_score_v()</a></code><
 <span>  exclude_id_lulc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-12">Arguments<a class="anchor" aria-label="anchor" href="#arguments-12"></a></h4>
+<h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id_period_anterior</code></dt>
 <dd><p>Integer, period of the initial map</p></dd>
 
@@ -592,7 +553,7 @@ anterior class has a viable transition.</p></dd>
 <p></p><hr><a id="method-evoland_db-lulc_crosstab_v"></a><div class="section">
 <h3 id="evoland-db-lulc-crosstab-v-"><code>evoland_db$lulc_crosstab_v()</code><a class="anchor" aria-label="anchor" href="#evoland-db-lulc-crosstab-v-"></a></h3>
 <p>Cross-tabulation of land use between two periods, see <code><a href="lulc_crosstab_v.html">lulc_crosstab_v()</a></code></p><div class="section">
-<h4 id="usage-15">Usage<a class="anchor" aria-label="anchor" href="#usage-15"></a></h4>
+<h4 id="usage-14">Usage<a class="anchor" aria-label="anchor" href="#usage-14"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">lulc_crosstab_v</span><span class="op">(</span></span>
 <span>  <span class="va">id_period_anterior</span>,</span>
 <span>  <span class="va">id_period_post</span>,</span>
@@ -600,7 +561,7 @@ anterior class has a viable transition.</p></dd>
 <span>  id_run_post <span class="op">=</span> <span class="va">id_run_anterior</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-13">Arguments<a class="anchor" aria-label="anchor" href="#arguments-13"></a></h4>
+<h4 id="arguments-12">Arguments<a class="anchor" aria-label="anchor" href="#arguments-12"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id_period_anterior, id_period_post</code></dt>
 <dd><p>Integer, the two periods to compare</p></dd>
 
@@ -622,10 +583,10 @@ root run, 0</p></dd>
 <h3 id="evoland-db-create-alloc-params-t-"><code>evoland_db$create_alloc_params_t()</code><a class="anchor" aria-label="anchor" href="#evoland-db-create-alloc-params-t-"></a></h3>
 <p>Estimates allocation parameters for all viable transitions, see
 <code><a href="alloc_params_t.html">create_alloc_params_t()</a></code></p><div class="section">
-<h4 id="usage-16">Usage<a class="anchor" aria-label="anchor" href="#usage-16"></a></h4>
+<h4 id="usage-15">Usage<a class="anchor" aria-label="anchor" href="#usage-15"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">create_alloc_params_t</span><span class="op">(</span>id_period_post <span class="op">=</span> <span class="cn">NULL</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
+<h4 id="arguments-13">Arguments<a class="anchor" aria-label="anchor" href="#arguments-13"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id_period_post</code></dt>
 <dd><p>Optional integer vector; estimate only from the period pairs
 ending in these periods. <code>NULL</code> (default) uses every observed pair.</p></dd>
@@ -644,10 +605,10 @@ parameters carry</p></dd>
 <h3 id="evoland-db-lulc-data-as-rast-"><code>evoland_db$lulc_data_as_rast()</code><a class="anchor" aria-label="anchor" href="#evoland-db-lulc-data-as-rast-"></a></h3>
 <p>Retrieve LULC data as a SpatRaster object for a given
 period. See <code><a href="lulc_data_t.html">lulc_data_as_rast()</a></code></p><div class="section">
-<h4 id="usage-17">Usage<a class="anchor" aria-label="anchor" href="#usage-17"></a></h4>
+<h4 id="usage-16">Usage<a class="anchor" aria-label="anchor" href="#usage-16"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">lulc_data_as_rast</span><span class="op">(</span>id_period <span class="op">=</span> <span class="cn">NULL</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
+<h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id_period</code></dt>
 <dd><p>Optional integer vector of period IDs to include. If
 NULL (default), all periods are included.</p></dd>
@@ -666,7 +627,7 @@ NULL (default), all periods are included.</p></dd>
 <p>Fit full models (trained on the complete dataset) for each viable transition,
 see <code><a href="trans_models_t.html">fit_full_models()</a></code>. Two mutually exclusive modes: pass <code>learner</code> to train
 directly, or pass <code>select_score</code> to pick the best partial model by score.</p><div class="section">
-<h4 id="usage-18">Usage<a class="anchor" aria-label="anchor" href="#usage-18"></a></h4>
+<h4 id="usage-17">Usage<a class="anchor" aria-label="anchor" href="#usage-17"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">fit_full_models</span><span class="op">(</span></span>
 <span>  learner <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  select_score <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -677,7 +638,7 @@ directly, or pass <code>select_score</code> to pick the best partial model by sc
 <span>  id_run <span class="op">=</span> <span class="fl">0L</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-16">Arguments<a class="anchor" aria-label="anchor" href="#arguments-16"></a></h4>
+<h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>learner</code></dt>
 <dd><p>An mlr3 <code>Learner</code> or <code>AutoTuner</code> for direct-learner mode (<code>NULL</code>
 when <code>select_score</code> is used).</p></dd>
@@ -714,7 +675,7 @@ lineage, and the models are labelled with it.</p></dd>
 <p>Fit partial models for each viable transition using stratified
 sampling. Models are trained on a subsample and evaluated on held-out data, see
 <code><a href="trans_models_t.html">fit_partial_models()</a></code> for details.</p><div class="section">
-<h4 id="usage-19">Usage<a class="anchor" aria-label="anchor" href="#usage-19"></a></h4>
+<h4 id="usage-18">Usage<a class="anchor" aria-label="anchor" href="#usage-18"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">fit_partial_models</span><span class="op">(</span></span>
 <span>  <span class="va">learner</span>,</span>
 <span>  <span class="va">measures</span>,</span>
@@ -726,7 +687,7 @@ sampling. Models are trained on a subsample and evaluated on held-out data, see
 <span>  id_run <span class="op">=</span> <span class="fl">0L</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-17">Arguments<a class="anchor" aria-label="anchor" href="#arguments-17"></a></h4>
+<h4 id="arguments-16">Arguments<a class="anchor" aria-label="anchor" href="#arguments-16"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>learner</code></dt>
 <dd><p>An mlr3 <code>Learner</code> or <code>AutoTuner</code> R6 object.</p></dd>
 
@@ -764,10 +725,10 @@ lineage, and the models are labelled with it.</p></dd>
 <p></p><hr><a id="method-evoland_db-get_crossval_plots"></a><div class="section">
 <h3 id="evoland-db-get-crossval-plots-"><code>evoland_db$get_crossval_plots()</code><a class="anchor" aria-label="anchor" href="#evoland-db-get-crossval-plots-"></a></h3>
 <p>Get cross-validation plots for stored predictions, see <code><a href="trans_models_t.html">get_crossval_plots()</a></code></p><div class="section">
-<h4 id="usage-20">Usage<a class="anchor" aria-label="anchor" href="#usage-20"></a></h4>
+<h4 id="usage-19">Usage<a class="anchor" aria-label="anchor" href="#usage-19"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">get_crossval_plots</span><span class="op">(</span>id_run <span class="op">=</span> <span class="cn">NULL</span>, id_trans <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-18">Arguments<a class="anchor" aria-label="anchor" href="#arguments-18"></a></h4>
+<h4 id="arguments-17">Arguments<a class="anchor" aria-label="anchor" href="#arguments-17"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id_run</code></dt>
 <dd><p>Optional integer; filter by run ID.</p></dd>
 
@@ -787,10 +748,10 @@ lineage, and the models are labelled with it.</p></dd>
 <h3 id="evoland-db-set-full-trans-preds-"><code>evoland_db$set_full_trans_preds()</code><a class="anchor" aria-label="anchor" href="#evoland-db-set-full-trans-preds-"></a></h3>
 <p>Set an initial full set of transition / predictor relations for a run, see
 <code><a href="trans_preds_t.html">set_full_trans_preds()</a></code></p><div class="section">
-<h4 id="usage-21">Usage<a class="anchor" aria-label="anchor" href="#usage-21"></a></h4>
+<h4 id="usage-20">Usage<a class="anchor" aria-label="anchor" href="#usage-20"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">set_full_trans_preds</span><span class="op">(</span>reset <span class="op">=</span> <span class="cn">FALSE</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-19">Arguments<a class="anchor" aria-label="anchor" href="#arguments-19"></a></h4>
+<h4 id="arguments-18">Arguments<a class="anchor" aria-label="anchor" href="#arguments-18"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>reset</code></dt>
 <dd><p>Logical, start the run's selection over, removing its rows and their
 scores? Default FALSE.</p></dd>
@@ -808,7 +769,7 @@ scores? Default FALSE.</p></dd>
 <h3 id="evoland-db-get-pred-filter-score-"><code>evoland_db$get_pred_filter_score()</code><a class="anchor" aria-label="anchor" href="#evoland-db-get-pred-filter-score-"></a></h3>
 <p>Add filter scores to predictors for each <code>id_run, id_trans</code>.
 See <code><a href="trans_preds_t.html">get_pred_filter_score()</a></code>.</p><div class="section">
-<h4 id="usage-22">Usage<a class="anchor" aria-label="anchor" href="#usage-22"></a></h4>
+<h4 id="usage-21">Usage<a class="anchor" aria-label="anchor" href="#usage-21"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">get_pred_filter_score</span><span class="op">(</span></span>
 <span>  filter <span class="op">=</span> <span class="st">"correlation"</span>,</span>
 <span>  id_trans <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -817,7 +778,7 @@ See <code><a href="trans_preds_t.html">get_pred_filter_score()</a></code>.</p><d
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-20">Arguments<a class="anchor" aria-label="anchor" href="#arguments-20"></a></h4>
+<h4 id="arguments-19">Arguments<a class="anchor" aria-label="anchor" href="#arguments-19"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>filter</code></dt>
 <dd><p>Character passed to <a href="https://mlr3filters.mlr-org.com/reference/flt.html" class="external-link">mlr3filters::flt</a> or
 <a href="https://mlr3filters.mlr-org.com/reference/Filter.html" class="external-link">mlr3filters::Filter</a> object specifying the filter method to use for
@@ -848,7 +809,7 @@ feature selection.</p></dd>
 <code>trans_pot_t</code>, see <code><a href="trans_pot_t.html">predict_trans_pot()</a></code>. Raw potentials are per-transition
 model probabilities (not yet allocation-ready); use <code><a href="evoland_db_views.html">adjusted_trans_pot_v()</a></code>
 to obtain column-scaled, row-closed values.</p><div class="section">
-<h4 id="usage-23">Usage<a class="anchor" aria-label="anchor" href="#usage-23"></a></h4>
+<h4 id="usage-22">Usage<a class="anchor" aria-label="anchor" href="#usage-22"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">predict_trans_pot</span><span class="op">(</span></span>
 <span>  <span class="va">id_period_post</span>,</span>
 <span>  <span class="va">select_score</span>,</span>
@@ -857,7 +818,7 @@ to obtain column-scaled, row-closed values.</p><div class="section">
 <span>  id_run <span class="op">=</span> <span class="fl">0L</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-21">Arguments<a class="anchor" aria-label="anchor" href="#arguments-21"></a></h4>
+<h4 id="arguments-20">Arguments<a class="anchor" aria-label="anchor" href="#arguments-20"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id_period_post</code></dt>
 <dd><p>Integerish, posterior period of the transition potential interval</p></dd>
 
@@ -884,10 +845,10 @@ to select model for extrapolation</p></dd>
 <p></p><hr><a id="method-evoland_db-get_obs_trans_rates"></a><div class="section">
 <h3 id="evoland-db-get-obs-trans-rates-"><code>evoland_db$get_obs_trans_rates()</code><a class="anchor" aria-label="anchor" href="#evoland-db-get-obs-trans-rates-"></a></h3>
 <p>Get the transition rates that were observed, see <a href="trans_rates_t.html">trans_rates_t</a></p><div class="section">
-<h4 id="usage-24">Usage<a class="anchor" aria-label="anchor" href="#usage-24"></a></h4>
+<h4 id="usage-23">Usage<a class="anchor" aria-label="anchor" href="#usage-23"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">get_obs_trans_rates</span><span class="op">(</span>id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-22">Arguments<a class="anchor" aria-label="anchor" href="#arguments-22"></a></h4>
+<h4 id="arguments-21">Arguments<a class="anchor" aria-label="anchor" href="#arguments-21"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id_run</code></dt>
 <dd><p>Integer; the run whose land use is read and whose <code>id_run</code> the rates
 carry</p></dd>
@@ -901,10 +862,10 @@ carry</p></dd>
 <p></p><hr><a id="method-evoland_db-clone"></a><div class="section">
 <h3 id="evoland-db-clone-"><code>evoland_db$clone()</code><a class="anchor" aria-label="anchor" href="#evoland-db-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-25">Usage<a class="anchor" aria-label="anchor" href="#usage-25"></a></h4>
+<h4 id="usage-24">Usage<a class="anchor" aria-label="anchor" href="#usage-24"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">evoland_db</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-23">Arguments<a class="anchor" aria-label="anchor" href="#arguments-23"></a></h4>
+<h4 id="arguments-22">Arguments<a class="anchor" aria-label="anchor" href="#arguments-22"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 

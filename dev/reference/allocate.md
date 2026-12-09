@@ -21,17 +21,16 @@ For each period it
 3.  hands the context to the allocator, once per run, which returns the
     posterior map;
 
-4.  commits the maps of all runs to `lulc_data_t`, together with the
-    neighbor predictors the next period is predicted from, in one
-    transaction.
+4.  commits the maps of all runs to `lulc_data_t`, in which the neighbor
+    predictors of the next period are counted, see
+    [neighbor_predictors](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md).
 
 `allocate_one_period()` runs steps 1-3 for one period and returns the
 maps without committing them. Use it to write your own loop: edit
 `trans_pot_t` between prediction and allocation (e.g. theory-driven
 shifts in potential due to policy interventions), edit the allocated map
 afterwards, or draw an ensemble of single-period realisations. Commit
-the map with `db$commit(x, "lulc_data_t", method = "upsert")` and, if a
-later period follows, run `db$upsert_new_neighbors(id_period_post)`.
+the map with `db$commit(x, "lulc_data_t", method = "upsert")`.
 
 The allocator is one of
 [`alloc_clumpy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_clumpy_spec.md)
@@ -54,7 +53,6 @@ allocate(
   select_maximize,
   id_run = 0L,
   force_predict = FALSE,
-  update_neighbors = TRUE,
   checkpoint = FALSE,
   compute = "default"
 )
@@ -111,14 +109,6 @@ allocate_one_period(
   Logical; if `TRUE`, predict the transition potentials even if
   `trans_pot_t` already holds them for that run and the period.
 
-- update_neighbors:
-
-  Logical; whether to recompute the neighbor predictors after the last
-  period (default `TRUE`). Intermediate periods are always updated,
-  since the next period's prediction reads them. Set `FALSE` when
-  nothing is allocated onwards from the last period, e.g. for
-  single-period ensembles.
-
 - checkpoint:
 
   Logical; if `TRUE`, run the database's `$checkpoint()` once, after the
@@ -156,7 +146,7 @@ allocate_one_period(
 ## Value
 
 `allocate()`: called for its side effects on `lulc_data_t` and
-`pred_data_t`; returns `NULL` invisibly. `allocate_one_period()`: an
+`trans_pot_t`; returns `NULL` invisibly. `allocate_one_period()`: an
 [lulc_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.md)
 with the posterior map of each run.
 
