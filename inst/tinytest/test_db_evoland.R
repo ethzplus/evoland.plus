@@ -512,6 +512,21 @@ fom_excl <- figure_of_merit_v(
 )
 expect_equal(fom_excl, fom[id_run == 11L])
 
+# trans_similarity_v on the same cells, the first six of the top row: run 12 matches the
+# observed 1 -> 2 exactly; run 11 changed cells 1 and 3 where 1 and 2 were observed, so each
+# changed cell is either on a change of the other run or one cell away from one
+similarity <- trans_similarity_v(
+  db,
+  1L,
+  2L,
+  id_run_reference = 10L,
+  id_run_simulated = 11:12,
+  window_size = 3L
+)[id_lulc_anterior == 1L & id_lulc_posterior == 2L]
+expect_equal(similarity[["id_run"]], 11:12)
+expect_equal(similarity[["n_observed"]], c(2, 2))
+expect_equal(similarity[["similarity"]], c((1 + exp(-1 / 2)) / 2, 1))
+
 # brier_score_v on the same six cells. Run 11 alone is one map with three wrong cells (2, 3,
 # 5), each scoring 2: Brier 1. Run 12 is exact: 0. Together (m = 2), cells 2, 3 and 5 are split
 # between their observed class and another, (0.5^2 + 0.5^2) - 2 * 0.5 + 1 = 0.5 each, the rest

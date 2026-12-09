@@ -10,31 +10,31 @@
 #' - [brier_score_v()]: ensembles of simulated maps scored as probabilistic forecasts of the
 #'   observed map, with the Brier score, its fair variant for finite ensembles, and the skill
 #'   against random allocation of the observed quantities;
-#' - [calc_transition_similarity()]: fuzzy similarity of differences for one transition, which
-#'   tolerates change placed near, rather than exactly on, the observed change.
+#' - [trans_similarity_v()]: fuzzy similarity of differences per transition, which tolerates
+#'   change placed near, rather than exactly on, the observed change.
 #'
 #' @name validation
 NULL
 
-#' Where land use changed between two maps
+#' Where land use changed between two rasters
 #'
-#' @param initial_map,final_map SpatRasters on the same grid
+#' @param initial,final SpatRasters of land use on the same grid
 #' @param from_class,to_class Integer, optional: only count this transition. Give both or
 #'   neither.
 #'
 #' @return Logical SpatRaster: `TRUE` where the land use changed (from `from_class` to
-#'   `to_class`, if given), `FALSE` where it did not, `NA` where either map is `NA`.
+#'   `to_class`, if given), `FALSE` where it did not, `NA` where either raster is `NA`.
 #' @keywords internal
-create_change_map <- function(initial_map, final_map, from_class = NULL, to_class = NULL) {
+changed_cells <- function(initial, final, from_class = NULL, to_class = NULL) {
   stopifnot(
     "Both from_class and to_class must be specified, or both must be NULL" = {
       is.null(from_class) == is.null(to_class)
     }
   )
   if (is.null(from_class)) {
-    return(initial_map != final_map)
+    return(initial != final)
   }
-  initial_map == from_class & final_map == to_class
+  initial == from_class & final == to_class
 }
 
 #' Cross-tabulation of land use between two periods
@@ -332,43 +332,42 @@ brier_score_v <- function(
   query(if (by_anterior) "per_anterior" else "overall")
 }
 
-#' Compute fuzzy similarity of differences for transition validation
+#' Fuzzy similarity of simulated and observed transitions
 #'
 #' @description
 #' Implements the "similarity of differences" approach from Dinamica EGO (Soares-Filho et al.
-#' 2009), after the fuzzy set comparison of Hagen (2003). Compares the spatial pattern of a
-#' specific transition in observed vs simulated maps, allowing for spatial tolerance.
+#' 2009), after the fuzzy set comparison of Hagen (2003): for each transition, how closely the
+#' cells a simulated run changed match the cells observed to change, tolerating change placed
+#' near, rather than exactly on, the observed change.
 #'
 #' @details
-#' Both maps are reduced to where the transition happened. For each cell that changed in one
-#' map, its membership in the other map's change is the distance decay to the nearest cell that
-#' changed there, within the window: 1 for a change in the same cell, `exp(-d / decay_divisor)`
-#' for one `d` cells away (or 1 anywhere in the window without decay), 0 if there is none. The
-#' directional similarity is the mean of these memberships over the changed cells of the first
-#' map only; cells that changed in neither map do not enter it. The overall similarity is the
-#' minimum of the two directions, so a simulation cannot score well by placing much more (or
-#' much less) change than was observed.
+#' Land use is laid out on the grid of [coords_t], and each period reduced to the cells where
+#' the transition happened. For each cell that changed in one period, its membership in the
+#' other's change is the distance decay to the nearest cell that changed there, within the
+#' window: 1 for a change in the same cell, `exp(-d / decay_divisor)` for one `d` cells away (or
+#' 1 anywhere in the window without decay), 0 if there is none. The directional similarity is
+#' the mean of these memberships over the changed cells of the first only; cells that changed
+#' in neither do not enter it. The overall similarity is the minimum of the two directions, so
+#' a simulation cannot score well by placing much more (or much less) change than was
+#' observed.
 #'
-#' @param initial_map SpatRaster, initial LULC state
-#' @param observed_map SpatRaster, observed final LULC state
-#' @param simulated_map SpatRaster, simulated final LULC state
-#' @param from_class Integer, initial class of transition
-#' @param to_class Integer, final class of transition
-#' @param window_size Integer, size of moving window (must be odd). Default 11.
+#' @param db An [evoland_db] instance
+#' @param id_period_anterior Integer, the period the change starts from
+#' @param id_period_post Integer, the period of the observed and simulated land use
+#' @param id_run_reference Integer, run holding the observed land use of both periods; its
+#'   viable transitions are compared
+#' @param id_run_simulated Integer vector, runs holding the simulated land use of
+#'   `id_period_post`; defaults to the root run, 0
+#' @param window_size Integer, size of the moving window in cells (must be odd). Default 11.
 #' @param use_exp_decay Logical, use exponential decay? Default TRUE.
 #' @param decay_divisor Numeric, attenuation factor. Default 2.
 #'
-#' @return List with:
-#'   - observed_change: Logical SpatRaster, `TRUE` where the transition was observed
-#'   - simulated_change: Logical SpatRaster, `TRUE` where the transition was simulated
-#'   - similarity: Minimum of the two directional similarities; `NA` if the transition
-#'     happened in neither map
-#'   - similarity_observed_to_simulated: Mean membership of observed changes in the simulated change
-#'   - similarity_simulated_to_observed: Mean membership of simulated changes in the observed change
-#'   - similarity_map: SpatRaster of the observed-to-simulated membership at each observed
-#'     change (`NA` elsewhere)
-#'   - n_observed: Number of cells with observed transition
-#'   - n_simulated: Number of cells with simulated transition
+#' @return A [data.table::data.table()] with one row per simulated `id_run` and viable
+#'   transition: `id_trans`, `id_lulc_anterior`, `id_lulc_posterior`, `n_observed` and
+#'   `n_simulated` (the cells that changed), `similarity` (the minimum of the two directions;
+#'   `NA` if the transition happened in neither), `similarity_observed_to_simulated` and
+#'   `similarity_simulated_to_observed` (the mean membership of the changed cells of one in the
+#'   change of the other).
 #'
 #' @references
 #' Hagen, A. (2003). Fuzzy set approach to assessing similarity of categorical maps.
@@ -379,13 +378,83 @@ brier_score_v <- function(
 #' Dynamics with Dinamica EGO. Centro de Sensoriamento Remoto, UFMG.
 #'
 #' @export
-calc_transition_similarity <- function(
-  initial_map,
-  observed_map,
-  simulated_map,
+trans_similarity_v <- function(
+  db,
+  id_period_anterior,
+  id_period_post,
+  id_run_reference,
+  id_run_simulated = 0L,
+  window_size = 11L, # TODO insert warning if domain is too small for window
+  use_exp_decay = TRUE,
+  decay_divisor = 2.0
+) {
+  stopifnot(
+    "id_period_anterior must be a single integer" = is_scalar_integerish(id_period_anterior),
+    "id_period_post must be a single integer" = is_scalar_integerish(id_period_post),
+    "id_run_reference must be a single integer" = is_scalar_integerish(id_run_reference),
+    "id_run_simulated must be a non-empty vector of integers" = {
+      length(id_run_simulated) >= 1L && is_integerish(id_run_simulated)
+    }
+  )
+  coords <- db$coords_minimal
+  lulc_rast <- function(id_run, id_period) {
+    db$fetch(
+      "lulc_data_t",
+      where = db$interpolate_sql("id_period = {id_period}"),
+      id_run = id_run
+    ) |>
+      as_lulc_data_t() |>
+      terra::rast(coords = coords)
+  }
+  initial <- lulc_rast(id_run_reference, id_period_anterior)
+  observed <- lulc_rast(id_run_reference, id_period_post)
+  trans <- trans_meta_v(db, id_run = id_run_reference)[
+    is_viable == TRUE,
+    .(id_trans, id_lulc_anterior, id_lulc_posterior)
+  ]
+
+  lapply(id_run_simulated, function(run) {
+    simulated <- lulc_rast(run, id_period_post)
+    lapply(seq_len(nrow(trans)), function(i) {
+      data.table::data.table(
+        id_run = run,
+        trans[i],
+        trans_similarity(
+          initial,
+          observed,
+          simulated,
+          trans[["id_lulc_anterior"]][i],
+          trans[["id_lulc_posterior"]][i],
+          window_size,
+          use_exp_decay,
+          decay_divisor
+        ) |>
+          data.table::as.data.table()
+      )
+    }) |>
+      data.table::rbindlist()
+  }) |>
+    data.table::rbindlist()
+}
+
+#' Fuzzy similarity of one transition, on rasters
+#'
+#' @param initial,observed,simulated SpatRasters of land use on the same grid: the initial,
+#'   observed and simulated states
+#' @param from_class,to_class Integer, the classes before and after the transition
+#' @inheritParams trans_similarity_v
+#'
+#' @return A list with `n_observed`, `n_simulated`, `similarity`,
+#'   `similarity_observed_to_simulated` and `similarity_simulated_to_observed`, see
+#'   [trans_similarity_v()].
+#' @keywords internal
+trans_similarity <- function(
+  initial,
+  observed,
+  simulated,
   from_class,
   to_class,
-  window_size = 11L, # TODO insert warning if domain is too small for window
+  window_size = 11L,
   use_exp_decay = TRUE,
   decay_divisor = 2.0
 ) {
@@ -395,22 +464,19 @@ calc_transition_similarity <- function(
     "decay_divisor must be positive" = decay_divisor > 0
   )
 
-  obs_change <- create_change_map(initial_map, observed_map, from_class, to_class)
-  sim_change <- create_change_map(initial_map, simulated_map, from_class, to_class)
+  obs_change <- changed_cells(initial, observed, from_class, to_class)
+  sim_change <- changed_cells(initial, simulated, from_class, to_class)
 
   n_obs <- terra::global(obs_change, "sum", na.rm = TRUE)[1, 1]
   n_sim <- terra::global(sim_change, "sum", na.rm = TRUE)[1, 1]
 
   if (n_obs == 0 && n_sim == 0) {
     return(list(
-      observed_change = obs_change,
-      simulated_change = sim_change,
+      n_observed = 0,
+      n_simulated = 0,
       similarity = NA_real_,
       similarity_observed_to_simulated = NA_real_,
-      similarity_simulated_to_observed = NA_real_,
-      similarity_map = NULL,
-      n_observed = 0,
-      n_simulated = 0
+      similarity_simulated_to_observed = NA_real_
     ))
   }
 
@@ -418,45 +484,41 @@ calc_transition_similarity <- function(
   obs_membership <- .change_membership(obs_change, weights)
   sim_membership <- .change_membership(sim_change, weights)
 
-  obs_to_sim_map <- terra::mask(sim_membership, obs_change, maskvalues = c(NA, FALSE))
-  sim_to_obs_map <- terra::mask(obs_membership, sim_change, maskvalues = c(NA, FALSE))
-
-  mean_over_changes <- function(membership_map, n_changed) {
+  # the membership of each changed cell in the other's change
+  mean_over_changes <- function(membership, change, n_changed) {
     if (n_changed == 0) {
       return(NA_real_)
     }
-    terra::global(membership_map, "mean", na.rm = TRUE)[1, 1]
+    terra::mask(membership, change, maskvalues = c(NA, FALSE)) |>
+      terra::global("mean", na.rm = TRUE) |>
+      _[1, 1]
   }
-  similarity_observed_to_simulated <- mean_over_changes(obs_to_sim_map, n_obs)
-  similarity_simulated_to_observed <- mean_over_changes(sim_to_obs_map, n_sim)
+  similarity_observed_to_simulated <- mean_over_changes(sim_membership, obs_change, n_obs)
+  similarity_simulated_to_observed <- mean_over_changes(obs_membership, sim_change, n_sim)
 
   list(
-    observed_change = obs_change,
-    simulated_change = sim_change,
+    n_observed = n_obs,
+    n_simulated = n_sim,
     similarity = min(
       similarity_observed_to_simulated,
       similarity_simulated_to_observed,
       na.rm = TRUE
     ),
     similarity_observed_to_simulated = similarity_observed_to_simulated,
-    similarity_simulated_to_observed = similarity_simulated_to_observed,
-    similarity_map = obs_to_sim_map,
-    n_observed = n_obs,
-    n_simulated = n_sim
+    similarity_simulated_to_observed = similarity_simulated_to_observed
   )
 }
 
-#' Distance-decayed membership in a change map
+#' Distance-decayed membership in a change
 #'
-#' @param change_map Logical SpatRaster, `TRUE` where the change happened, see
-#'   [create_change_map()]
+#' @param change Logical SpatRaster, `TRUE` where the change happened, see [changed_cells()]
 #' @param weight_matrix Matrix of distance weights, see [.build_weight_matrix()]
 #'
 #' @return SpatRaster with, for every cell, the weight of the nearest change within the window
 #'   (0 if there is none)
 #' @keywords internal
-.change_membership <- function(change_map, weight_matrix) {
-  changed <- terra::ifel(change_map, 1, 0)
+.change_membership <- function(change, weight_matrix) {
+  changed <- terra::ifel(change, 1, 0)
   changed <- terra::classify(changed, cbind(NA, 0))
   terra::focal(changed, w = weight_matrix, fun = "max", na.rm = TRUE, fillvalue = 0)
 }

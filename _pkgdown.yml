@@ -48,7 +48,7 @@ reference:
       - brier_score_v
       - lulc_crosstab_v
       - validation
-      - calc_transition_similarity
+      - trans_similarity_v
   - title: Database
     desc: The database, its runs and its tables.
     contents:

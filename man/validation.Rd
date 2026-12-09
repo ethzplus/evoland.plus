@@ -13,7 +13,7 @@ value expected from random allocation for comparison;
 \item \code{\link[=brier_score_v]{brier_score_v()}}: ensembles of simulated maps scored as probabilistic forecasts of the
 observed map, with the Brier score, its fair variant for finite ensembles, and the skill
 against random allocation of the observed quantities;
-\item \code{\link[=calc_transition_similarity]{calc_transition_similarity()}}: fuzzy similarity of differences for one transition, which
-tolerates change placed near, rather than exactly on, the observed change.
+\item \code{\link[=trans_similarity_v]{trans_similarity_v()}}: fuzzy similarity of differences per transition, which tolerates
+change placed near, rather than exactly on, the observed change.
 }
 }
