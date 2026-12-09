@@ -80,7 +80,7 @@ print.trans_pot_t <- function(x, nrow = 10, ...) {
 #' transition potential for a given period and store it in `trans_pot_t` in the database. Raw
 #' potentials are per-transition MLR3 model probabilities; they are **not** yet allocation-ready
 #' (not column-scaled to target rates, not row-closed to max probability of 1). Use
-#' [adjusted_trans_pot_v()] to obtain allocation-ready values. The predictors of all viable
+#' [trans_pot_v()] to obtain allocation-ready values. The predictors of all viable
 #' transitions are read at once, so the neighbor predictors are counted once. The learners have
 #' `parallel_predict` enabled, see [mlr3::Learner]: the prediction task is automatically
 #' chunked out to any [future](https://future.futureverse.org/) workers available.

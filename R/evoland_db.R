@@ -121,7 +121,7 @@ evoland_db <- R6::R6Class(
     alloc_params_t = create_table_binding("alloc_params_t", "upsert"),
     #' @field trans_pot_t Get or upsert raw transition potentials [trans_pot_t].
     #' These are per-transition model probabilities stored by [predict_trans_pot()].
-    #' Use [adjusted_trans_pot_v()] for allocation-ready values.
+    #' Use [trans_pot_v()] for allocation-ready values.
     trans_pot_t = create_table_binding("trans_pot_t", "upsert"),
     #' @field reporting_t Get or upsert [reporting_t]
     reporting_t = create_table_binding("reporting_t", "upsert"),

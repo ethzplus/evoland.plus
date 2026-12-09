@@ -483,7 +483,7 @@ Directional neighborhood predictors (ethzplus/evoland.plus#77) would add a beari
 
 The raw transition potential per coordinate point, transition and posterior period: the probability the transition's model predicts, in [0, 1].
 Raw potentials are not calibrated to the demanded rates, and the potentials of a cell's transitions may sum to more than 1.
-The `adjusted_trans_pot_v` view makes them allocation-ready (see [Views](#views)).
+The `trans_pot_v` view makes them allocation-ready (see [Views](#views)).
 
 The table is written by `predict_trans_pot()`.
 It carries `id_run` so that each run can use its own potentials; with `allocate(..., potentials_ancestor = 1)`, sibling runs (e.g. a Monte Carlo ensemble) share the potentials predicted under their parent run.
@@ -512,7 +512,7 @@ A view without parameters is an active binding of `evoland_db` (`db$lulc_meta_lo
 | `pred_sources_v`                                        | Distinct predictor source URLs and their MD5 checksums.                                                                                                                     |
 | `pred_wide_train_v(db, id_trans, id_pred)`              | The design matrix for fitting one transition's model: `id_coord`, `id_period_anterior`, `did_transition`, and one `id_pred_<n>` column per predictor.                       |
 | `pred_wide_predict_v(db, id_trans, id_period_anterior)` | The same predictors in wide format for one period, as input to prediction.                                                                                                  |
-| `adjusted_trans_pot_v(db, id_period_post)`              | Allocation-ready potentials: each transition's raw potentials scaled so their mean matches the demanded rate, then divided by the cell's total wherever that exceeds 1.     |
+| `trans_pot_v(db, id_period_post)`                       | Allocation-ready potentials: each transition's raw potentials scaled so their mean matches the demanded rate, then divided by the cell's total wherever that exceeds 1.     |
 | `figure_of_merit_v(db, ...)`                            | Pontius' figure of merit of simulated against observed change, per run and optionally per transition.                                                                       |
 | `coords_minimal`, `extent`                              | `coords_t` reduced to `id_coord`, `lon`, `lat` with grid metadata, and its extent as a `terra::SpatExtent`.                                                                 |
 

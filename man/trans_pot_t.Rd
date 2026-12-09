@@ -67,7 +67,7 @@ Estimate transition potential at \code{id_period_post}. Based on the LULC at \co
 transition potential for a given period and store it in \code{trans_pot_t} in the database. Raw
 potentials are per-transition MLR3 model probabilities; they are \strong{not} yet allocation-ready
 (not column-scaled to target rates, not row-closed to max probability of 1). Use
-\code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} to obtain allocation-ready values. The predictors of all viable
+\code{\link[=trans_pot_v]{trans_pot_v()}} to obtain allocation-ready values. The predictors of all viable
 transitions are read at once, so the neighbor predictors are counted once. The learners have
 \code{parallel_predict} enabled, see \link[mlr3:Learner]{mlr3::Learner}: the prediction task is automatically
 chunked out to any \href{https://future.futureverse.org/}{future} workers available.

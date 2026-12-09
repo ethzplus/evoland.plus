@@ -97,7 +97,7 @@ expect_equal(
   db$get_query("select distinct id_run from dl_db.trans_pot_t", as_atomic = TRUE),
   1L
 )
-adj_pots <- adjusted_trans_pot_v(db, 4L, id_run = 1L)
+adj_pots <- trans_pot_v(db, 4L, id_run = 1L)
 expect_equal(nrow(adj_pots), n_potentials(lulc_of(0L, 3L)))
 expect_true(all(adj_pots$value >= 0 & adj_pots$value <= 1))
 

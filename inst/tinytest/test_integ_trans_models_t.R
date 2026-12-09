@@ -420,7 +420,7 @@ expect_equal(
 # potentials or rates of its own, so both fall through to run 0
 expect_equal(
   data.table::as.data.table(
-    adjusted_trans_pot_v(db, 4, id_run = 1L)[
+    trans_pot_v(db, 4, id_run = 1L)[
       order(id_trans),
       .(rate = mean(value)),
       by = id_trans

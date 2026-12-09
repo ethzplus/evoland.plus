@@ -85,7 +85,7 @@ the land use at the start of the period (the \emph{anterior} map) into the land 
 \item predicts the transition potentials if \code{trans_pot_t} does not hold them yet, see
 \code{\link[=predict_trans_pot]{predict_trans_pot()}};
 \item builds the allocation context: the anterior map, the allocation-ready potentials
-(\code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}}), the viable transitions, the quantity of change per
+(\code{\link[=trans_pot_v]{trans_pot_v()}}), the viable transitions, the quantity of change per
 transition and the allocation parameters;
 \item hands the context to the allocator, once per run, which returns the posterior map;
 \item commits the maps of all runs to \code{lulc_data_t}, in which the neighbor predictors of the

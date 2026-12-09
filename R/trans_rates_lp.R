@@ -657,7 +657,7 @@ trans_rate_lp <- R6::R6Class(
     },
 
     #' @field rates The solved flows as rates of their anterior class, which is what
-    #' [adjusted_trans_pot_v()] and the allocators consume.
+    #' [trans_pot_v()] and the allocators consume.
     rates = function() {
       private$solved_flows()[,
         .(

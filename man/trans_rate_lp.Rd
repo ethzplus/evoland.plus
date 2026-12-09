@@ -102,7 +102,7 @@ hard historic rates, ignoring targets. Solved on demand and then cached.}
     \item{\code{flows}}{The solved transition flows, in cells.}
 
     \item{\code{rates}}{The solved flows as rates of their anterior class, which is what
-\code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} and the allocators consume.}
+\code{\link[=trans_pot_v]{trans_pot_v()}} and the allocators consume.}
 
     \item{\code{diagnostics}}{How far the solution had to depart from the target and from
 observed history. These are results, not debug output: a solver that does not report

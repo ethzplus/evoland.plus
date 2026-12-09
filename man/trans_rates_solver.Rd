@@ -59,7 +59,7 @@ regression per transition and has no input for a scenario target.
 The model works in three unit layers: scenario targets may be given as a share of the landscape
 (grid-independent), the LP itself is solved in shares and reported in cells (readable
 diagnostics), and the result is written to \link{trans_rates_t} as both a \code{rate} (what \link{evoland_db}
-\code{adjusted_trans_pot_v} and the allocators consume) and a \code{count} of cells.
+\code{trans_pot_v} and the allocators consume) and a \code{count} of cells.
 
 The program is built and solved by the \link{trans_rate_lp} class; these functions are the
 one-call form of it. Decision variables are the per-period flows between classes and the

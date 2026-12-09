@@ -48,7 +48,7 @@ its \code{is_selected} to \code{FALSE}}
 
     \item{\code{trans_pot_t}}{Get or upsert raw transition potentials \link{trans_pot_t}.
 These are per-transition model probabilities stored by \code{\link[=predict_trans_pot]{predict_trans_pot()}}.
-Use \code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} for allocation-ready values.}
+Use \code{\link[=trans_pot_v]{trans_pot_v()}} for allocation-ready values.}
 
     \item{\code{reporting_t}}{Get or upsert \link{reporting_t}}
 

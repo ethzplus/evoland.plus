@@ -7,7 +7,7 @@
 #' The model works in three unit layers: scenario targets may be given as a share of the landscape
 #' (grid-independent), the LP itself is solved in shares and reported in cells (readable
 #' diagnostics), and the result is written to [trans_rates_t] as both a `rate` (what [evoland_db]
-#' `adjusted_trans_pot_v` and the allocators consume) and a `count` of cells.
+#' `trans_pot_v` and the allocators consume) and a `count` of cells.
 #'
 #' The program is built and solved by the [trans_rate_lp] class; these functions are the
 #' one-call form of it. Decision variables are the per-period flows between classes and the

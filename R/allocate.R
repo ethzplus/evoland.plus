@@ -10,7 +10,7 @@
 #' 1. predicts the transition potentials if `trans_pot_t` does not hold them yet, see
 #'    [predict_trans_pot()];
 #' 2. builds the allocation context: the anterior map, the allocation-ready potentials
-#'    ([adjusted_trans_pot_v()]), the viable transitions, the quantity of change per
+#'    ([trans_pot_v()]), the viable transitions, the quantity of change per
 #'    transition and the allocation parameters;
 #' 3. hands the context to the allocator, once per run, which returns the posterior map;
 #' 4. commits the maps of all runs to `lulc_data_t`, in which the neighbor predictors of the
@@ -393,7 +393,7 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
       n_anterior = data.table::fcoalesce(n_anterior, 0L)
     )][, .(id_trans, rate, n_anterior, quota = as.integer(round(rate * n_anterior)))]
 
-  potentials <- adjusted_trans_pot_v(
+  potentials <- trans_pot_v(
     db,
     id_period_post,
     id_run = id_run,
