@@ -97,6 +97,7 @@ Only write Rcpp-free headers when the code should also compile as a standalone p
     | What it does                                               | Form                                     |
     | ---------------------------------------------------------- | ---------------------------------------- |
     | Build a table from R objects, without a database           | `as_*_t(x)`, an S3 generic on `x`        |
+    | Build a table from parameters, without a database          | `*_t(...)`, e.g. `periods_t()`           |
     | Derive a table from the database, for the caller to commit | `derive_*_t(db, ...)`                    |
     | Fit models, for the caller to commit                       | `fit_*_models(db, ...)`                  |
     | Read derived data that is never stored                     | `*_v(db, ...)`                           |

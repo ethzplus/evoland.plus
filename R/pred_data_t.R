@@ -293,7 +293,7 @@ set_pred_coltypes <- function(result, pred_meta_t) {
 #' @param description opt. Character scalar. Long description / operationalisation
 #' @param orig_format opt. Character scalar. Original format description
 #' @param sources opt. list of lists: each list containing one `url` and a
-#' `md5sum` field, see [create_pred_meta_t()] and [download_and_verify()]
+#' `md5sum` field, see [as_pred_meta_t()] and [download_and_verify()]
 #' @param unit opt. Character scalar. SI unit for physical properties, or more complex
 #' descriptors like "bed nights/year" as a proxy for touristic activity
 #' @param id_run Integer; the run the predictor data are written under

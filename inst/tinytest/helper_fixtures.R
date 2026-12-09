@@ -19,17 +19,12 @@ fixture_landscape <- function() {
 
 # the coordinates: one point per cell of the landscape's grid
 fixture_coords_t <- function(landscape) {
-  grid <- landscape$lulc
-  create_coords_t_square(
-    epsg = as.integer(terra::crs(grid, describe = TRUE)$code),
-    extent = terra::ext(grid),
-    resolution = terra::res(grid)[1]
-  )
+  as_coords_t(landscape$lulc)
 }
 
 # the landscape's periods 1 to 3 are observed, period 4 is extrapolated
 fixture_periods_t <- function() {
-  create_periods_t(
+  periods_t(
     period_length_str = "P10Y",
     start_observed = "1985-01-01",
     end_observed = "2005-01-01",
@@ -39,7 +34,7 @@ fixture_periods_t <- function() {
 
 # the synthetic classes, so that id_lulc equals the source class
 fixture_lulc_meta_t <- function() {
-  create_lulc_meta_t(list(
+  as_lulc_meta_t(list(
     forest = list(pretty_name = "Forest", src_classes = 1L),
     arable = list(pretty_name = "Arable land", src_classes = 2L),
     urban = list(pretty_name = "Urban areas", src_classes = 3L),
@@ -94,7 +89,7 @@ fixture_pred_spec <- function() {
 }
 
 fixture_pred_meta_t <- function() {
-  create_pred_meta_t(fixture_pred_spec())
+  as_pred_meta_t(fixture_pred_spec())
 }
 
 # the predictors, derived from the landscape so that they carry its change process:

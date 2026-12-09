@@ -40,8 +40,8 @@ Each table has an S3 class inheriting from `ducklake_db_t`, which inherits from 
 The class is defined in `R/<table>_t.R`, which holds:
 
 - `<TABLE>_T`, a `table_spec()` declaring the table once, as data: its columns with their types and descriptions, its keys, partitioning and map columns, and, for a run-scoped table, `inherit_by`, the columns that form one slice of inheritance through the run lineage;
-- `as_<table>_t()`, which coerces any list or data.frame to the table its spec declares (`as_table_t()`): it casts the columns and declares the table's keys, partitioning and map columns as attributes;
-- optionally `create_<table>_t()`, which derives the table from a specification (`create_periods_t(period_length_str = "P10Y", ...)`);
+- `as_<table>_t()`, an S3 generic whose default method coerces any data.frame to the table its spec declares (`as_table_t()`): it casts the columns and declares the table's keys, partitioning and map columns as attributes. Further methods build the table from other objects: a specification list (`as_lulc_meta_t()`, `as_pred_meta_t()`) or a raster (`as_coords_t()`);
+- optionally a constructor named after the table, which builds it from parameters (`periods_t(period_length_str = "P10Y", ...)`);
 - `validate.<table>_t()`, which checks the declared columns and the invariants of the table (non-overlapping periods, a base run), called by every constructor;
 - `print.<table>_t()`, which prints a summary before the data.
 

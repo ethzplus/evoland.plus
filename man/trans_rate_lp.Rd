@@ -46,7 +46,7 @@ which enter a solve and which enter the reachability precheck.
 }
 
 \examples{
-periods <- create_periods_t("P10Y", "1990-01-01", "2020-01-01", "2040-01-01")
+periods <- periods_t("P10Y", "1990-01-01", "2020-01-01", "2040-01-01")
 lulc_data <- as_lulc_data_t(data.table::data.table(
   id_run = 0L,
   id_coord = 1:10000,

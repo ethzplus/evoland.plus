@@ -3,24 +3,23 @@
 \name{pred_meta_t}
 \alias{pred_meta_t}
 \alias{as_pred_meta_t}
-\alias{create_pred_meta_t}
+\alias{as_pred_meta_t.list}
 \alias{print.pred_meta_t}
 \title{Create Predictor Metadata Table}
 \usage{
-as_pred_meta_t(x)
+as_pred_meta_t(x, ...)
 
-create_pred_meta_t(pred_spec, starting_id = 1L)
+\method{as_pred_meta_t}{list}(x, starting_id = 1L, ...)
 
 \method{print}{pred_meta_t}(x, ...)
 }
 \arguments{
-\item{x}{An object that is accepted by \code{\link[data.table:setDT]{data.table::setDT()}}}
-
-\item{pred_spec}{A list of predictor specifications, schema: see examples}
-
-\item{starting_id}{Integer, starting ID for predictors; default 1L}
+\item{x}{A table of predictors, or anything \code{\link[data.table:as.data.table]{data.table::as.data.table()}} turns into
+one; or a named list of predictor specifications, see examples.}
 
 \item{...}{passed to \code{\link[data.table:print.data.table]{data.table::print.data.table()}}}
+
+\item{starting_id}{Integer, the ID of the first predictor of a specification list.}
 }
 \value{
 A data.table of class "pred_meta_t" with columns:
@@ -49,40 +48,39 @@ metadata.
 }}
 \section{Functions}{
 \itemize{
-\item \code{create_pred_meta_t()}: Creates a \code{pred_meta_t} table from predictor
-specifications. Attributes incremental IDs to predictors, starting from
-\code{starting_id}. See examples for schema of \code{pred_spec}.
+\item \code{as_pred_meta_t(list)}: Numbers the predictors of a specification list in their order,
+from \code{starting_id}.
 
 }}
 \examples{
-create_pred_meta_t(list(
-   noise = list(
-     unit = "dBa",
-     pretty_name = "Maximum noise exposure",
-     orig_format = "10m*10m raster",
-     description = "daytime & nighttime road & rail noise exposure",
-     sources = list(
-       list(
-         url = "https://example.com/noisedata1.tif",
-         md5sum = "a4b9f1c04ee63824f18852bfd1eecbdd"
-       ),
-       list(
-         url = "https://example.com/noisedata2.tif",
-         md5sum = "4b782128495b5af8467e2259bd57def2"
-       )
-     ),
-     data_type = "float"
-   ),
-   distance_to_lake = list(
-     unit = "m",
-     pretty_name = "Distance to closest lake",
-     orig_format = "vector",
-     description = "Derived from swissTLM3D",
-     sources = list(list(
-       url = "https://example.com/dist_to_lake.tif",
-       md5sum = "ecb3bcfbf6316c6e7542e20de24f61b7"
-     )),
-     data_type = "float"
-   )
- ))
+as_pred_meta_t(list(
+  noise = list(
+    unit = "dBa",
+    pretty_name = "Maximum noise exposure",
+    orig_format = "10m*10m raster",
+    description = "daytime & nighttime road & rail noise exposure",
+    sources = list(
+      list(
+        url = "https://example.com/noisedata1.tif",
+        md5sum = "a4b9f1c04ee63824f18852bfd1eecbdd"
+      ),
+      list(
+        url = "https://example.com/noisedata2.tif",
+        md5sum = "4b782128495b5af8467e2259bd57def2"
+      )
+    ),
+    data_type = "float"
+  ),
+  distance_to_lake = list(
+    unit = "m",
+    pretty_name = "Distance to closest lake",
+    orig_format = "vector",
+    description = "Derived from swissTLM3D",
+    sources = list(list(
+      url = "https://example.com/dist_to_lake.tif",
+      md5sum = "ecb3bcfbf6316c6e7542e20de24f61b7"
+    )),
+    data_type = "float"
+  )
+))
 }

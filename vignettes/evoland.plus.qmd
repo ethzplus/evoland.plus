@@ -172,7 +172,7 @@ Real data sources usually have many more classes than a model needs, so several 
 
 ```{r}
 #| label: lulc-categories
-db$lulc_meta_t <- create_lulc_meta_t(
+db$lulc_meta_t <- as_lulc_meta_t(
   list(
     forest = list(
       pretty_name = "Forest",
@@ -211,11 +211,7 @@ Its grid defines our spatial domain.
 #| seed: 123
 landscape <- synthetic_landscape(n_periods = 3, n_cells = 50)
 
-db$coords_t <- create_coords_t_square(
-  epsg = 3857L,
-  extent = terra::ext(landscape$lulc),
-  resolution = terra::res(landscape$lulc)[1]
-)
+db$coords_t <- as_coords_t(landscape$lulc)
 ```
 
 You can retrieve coords_t from disk and filter using [`data.table` semantics](https://raw.githubusercontent.com/rstudio/cheatsheets/master/datatable.pdf):
@@ -237,7 +233,7 @@ Note that an additional "0th" period is added at the end of the observed range; 
 
 ```{r}
 #| label: set-periods
-db$periods_t <- create_periods_t(
+db$periods_t <- periods_t(
   period_length_str = "P10Y", # 10 year period
   start_observed = "1995-01-01",
   end_observed = "2020-01-01",

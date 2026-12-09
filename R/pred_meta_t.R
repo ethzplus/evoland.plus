@@ -60,11 +60,49 @@ PRED_META_T <- table_spec(
 #' @name pred_meta_t
 #' @include ducklake_db_utils.R
 #'
-#' @param x An object that is accepted by [data.table::setDT()]
+#' @param x A table of predictors, or anything [data.table::as.data.table()] turns into
+#'   one; or a named list of predictor specifications, see examples.
+#' @param ... Passed on to methods.
 #'
 #' @eval table_spec_rd(PRED_META_T)
+#' @examples
+#' as_pred_meta_t(list(
+#'   noise = list(
+#'     unit = "dBa",
+#'     pretty_name = "Maximum noise exposure",
+#'     orig_format = "10m*10m raster",
+#'     description = "daytime & nighttime road & rail noise exposure",
+#'     sources = list(
+#'       list(
+#'         url = "https://example.com/noisedata1.tif",
+#'         md5sum = "a4b9f1c04ee63824f18852bfd1eecbdd"
+#'       ),
+#'       list(
+#'         url = "https://example.com/noisedata2.tif",
+#'         md5sum = "4b782128495b5af8467e2259bd57def2"
+#'       )
+#'     ),
+#'     data_type = "float"
+#'   ),
+#'   distance_to_lake = list(
+#'     unit = "m",
+#'     pretty_name = "Distance to closest lake",
+#'     orig_format = "vector",
+#'     description = "Derived from swissTLM3D",
+#'     sources = list(list(
+#'       url = "https://example.com/dist_to_lake.tif",
+#'       md5sum = "ecb3bcfbf6316c6e7542e20de24f61b7"
+#'     )),
+#'     data_type = "float"
+#'   )
+#' ))
 #' @export
-as_pred_meta_t <- function(x) {
+as_pred_meta_t <- function(x, ...) {
+  UseMethod("as_pred_meta_t")
+}
+
+#' @export
+as_pred_meta_t.default <- function(x, ...) {
   as_table_t(x, PRED_META_T, derive = function(x) {
     x[,
       sources := lapply(
@@ -90,98 +128,56 @@ as_pred_meta_t <- function(x) {
 }
 
 
-#' @describeIn pred_meta_t Creates a `pred_meta_t` table from predictor
-#' specifications. Attributes incremental IDs to predictors, starting from
-#' `starting_id`. See examples for schema of `pred_spec`.
-#' @param pred_spec A list of predictor specifications, schema: see examples
-#' @param starting_id Integer, starting ID for predictors; default 1L
-#' @examples create_pred_meta_t(list(
-#'    noise = list(
-#'      unit = "dBa",
-#'      pretty_name = "Maximum noise exposure",
-#'      orig_format = "10m*10m raster",
-#'      description = "daytime & nighttime road & rail noise exposure",
-#'      sources = list(
-#'        list(
-#'          url = "https://example.com/noisedata1.tif",
-#'          md5sum = "a4b9f1c04ee63824f18852bfd1eecbdd"
-#'        ),
-#'        list(
-#'          url = "https://example.com/noisedata2.tif",
-#'          md5sum = "4b782128495b5af8467e2259bd57def2"
-#'        )
-#'      ),
-#'      data_type = "float"
-#'    ),
-#'    distance_to_lake = list(
-#'      unit = "m",
-#'      pretty_name = "Distance to closest lake",
-#'      orig_format = "vector",
-#'      description = "Derived from swissTLM3D",
-#'      sources = list(list(
-#'        url = "https://example.com/dist_to_lake.tif",
-#'        md5sum = "ecb3bcfbf6316c6e7542e20de24f61b7"
-#'      )),
-#'      data_type = "float"
-#'    )
-#'  ))
+#' @describeIn pred_meta_t Numbers the predictors of a specification list in their order,
+#'   from `starting_id`.
+#' @param starting_id Integer, the ID of the first predictor of a specification list.
 #' @export
-create_pred_meta_t <- function(pred_spec, starting_id = 1L) {
-  # Extract predictor names
-  pred_names <- names(pred_spec)
+as_pred_meta_t.list <- function(x, starting_id = 1L, ...) {
+  pred_names <- names(x)
   if (is.null(pred_names) || any(pred_names == "")) {
     stop("All pred_data_spec entries must have names")
   }
 
-  x <- data.table::data.table(
-    id_pred = seq(from = starting_id, length.out = length(pred_spec)),
+  data.table::data.table(
+    id_pred = seq(from = starting_id, length.out = length(x)),
     name = pred_names,
-    # path is pred_spec > pred_name > leaf_name
+    # path is x > pred_name > leaf_name
     # we pluck each element, then replace potential null using %||%
     pretty_name = unlist(
       mapply(
         function(x, y) x %||% y,
-        pluck_wildcard(pred_spec, NA, "pretty_name"),
+        pluck_wildcard(x, NA, "pretty_name"),
         pred_names,
         SIMPLIFY = FALSE
       )
     ),
     description = unlist(
-      lapply(pluck_wildcard(pred_spec, NA, "description"), function(x) x %||% NA_character_)
+      lapply(pluck_wildcard(x, NA, "description"), function(x) x %||% NA_character_)
     ),
     orig_format = unlist(
-      lapply(pluck_wildcard(pred_spec, NA, "orig_format"), function(x) x %||% NA_character_)
+      lapply(pluck_wildcard(x, NA, "orig_format"), function(x) x %||% NA_character_)
     ),
-    sources = lapply(
-      pluck_wildcard(pred_spec, NA, "sources"),
-      function(src) {
-        src_dt <- data.table::rbindlist(src, use.names = TRUE)
-        if (length(src_dt) == 0L) {
-          src_dt <- data.table::data.table(url = character(), md5sum = character())
-        }
-        src_dt[, .(url, md5sum)]
-      }
-    ),
+    # the default method turns each list of sources into a table
+    sources = pluck_wildcard(x, NA, "sources"),
     unit = unlist(
-      lapply(pluck_wildcard(pred_spec, NA, "unit"), function(x) x %||% NA_character_)
+      lapply(pluck_wildcard(x, NA, "unit"), function(x) x %||% NA_character_)
     ),
     data_type = {
-      lapply(pluck_wildcard(pred_spec, NA, "data_type"), function(x) {
+      lapply(pluck_wildcard(x, NA, "data_type"), function(x) {
         x %||% NA_character_
       }) |>
         unlist() |>
         factor(levels = PRED_DATA_TYPES)
     },
     fill_value = unlist(
-      lapply(pluck_wildcard(pred_spec, NA, "fill_value"), function(x) x %||% NA_character_)
+      lapply(pluck_wildcard(x, NA, "fill_value"), function(x) x %||% NA_character_)
     ),
     factor_levels = lapply(
-      pluck_wildcard(pred_spec, NA, "factor_levels"),
+      pluck_wildcard(x, NA, "factor_levels"),
       \(y) if (is.null(y)) character(0) else as.character(y)
     )
-  )
-
-  as_pred_meta_t(x)
+  ) |>
+    as_pred_meta_t()
 }
 
 #' @export

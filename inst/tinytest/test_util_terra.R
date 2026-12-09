@@ -8,11 +8,7 @@ testextent <- terra::ext(c(
 ))
 
 # Create a set of coordinate points for testing
-coords_t <- create_coords_t_square(
-  epsg = 2056,
-  extent = testextent,
-  resolution = 100
-)
+coords_t <- as_coords_t(terra::rast(testextent, resolution = 100, crs = "EPSG:2056"))
 
 # Test extract_using_coords_t with SpatRaster ####
 # Create synthetic SpatRaster with multiple layers, extending beyond coords_t

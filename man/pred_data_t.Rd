@@ -84,7 +84,7 @@ different nature reserve types, this could be the "not in a reserve" type.}
 \item{orig_format}{opt. Character scalar. Original format description}
 
 \item{sources}{opt. list of lists: each list containing one \code{url} and a
-\code{md5sum} field, see \code{\link[=create_pred_meta_t]{create_pred_meta_t()}} and \code{\link[=download_and_verify]{download_and_verify()}}}
+\code{md5sum} field, see \code{\link[=as_pred_meta_t]{as_pred_meta_t()}} and \code{\link[=download_and_verify]{download_and_verify()}}}
 
 \item{unit}{opt. Character scalar. SI unit for physical properties, or more complex
 descriptors like "bed nights/year" as a proxy for touristic activity}

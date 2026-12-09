@@ -216,7 +216,7 @@ Which standard outputs (tables, graphs, maps) the package generates, and therefo
 <!-- END GENERATED COLUMNS coords_t -->
 
 `coords_t` specifies the coordinate points at which the model is set up and run.
-It is either derived from a reference grid (e.g. existing LULC data) or generated from parameters; `create_coords_t_square()` builds a regular square grid from an extent and a resolution.
+It is either derived from a reference grid (e.g. existing LULC data) or generated from parameters; `as_coords_t()` takes the cells of a raster, such as an empty `terra::rast()` of a given extent and resolution.
 Triangular or hexagonal tilings, and a polygon column describing the surface each point stands for, are possible future extensions.
 
 The CRS and grid geometry are stored as table metadata: `epsg`, the bounding box (`xmin`, `xmax`, `ymin`, `ymax`) and `resolution` for regular grids.
@@ -239,7 +239,7 @@ This works for irregular coordinate points as well as for dense grids.
 <!-- END GENERATED COLUMNS periods_t -->
 
 This table identifies periods in the past and future.
-`create_periods_t()` builds it from a start and end date for the observations, an end date for the extrapolation, and a period length.
+`periods_t()` builds it from a start and end date for the observations, an end date for the extrapolation, and a period length.
 Periods do not overlap: each period ends the day before the next one starts.
 A date on the boundary between two periods therefore belongs to the later one.
 

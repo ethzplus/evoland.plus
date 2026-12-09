@@ -20,11 +20,7 @@ library(data.table)
 # a database whose coordinates lie on the grid of a synthetic landscape
 landscape <- synthetic_landscape(n_periods = 1, n_cells = 40)
 db <- evoland_db$new(path = "ingest-predictors.evolanddb")
-db$coords_t <- create_coords_t_square(
-  epsg = 3857L,
-  extent = terra::ext(landscape$drivers),
-  resolution = 100
-)
+db$coords_t <- as_coords_t(landscape$drivers)
 
 # one driver of the landscape, written out as the GeoTIFF we pretend to download
 source_dir <- file.path(tempdir(), "predictor-sources")
