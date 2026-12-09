@@ -245,7 +245,7 @@ class_1 <- map_1[id_lulc == 1L]
 distances <- sqrt(outer(map_1$lon, class_1$lon, "-")^2 + outer(map_1$lat, class_1$lat, "-")^2)
 expected_counts <- data.table::data.table(
   id_coord = map_1$id_coord,
-  value = rowSums(distances >= 100 & distances <= 500)
+  value = rowSums(distances > 100 & distances <= 500)
 )[value > 0]
 expect_equal(
   db$neighbor_counts_v(id_period = 1L)[id_pred == neighbor_pred, .(id_coord, value)],

@@ -470,7 +470,7 @@ The CLUMPY allocator reads `mean_patch_size`, `patch_size_variance` and `patch_e
 
 A neighbor predictor counts, around each coordinate point, the points of one class within a distance interval, on the map of the anterior period.
 It has no table of its own: it is a row of `pred_meta_t` whose `neighbor_relation` holds the class (`id_lulc`) and the bounds of the interval (`distance_min`, `distance_max`), registered by `$add_predictor_neighbors()`.
-A point at euclidean distance `d` counts if `distance_min <= d <= distance_max`, so a point exactly on a bound shared by two adjacent intervals counts in both; a point is not its own neighbor, but coincident points count each other.
+A point at euclidean distance `d` counts if `distance_min < d <= distance_max`, so distinct points with the same coordinates are never counted, just as a point is not its own neighbor.
 
 The counts are not stored but computed in C++ (`neighbor_counts_cpp()`) whenever a design matrix for training or prediction is built, so that they follow every map a run allocates; `$neighbor_counts_v()` exports them.
 The points are sorted into a grid of cells a quarter of the largest distance wide, and each origin scans the cells within reach, so the cost is proportional to the number of point pairs within that distance, and the points need not form a regular grid.

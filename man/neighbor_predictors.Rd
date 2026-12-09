@@ -35,10 +35,9 @@ A neighbor predictor is a row of \link{pred_meta_t} whose \code{neighbor_relatio
 coordinates.
 }
 
-A point at euclidean distance \code{d} counts if \verb{distance_min <= d <= distance_max}, so a point
-lying exactly on a bound shared by two adjacent intervals counts in both. A point is never
-its own neighbor, but distinct points with the same coordinates count each other. The points
-need not lie on a regular grid.
+A point at euclidean distance \code{d} counts if \verb{distance_min < d <= distance_max}. Distinct
+points with the same coordinates are therefore never counted, just as a point is not its own
+neighbor. The points need not lie on a regular grid.
 
 Training counts on the same maps for every transition. An \link{evoland_db} object therefore
 keeps the counts of each run and anterior period it has trained on, one integer per
@@ -47,7 +46,7 @@ coordinate point and neighbor predictor, until the next write to the database.
 \section{Functions}{
 \itemize{
 \item \code{add_predictor_neighbors()}: Register in \code{pred_meta_t} one neighbor predictor per land
-use class in \code{lulc_meta_t} and interval \verb{[b_k, b_k+1]} between consecutive
+use class in \code{lulc_meta_t} and interval \verb{(b_k, b_k+1]} between consecutive
 \code{distance_breaks}, named e.g. \code{id_lulc_1_dist_100_500}. Predictors that exist already, by
 name, keep their \code{id_pred}.
 

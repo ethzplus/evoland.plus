@@ -11,10 +11,9 @@
 #' - `distance_min`, `distance_max`: the bounds of the distance interval, in the unit of the
 #'   coordinates.
 #'
-#' A point at euclidean distance `d` counts if `distance_min <= d <= distance_max`, so a point
-#' lying exactly on a bound shared by two adjacent intervals counts in both. A point is never
-#' its own neighbor, but distinct points with the same coordinates count each other. The points
-#' need not lie on a regular grid.
+#' A point at euclidean distance `d` counts if `distance_min < d <= distance_max`. Distinct
+#' points with the same coordinates are therefore never counted, just as a point is not its own
+#' neighbor. The points need not lie on a regular grid.
 #'
 #' Training counts on the same maps for every transition. An [evoland_db] object therefore
 #' keeps the counts of each run and anterior period it has trained on, one integer per
@@ -25,7 +24,7 @@
 NULL
 
 #' @describeIn neighbor_predictors Register in `pred_meta_t` one neighbor predictor per land
-#' use class in `lulc_meta_t` and interval `[b_k, b_k+1]` between consecutive
+#' use class in `lulc_meta_t` and interval `(b_k, b_k+1]` between consecutive
 #' `distance_breaks`, named e.g. `id_lulc_1_dist_100_500`. Predictors that exist already, by
 #' name, keep their `id_pred`.
 #' @param distance_breaks Increasing, non-negative numeric vector of at least two distances,
@@ -263,13 +262,7 @@ count_neighbors <- function(self, result, neighbors, id_period, id_run, rows) {
        inner join {self$get_read_expr('lulc_data_t', id_run = id_run)} m using (id_coord)
      where m.id_period = {id_period}"
   )
-  # the C++ side writes the counts into the columns of result in place, without a copy
-  neighbor_counts_cpp(
-    map,
-    origin_id_coord = result[["id_coord"]][rows],
-    rows = rows,
-    relations = neighbors,
-    out = lapply(cols, \(col) result[[col]])
-  )
+  origins <- map[.(ids), on = "id_coord", .(lon, lat), env = list(ids = I(result[["id_coord"]][rows]))]
+  data.table::set(result, i = rows, j = cols, value = neighbor_counts_cpp(map, origins, neighbors))
   invisible(result)
 }

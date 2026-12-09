@@ -38,7 +38,6 @@ make_test_db <- function(
   db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
 
   if (include_neighbors) {
-    # the points are 100 m apart: no interval below 100 m, which would only count zeros
     suppressMessages(db$add_predictor_neighbors(distance_breaks = c(100, 500, 1000)))
   }
 
