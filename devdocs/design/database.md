@@ -419,7 +419,7 @@ Transition potential models: for each viable `id_trans`, one or more fitted mode
 The table is populated in one of two ways:
 
 - Select by score: each call to `fit_partial_models(db, learner, ...)` fits one candidate learner per transition on a training split and scores it on the held-out split; `fit_full_models(db, select_score = ...)` refits the best-scoring candidate per transition on the full data.
-  The held-out rows are drawn at random, from the latest anterior period, or as spatial blocks (`holdout`).
+  The held-out rows are drawn at random, from given anterior periods, or as spatial blocks (`holdout`).
 - Direct: `fit_full_models(db, learner = ...)` fits the given learner on the full data straight away, with no candidates to compare; given a `holdout`, it scores the learner on it first. An mlr3 `AutoTuner` works in either mode and does its own tuning internally.
 
 `max_train_rows` trains each learner on a case-control sample of its training rows, never of the held-out rows, weighted so that the predicted probabilities keep the level of a fit on every row.

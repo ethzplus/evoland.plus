@@ -190,12 +190,12 @@ full_t1_scored <- suppressMessages(fit_full_models(
 expect_equal(full_t1_scored$crossval_score, partial_t1$crossval_score)
 expect_true(is.raw(full_t1_scored$learner_full[[1L]]))
 
-# a temporal holdout scores the 326 rows from the latest anterior period, 2, and needs two
+# holding out anterior period 2 scores its 326 rows; it must leave rows to train on
 partial_t1_temporal <- suppressMessages(fit_partial_models(
   db,
   learner = test_learner,
   measures = test_measures,
-  holdout = "temporal",
+  holdout = 2L,
   id_trans = 1L
 ))
 expect_equal(n_scored(partial_t1_temporal), 326L)
@@ -204,11 +204,11 @@ expect_warning(
     db,
     learner = test_learner,
     measures = test_measures,
-    holdout = "temporal",
+    holdout = 2L,
     id_trans = 1L,
     id_period_anterior = 1L
   )),
-  "A temporal holdout needs transitions from two anterior periods or more"
+  "The holdout periods must split the transitions into training and test rows"
 )
 
 # a spatial holdout scores whole blocks: none of them holds a training row. The rows of a
@@ -317,7 +317,7 @@ expect_warning(
     max_train_rows = 100L,
     id_trans = 1L
   )),
-  "the learner must use weights to train on a subsample"
+  "the learner must use weights to train on a sample"
 )
 
 # Test error handling - missing learner parameter
