@@ -245,11 +245,3 @@ n_evoland_workers <- function(compute = "default") {
   }
   mirai::info(.compute = compute)[["connections"]]
 }
-
-# The private fields of an evoland_db, for the functions outside the class that keep state on
-# the connection: the neighbor counts pred_wide_train_v() caches, and whether a transaction is
-# open. R6 keeps them in the environment its methods are enclosed in, which it also reads to
-# clone an object; reading them from there keeps them off the public interface of the class.
-db_private <- function(db) {
-  db$.__enclos_env__$private
-}

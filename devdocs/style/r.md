@@ -117,7 +117,7 @@ A function's name says what it does, and so whether it touches the database:
 
 - `evoland_db` keeps what belongs to the database object itself: the table bindings (`db$lulc_data_t`), the storage methods of `ducklake_db` (`$commit()`, `$fetch()`, `$get_query()`, `$execute()`, `$transaction()`, `$checkpoint()`, ...), `$get_read_expr()`, and the views without parameters, as active bindings (`db$lulc_meta_long_v`).
 - Everything else is an exported function taking the database first, named `db`, and defined next to the table it works on: the workflow steps (`fit_full_models(db, ...)`) and the views with parameters (`trans_v(db, id_run)`). Don't add a method to the class for them, and don't guard them with `inherits(db, ...)`; each has one signature and one help page.
-- A function that keeps state on the database object which does not belong on its public interface, such as a cache, reads the object's private fields with `db_private(db)` (`R/evoland_db_util.R`). Don't use it to reach around the public interface otherwise.
+- A function that caches a value derived from the database keeps it with `db$cached(key, compute, tables)`, listing every table `compute` reads. Don't reach into the object's private fields.
 - Declare every member of an R6 class in its class body, never with `$set()`: roxygen documents an R6 class only from the file that defines it.
 - Group members with section comments (`## Public Methods ----`), which editors show in their outline.
 - A view longer than a few lines of SQL keeps its query in `inst/<name>.sql`, see [sql.md](sql.md).

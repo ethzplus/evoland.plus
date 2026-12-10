@@ -25,6 +25,30 @@ collapse_path_separators <- function(path) {
   paste0(scheme, gsub("/{2,}", "/", substring(path, nchar(scheme) + 1L)))
 }
 
+# The kinds of snapshot change that DuckLake records by table id; a created table is recorded
+# by name, as "main.<table>"
+TABLE_ID_CHANGES <- c(
+  "tables_altered",
+  "tables_dropped",
+  "tables_inserted_into",
+  "tables_deleted_from",
+  "inlined_insert",
+  "inlined_delete",
+  "flushed_inlined"
+)
+
+# Whether each snapshot change, as "<kind>:<object>", touches one of `tables`, whose ids were
+# `table_ids`; a change of any other kind may touch any table
+touches_tables <- function(changes, tables, table_ids) {
+  kind <- sub(":.*", "", changes)
+  object <- sub("^[^:]*:", "", changes)
+  data.table::fcase(
+    kind %chin% TABLE_ID_CHANGES , object %chin% table_ids               ,
+    kind == "tables_created"     , object %chin% paste0("main.", tables) ,
+    default = TRUE
+  )
+}
+
 #' R6 Base Class for DuckLake-Backed Storage
 #'
 #' @description
@@ -566,6 +590,68 @@ ducklake_db <- R6::R6Class(
     },
 
     #' @description
+    #' Keep a value derived from the database for as long as the catalog has not changed
+    #' under it. The value is stored on this connection under `key`, together with the
+    #' snapshot it was computed at. A later call returns it unless a newer snapshot changed one
+    #' of `tables`, or, with `tables = NULL`, unless there is any newer snapshot. A change the
+    #' snapshot record does not attribute to a table, such as a new schema or view, counts as
+    #' changing every table, as does a gap left by expired snapshots. Checking costs one
+    #' catalog query per call.
+    #'
+    #' Inside `$transaction()`, the snapshot does not show the transaction's own writes, so
+    #' `compute` is always evaluated and nothing is stored.
+    #' @param key Character, the name the value is stored under
+    #' @param compute An expression giving the value; it is lazily evaluated, so only on a miss
+    #' @param tables Character vector of the tables `compute` reads, or `NULL` for any table
+    #' @return The stored or computed value
+    cached = function(key, compute, tables = NULL) {
+      stopifnot("key must be a single string" = is.character(key) && length(key) == 1L)
+      if (private$in_transaction) {
+        return(compute)
+      }
+
+      entry <- private$cache[[key]]
+      if (!is.null(entry)) {
+        later <- self$get_query(
+          "with s as (from ducklake_snapshots(dl_db) where snapshot_id > {entry$snapshot}),
+          entries as (select unnest(map_entries(changes)) as entry from s),
+          objects as (select entry.key || ':' || unnest(entry.value) as change from entries)
+          select
+            (select count(*) from s) as n,
+            (select max(snapshot_id) from s) as latest,
+            (select list(distinct change) from objects) as changes"
+        )
+        if (later[["n"]] == 0L) {
+          return(entry$value)
+        }
+        if (
+          !is.null(tables) &&
+            # snapshot ids are consecutive unless some have expired, with their changes
+            later[["n"]] == later[["latest"]] - entry$snapshot &&
+            !any(touches_tables(unlist(later[["changes"]]), tables, entry$table_ids))
+        ) {
+          private$cache[[key]]$snapshot <- later[["latest"]]
+          return(entry$value)
+        }
+      }
+
+      # read before computing, so that a write landing meanwhile invalidates the value
+      state <- self$get_query(
+        "select
+          (select max(snapshot_id) from ducklake_snapshots(dl_db)) as snapshot,
+          (select list(table_id::varchar) from ducklake_table_info(dl_db)
+           -- '' keeps the list non-empty when tables is NULL
+           where table_name in ({c(tables, '')*})) as table_ids"
+      )
+      private$cache[[key]] <- list(
+        value = compute,
+        snapshot = state[["snapshot"]],
+        table_ids = unlist(state[["table_ids"]])
+      )
+      private$cache[[key]]$value
+    },
+
+    #' @description
     #' Run DuckLake's `CHECKPOINT`, which flushes inlined data, expires
     #' snapshots, merges adjacent files, rewrites files with many deletes, and
     #' removes the files left unreferenced.
@@ -795,6 +881,9 @@ ducklake_db <- R6::R6Class(
 
     # whether a transaction() is open on this connection
     in_transaction = FALSE,
+
+    # values kept by cached(), by key
+    cache = list(),
 
     # Retry a catalog operation in the face of lock contention. DuckLake's own
     # `ducklake_max_retry_count` covers snapshot conflicts, but not contention on the

@@ -196,11 +196,6 @@ evoland_db <- R6::R6Class(
         data.table::setattr("ymax", metadata[["ymax"]]) |>
         data.table::setattr("resolution", metadata[["resolution"]])
     }
-  ),
-
-  private = list(
-    # neighbor counts for training, see cached_neighbor_counts()
-    neighbor_counts = NULL
   )
 )
 

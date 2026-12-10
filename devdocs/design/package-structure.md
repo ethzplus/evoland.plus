@@ -31,8 +31,8 @@ Everything else is an exported function taking the database as its first argumen
 Each has one signature and one help page, documented like any R function.
 The class body declares all of its members in `R/evoland_db.R`, none with `$set()`, because roxygen documents an R6 class only from a single file.
 
-A few functions keep state on the database object that does not belong on its public interface, such as the neighbor counts `pred_wide_train_v()` caches between transitions.
-They read the object's private fields with the internal `db_private()`.
+A function that derives a value it reads again, such as the neighbor counts `pred_wide_train_v()` needs for every transition, keeps it with `db$cached()`.
+The database stores it on the connection and drops it when a new snapshot changes one of the tables it was read from.
 
 ### Table classes
 

@@ -148,7 +148,7 @@ pred_wide_train_v <- function(
     cols <- paste0("id_pred_", neighbors[["id_pred"]])
     for (period in unique(result[["id_period_anterior"]])) {
       result[
-        cached_neighbor_counts(db, db_private(db), period, id_run),
+        cached_neighbor_counts(db, period, id_run),
         on = c("id_coord", id_period_anterior = "id_period"),
         (cols) := mget(paste0("i.", cols))
       ]

@@ -78,6 +78,7 @@ Use \code{\link[=trans_pot_v]{trans_pot_v()}} for allocation-ready values.}
 }
 \if{html}{\out{<details><summary>Inherited methods</summary>
 <ul>
+  <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="cached"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-cached'><code>ducklake_db$cached()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="checkpoint"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-checkpoint'><code>ducklake_db$checkpoint()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="commit"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-commit'><code>ducklake_db$commit()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="delete_from"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-delete_from'><code>ducklake_db$delete_from()</code></a></span></li>

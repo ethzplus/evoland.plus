@@ -152,21 +152,11 @@ count_neighbors <- function(self, neighbors, id_period, id_run, id_coord = NULL)
 
 # The counts of every neighbor predictor around every point in the LULC data of `id_period`,
 # see count_neighbors(). Training counts on the same LULC data for every transition, so they
-# are kept in private$neighbor_counts until the catalog has a new snapshot.
-cached_neighbor_counts <- function(self, private, id_period, id_run) {
-  # within a transaction, the snapshot does not show whether lulc_data_t has changed
-  if (private$in_transaction) {
-    return(count_neighbors(self, neighbor_pred_meta(self$pred_meta_t), id_period, id_run))
-  }
-  snapshot <- self$get_query(
-    "select max(snapshot_id) from ducklake_snapshots(dl_db)",
-    as_atomic = TRUE
+# are cached until a table they are read from changes; runs_t resolves the lineage.
+cached_neighbor_counts <- function(db, id_period, id_run) {
+  db$cached(
+    paste("neighbor_counts", id_run, id_period),
+    count_neighbors(db, neighbor_pred_meta(db$pred_meta_t), id_period, id_run),
+    tables = c("coords_t", "lulc_data_t", "pred_meta_t", "runs_t")
   )
-  if (!identical(private$neighbor_counts[["snapshot"]], snapshot)) {
-    private$neighbor_counts <- list(snapshot = snapshot)
-  }
-  key <- paste(id_run, id_period)
-  private$neighbor_counts[[key]] <-
-    private$neighbor_counts[[key]] %||%
-    count_neighbors(self, neighbor_pred_meta(self$pred_meta_t), id_period, id_run)
 }
