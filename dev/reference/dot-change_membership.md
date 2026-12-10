@@ -1,19 +1,19 @@
-# Distance-decayed membership in a change map
+# Distance-decayed membership in a change
 
-Distance-decayed membership in a change map
+Distance-decayed membership in a change
 
 ## Usage
 
 ``` r
-.change_membership(change_map, weight_matrix)
+.change_membership(change, weight_matrix)
 ```
 
 ## Arguments
 
-- change_map:
+- change:
 
   Logical SpatRaster, `TRUE` where the change happened, see
-  [`create_change_map()`](https://ethzplus.github.io/evoland.plus/dev/reference/create_change_map.md)
+  [`changed_cells()`](https://ethzplus.github.io/evoland.plus/dev/reference/changed_cells.md)
 
 - weight_matrix:
 

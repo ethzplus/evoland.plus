@@ -27,6 +27,21 @@ structure for storing allocation parameters."><meta name="robots" content="noind
     <li><a class="dropdown-item" href="../articles/install-dinamica.html">Installing Dinamica EGO</a></li>
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>
   </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-developer-documentation" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Developer documentation</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation"><li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/README.md">Style guide</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/r.md">R style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/cpp.md">C++ / Rcpp style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/sql.md">SQL style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/prose.md">Prose style</a></li>
+  </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/ethzplus/evoland.plus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -63,9 +78,7 @@ structure for storing allocation parameters.</p>
 <span>  clamp <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">compute_alloc_params_single</span><span class="op">(</span><span class="va">lulc_ant</span>, <span class="va">lulc_post</span>, <span class="va">id_lulc_ant</span>, <span class="va">id_lulc_post</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">create_alloc_params_t</span><span class="op">(</span><span class="va">self</span>, id_period_post <span class="op">=</span> <span class="cn">NULL</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">derive_alloc_params_t</span><span class="op">(</span><span class="va">db</span>, id_period_post <span class="op">=</span> <span class="cn">NULL</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -96,24 +109,8 @@ structure for storing allocation parameters.</p>
 <dd><p>Logical, whether to clamp values outside the curve range to min/max or to return NA</p></dd>
 
 
-<dt id="arg-lulc-ant">lulc_ant<a class="anchor" aria-label="anchor" href="#arg-lulc-ant"></a></dt>
-<dd><p>SpatRast with LULC data for the anterior (earlier) period</p></dd>
-
-
-<dt id="arg-lulc-post">lulc_post<a class="anchor" aria-label="anchor" href="#arg-lulc-post"></a></dt>
-<dd><p>SpatRast with LULC data for the posterior (later) period</p></dd>
-
-
-<dt id="arg-id-lulc-ant">id_lulc_ant<a class="anchor" aria-label="anchor" href="#arg-id-lulc-ant"></a></dt>
-<dd><p>Integer ID of the anterior LULC class</p></dd>
-
-
-<dt id="arg-id-lulc-post">id_lulc_post<a class="anchor" aria-label="anchor" href="#arg-id-lulc-post"></a></dt>
-<dd><p>Integer ID of the posterior LULC class</p></dd>
-
-
-<dt id="arg-self">self<a class="anchor" aria-label="anchor" href="#arg-self"></a></dt>
-<dd><p><a href="evoland_db.html">evoland_db</a> instance to query</p></dd>
+<dt id="arg-db">db<a class="anchor" aria-label="anchor" href="#arg-db"></a></dt>
+<dd><p>An <a href="evoland_db.html">evoland_db</a> instance</p></dd>
 
 
 <dt id="arg-id-period-post">id_period_post<a class="anchor" aria-label="anchor" href="#arg-id-period-post"></a></dt>
@@ -137,12 +134,6 @@ its lineage, and whose <code>id_run</code> they carry.</p></dd>
 <li><p><code>patch_isometry</code>: Dinamica-specific isometry parameter derived from <code>patch_elongation</code> via <code>isometry_from_elongation()</code></p></li>
 <li><p><code>frac_expander</code>: Fraction of transition cells adjacent to existing patches, in [0, 1]</p></li>
 <li><p><code>frac_patcher</code>: Fraction of transition cells forming new patches, in [0, 1]</p></li>
-</ul><p>A named list with allocation parameters:</p><ul><li><p>mean_patch_size: Mean area of patches (cell units)</p></li>
-<li><p>patch_size_variance: Variance of patch area (cell units)</p></li>
-<li><p>patch_elongation: Mean patch elongation (raw, range 0–1)</p></li>
-<li><p>patch_isometry: Dinamica isometry derived from elongation</p></li>
-<li><p>frac_expander: Fraction of transition cells adjacent to old patches in [0, 1]</p></li>
-<li><p>frac_patcher: Fraction of transition cells forming new patches in [0, 1]</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="methods-by-generic-">Methods (by generic)<a class="anchor" aria-label="anchor" href="#methods-by-generic-"></a></h2>
@@ -154,9 +145,7 @@ its lineage, and whose <code>id_run</code> they carry.</p></dd>
 
 <ul><li><p><code>isometry_from_elongation()</code>: Map patch elongation to Dinamica "isometry" patcher
 parameter, c.f. fig. 3.10 in Mazy, 2022 https://theses.hal.science/tel-04382012v1</p></li>
-<li><p><code>compute_alloc_params_single()</code>: Compute allocation parameters for a single transition and period pair.
-This is an internal function used by <code>create_alloc_params_t</code>.</p></li>
-<li><p><code>create_alloc_params_t()</code>: Estimate allocation parameters for each viable transition from
+<li><p><code>derive_alloc_params_t()</code>: Estimate allocation parameters for each viable transition from
 the observed periods, averaged across period pairs, and return them for <code>id_run</code>.
 Only the best estimate is returned: how to perturb it, e.g. to probe the sensitivity of an
 allocation to patch geometry, is left to the caller, who writes the perturbed sets onto

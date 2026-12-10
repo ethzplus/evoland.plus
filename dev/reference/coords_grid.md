@@ -2,7 +2,7 @@
 
 Internal helpers for the code that works on rasters (the CLUMPY and
 Dinamica allocators,
-[`tabular_to_raster()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_terra.md)):
+[terra_methods](https://ethzplus.github.io/evoland.plus/dev/reference/terra_methods.md)):
 a raster covering the coordinate points, and the raster cell of each
 point, to move values between rows keyed by `id_coord` and raster cells.
 
@@ -10,9 +10,8 @@ point, to move values between rows keyed by `id_coord` and raster cells.
 
 - `coords_cells()` finds the cell of every coordinate point in any
   raster `x`, projecting the points to the CRS of `x` if it differs;
-  points outside it get `NA`.
-  [`extract_using_coords_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_terra.md)
-  reads rasters through it.
+  points outside it get `NA`. `extract()` reads rasters through it, see
+  [terra_methods](https://ethzplus.github.io/evoland.plus/dev/reference/terra_methods.md).
 
 - `grid_values()` lays values given per coordinate point out over every
   cell of the grid, in terra's cell order; cells without a coordinate

@@ -6,9 +6,10 @@ predictor metadata.
 ## Usage
 
 ``` r
-as_pred_meta_t(x)
+as_pred_meta_t(x, ...)
 
-create_pred_meta_t(pred_spec, starting_id = 1L)
+# S3 method for class 'list'
+as_pred_meta_t(x, starting_id = 1L, ...)
 
 # S3 method for class 'pred_meta_t'
 print(x, ...)
@@ -18,21 +19,19 @@ print(x, ...)
 
 - x:
 
-  An object that is accepted by
-  [`data.table::setDT()`](https://rdrr.io/pkg/data.table/man/setDT.html)
-
-- pred_spec:
-
-  A list of predictor specifications, schema: see examples
-
-- starting_id:
-
-  Integer, starting ID for predictors; default 1L
+  A table of predictors, or anything
+  [`data.table::as.data.table()`](https://rdrr.io/pkg/data.table/man/as.data.table.html)
+  turns into one; or a named list of predictor specifications, each a
+  list, see examples.
 
 - ...:
 
   passed to
   [`data.table::print.data.table()`](https://rdrr.io/pkg/data.table/man/print.data.table.html)
+
+- starting_id:
+
+  Integer, the ID of the first predictor of a specification list.
 
 ## Value
 
@@ -79,43 +78,42 @@ A data.table of class "pred_meta_t" with columns:
 
 ## Functions
 
-- `create_pred_meta_t()`: Creates a `pred_meta_t` table from predictor
-  specifications. Attributes incremental IDs to predictors, starting
-  from `starting_id`. See examples for schema of `pred_spec`.
+- `as_pred_meta_t(list)`: Numbers the predictors of a specification list
+  in their order, from `starting_id`.
 
 ## Examples
 
 ``` r
-create_pred_meta_t(list(
-   noise = list(
-     unit = "dBa",
-     pretty_name = "Maximum noise exposure",
-     orig_format = "10m*10m raster",
-     description = "daytime & nighttime road & rail noise exposure",
-     sources = list(
-       list(
-         url = "https://example.com/noisedata1.tif",
-         md5sum = "a4b9f1c04ee63824f18852bfd1eecbdd"
-       ),
-       list(
-         url = "https://example.com/noisedata2.tif",
-         md5sum = "4b782128495b5af8467e2259bd57def2"
-       )
-     ),
-     data_type = "float"
-   ),
-   distance_to_lake = list(
-     unit = "m",
-     pretty_name = "Distance to closest lake",
-     orig_format = "vector",
-     description = "Derived from swissTLM3D",
-     sources = list(list(
-       url = "https://example.com/dist_to_lake.tif",
-       md5sum = "ecb3bcfbf6316c6e7542e20de24f61b7"
-     )),
-     data_type = "float"
-   )
- ))
+as_pred_meta_t(list(
+  noise = list(
+    unit = "dBa",
+    pretty_name = "Maximum noise exposure",
+    orig_format = "10m*10m raster",
+    description = "daytime & nighttime road & rail noise exposure",
+    sources = list(
+      list(
+        url = "https://example.com/noisedata1.tif",
+        md5sum = "a4b9f1c04ee63824f18852bfd1eecbdd"
+      ),
+      list(
+        url = "https://example.com/noisedata2.tif",
+        md5sum = "4b782128495b5af8467e2259bd57def2"
+      )
+    ),
+    data_type = "float"
+  ),
+  distance_to_lake = list(
+    unit = "m",
+    pretty_name = "Distance to closest lake",
+    orig_format = "vector",
+    description = "Derived from swissTLM3D",
+    sources = list(list(
+      url = "https://example.com/dist_to_lake.tif",
+      md5sum = "ecb3bcfbf6316c6e7542e20de24f61b7"
+    )),
+    data_type = "float"
+  )
+))
 #> Predictor Metadata Table
 #> Number of predictors: 2
 #> Key: <name>

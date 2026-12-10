@@ -23,6 +23,21 @@
     <li><a class="dropdown-item" href="../articles/install-dinamica.html">Installing Dinamica EGO</a></li>
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>
   </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-developer-documentation" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Developer documentation</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation"><li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/README.md">Style guide</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/r.md">R style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/cpp.md">C++ / Rcpp style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/sql.md">SQL style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/prose.md">Prose style</a></li>
+  </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/ethzplus/evoland.plus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -38,9 +53,9 @@
     </div>
 
     <div class="section level2">
-      <h2 id="all-functions">All functions<a class="anchor" aria-label="anchor" href="#all-functions"></a></h2>
+      <h2 id="setup">Setup<a class="anchor" aria-label="anchor" href="#setup"></a></h2>
 
-
+      <div class="section-desc"><p>The land use classes, the spatial domain and the periods, the same for every run.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -48,6 +63,201 @@
 
 
       <dl><dt>
+
+          <code><a href="lulc_meta_t.html">as_lulc_meta_t()</a></code> <code><a href="lulc_meta_t.html">print(<i>&lt;lulc_meta_t&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Create LULC Metadata Table</dd>
+
+        <dt>
+
+          <code><a href="coords_t.html">as_coords_t()</a></code> <code><a href="coords_t.html">print(<i>&lt;coords_t&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Coordinate Tables</dd>
+
+        <dt>
+
+          <code><a href="periods_t.html">as_periods_t()</a></code> <code><a href="periods_t.html">periods_t()</a></code> <code><a href="periods_t.html">print(<i>&lt;periods_t&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Create Period Table</dd>
+      </dl></div><div class="section level2">
+      <h2 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a></h2>
+
+      <div class="section-desc"><p>Observed land use and the predictors of its change.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="lulc_data_t.html">as_lulc_data_t()</a></code> <code><a href="lulc_data_t.html">print(<i>&lt;lulc_data_t&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Create LULC Data Table</dd>
+
+        <dt>
+
+          <code><a href="pred_meta_t.html">as_pred_meta_t()</a></code> <code><a href="pred_meta_t.html">print(<i>&lt;pred_meta_t&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Create Predictor Metadata Table</dd>
+
+        <dt>
+
+          <code><a href="pred_data_t.html">as_pred_data_t()</a></code> <code><a href="pred_data_t.html">print(<i>&lt;pred_data_t&gt;</i>)</a></code> <code><a href="pred_data_t.html">pred_data_available_v()</a></code> <code><a href="pred_data_t.html">pred_wide_train_v()</a></code> <code><a href="pred_data_t.html">pred_wide_predict_v()</a></code> <code><a href="pred_data_t.html">add_predictor()</a></code>
+
+        </dt>
+        <dd>Create Predictor Data Table</dd>
+
+        <dt>
+
+          <code><a href="neighbor_predictors.html">add_predictor_neighbors()</a></code> <code><a href="neighbor_predictors.html">neighbor_counts_v()</a></code>
+
+        </dt>
+        <dd>Neighbor Predictors</dd>
+
+        <dt>
+
+          <code><a href="terra_methods.html">extract(<i>&lt;SpatRaster&gt;</i>,<i>&lt;coords_t&gt;</i>)</a></code> <code><a href="terra_methods.html">extract(<i>&lt;SpatVector&gt;</i>,<i>&lt;coords_t&gt;</i>)</a></code> <code><a href="terra_methods.html">rast(<i>&lt;lulc_data_t&gt;</i>)</a></code> <code><a href="terra_methods.html">rast(<i>&lt;pred_data_t&gt;</i>)</a></code> <code><a href="terra_methods.html">rast(<i>&lt;trans_pot_t&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Convert between tables and terra objects</dd>
+
+        <dt>
+
+          <code><a href="util_download.html">download_and_verify()</a></code>
+
+        </dt>
+        <dd>Utilities to download and manage files</dd>
+
+        <dt>
+
+          <code><a href="synthetic_landscape.html">synthetic_landscape()</a></code>
+
+        </dt>
+        <dd>Synthetic land use with a known change process</dd>
+      </dl></div><div class="section level2">
+      <h2 id="calibration">Calibration<a class="anchor" aria-label="anchor" href="#calibration"></a></h2>
+
+      <div class="section-desc"><p>Which transitions to model, with which predictors, and the models of their potential.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="trans_v.html">trans_v()</a></code>
+
+        </dt>
+        <dd>Land Use Transitions</dd>
+
+        <dt>
+
+          <code><a href="trans_meta_t.html">as_trans_meta_t()</a></code> <code><a href="trans_meta_t.html">derive_trans_meta_t()</a></code> <code><a href="trans_meta_t.html">print(<i>&lt;trans_meta_t&gt;</i>)</a></code> <code><a href="trans_meta_t.html">trans_meta_v()</a></code>
+
+        </dt>
+        <dd>Create Transition Metadata Table</dd>
+
+        <dt>
+
+          <code><a href="trans_viability_t.html">as_trans_viability_t()</a></code> <code><a href="trans_viability_t.html">derive_trans_viability_t()</a></code> <code><a href="trans_viability_t.html">print(<i>&lt;trans_viability_t&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Create Transition Viability Table</dd>
+
+        <dt>
+
+          <code><a href="trans_preds_t.html">as_trans_preds_t()</a></code> <code><a href="trans_preds_t.html">print(<i>&lt;trans_preds_t&gt;</i>)</a></code> <code><a href="trans_preds_t.html">derive_trans_preds_t()</a></code>
+
+        </dt>
+        <dd>Create Transition-Predictor Relationship Table</dd>
+
+        <dt>
+
+          <code><a href="trans_models_t.html">as_trans_models_t()</a></code> <code><a href="trans_models_t.html">fit_partial_models()</a></code> <code><a href="trans_models_t.html">fit_full_models()</a></code> <code><a href="trans_models_t.html">print(<i>&lt;trans_models_t&gt;</i>)</a></code> <code><a href="trans_models_t.html">crossval_plots()</a></code>
+
+        </dt>
+        <dd>Create Transition Models Table</dd>
+
+        <dt>
+
+          <code><a href="trans_pot_t.html">as_trans_pot_t()</a></code> <code><a href="trans_pot_t.html">print(<i>&lt;trans_pot_t&gt;</i>)</a></code> <code><a href="trans_pot_t.html">predict_trans_pot()</a></code>
+
+        </dt>
+        <dd>Calculate Transition Potential</dd>
+      </dl></div><div class="section level2">
+      <h2 id="allocation">Allocation<a class="anchor" aria-label="anchor" href="#allocation"></a></h2>
+
+      <div class="section-desc"><p>How much land changes in each period, and where.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="trans_rates_t.html">as_trans_rates_t()</a></code> <code><a href="trans_rates_t.html">derive_trans_rates_t()</a></code> <code><a href="trans_rates_t.html">print(<i>&lt;trans_rates_t&gt;</i>)</a></code> <code><a href="trans_rates_t.html">trans_rate_areas()</a></code>
+
+        </dt>
+        <dd>Create Transition Rates Table</dd>
+
+        <dt>
+
+          <code><a href="trans_rates_solver.html">trans_rate_bounds()</a></code> <code><a href="trans_rates_solver.html">trans_rate_reachability()</a></code>
+
+        </dt>
+        <dd>Demand-driven transition rate solver</dd>
+
+        <dt>
+
+          <code><a href="trans_rate_lp.html">trans_rate_lp</a></code>
+
+        </dt>
+        <dd>R6 Class for the Demand-Driven Transition Rate Program</dd>
+
+        <dt>
+
+          <code><a href="alloc_params_t.html">as_alloc_params_t()</a></code> <code><a href="alloc_params_t.html">print(<i>&lt;alloc_params_t&gt;</i>)</a></code> <code><a href="alloc_params_t.html">isometry_from_elongation()</a></code> <code><a href="alloc_params_t.html">derive_alloc_params_t()</a></code>
+
+        </dt>
+        <dd>Create Allocation Parameters Table</dd>
+
+        <dt>
+
+          <code><a href="trans_pot_v.html">trans_pot_v()</a></code>
+
+        </dt>
+        <dd>Allocation-Ready Transition Potentials</dd>
+
+        <dt>
+
+          <code><a href="allocate.html">allocate()</a></code> <code><a href="allocate.html">allocate_one_period()</a></code>
+
+        </dt>
+        <dd>Allocate land use change</dd>
+
+        <dt>
+
+          <code><a href="map_evoland.html">map_evoland()</a></code>
+
+        </dt>
+        <dd>Run a worker on each item, in parallel where possible</dd>
+
+        <dt>
+
+          <code><a href="alloc_greedy_spec.html">alloc_greedy_spec()</a></code>
+
+        </dt>
+        <dd>Greedy (rank-and-fill) allocator</dd>
+
+        <dt>
 
           <code><a href="alloc_clumpy_spec.html">alloc_clumpy_spec()</a></code>
 
@@ -63,38 +273,70 @@
 
         <dt>
 
-          <code><a href="alloc_greedy_spec.html">alloc_greedy_spec()</a></code>
+          <code><a href="util_dinamica.html">check_dinamica()</a></code>
 
         </dt>
-        <dd>Greedy (rank-and-fill) allocator</dd>
+        <dd>Dinamica Utility Functions</dd>
+      </dl></div><div class="section level2">
+      <h2 id="evaluation">Evaluation<a class="anchor" aria-label="anchor" href="#evaluation"></a></h2>
+
+      <div class="section-desc"><p>Simulated against observed change, and summaries of ensembles.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="figure_of_merit_v.html">figure_of_merit_v()</a></code>
+
+        </dt>
+        <dd>Figure of merit of simulated land use change</dd>
 
         <dt>
 
-          <code><a href="allocate.html">allocate()</a></code> <code><a href="allocate.html">allocate_one_period()</a></code>
+          <code><a href="brier_score_v.html">brier_score_v()</a></code>
 
         </dt>
-        <dd>Allocate land use change</dd>
+        <dd>Brier score of ensembles of simulated land use</dd>
 
         <dt>
 
-          <code><a href="calc_transition_similarity.html">calc_transition_similarity()</a></code>
+          <code><a href="lulc_crosstab_v.html">lulc_crosstab_v()</a></code>
 
         </dt>
-        <dd>Compute fuzzy similarity of differences for transition validation</dd>
+        <dd>Cross-tabulation of land use between two periods</dd>
 
         <dt>
 
-          <code><a href="calculate_class_stats_cpp.html">calculate_class_stats_cpp()</a></code>
+          <code><a href="validation.html">validation</a></code>
 
         </dt>
-        <dd>Calculate class statistics (patch metrics) for a raster matrix.</dd>
+        <dd>Validation of simulated land use change</dd>
 
         <dt>
 
-          <code><a href="coords_t.html">as_coords_t()</a></code> <code><a href="coords_t.html">print(<i>&lt;coords_t&gt;</i>)</a></code> <code><a href="coords_t.html">create_coords_t_square()</a></code>
+          <code><a href="trans_similarity_v.html">trans_similarity_v()</a></code>
 
         </dt>
-        <dd>Coordinate Tables</dd>
+        <dd>Fuzzy similarity of simulated and observed transitions</dd>
+      </dl></div><div class="section level2">
+      <h2 id="database">Database<a class="anchor" aria-label="anchor" href="#database"></a></h2>
+
+      <div class="section-desc"><p>The database, its runs and its tables.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="evoland_db.html">evoland_db</a></code>
+
+        </dt>
+        <dd><code>evoland_db</code> - R6 Class for lulc data management</dd>
 
         <dt>
 
@@ -105,52 +347,10 @@
 
         <dt>
 
-          <code><a href="evoland_db.html">evoland_db</a></code>
+          <code><a href="as_ducklake_db_t.html">as_ducklake_db_t()</a></code>
 
         </dt>
-        <dd><code>evoland_db</code> - R6 Class for lulc data management</dd>
-
-        <dt>
-
-          <code><a href="evoland_db_util.html">get_evoland_db_read_expr()</a></code> <code><a href="evoland_db_util.html">map_evoland()</a></code>
-
-        </dt>
-        <dd>Utility functions and methods for <code>evoland_db</code></dd>
-
-        <dt>
-
-          <code><a href="evoland_db_views.html">evoland_db_views</a></code> <code><a href="evoland_db_views.html">lulc_meta_long_v</a></code> <code><a href="evoland_db_views.html">pred_sources_v</a></code> <code><a href="evoland_db_views.html">trans_v</a></code> <code><a href="evoland_db_views.html">coords_minimal</a></code> <code><a href="evoland_db_views.html">adjusted_trans_pot_v</a></code>
-
-        </dt>
-        <dd>Views on the evoland.plus data model</dd>
-
-        <dt>
-
-          <code><a href="lulc_meta_t.html">as_lulc_meta_t()</a></code> <code><a href="lulc_meta_t.html">create_lulc_meta_t()</a></code> <code><a href="lulc_meta_t.html">print(<i>&lt;lulc_meta_t&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Create LULC Metadata Table</dd>
-
-        <dt>
-
-          <code><a href="neighbor_predictors.html">add_predictor_neighbors()</a></code> <code><a href="neighbor_predictors.html">neighbor_counts_v()</a></code>
-
-        </dt>
-        <dd>Neighbor Predictors</dd>
-
-        <dt>
-
-          <code><a href="periods_t.html">as_periods_t()</a></code> <code><a href="periods_t.html">create_periods_t()</a></code> <code><a href="periods_t.html">print(<i>&lt;periods_t&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Create Period Table</dd>
-
-        <dt>
-
-          <code><a href="pred_meta_t.html">as_pred_meta_t()</a></code> <code><a href="pred_meta_t.html">create_pred_meta_t()</a></code> <code><a href="pred_meta_t.html">print(<i>&lt;pred_meta_t&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Create Predictor Metadata Table</dd>
+        <dd>Coerce to a table that ducklake_db can commit</dd>
 
         <dt>
 
@@ -161,89 +361,13 @@
 
         <dt>
 
-          <code><a href="synthetic_landscape.html">synthetic_landscape()</a></code>
+          <code><a href="reporting_t.html">as_reporting_t()</a></code>
 
         </dt>
-        <dd>Synthetic land use with a known change process</dd>
-
-        <dt>
-
-          <code><a href="trans_meta_t.html">as_trans_meta_t()</a></code> <code><a href="trans_meta_t.html">create_trans_meta_t()</a></code> <code><a href="trans_meta_t.html">print(<i>&lt;trans_meta_t&gt;</i>)</a></code> <code><a href="trans_meta_t.html">trans_meta_v()</a></code>
-
-        </dt>
-        <dd>Create Transition Metadata Table</dd>
-
-        <dt>
-
-          <code><a href="trans_models_t.html">as_trans_models_t()</a></code> <code><a href="trans_models_t.html">fit_partial_models()</a></code> <code><a href="trans_models_t.html">fit_full_models()</a></code> <code><a href="trans_models_t.html">print(<i>&lt;trans_models_t&gt;</i>)</a></code> <code><a href="trans_models_t.html">get_crossval_plots()</a></code>
-
-        </dt>
-        <dd>Create Transition Models Table</dd>
-
-        <dt>
-
-          <code><a href="trans_pot_t.html">as_trans_pot_t()</a></code> <code><a href="trans_pot_t.html">print(<i>&lt;trans_pot_t&gt;</i>)</a></code> <code><a href="trans_pot_t.html">predict_trans_pot()</a></code>
-
-        </dt>
-        <dd>Calculate Transition Potential</dd>
-
-        <dt>
-
-          <code><a href="trans_preds_t.html">as_trans_preds_t()</a></code> <code><a href="trans_preds_t.html">print(<i>&lt;trans_preds_t&gt;</i>)</a></code> <code><a href="trans_preds_t.html">set_full_trans_preds()</a></code> <code><a href="trans_preds_t.html">get_pred_filter_score()</a></code>
-
-        </dt>
-        <dd>Create Transition-Predictor Relationship Table</dd>
-
-        <dt>
-
-          <code><a href="trans_rates_solver.html">trans_rate_bounds()</a></code> <code><a href="trans_rates_solver.html">trans_rate_reachability()</a></code> <code><a href="trans_rates_solver.html">solve_trans_rates()</a></code>
-
-        </dt>
-        <dd>Demand-driven transition rate solver</dd>
-
-        <dt>
-
-          <code><a href="trans_viability_t.html">as_trans_viability_t()</a></code> <code><a href="trans_viability_t.html">create_trans_viability_t()</a></code> <code><a href="trans_viability_t.html">print(<i>&lt;trans_viability_t&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Create Transition Viability Table</dd>
-
-        <dt>
-
-          <code><a href="util.html">validate()</a></code> <code><a href="util.html">`%||%`</a></code> <code><a href="util.html">pluck_wildcard()</a></code> <code><a href="util.html">ensure_dir()</a></code> <code><a href="util.html">require_suggested()</a></code> <code><a href="util.html">print_rowwise_yaml()</a></code> <code><a href="util.html">cast_dt_col()</a></code>
-
-        </dt>
-        <dd>evoland.plus utility functions</dd>
-
-        <dt>
-
-          <code><a href="util_dinamica.html">check_dinamica()</a></code> <code><a href="util_dinamica.html">exec_dinamica()</a></code> <code><a href="util_dinamica.html">run_alloc_dinamica()</a></code> <code><a href="util_dinamica.html">process_dinamica_script()</a></code>
-
-        </dt>
-        <dd>Dinamica Utility Functions</dd>
-
-        <dt>
-
-          <code><a href="util_download.html">download_and_verify()</a></code>
-
-        </dt>
-        <dd>Utilities to download and manage files</dd>
-
-        <dt>
-
-          <code><a href="util_terra.html">extract_using_coords_t()</a></code> <code><a href="util_terra.html">tabular_to_raster()</a></code>
-
-        </dt>
-        <dd>evoland.plus utility functions to work with terra objects</dd>
-
-        <dt>
-
-          <code><a href="validation.html">validation</a></code>
-
-        </dt>
-        <dd>Validation of simulated land use change</dd>
+        <dd>Create Reporting Table</dd>
       </dl></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

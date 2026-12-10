@@ -41,6 +41,23 @@
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>
   </ul>
 </li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-developer-documentation" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Developer documentation</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation">
+<li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/README.md">Style guide</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/r.md">R style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/cpp.md">C++ / Rcpp style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/sql.md">SQL style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/prose.md">Prose style</a></li>
+  </ul>
+</li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -60,7 +77,7 @@
 </h1>
 
       <p class="author">Jan Hartman</p>
-      <p class="date">2026-12-09</p>
+      <p class="date">2026-12-10</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ethzplus/evoland.plus/blob/develop/vignettes/stochastic-allocation-sensitivity.qmd" class="external-link"><code>vignettes/stochastic-allocation-sensitivity.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -76,12 +93,12 @@
 <span class="header-section-number">1</span> Why another tutorial?<a class="anchor" aria-label="anchor" href="#why-another-tutorial"></a>
 </h2>
 <p>The default tutorial walks through a single calibration-and-allocation workflow, ending with one extrapolated realization. That is a good first contact, but it hides an important property of patch-based allocators: <strong>once transition demand and transition potentials are fixed, the final pattern can still vary from run to run because allocation is stochastic</strong>.</p>
-<p>For sensitivity analysis, a single map is therefore not enough. In this vignette we will:</p>
+<p>For sensitivity analysis, a single realization is therefore not enough. In this vignette we will:</p>
 <ol type="1">
 <li>establish a simple synthetic model,</li>
 <li>register 30 allocation realizations in <code>runs_t</code>,</li>
 <li>allocate exactly one extrapolated period 30 times,</li>
-<li>compare each extrapolated realization to the last observed map, and</li>
+<li>compare each extrapolated realization to the last observed land use, and</li>
 <li>summarize the results as a <strong>change-frequency heatmap</strong> showing where change happens consistently.</li>
 </ol>
 <p>This is useful whenever you want to distinguish <strong>structurally robust change</strong>, i.e. cells that nearly always switch class.</p>
@@ -99,7 +116,7 @@
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">db</span> <span class="op">&lt;-</span> <span class="va"><a href="../reference/evoland_db.html">evoland_db</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span>path <span class="op">=</span> <span class="st">"stochastic-sensitivity.evolanddb"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">db</span><span class="op">$</span><span class="va">lulc_meta_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lulc_meta_t.html">create_lulc_meta_t</a></span><span class="op">(</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">lulc_meta_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lulc_meta_t.html">as_lulc_meta_t</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    forest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>pretty_name <span class="op">=</span> <span class="st">"Forest"</span><span class="op">)</span>,</span>
 <span>    arable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>pretty_name <span class="op">=</span> <span class="st">"Arable Land"</span><span class="op">)</span>,</span>
@@ -110,13 +127,9 @@
 <span></span>
 <span><span class="va">landscape</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/synthetic_landscape.html">synthetic_landscape</a></span><span class="op">(</span>n_periods <span class="op">=</span> <span class="fl">3</span>, n_cells <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">db</span><span class="op">$</span><span class="va">coords_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/coords_t.html">create_coords_t_square</a></span><span class="op">(</span></span>
-<span>  epsg <span class="op">=</span> <span class="fl">3857L</span>,</span>
-<span>  extent <span class="op">=</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/ext.html" class="external-link">ext</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">lulc</span><span class="op">)</span>,</span>
-<span>  resolution <span class="op">=</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">res</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">lulc</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
-<span><span class="op">)</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">coords_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/coords_t.html">as_coords_t</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">lulc</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">db</span><span class="op">$</span><span class="va">periods_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/periods_t.html">create_periods_t</a></span><span class="op">(</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">periods_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/periods_t.html">periods_t</a></span><span class="op">(</span></span>
 <span>  period_length_str <span class="op">=</span> <span class="st">"P10Y"</span>,</span>
 <span>  start_observed <span class="op">=</span> <span class="st">"1995-01-01"</span>,</span>
 <span>  end_observed <span class="op">=</span> <span class="st">"2020-01-01"</span>,</span>
@@ -142,7 +155,7 @@
 </div>
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">lulc_data_t</span> <span class="op">&lt;-</span></span>
-<span>  <span class="fu"><a href="../reference/util_terra.html">extract_using_coords_t</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">lulc</span>, <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span><span class="op">)</span><span class="op">[</span>,</span>
+<span>  <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">extract</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">lulc</span>, <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span><span class="op">)</span><span class="op">[</span>,</span>
 <span>    <span class="fu">.</span><span class="op">(</span></span>
 <span>      id_run <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>      <span class="va">id_coord</span>,</span>
@@ -166,9 +179,10 @@
 </div>
 </div>
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">drivers_at_coords</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/util_terra.html">extract_using_coords_t</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">drivers</span>, <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">drivers_at_coords</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">extract</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">drivers</span>, <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">driver</span> <span class="kw">in</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">drivers</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">db</span><span class="op">$</span><span class="fu">add_predictor</span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/pred_data_t.html">add_predictor</a></span><span class="op">(</span></span>
+<span>    <span class="va">db</span>,</span>
 <span>    pred_data_raw <span class="op">=</span> <span class="va">drivers_at_coords</span><span class="op">[</span><span class="va">layer</span> <span class="op">==</span> <span class="va">driver</span>, <span class="fu">.</span><span class="op">(</span><span class="va">id_coord</span>, id_period <span class="op">=</span> <span class="fl">0L</span>, <span class="va">value</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>    name <span class="op">=</span> <span class="va">driver</span>,</span>
 <span>    fill_value <span class="op">=</span> <span class="fl">0</span></span>
@@ -178,7 +192,7 @@
 <p>Now we add a simple set of neighbor relations as predictors.</p>
 <div class="cell">
 <details class="code-fold"><summary>Code</summary><div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="fu">add_predictor_neighbors</span><span class="op">(</span>distance_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">300</span>, <span class="fl">1000</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/neighbor_predictors.html">add_predictor_neighbors</a></span><span class="op">(</span><span class="va">db</span>, distance_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">300</span>, <span class="fl">1000</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details>
 </div>
 <details><summary>
@@ -194,24 +208,22 @@ Messages
 <p>Here we subset the number of eligible transitions according to number of observed transitions. Then we construct a full set of transition/predictor permutations and use it to estimate each predictor’s utility for each transition. We then retain the best 3 predictors per transition. These will then be used to train models.</p>
 <div class="cell" data-seed="666">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_meta_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_meta_t.html">create_trans_meta_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span>
-<span><span class="va">db</span><span class="op">$</span><span class="va">trans_viability_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_viability_t.html">create_trans_viability_t</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_meta_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_meta_t.html">derive_trans_meta_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">trans_viability_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_viability_t.html">derive_trans_viability_t</a></span><span class="op">(</span></span>
 <span>  <span class="va">db</span>,</span>
 <span>  min_cardinality_abs <span class="op">=</span> <span class="fl">20</span>,</span>
 <span>  exclude_anterior <span class="op">=</span> <span class="fl">4</span> <span class="co"># exclude immutable class</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">db</span><span class="op">$</span><span class="fu">set_full_trans_preds</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 44</code></pre>
-</div>
-<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">trans_pred_scored</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="fu">get_pred_filter_score</span><span class="op">(</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">trans_preds_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_preds_t.html">derive_trans_preds_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">trans_pred_scored</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_preds_t.html">derive_trans_preds_t</a></span><span class="op">(</span></span>
+<span>  <span class="va">db</span>,</span>
 <span>  filter <span class="op">=</span> <span class="fu">mlr3filters</span><span class="fu">::</span><span class="va"><a href="https://mlr3filters.mlr-org.com/reference/mlr_filters_importance.html" class="external-link">FilterImportance</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
 <span>    learner <span class="op">=</span> <span class="fu">mlr3</span><span class="fu">::</span><span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">lrn</a></span><span class="op">(</span><span class="st">"classif.rpart"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># keep the top three per id_trans</span></span>
 <span><span class="va">trans_pred_scored</span><span class="op">[</span>,</span>
 <span>  <span class="va">is_selected</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/frank.html" class="external-link">frank</a></span><span class="op">(</span><span class="op">-</span><span class="va">importance</span>, ties.method <span class="op">=</span> <span class="st">"first"</span>, na.last <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&lt;=</span> <span class="fl">3</span>,</span>
@@ -229,9 +241,9 @@ Added column(s) to `trans_preds_t`: importance (DOUBLE)
 </h3>
 <p>Here, we train one single model per transition; see the main tutorial for an illustration on how to train multiple partials on split samples to assess their goodness of fit.</p>
 <div class="cell" data-seed="666">
-<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">trans_models</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="fu">fit_full_models</span><span class="op">(</span>learner <span class="op">=</span> <span class="fu">mlr3</span><span class="fu">::</span><span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">lrn</a></span><span class="op">(</span><span class="st">"classif.rpart"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">trans_models</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_models_t.html">fit_full_models</a></span><span class="op">(</span><span class="va">db</span>, learner <span class="op">=</span> <span class="fu">mlr3</span><span class="fu">::</span><span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">lrn</a></span><span class="op">(</span><span class="st">"classif.rpart"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># which transitions produced a usable model (non-null learner_full)? read this</span></span>
 <span><span class="co"># from the returned object before committing it</span></span>
 <span><span class="va">modeled_trans</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span></span>
@@ -246,9 +258,9 @@ Messages
 </pre>
 </details><p>One subtlety is worth calling out, because it is easy to trip over in a stochastic setting. Model fitting does not necessarily produce a usable model for <em>every</em> viable transition: a rare transition can fail to train – for example a <code>classif.rpart</code> tree that never splits, or too few positive cases in the random draw of the synthetic data – in which case its <code>learner_full</code> is left empty (<code>NULL</code>). Such a transition would stay viable yet have no model, and allocation (which predicts a potential for every viable transition) would then abort with <code>No fitted model for viable transition(s): ...</code>. We keep the viable set and the fitted models in lockstep by demoting any transition whose full model did not train, reading the result returned by <code><a href="../reference/trans_models_t.html">fit_full_models()</a></code> directly. The demotion is a row of <code>trans_viability_t</code> for the base run, which every run of the ensemble inherits:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_viability_t</span> <span class="op">&lt;-</span></span>
-<span>  <span class="va">db</span><span class="op">$</span><span class="fu">trans_meta_v</span><span class="op">(</span><span class="op">)</span><span class="op">[</span></span>
+<span>  <span class="fu"><a href="../reference/trans_meta_t.html">trans_meta_v</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span><span class="op">[</span></span>
 <span>    <span class="va">is_viable</span> <span class="op">==</span> <span class="cn">TRUE</span> <span class="op">&amp;</span> <span class="op">!</span><span class="va">id_trans</span> <span class="op"><a href="https://rspatial.github.io/terra/reference/match.html" class="external-link">%in%</a></span> <span class="va">modeled_trans</span>,</span>
 <span>    <span class="fu">.</span><span class="op">(</span>id_run <span class="op">=</span> <span class="fl">0L</span>, <span class="va">id_trans</span>, is_viable <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span>  <span class="op">]</span> <span class="op">|&gt;</span></span>
@@ -259,9 +271,9 @@ Messages
 </h3>
 <p>We prescribe the transition rates (i.e. share of cells to transition from one land use to another) for period 4: the rates observed in the last observed period, carried forward.</p>
 <div class="cell" data-seed="666">
-<div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_rates_t</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="fu">get_obs_trans_rates</span><span class="op">(</span><span class="op">)</span><span class="op">[</span><span class="va">id_period</span> <span class="op">==</span> <span class="fl">3L</span><span class="op">]</span><span class="op">[</span>, <span class="va">id_period</span> <span class="op">:=</span> <span class="fl">4L</span><span class="op">]</span><span class="op">[</span><span class="op">]</span></span>
-<span><span class="va">db</span><span class="op">$</span><span class="va">alloc_params_t</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="fu">create_alloc_params_t</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_rates_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_rates_t.html">derive_trans_rates_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span><span class="op">[</span><span class="va">id_period</span> <span class="op">==</span> <span class="fl">3L</span><span class="op">]</span><span class="op">[</span>, <span class="va">id_period</span> <span class="op">:=</span> <span class="fl">4L</span><span class="op">]</span><span class="op">[</span><span class="op">]</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">alloc_params_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alloc_params_t.html">derive_alloc_params_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span></code></pre></div>
 </div>
 <details><summary>
 Messages
@@ -278,7 +290,7 @@ Computed allocation parameters for 4 transitions (id_run=0)
 <p>The central idea of this tutorial is that <strong>each stochastic allocation is a separate run</strong>. We therefore create 30 run records and propagate the same baseline allocation parameters to each run.</p>
 <p>As with all evoland.plus tables, <code>runs_t</code> only ensures a minimum set of columns, so we can add columns when overwriting: a <code>kind</code> that documents the run. <code>runs_t</code> also has two columns that <code><a href="../reference/allocate.html">allocate()</a></code> reads: <code>rng_seed</code> seeds each run’s allocation, and <code>id_period_eval_start</code> is the period a run branches off its parent.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">runs_new</span> <span class="op">&lt;-</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span></span>
 <span>    id_run <span class="op">=</span> <span class="fl">0</span><span class="op">:</span><span class="fl">30</span>, <span class="co"># base run 0 &amp; stochastic runs 1:30</span></span>
@@ -302,7 +314,7 @@ Computed allocation parameters for 4 transitions (id_run=0)
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 31</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">runs_out</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="va">runs_t</span><span class="op">[</span><span class="va">id_run</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span></span>
 <span><span class="va">run_ids</span> <span class="op">&lt;-</span> <span class="va">runs_out</span><span class="op">$</span><span class="va">id_run</span></span></code></pre></div>
 </div>
@@ -310,9 +322,9 @@ Computed allocation parameters for 4 transitions (id_run=0)
 </section><section class="level2" data-number="7"><h2 data-number="7" id="running-one-extrapolated-period-30-times">
 <span class="header-section-number">7</span> Running one extrapolated period 30 times<a class="anchor" aria-label="anchor" href="#running-one-extrapolated-period-30-times"></a>
 </h2>
-<p>We only allocate the first extrapolated period. This makes the comparison easier to interpret: every realization starts from the same observed state. We pass all runs to <code><a href="../reference/allocate.html">allocate()</a></code> at once: for each run it allocates the single extrapolated period (<code>id_period = 4</code>) under that run’s <code>id_run</code> – which controls both the lineage that allocation reads from and the <code>id_run</code> stamped on the results it writes – with R’s random number generator seeded from that run’s <code>rng_seed</code> and the period. Each realization can therefore be replayed from the database alone, and allocating a run again, alone or with others, gives the same map. Since every run branches off the base run in period 4 and holds no inputs of its own, all runs share their parent’s transition potentials and allocation context: both are prepared once, and each run is allocated on them in turn. With mirai daemons set (e.g. <code>mirai::daemons(4)</code>), the runs are spread over them. Because only the seed changes between iterations, the resulting maps differ purely through allocation stochasticity.</p>
+<p>We only allocate the first extrapolated period. This makes the comparison easier to interpret: every realization starts from the same observed state. We pass all runs to <code><a href="../reference/allocate.html">allocate()</a></code> at once: for each run it allocates the single extrapolated period (<code>id_period = 4</code>) under that run’s <code>id_run</code> – which controls both the lineage that allocation reads from and the <code>id_run</code> stamped on the results it writes – with R’s random number generator seeded from that run’s <code>rng_seed</code> and the period. Each realization can therefore be replayed from the database alone, and allocating a run again, alone or with others, gives the same land use. Since every run branches off the base run in period 4 and holds no inputs of its own, all runs share their parent’s transition potentials and allocation context: both are prepared once, and each run is allocated on them in turn. With mirai daemons set (e.g. <code>mirai::daemons(4)</code>), the runs are spread over them. Because only the seed changes between iterations, the resulting land use differs purely through allocation stochasticity.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/allocate.html">allocate</a></span><span class="op">(</span></span>
 <span>  <span class="va">db</span>,</span>
 <span>  id_periods <span class="op">=</span> <span class="fl">4</span>, <span class="co"># first extrapolated period</span></span>
@@ -324,7 +336,7 @@ Computed allocation parameters for 4 transitions (id_run=0)
 </div>
 <p>Each realization adds a snapshot to the DuckLake catalog, and DuckLake neither expires snapshots nor merges the small files they leave on its own. After a batch, checkpoint the database once; <code>allocate(checkpoint = TRUE)</code> does the same at the end of a call, which suits the last call of a batch. How much a checkpoint discards depends on the retention set when opening the database (<code>expire_older_than</code>, <code>delete_older_than</code>, see <code><a href="../reference/evoland_db.html">?evoland_db</a></code>): left unset, it keeps every snapshot and only compacts the files. Don’t checkpoint while other processes still allocate into the same database.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="fu">checkpoint</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </div>
 </section><section class="level2" data-number="8"><h2 data-number="8" id="summarizing-stochastic-sensitivity">
@@ -339,7 +351,7 @@ Computed allocation parameters for 4 transitions (id_run=0)
 <li>intermediate values indicate uncertainty induced by the allocator.</li>
 </ul>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># id_run = NULL reads the rows of every run as stored, without following any run's lineage</span></span>
 <span></span>
 <span><span class="co"># 2500 locations x 1 observation = 2500 rows</span></span>
@@ -364,18 +376,21 @@ Computed allocation parameters for 4 transitions (id_run=0)
 <span>      mode_simulated <span class="op">=</span> <span class="va">id_lulc_simulated</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/tabulate.html" class="external-link">tabulate</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/summarize-generics.html" class="external-link">which.max</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/double.html" class="external-link">as.double</a></span><span class="op">(</span><span class="op">)</span></span>
 <span>    <span class="op">)</span>,</span>
 <span>    by <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">id_coord</span><span class="op">)</span></span>
+<span>  <span class="op">]</span><span class="op">[</span></span>
+<span>    <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span>,</span>
+<span>    on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">id_coord</span><span class="op">)</span>,</span>
+<span>    <span class="fu">.</span><span class="op">(</span><span class="va">lon</span>, <span class="va">lat</span>, <span class="va">n_changed</span>, <span class="va">p_changed</span>, <span class="va">observed</span>, <span class="va">mode_simulated</span><span class="op">)</span></span>
 <span>  <span class="op">]</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/melt.data.table.html" class="external-link">melt</a></span><span class="op">(</span>id.vars <span class="op">=</span> <span class="st">"id_coord"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/util_terra.html">tabular_to_raster</a></span><span class="op">(</span>coords <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">coords_minimal</span>, value_col <span class="op">=</span> <span class="st">"value"</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"xyz"</span>, crs <span class="op">=</span> <span class="st">"EPSG:3857"</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>The chunk above melts these four per-cell summaries into long form and rasterizes them with <code><a href="../reference/util_terra.html">tabular_to_raster()</a></code>, producing one map layer per statistic. Below we plot the change-frequency layer as a heatmap.</p>
+<p>The chunk above joins these four per-cell summaries to the coordinates and rasterizes them with terra’s <code>rast(type = "xyz")</code>, producing one map layer per statistic. Below we plot the change-frequency layer as a heatmap.</p>
 </section><section class="level2" data-number="9"><h2 data-number="9" id="heatmap-of-stochastic-change-consistency">
 <span class="header-section-number">9</span> Heatmap of stochastic change consistency<a class="anchor" aria-label="anchor" href="#heatmap-of-stochastic-change-consistency"></a>
 </h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span></span>
-<span>  <span class="va">change_maps</span><span class="op">$</span><span class="va">variable_p_variable_changed</span>,</span>
+<span>  <span class="va">change_maps</span><span class="op">$</span><span class="va">p_changed</span>,</span>
 <span>  main <span class="op">=</span> <span class="st">"Share of runs in which a cell changes class"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
@@ -400,10 +415,11 @@ Computed allocation parameters for 4 transitions (id_run=0)
 </h2>
 <p>The aggregate heatmap compresses 30 runs into a single surface. It is also worth looking at the individual realizations to get an intuition for how much the allocator actually moves things around from one run to the next. Rather than printing 30 static panels, we stitch the realizations into a short looping animation – one frame per run.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">realisation_rasters</span> <span class="op">&lt;-</span></span>
-<span>  <span class="va">simulated_extrap</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/util_terra.html">tabular_to_raster</a></span><span class="op">(</span>coords <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">coords_minimal</span>, value_col <span class="op">=</span> <span class="st">"id_lulc_simulated"</span><span class="op">)</span></span>
+<span>  <span class="va">db</span><span class="op">$</span><span class="fu">fetch</span><span class="op">(</span><span class="st">"lulc_data_t"</span>, id_run <span class="op">=</span> <span class="cn">NULL</span>, where <span class="op">=</span> <span class="st">"id_run &gt; 0 and id_period = 4"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/lulc_data_t.html">as_lulc_data_t</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span>coords <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># one plot per layer -&gt; one GIF frame per realization</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">nlyr</a></span><span class="op">(</span><span class="va">realisation_rasters</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
@@ -429,15 +445,19 @@ Computed allocation parameters for 4 transitions (id_run=0)
 </h2>
 <p>The previous heatmap asked only whether a cell changes at all. You can build more targeted summaries in the same way. For example, the next chunk computes the frequency with which a cell becomes <code>urban</code>.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">urban_frequency</span> <span class="op">&lt;-</span></span>
 <span>  <span class="va">simulated_extrap</span><span class="op">[</span>,</span>
 <span>    <span class="fu">.</span><span class="op">(</span></span>
 <span>      p_urban <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/summarize-generics.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">id_lulc_simulated</span> <span class="op">==</span> <span class="fl">3L</span><span class="op">)</span> <span class="co"># urban id</span></span>
 <span>    <span class="op">)</span>,</span>
 <span>    by <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">id_coord</span><span class="op">)</span></span>
+<span>  <span class="op">]</span><span class="op">[</span></span>
+<span>    <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span>,</span>
+<span>    on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">id_coord</span><span class="op">)</span>,</span>
+<span>    <span class="fu">.</span><span class="op">(</span><span class="va">lon</span>, <span class="va">lat</span>, <span class="va">p_urban</span><span class="op">)</span></span>
 <span>  <span class="op">]</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/util_terra.html">tabular_to_raster</a></span><span class="op">(</span><span class="va">db</span><span class="op">$</span><span class="va">coords_minimal</span>, value_col <span class="op">=</span> <span class="st">"p_urban"</span><span class="op">)</span></span>
+<span>  <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"xyz"</span>, crs <span class="op">=</span> <span class="st">"EPSG:3857"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">urban_frequency</span>,</span>
@@ -464,7 +484,7 @@ Computed allocation parameters for 4 transitions (id_run=0)
 <p>A natural next step would be to combine <strong>between-run stochasticity</strong> (shown here) with <strong>between-parameter variability</strong> by creating multiple allocation parameter sets per scenario and multiple stochastic replicates per parameter set.</p>
 <p>Repeated allocation changes the interpretation of the model output:</p>
 <ul>
-<li>one extrapolated map is a <strong>draw</strong>,</li>
+<li>one extrapolated land use is a <strong>draw</strong>,</li>
 <li>the stack of 30 realizations is an <strong>ensemble</strong>, and</li>
 <li>the heatmap of change frequency is a compact way to communicate <strong>where the ensemble is robust and where it is uncertain</strong>.</li>
 </ul>

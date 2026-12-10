@@ -4,12 +4,12 @@ change process. It is meant for tutorials, examples and tests: unlike real data 
 noise, the change has a signal a model can learn, and the process that generated it is
 known.
 There are four classes: 1 forest, 2 arable land, 3 urban areas, 4 a lake that never
-changes. Two latent drivers shape both the initial map and its change:
+changes. Two latent drivers shape both the initial land use and its change:
 accessibility, high towards the west and south, plus a smooth random field;
 site_quality, high towards the north and east, plus a smooth random field.
 
 
-In the initial map, urban land clusters where accessibility is high, the lake sits in a
+In the initial land use, urban land clusters where accessibility is high, the lake sits in a
 random patch, arable land takes the better sites and forest the rest. Each later
 period applies four transitions, whose per-period probabilities depend on the drivers and
 on the share of each class in the 5 x 5 cell neighbourhood:
@@ -35,12 +35,12 @@ change process. It is meant for tutorials, examples and tests: unlike real data 
 noise, the change has a signal a model can learn, and the process that generated it is
 known.
 There are four classes: 1 forest, 2 arable land, 3 urban areas, 4 a lake that never
-changes. Two latent drivers shape both the initial map and its change:
+changes. Two latent drivers shape both the initial land use and its change:
 accessibility, high towards the west and south, plus a smooth random field;
 site_quality, high towards the north and east, plus a smooth random field.
 
 
-In the initial map, urban land clusters where accessibility is high, the lake sits in a
+In the initial land use, urban land clusters where accessibility is high, the lake sits in a
 random patch, arable land takes the better sites and forest the rest. Each later
 period applies four transitions, whose per-period probabilities depend on the drivers and
 on the share of each class in the 5 x 5 cell neighbourhood:
@@ -85,6 +85,21 @@ units of true metres."><meta name="robots" content="noindex"></head><body>
     <li><a class="dropdown-item" href="../articles/install-dinamica.html">Installing Dinamica EGO</a></li>
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>
   </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-developer-documentation" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Developer documentation</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation"><li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/README.md">Style guide</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/r.md">R style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/cpp.md">C++ / Rcpp style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/sql.md">SQL style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/prose.md">Prose style</a></li>
+  </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/ethzplus/evoland.plus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -107,9 +122,9 @@ change process. It is meant for tutorials, examples and tests: unlike real data 
 noise, the change has a signal a model can learn, and the process that generated it is
 known.</p>
 <p>There are four classes: 1 forest, 2 arable land, 3 urban areas, 4 a lake that never
-changes. Two latent drivers shape both the initial map and its change:</p><ul><li><p><code>accessibility</code>, high towards the west and south, plus a smooth random field;</p></li>
+changes. Two latent drivers shape both the initial land use and its change:</p><ul><li><p><code>accessibility</code>, high towards the west and south, plus a smooth random field;</p></li>
 <li><p><code>site_quality</code>, high towards the north and east, plus a smooth random field.</p></li>
-</ul><p>In the initial map, urban land clusters where accessibility is high, the lake sits in a
+</ul><p>In the initial land use, urban land clusters where accessibility is high, the lake sits in a
 random patch, arable land takes the better sites and forest the rest. Each later
 period applies four transitions, whose per-period probabilities depend on the drivers and
 on the share of each class in the 5 x 5 cell neighbourhood:</p><table class="table table"><tr><td>transition</td><td>logit of the per-period probability</td></tr><tr><td>arable -&gt; urban</td><td>-5.5 + 7 * share_urban + 3 * accessibility</td></tr><tr><td>forest -&gt; urban</td><td>-7 + 6 * share_urban + 3 * accessibility</td></tr><tr><td>forest -&gt; arable</td><td>-5 + 4 * site_quality + 3 * share_arable</td></tr><tr><td>arable -&gt; forest</td><td>-6 + 4 * (1 - site_quality) * (1 - accessibility) + 3 * share_forest</td></tr></table><p>A cell undergoes at most one transition per period; the transitions are drawn in the
@@ -140,8 +155,8 @@ units of true metres.</p>
 
 
 <dl><dt id="arg-n-periods">n_periods<a class="anchor" aria-label="anchor" href="#arg-n-periods"></a></dt>
-<dd><p>Integer, the number of maps: the initial map and <code>n_periods - 1</code> steps of
-the process.</p></dd>
+<dd><p>Integer, the number of periods: the initial land use and <code>n_periods - 1</code>
+steps of the process.</p></dd>
 
 
 <dt id="arg-n-cells">n_cells<a class="anchor" aria-label="anchor" href="#arg-n-cells"></a></dt>

@@ -40,7 +40,7 @@ fetched <- download_and_verify(
 )
 ```
 
-    Downloading: file:///tmp/RtmpXvERLW/predictor-sources/accessibility.tif
+    Downloading: file:///tmp/RtmpWJLvae/predictor-sources/accessibility.tif
 
 ``` r
 
@@ -57,14 +57,15 @@ cached copy. Files already in the cache are not downloaded again.
 ## 2 Read the raster and extract its values
 
 We read the cached file with `terra` and extract one value per
-coordinate point with
-[`extract_using_coords_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_terra.md).
+coordinate point with terra’s
+[`extract()`](https://rspatial.github.io/terra/reference/extract.html),
+which takes our `coords_t` as the locations.
 
 ``` r
 
 accessibility_at_coords <-
   terra::rast(fetched$local_path) |>
-  extract_using_coords_t(db$coords_t)
+  terra::extract(db$coords_t)
 accessibility_at_coords
 ```
 
@@ -83,7 +84,7 @@ accessibility_at_coords
     1600:     1600 accessibility 0.2412763
 
 Each of the 1600 coordinate points received a value.
-[`extract_using_coords_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_terra.md)
+[`extract()`](https://rspatial.github.io/terra/reference/extract.html)
 reads the raster cell that contains each point, without resampling; a
 raster on another grid should first be brought onto the grid of the
 coordinates, e.g. with
@@ -91,18 +92,20 @@ coordinates, e.g. with
 or
 [`terra::resample()`](https://rspatial.github.io/terra/reference/resample.html).
 It also accepts a `SpatVector`, see
-[`?extract_using_coords_t`](https://ethzplus.github.io/evoland.plus/dev/reference/util_terra.md).
+[`?terra_methods`](https://ethzplus.github.io/evoland.plus/dev/reference/terra_methods.md).
 
 ## 3 Add the predictor
 
-`$add_predictor()` stores the values together with their metadata.
-Accessibility does not change over time, so we store it under the static
-period `0`. The `sources` table goes into the predictor metadata, so
-that the file can be fetched and verified again later.
+[`add_predictor()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
+stores the values together with their metadata. Accessibility does not
+change over time, so we store it under the static period `0`. The
+`sources` table goes into the predictor metadata, so that the file can
+be fetched and verified again later.
 
 ``` r
 
-db$add_predictor(
+add_predictor(
+  db,
   pred_data_raw = accessibility_at_coords[, .(id_coord, id_period = 0L, value)],
   name = "accessibility",
   fill_value = NA,
@@ -116,7 +119,7 @@ db$pred_sources_v
 
                                                               url
                                                            <char>
-    1: file:///tmp/RtmpXvERLW/predictor-sources/accessibility.tif
+    1: file:///tmp/RtmpWJLvae/predictor-sources/accessibility.tif
                                  md5sum
                                  <char>
     1: d7a4d6358dc7aa3e1c26ecaa6ef8fe86

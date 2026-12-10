@@ -1,9 +1,9 @@
-# Brier score of ensembles of simulated maps
+# Brier score of ensembles of simulated land use
 
-Scores ensembles of simulated maps as probabilistic forecasts of the
-observed map. The figure of merit
+Scores ensembles of simulated land use as probabilistic forecasts of the
+observed land use. The figure of merit
 ([`figure_of_merit_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/figure_of_merit_v.md))
-scores one map at a time and rewards allocators that concentrate change
+scores one run at a time and rewards allocators that concentrate change
 on the most probable cells; an ensemble of realisations of a stochastic
 allocator is better judged by how well the share of its realisations
 that put a cell in a class forecasts where change happens.
@@ -13,7 +13,7 @@ probability of class `k` is the share of the runs that put the cell in
 `k`. The multi-category **Brier score** (Brier 1950) is the squared
 distance between that forecast and the observed class as a one-hot
 vector, summed over the classes and averaged over the cells. It ranges
-from 0 to 2; a single map scores 0 on a correct cell and 2 on any miss,
+from 0 to 2; a single run scores 0 on a correct cell and 2 on any miss,
 false alarm or wrong hit.
 
 With few members, the forecast probabilities are coarse, which costs an
@@ -32,19 +32,19 @@ shares of that class's transitions, the cell-wise expectation of placing
 the observed quantity of each transition at random within its class, as
 `figure_of_merit_null` does.
 
-Every run of an ensemble must hold a map of its own for
+Every run of an ensemble must hold LULC data of its own for
 `id_period_post`, covering every scored cell; a run that does not is an
 error. The members are read from their own rows of
 [lulc_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.md)
 and not through their lineage, through which a run that was never
-allocated would read the observed map and score as perfect. The
-reference run's maps are read through its lineage.
+allocated would read the observed land use and score as perfect. The
+reference run's land use is read through its lineage.
 
 ## Usage
 
 ``` r
 brier_score_v(
-  self,
+  db,
   id_period_anterior,
   id_period_post,
   id_run_reference,
@@ -57,7 +57,7 @@ brier_score_v(
 
 ## Arguments
 
-- self:
+- db:
 
   An
   [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
@@ -65,15 +65,15 @@ brier_score_v(
 
 - id_period_anterior:
 
-  Integer, period of the initial map
+  Integer, period of the initial LULC data
 
 - id_period_post:
 
-  Integer, period of the observed and simulated maps
+  Integer, period of the observed and simulated LULC data
 
 - id_run_reference:
 
-  Integer, run holding the initial and observed maps
+  Integer, run holding the initial and observed LULC data
 
 - ensembles:
 

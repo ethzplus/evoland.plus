@@ -78,6 +78,8 @@ somewhere else, such as a shared PostgreSQL catalog or an S3 bucket.
 
 - [`ducklake_db$transaction()`](#method-ducklake_db-transaction)
 
+- [`ducklake_db$cached()`](#method-ducklake_db-cached)
+
 - [`ducklake_db$checkpoint()`](#method-ducklake_db-checkpoint)
 
 - [`ducklake_db$print()`](#method-ducklake_db-print)
@@ -449,7 +451,7 @@ the target's specs, and a table first created from one has none.
 - `x`:
 
   If data.table, the data to commit; use
-  [as_ducklake_db_t](https://ethzplus.github.io/evoland.plus/dev/reference/ducklake_db_utils.md)
+  [as_ducklake_db_t](https://ethzplus.github.io/evoland.plus/dev/reference/as_ducklake_db_t.md)
   for setting constraints. If character, treated as an in-DuckDB-memory
   table or view name.
 
@@ -493,6 +495,46 @@ it re-reads whatever it derived its writes from.
 #### Returns
 
 The value of `expr`
+
+------------------------------------------------------------------------
+
+### `ducklake_db$cached()`
+
+Keep a value derived from the database for as long as the catalog has
+not changed under it. The value is stored on this connection under
+`key`, together with the snapshot it was computed at. A later call
+returns it unless a newer snapshot changed one of `tables`, or, with
+`tables = NULL`, unless there is any newer snapshot. A change the
+snapshot record does not attribute to a table, such as a new schema or
+view, counts as changing every table, as does a gap left by expired
+snapshots. Checking costs one catalog query per call.
+
+Inside `$transaction()`, the snapshot does not show the transaction's
+own writes, so `compute` is always evaluated and nothing is stored.
+
+#### Usage
+
+    ducklake_db$cached(key, compute, tables = NULL)
+
+#### Arguments
+
+- `key`:
+
+  Character, the name the value is stored under
+
+- `compute`:
+
+  An expression giving the value; it is lazily evaluated, so only on a
+  miss
+
+- `tables`:
+
+  Character vector of the tables `compute` reads, or `NULL` for any
+  table
+
+#### Returns
+
+The stored or computed value
 
 ------------------------------------------------------------------------
 

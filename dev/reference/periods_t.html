@@ -31,6 +31,21 @@ the end of the observed period."><meta name="robots" content="noindex"></head><b
     <li><a class="dropdown-item" href="../articles/install-dinamica.html">Installing Dinamica EGO</a></li>
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>
   </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-developer-documentation" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Developer documentation</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation"><li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/README.md">Style guide</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/r.md">R style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/cpp.md">C++ / Rcpp style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/sql.md">SQL style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/prose.md">Prose style</a></li>
+  </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/ethzplus/evoland.plus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -59,7 +74,7 @@ the end of the observed period.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">as_periods_t</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">create_periods_t</span><span class="op">(</span></span>
+<span><span class="fu">periods_t</span><span class="op">(</span></span>
 <span>  period_length_str <span class="op">=</span> <span class="st">"P10Y"</span>,</span>
 <span>  start_observed <span class="op">=</span> <span class="st">"1985-01-01"</span>,</span>
 <span>  end_observed <span class="op">=</span> <span class="st">"2020-01-01"</span>,</span>
@@ -115,14 +130,14 @@ periods <em>before</em> this date are taken into account.</p></dd>
 <li><p><code>is_extrapolated</code>: Whether the period is used for extrapolation (<code>TRUE</code>) or matched to observations (<code>FALSE</code>)</p></li>
 </ul></div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p><code>periods_t()</code> builds regular periods of <code>period_length_str</code> from <code>start_observed</code> until
+<code>end_extrapolated</code>, with period 0 at <code>end_observed</code>.</p>
+    </div>
+    <div class="section level2">
     <h2 id="methods-by-generic-">Methods (by generic)<a class="anchor" aria-label="anchor" href="#methods-by-generic-"></a></h2>
 
 <ul><li><p><code>print(periods_t)</code>: Print a periods_t object, passing params to data.table print</p></li>
-</ul></div>
-    <div class="section level2">
-    <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a></h2>
-
-<ul><li><p><code>create_periods_t()</code>: Creates a regular <code>periods_t</code> table from specifications.</p></li>
 </ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

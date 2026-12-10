@@ -12,7 +12,7 @@ to compare runs with and without it.
 ``` r
 as_trans_viability_t(x)
 
-create_trans_viability_t(
+derive_trans_viability_t(
   db,
   min_cardinality_abs = NULL,
   min_frequency_rel = NULL,
@@ -85,13 +85,13 @@ A data.table of class "trans_viability_t" with columns:
 The defaults are the rows of the root run, 0; a run stores a row per
 transition it changes. Each transition takes the row of the closest run
 in the lineage that has one and is viable without any.
-`db$trans_meta_v(id_run)` returns the resolved set, which the run's
+`trans_meta_v(db, id_run)` returns the resolved set, which the run's
 predictor selection, model fitting, prediction and allocation work on. A
 run that branches off its parent (see
 [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md))
 and holds rows of its own predicts its own transition potentials.
 
-    db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
+    db$trans_viability_t <- derive_trans_viability_t(db, min_cardinality_abs = 5L)
     # run 1 also disallows transition 3
     db$trans_viability_t <- as_trans_viability_t(list(id_run = 1L, id_trans = 3L, is_viable = FALSE))
 
@@ -102,7 +102,7 @@ and holds rows of its own predicts its own transition potentials.
 
 ## Functions
 
-- `create_trans_viability_t()`: Mark each transition of
+- `derive_trans_viability_t()`: Mark each transition of
   `db$trans_meta_t` as viable unless it is excluded or falls below the
   thresholds; with both thresholds, a transition is non-viable only if
   it falls below both.

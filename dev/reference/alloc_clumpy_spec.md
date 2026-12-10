@@ -5,7 +5,7 @@ Allocates land use change stochastically and without bias, after Mazy
 [CLUMPY](https://github.com/mmyrte/clumpy). Each allocation is one
 random realisation: over many realisations, e.g. runs that differ only
 in their seed, every cell changes as often as its transition potential
-prescribes. A single realisation is one plausible map, not the most
+prescribes. A single realisation is one plausible land use, not the most
 likely one;
 [`alloc_greedy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_greedy_spec.md)
 puts change on the highest potentials instead.
@@ -53,7 +53,7 @@ alloc_clumpy_spec(
   patches share an update, the closer a single realisation comes to the
   potentials in every range of potential, at the cost of more passes
   over the cells. `0` (default) grows as many patches per update as 1 %
-  of the cells of the anterior class, so that large maps take few
+  of the cells of the anterior class, so that large landscapes take few
   passes; `1` updates after every patch, the slowest; a negative value
   grows all patches drawn in one pass, the fastest. Ignored for uSAM.
 
@@ -121,7 +121,7 @@ At most one warning per period:
   sum to more than 1. They were scaled to sum to 1, so these transitions
   change fewer cells than their potentials prescribe. Check the rates
   and the potentials, see
-  [`adjusted_trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db_views.md).
+  [`trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_v.md).
 
 - "uPAM: up to N cells of expected change moved to cells of other
   potentials": the cells where this change was expected had all changed

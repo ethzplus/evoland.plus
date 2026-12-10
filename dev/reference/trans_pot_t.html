@@ -23,6 +23,21 @@
     <li><a class="dropdown-item" href="../articles/install-dinamica.html">Installing Dinamica EGO</a></li>
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>
   </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-developer-documentation" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Developer documentation</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation"><li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/README.md">Style guide</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/r.md">R style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/cpp.md">C++ / Rcpp style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/sql.md">SQL style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/prose.md">Prose style</a></li>
+  </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/ethzplus/evoland.plus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -51,7 +66,7 @@
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, nrow <span class="op">=</span> <span class="fl">10</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">predict_trans_pot</span><span class="op">(</span></span>
-<span>  <span class="va">self</span>,</span>
+<span>  <span class="va">db</span>,</span>
 <span>  <span class="va">id_period_post</span>,</span>
 <span>  <span class="va">select_score</span>,</span>
 <span>  <span class="va">select_maximize</span>,</span>
@@ -76,8 +91,8 @@
 <dd><p>passed to <a href="https://rdrr.io/pkg/data.table/man/print.data.table.html" class="external-link">data.table::print.data.table</a></p></dd>
 
 
-<dt id="arg-self">self<a class="anchor" aria-label="anchor" href="#arg-self"></a></dt>
-<dd><p>an <a href="evoland_db.html">evoland_db</a> instance</p></dd>
+<dt id="arg-db">db<a class="anchor" aria-label="anchor" href="#arg-db"></a></dt>
+<dd><p>An <a href="evoland_db.html">evoland_db</a> instance</p></dd>
 
 
 <dt id="arg-id-period-post">id_period_post<a class="anchor" aria-label="anchor" href="#arg-id-period-post"></a></dt>
@@ -98,7 +113,7 @@ and the period (potentials inherited from an ancestor run do not count)</p></dd>
 
 
 <dt id="arg-id-run">id_run<a class="anchor" aria-label="anchor" href="#arg-id-run"></a></dt>
-<dd><p>integer, the run to predict for: its models, predictors and anterior map are
+<dd><p>integer, the run to predict for: its models, predictors and anterior land use are
 read through its lineage, and the potentials are written under it</p></dd>
 
 </dl></div>
@@ -112,22 +127,17 @@ read through its lineage, and the potentials are written under it</p></dd>
 </ul><p><code>predict_trans_pot()</code>: called for side effect; commit <code>trans_pot_t</code> to database</p>
     </div>
     <div class="section level2">
-    <h2 id="methods-by-generic-">Methods (by generic)<a class="anchor" aria-label="anchor" href="#methods-by-generic-"></a></h2>
-
-<ul><li><p><code>print(trans_pot_t)</code>: Print a trans_pot_t object, passing params to data.table print</p></li>
-</ul></div>
-    <div class="section level2">
-    <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a></h2>
-
-<ul><li><p><code>predict_trans_pot()</code>: For each viable transition in <code>id_run</code>, predict the raw
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>: Print a trans_pot_t object, passing params to data.table print</p>
+<p><code>predict_trans_pot()</code>: For each viable transition in <code>id_run</code>, predict the raw
 transition potential for a given period and store it in <code>trans_pot_t</code> in the database. Raw
 potentials are per-transition MLR3 model probabilities; they are <strong>not</strong> yet allocation-ready
 (not column-scaled to target rates, not row-closed to max probability of 1). Use
-<code><a href="evoland_db_views.html">adjusted_trans_pot_v()</a></code> to obtain allocation-ready values. The predictors of all viable
-transitions are read at once, so the neighbor predictors are counted once. The learners have
-<code>parallel_predict</code> enabled, see <a href="https://mlr3.mlr-org.com/reference/Learner.html" class="external-link">mlr3::Learner</a>: the prediction task is automatically
-chunked out to any <a href="https://future.futureverse.org/" class="external-link">future</a> workers available.</p></li>
-</ul></div>
+<code><a href="trans_pot_v.html">trans_pot_v()</a></code> to obtain allocation-ready values. The predictors of all viable transitions are
+read at once, so the neighbor predictors are counted once. The learners have <code>parallel_predict</code>
+enabled, see <a href="https://mlr3.mlr-org.com/reference/Learner.html" class="external-link">mlr3::Learner</a>: the prediction task is automatically chunked out to any
+<a href="https://future.futureverse.org/" class="external-link">future</a> workers available.</p>
+    </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

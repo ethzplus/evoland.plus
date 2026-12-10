@@ -126,17 +126,9 @@ db
       reporting_t, runs_t
 
     DB Methods:
-      checkpoint, commit, delete_from, execute, fetch, get_query, get_read_expr,
-      get_table_metadata, interpolate_sql, list_tables, next_id, row_count,
-      transaction
-
-    Public Methods:
-      add_predictor, add_predictor_neighbors, adjusted_trans_pot_v, brier_score_v,
-      create_alloc_params_t, figure_of_merit_v, fit_full_models, fit_partial_models,
-      get_crossval_plots, get_obs_trans_rates, get_pred_filter_score,
-      lulc_crosstab_v, lulc_data_as_rast, neighbor_counts_v, pred_wide_predict_v,
-      pred_wide_train_v, predict_trans_pot, set_full_trans_preds, set_report,
-      trans_meta_v, trans_v
+      cached, checkpoint, commit, delete_from, execute, fetch, get_query,
+      get_read_expr, get_table_metadata, interpolate_sql, list_tables, next_id,
+      row_count, transaction
 
     Active Bindings:
       coords_minimal, extent, lulc_meta_long_v, pred_sources_v
@@ -162,7 +154,7 @@ synthetic data we use below already come with our four classes.
 
 ``` r
 
-db$lulc_meta_t <- create_lulc_meta_t(
+db$lulc_meta_t <- as_lulc_meta_t(
   list(
     forest = list(
       pretty_name = "Forest",
@@ -204,11 +196,7 @@ three periods. Its grid defines our spatial domain.
 
 landscape <- synthetic_landscape(n_periods = 3, n_cells = 50)
 
-db$coords_t <- create_coords_t_square(
-  epsg = 3857L,
-  extent = terra::ext(landscape$lulc),
-  resolution = terra::res(landscape$lulc)[1]
-)
+db$coords_t <- as_coords_t(landscape$lulc)
 ```
 
 You can retrieve coords_t from disk and filter using [`data.table`
@@ -260,7 +248,7 @@ predictor data as static.
 
 ``` r
 
-db$periods_t <- create_periods_t(
+db$periods_t <- periods_t(
   period_length_str = "P10Y", # 10 year period
   start_observed = "1995-01-01",
   end_observed = "2020-01-01",
@@ -279,7 +267,7 @@ sites next to arable land, and arable land returns to forest on poor,
 remote sites next to forest.
 [`?synthetic_landscape`](https://ethzplus.github.io/evoland.plus/dev/reference/synthetic_landscape.md)
 states the process exactly; the model below does not get to see it, only
-the maps and the drivers.
+the land use and the drivers.
 
 ``` r
 
@@ -289,15 +277,15 @@ plot(landscape$lulc, nc = 3, col = lulc_colors)
 
 ![](evoland.plus_files/figure-html/synthetic-lulc-data-1.png)
 
-We now extract the generated values at our coordinates using
-`extract_using_coords_t`, giving us a tabular representation of
-`id_coord, id_period, src_class` tuples. In a second step, we join in a
-long representation of the LULC metadata, associating `id_lulc` with
-`src_class`.
+We now extract the generated values at our coordinates using terra’s
+[`extract()`](https://rspatial.github.io/terra/reference/extract.html),
+giving us a tabular representation of `id_coord, id_period, src_class`
+tuples. In a second step, we join in a long representation of the LULC
+metadata, associating `id_lulc` with `src_class`.
 
 ``` r
 
-synthetic_at_coords <- extract_using_coords_t(landscape$lulc, db$coords_t)
+synthetic_at_coords <- extract(landscape$lulc, db$coords_t)
 
 synthetic_joint_meta <-
   synthetic_at_coords[, .(
@@ -336,7 +324,7 @@ posterior LULC ID are not the same.
 
 ``` r
 
-db$trans_v()[id_lulc_anterior != id_lulc_posterior]
+trans_v(db)[id_lulc_anterior != id_lulc_posterior]
 ```
 
          id_period id_lulc_anterior id_lulc_posterior id_coord
@@ -356,20 +344,22 @@ db$trans_v()[id_lulc_anterior != id_lulc_posterior]
 ### 2.2 Add Predictors and Neighbors
 
 You have seen above how
-[`extract_using_coords_t`](https://ethzplus.github.io/evoland.plus/dev/reference/util_terra.md)
-can be used to transform a `SpatRaster` into a tabular form. It can also
-be used with `SpatVector` objects, and the resulting tables need not
-just be LULC data: we use it to extract the drivers of the synthetic
-landscape as predictors. Two of them, `accessibility` and
-`site_quality`, drive the change; `random_nuisance` does not, and a good
-model should learn to ignore it.
+[`extract()`](https://ethzplus.github.io/evoland.plus/dev/reference/terra_methods.md)
+at a `coords_t` transforms a `SpatRaster` into a tabular form. It also
+accepts `SpatVector` objects, and the resulting tables need not just be
+LULC data: we use it to extract the drivers of the synthetic landscape
+as predictors. Two of them, `accessibility` and `site_quality`, drive
+the change; `random_nuisance` does not, and a good model should learn to
+ignore it.
 
 The drivers do not change over time, so we store them under the static
-period `0`. `db$add_predictor()` registers each predictor’s metadata and
-data in one go. The metadata holds a `fill_value` used to define what
-value should be used at a coordinate point with no explicit data set -
-e.g. if a square kilometre does not have a population count set, we can
-infer that it should be zero.
+period `0`.
+[`add_predictor()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
+registers each predictor’s metadata and data in one go. The metadata
+holds a `fill_value` used to define what value should be used at a
+coordinate point with no explicit data set - e.g. if a square kilometre
+does not have a population count set, we can infer that it should be
+zero.
 
 ``` r
 
@@ -380,9 +370,10 @@ plot(landscape$drivers, nc = 3)
 
 ``` r
 
-drivers_at_coords <- extract_using_coords_t(landscape$drivers, db$coords_t)
+drivers_at_coords <- extract(landscape$drivers, db$coords_t)
 for (driver in names(landscape$drivers)) {
-  db$add_predictor(
+  add_predictor(
+    db,
     pred_data_raw = drivers_at_coords[layer == driver, .(id_coord, id_period = 0L, value)],
     name = driver,
     fill_value = 0,
@@ -396,7 +387,7 @@ concepts, so we explicitly calculate neighborhood relations for each
 coordinate to create spatial predictors (e.g., “number of neighboring
 forest cells within 100m”). This is done by registering a predictor for
 each distance interval and land use category
-([`db$add_predictor_neighbors()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md)).
+([`add_predictor_neighbors()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md)).
 The number of neighbors is not stored, but counted in the LULC data of
 the anterior period whenever a model is trained or a transition
 potential predicted, so that it follows the land use the simulation
@@ -404,7 +395,7 @@ allocates.
 
 ``` r
 
-db$add_predictor_neighbors(distance_breaks = c(0, 300, 1000))
+add_predictor_neighbors(db, distance_breaks = c(0, 300, 1000))
 ```
 
 Messages
@@ -451,18 +442,19 @@ occurred. Which of them are eligible for modeling (*viable*) is stored
 separately, in `trans_viability_t`, so that runs can allow or disallow
 transitions differently. Here, the defaults of the base run require a
 minimum number of observed occurrences and exclude the lake, which
-cannot change. `db$trans_meta_v()` shows the transitions together with
-their viability.
+cannot change.
+[`trans_meta_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
+shows the transitions together with their viability.
 
 ``` r
 
-db$trans_meta_t <- create_trans_meta_t(db)
-db$trans_viability_t <- create_trans_viability_t(
+db$trans_meta_t <- derive_trans_meta_t(db)
+db$trans_viability_t <- derive_trans_viability_t(
   db,
   min_cardinality_abs = 20,
   exclude_anterior = 4 # the lake
 )
-db$trans_meta_v()
+trans_meta_v(db)
 ```
 
     Transition Metadata Table
@@ -486,8 +478,10 @@ db$trans_meta_v()
 Because each transition may be modelled using different predictors (aka
 *features*), we start out by setting the `trans_preds_t` table to the
 full cross product of viable transitions and predictors. We then carry
-out a feature selection step in `get_pred_filter_score`, which here is
-used with a variable [importance
+out a feature selection step:
+[`derive_trans_preds_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_preds_t.md)
+with a `filter` scores the selected pairs, here with a variable
+[importance
 filter](https://mlr3filters.mlr-org.com/reference/mlr_filters_importance.html) -
 an [mlr3 Learner](https://mlr3.mlr-org.com/reference/Learner.html) is
 passed that returns an importance score for each predictor. We then set
@@ -499,15 +493,11 @@ reporting purposes.
 ``` r
 
 # set full crossproduct of transitions - predictors
-db$set_full_trans_preds()
-```
-
-    [1] 44
-
-``` r
+db$trans_preds_t <- derive_trans_preds_t(db)
 
 # return importance scores for each predictor - transition combination
-trans_pred_scored <- db$get_pred_filter_score(
+trans_pred_scored <- derive_trans_preds_t(
+  db,
   filter = mlr3filters::FilterImportance$new(
     learner = mlr3::lrn("classif.rpart")
   )
@@ -545,7 +535,8 @@ step.
 
 ``` r
 
-db$trans_models_t <- db$fit_partial_models(
+db$trans_models_t <- fit_partial_models(
+  db,
   learner = mlr3::lrn("classif.featureless"),
   measures = c("classif.auc", "classif.acc"),
   sample_frac = 0.7,
@@ -555,7 +546,8 @@ db$trans_models_t <- db$fit_partial_models(
 
 ``` r
 
-db$trans_models_t <- db$fit_partial_models(
+db$trans_models_t <- fit_partial_models(
+  db,
   learner = mlr3::lrn("classif.rpart"),
   measures = c("classif.auc", "classif.acc"),
   sample_frac = 0.7,
@@ -565,7 +557,8 @@ db$trans_models_t <- db$fit_partial_models(
 
 ``` r
 
-db$trans_models_t <- db$fit_full_models(
+db$trans_models_t <- fit_full_models(
+  db,
   select_score = "classif.auc",
   select_maximize = TRUE
 )
@@ -581,14 +574,17 @@ Messages
 
 As a constrained pattern-based model, we need to provide transition
 rates to the DinamicaEGO allocator. In a simple approach, we can
-extrapolate the rate of each transition from the observed data:
+extrapolate the trend of each transition’s observed rate:
 
 ``` r
 
-db$trans_rates_t <-
-  db$get_obs_trans_rates() |>
-  extrapolate_trans_rates(periods = db$periods_t)
+db$trans_rates_t <- derive_trans_rates_t(db, method = "trend")
 ```
+
+A scenario of class areas or shares to reach would instead use
+`method = "demand"`, which solves for the rates that get there within
+the envelope of the observed ones, see
+[`?trans_rates_t`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md).
 
 We estimate allocation parameters, which determine the shape and size of
 new patches, respectively which fraction of converted land use is in new
@@ -597,12 +593,12 @@ hence a single estimate may not be enough: normally, we would perturb
 the estimate, write each perturbed set onto an `id_run` of its own, and
 identify the best parametrization. For simplicity, we now just take the
 estimate for granted;
-[`create_alloc_params_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_params_t.md)
+[`derive_alloc_params_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_params_t.md)
 returns it for the active run, here the base run `id_run=0`.
 
 ``` r
 
-db$alloc_params_t <- db$create_alloc_params_t() # estimated for the active id_run 0
+db$alloc_params_t <- derive_alloc_params_t(db) # estimated for the active id_run 0
 ```
 
 Messages
@@ -645,8 +641,8 @@ Messages
 
 ### 4.1 Visualization
 
-Finally, we can extract the simulated LULC maps into `SpatRaster`
-objects to visualize them.
+Finally, we lay the simulated land use out as a `SpatRaster` to
+visualize it.
 
 ``` r
 
@@ -655,7 +651,7 @@ labels <- db$periods_t[
   paste0(year(start_date), " to ", year(end_date))
 ]
 plot_maps <-
-  db$lulc_data_as_rast() |>
+  rast(db$lulc_data_t, coords = db$coords_t) |>
   categories(
     layer = 0, # set for all layers
     value = data.frame(id = 1:4, name = db$lulc_meta_t$pretty_name)

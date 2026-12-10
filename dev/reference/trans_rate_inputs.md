@@ -7,12 +7,40 @@ is built. The program itself is in
 ## Usage
 
 ``` r
+rate_bounds(obs_rates, periods, trans_meta, include_persistence = TRUE)
+
 rescale_trans_rate(rate, from_years, to_years, is_persistence = FALSE)
 
 canonical_shapes(shapes)
 ```
 
 ## Arguments
+
+- obs_rates:
+
+  A
+  [trans_rates_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
+  table of observed rates for a single `id_run`.
+
+- periods:
+
+  A
+  [periods_t](https://ethzplus.github.io/evoland.plus/dev/reference/periods_t.md)
+  table, used for the true period lengths.
+
+- trans_meta:
+
+  A
+  [trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
+  table with `is_viable`, defining the full set of transitions and their
+  viability.
+
+- include_persistence:
+
+  Whether to reconstruct the `i -> i` diagonal as `1 - sum(rate)` over
+  all transitions out of `i`. The diagonal is not part of
+  [trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
+  but the LP needs it; without it, persistence is left unbounded.
 
 - rate:
 
@@ -38,6 +66,10 @@ canonical_shapes(shapes)
 unset.
 
 ## Functions
+
+- `rate_bounds()`: The rate bounds of
+  [`trans_rate_bounds()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_solver.md),
+  from tables.
 
 - `rescale_trans_rate()`: Rescale a transition rate between period
   lengths. Transition rates are survival-style quantities: the

@@ -42,6 +42,23 @@
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>
   </ul>
 </li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-developer-documentation" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Developer documentation</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation">
+<li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/README.md">Style guide</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/r.md">R style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/cpp.md">C++ / Rcpp style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/sql.md">SQL style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/prose.md">Prose style</a></li>
+  </ul>
+</li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -61,7 +78,7 @@
 <code>evoland.plus</code> tutorial</h1>
 
       <p class="author">Jan Hartman</p>
-      <p class="date">2026-12-09</p>
+      <p class="date">2026-12-10</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ethzplus/evoland.plus/blob/develop/vignettes/evoland.plus.qmd" class="external-link"><code>vignettes/evoland.plus.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -182,17 +199,9 @@ Tables Present:
   reporting_t, runs_t
 
 DB Methods:
-  checkpoint, commit, delete_from, execute, fetch, get_query, get_read_expr,
-  get_table_metadata, interpolate_sql, list_tables, next_id, row_count,
-  transaction
-
-Public Methods:
-  add_predictor, add_predictor_neighbors, adjusted_trans_pot_v, brier_score_v,
-  create_alloc_params_t, figure_of_merit_v, fit_full_models, fit_partial_models,
-  get_crossval_plots, get_obs_trans_rates, get_pred_filter_score,
-  lulc_crosstab_v, lulc_data_as_rast, neighbor_counts_v, pred_wide_predict_v,
-  pred_wide_train_v, predict_trans_pot, set_full_trans_preds, set_report,
-  trans_meta_v, trans_v
+  cached, checkpoint, commit, delete_from, execute, fetch, get_query,
+  get_read_expr, get_table_metadata, interpolate_sql, list_tables, next_id,
+  row_count, transaction
 
 Active Bindings:
   coords_minimal, extent, lulc_meta_long_v, pred_sources_v</code></pre>
@@ -216,7 +225,7 @@ Active Bindings:
 <p>We define our fundamental LULC classes. The <code>src_classes</code> field maps the underlying data source’s classes to our conceptual categories. Real data sources usually have many more classes than a model needs, so several source classes are typically aggregated into one model class; the synthetic data we use below already come with our four classes.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">lulc_meta_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lulc_meta_t.html">create_lulc_meta_t</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">lulc_meta_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lulc_meta_t.html">as_lulc_meta_t</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    forest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>      pretty_name <span class="op">=</span> <span class="st">"Forest"</span>,</span>
@@ -249,11 +258,7 @@ Active Bindings:
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">landscape</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/synthetic_landscape.html">synthetic_landscape</a></span><span class="op">(</span>n_periods <span class="op">=</span> <span class="fl">3</span>, n_cells <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">db</span><span class="op">$</span><span class="va">coords_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/coords_t.html">create_coords_t_square</a></span><span class="op">(</span></span>
-<span>  epsg <span class="op">=</span> <span class="fl">3857L</span>,</span>
-<span>  extent <span class="op">=</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/ext.html" class="external-link">ext</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">lulc</span><span class="op">)</span>,</span>
-<span>  resolution <span class="op">=</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">res</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">lulc</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">db</span><span class="op">$</span><span class="va">coords_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/coords_t.html">as_coords_t</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">lulc</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>You can retrieve coords_t from disk and filter using <a href="https://raw.githubusercontent.com/rstudio/cheatsheets/master/datatable.pdf" class="external-link"><code>data.table</code> semantics</a>:</p>
 <div class="cell">
@@ -297,7 +302,7 @@ Key: &lt;id_coord&gt;
 <p>We also define our temporal domain. Note that an additional “0th” period is added at the end of the observed range; this is used for labelling predictor data as static.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">periods_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/periods_t.html">create_periods_t</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">periods_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/periods_t.html">periods_t</a></span><span class="op">(</span></span>
 <span>  period_length_str <span class="op">=</span> <span class="st">"P10Y"</span>, <span class="co"># 10 year period</span></span>
 <span>  start_observed <span class="op">=</span> <span class="st">"1995-01-01"</span>,</span>
 <span>  end_observed <span class="op">=</span> <span class="st">"2020-01-01"</span>,</span>
@@ -310,7 +315,7 @@ Key: &lt;id_coord&gt;
 <section class="level2" data-number="2.1"><h3 data-number="2.1" id="lulc-data">
 <span class="header-section-number">2.1</span> LULC Data<a class="anchor" aria-label="anchor" href="#lulc-data"></a>
 </h3>
-<p>The synthetic landscape changes through a known process, so that the model has a signal to learn: urban land grows next to existing urban land where accessibility is high, forest turns into arable land on good sites next to arable land, and arable land returns to forest on poor, remote sites next to forest. <code><a href="../reference/synthetic_landscape.html">?synthetic_landscape</a></code> states the process exactly; the model below does not get to see it, only the maps and the drivers.</p>
+<p>The synthetic landscape changes through a known process, so that the model has a signal to learn: urban land grows next to existing urban land where accessibility is high, forest turns into arable land on good sites next to arable land, and arable land returns to forest on poor, remote sites next to forest. <code><a href="../reference/synthetic_landscape.html">?synthetic_landscape</a></code> states the process exactly; the model below does not get to see it, only the land use and the drivers.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lulc_colors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, color <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#91B690"</span>, <span class="st">"#EB9486"</span>, <span class="st">"#F3DE8A"</span>, <span class="st">"#CBC6D2"</span><span class="op">)</span><span class="op">)</span></span>
@@ -322,10 +327,10 @@ Key: &lt;id_coord&gt;
 </div>
 </div>
 </div>
-<p>We now extract the generated values at our coordinates using <code>extract_using_coords_t</code>, giving us a tabular representation of <code>id_coord, id_period, src_class</code> tuples. In a second step, we join in a long representation of the LULC metadata, associating <code>id_lulc</code> with <code>src_class</code>.</p>
+<p>We now extract the generated values at our coordinates using terra’s <code><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">extract()</a></code>, giving us a tabular representation of <code>id_coord, id_period, src_class</code> tuples. In a second step, we join in a long representation of the LULC metadata, associating <code>id_lulc</code> with <code>src_class</code>.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">synthetic_at_coords</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/util_terra.html">extract_using_coords_t</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">lulc</span>, <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">synthetic_at_coords</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">extract</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">lulc</span>, <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">synthetic_joint_meta</span> <span class="op">&lt;-</span></span>
 <span>  <span class="va">synthetic_at_coords</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
@@ -351,7 +356,7 @@ Key: &lt;id_coord&gt;
 <p>Now that we have LULC data in our DB, we can derive data from it, e.g. we grab a view where a transition occurred, i.e. the anterior and posterior LULC ID are not the same.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="fu">trans_v</span><span class="op">(</span><span class="op">)</span><span class="op">[</span><span class="va">id_lulc_anterior</span> <span class="op">!=</span> <span class="va">id_lulc_posterior</span><span class="op">]</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/trans_v.html">trans_v</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span><span class="op">[</span><span class="va">id_lulc_anterior</span> <span class="op">!=</span> <span class="va">id_lulc_posterior</span><span class="op">]</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>     id_period id_lulc_anterior id_lulc_posterior id_coord
          &lt;int&gt;            &lt;int&gt;             &lt;int&gt;    &lt;int&gt;
@@ -371,8 +376,8 @@ Key: &lt;id_coord&gt;
 </section><section class="level2" data-number="2.2"><h3 data-number="2.2" id="add-predictors-and-neighbors">
 <span class="header-section-number">2.2</span> Add Predictors and Neighbors<a class="anchor" aria-label="anchor" href="#add-predictors-and-neighbors"></a>
 </h3>
-<p>You have seen above how <a href="../reference/util_terra.html"><code>extract_using_coords_t</code></a> can be used to transform a <code>SpatRaster</code> into a tabular form. It can also be used with <code>SpatVector</code> objects, and the resulting tables need not just be LULC data: we use it to extract the drivers of the synthetic landscape as predictors. Two of them, <code>accessibility</code> and <code>site_quality</code>, drive the change; <code>random_nuisance</code> does not, and a good model should learn to ignore it.</p>
-<p>The drivers do not change over time, so we store them under the static period <code>0</code>. <code>db$add_predictor()</code> registers each predictor’s metadata and data in one go. The metadata holds a <code>fill_value</code> used to define what value should be used at a coordinate point with no explicit data set - e.g. if a square kilometre does not have a population count set, we can infer that it should be zero.</p>
+<p>You have seen above how <a href="../reference/terra_methods.html"><code>extract()</code></a> at a <code>coords_t</code> transforms a <code>SpatRaster</code> into a tabular form. It also accepts <code>SpatVector</code> objects, and the resulting tables need not just be LULC data: we use it to extract the drivers of the synthetic landscape as predictors. Two of them, <code>accessibility</code> and <code>site_quality</code>, drive the change; <code>random_nuisance</code> does not, and a good model should learn to ignore it.</p>
+<p>The drivers do not change over time, so we store them under the static period <code>0</code>. <code><a href="../reference/pred_data_t.html">add_predictor()</a></code> registers each predictor’s metadata and data in one go. The metadata holds a <code>fill_value</code> used to define what value should be used at a coordinate point with no explicit data set - e.g. if a square kilometre does not have a population count set, we can infer that it should be zero.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">drivers</span>, nc <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
@@ -383,9 +388,10 @@ Key: &lt;id_coord&gt;
 </div>
 </div>
 <div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">drivers_at_coords</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/util_terra.html">extract_using_coords_t</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">drivers</span>, <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">drivers_at_coords</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">extract</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">drivers</span>, <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">driver</span> <span class="kw">in</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">drivers</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">db</span><span class="op">$</span><span class="fu">add_predictor</span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/pred_data_t.html">add_predictor</a></span><span class="op">(</span></span>
+<span>    <span class="va">db</span>,</span>
 <span>    pred_data_raw <span class="op">=</span> <span class="va">drivers_at_coords</span><span class="op">[</span><span class="va">layer</span> <span class="op">==</span> <span class="va">driver</span>, <span class="fu">.</span><span class="op">(</span><span class="va">id_coord</span>, id_period <span class="op">=</span> <span class="fl">0L</span>, <span class="va">value</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>    name <span class="op">=</span> <span class="va">driver</span>,</span>
 <span>    fill_value <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -393,10 +399,10 @@ Key: &lt;id_coord&gt;
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </div>
-<p>Statistical models like GLMs or random forests lack inherent spatial concepts, so we explicitly calculate neighborhood relations for each coordinate to create spatial predictors (e.g., “number of neighboring forest cells within 100m”). This is done by registering a predictor for each distance interval and land use category (<a href="../reference/neighbor_predictors.html"><code>db$add_predictor_neighbors()</code></a>). The number of neighbors is not stored, but counted in the LULC data of the anterior period whenever a model is trained or a transition potential predicted, so that it follows the land use the simulation allocates.</p>
+<p>Statistical models like GLMs or random forests lack inherent spatial concepts, so we explicitly calculate neighborhood relations for each coordinate to create spatial predictors (e.g., “number of neighboring forest cells within 100m”). This is done by registering a predictor for each distance interval and land use category (<a href="../reference/neighbor_predictors.html"><code>add_predictor_neighbors()</code></a>). The number of neighbors is not stored, but counted in the LULC data of the anterior period whenever a model is trained or a transition potential predicted, so that it follows the land use the simulation allocates.</p>
 <div class="cell" data-out="false">
 <div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="fu">add_predictor_neighbors</span><span class="op">(</span>distance_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">300</span>, <span class="fl">1000</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/neighbor_predictors.html">add_predictor_neighbors</a></span><span class="op">(</span><span class="va">db</span>, distance_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">300</span>, <span class="fl">1000</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <details><summary>
 Messages
@@ -433,16 +439,16 @@ Key: &lt;name&gt;
 <section class="level2" data-number="3.1"><h3 data-number="3.1" id="eligible-transitions-and-predictor-pruning">
 <span class="header-section-number">3.1</span> Eligible Transitions and Predictor Pruning<a class="anchor" aria-label="anchor" href="#eligible-transitions-and-predictor-pruning"></a>
 </h3>
-<p><code>trans_meta_t</code> lists the observed transitions and how often each occurred. Which of them are eligible for modeling (<em>viable</em>) is stored separately, in <code>trans_viability_t</code>, so that runs can allow or disallow transitions differently. Here, the defaults of the base run require a minimum number of observed occurrences and exclude the lake, which cannot change. <code>db$trans_meta_v()</code> shows the transitions together with their viability.</p>
+<p><code>trans_meta_t</code> lists the observed transitions and how often each occurred. Which of them are eligible for modeling (<em>viable</em>) is stored separately, in <code>trans_viability_t</code>, so that runs can allow or disallow transitions differently. Here, the defaults of the base run require a minimum number of observed occurrences and exclude the lake, which cannot change. <code><a href="../reference/trans_meta_t.html">trans_meta_v()</a></code> shows the transitions together with their viability.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_meta_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_meta_t.html">create_trans_meta_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span>
-<span><span class="va">db</span><span class="op">$</span><span class="va">trans_viability_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_viability_t.html">create_trans_viability_t</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_meta_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_meta_t.html">derive_trans_meta_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">trans_viability_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_viability_t.html">derive_trans_viability_t</a></span><span class="op">(</span></span>
 <span>  <span class="va">db</span>,</span>
 <span>  min_cardinality_abs <span class="op">=</span> <span class="fl">20</span>,</span>
 <span>  exclude_anterior <span class="op">=</span> <span class="fl">4</span> <span class="co"># the lake</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">db</span><span class="op">$</span><span class="fu">trans_meta_v</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/trans_meta_t.html">trans_meta_v</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Transition Metadata Table
 Total transition types: 4
@@ -463,22 +469,20 @@ Key: &lt;id_lulc_anterior, id_lulc_posterior&gt;
 4:        0.0112      TRUE</code></pre>
 </div>
 </div>
-<p>Because each transition may be modelled using different predictors (aka <em>features</em>), we start out by setting the <code>trans_preds_t</code> table to the full cross product of viable transitions and predictors. We then carry out a feature selection step in <code>get_pred_filter_score</code>, which here is used with a variable <a href="https://mlr3filters.mlr-org.com/reference/mlr_filters_importance.html" class="external-link">importance filter</a> - an <a href="https://mlr3.mlr-org.com/reference/Learner.html" class="external-link">mlr3 Learner</a> is passed that returns an importance score for each predictor. We then set <code>is_selected</code> from the score and assign the scored table back to <code>db$trans_preds_t</code>. The assignment is an upsert: it updates the <code>is_selected</code> fields and adds the score column to the DB table for reporting purposes.</p>
+<p>Because each transition may be modelled using different predictors (aka <em>features</em>), we start out by setting the <code>trans_preds_t</code> table to the full cross product of viable transitions and predictors. We then carry out a feature selection step: <code><a href="../reference/trans_preds_t.html">derive_trans_preds_t()</a></code> with a <code>filter</code> scores the selected pairs, here with a variable <a href="https://mlr3filters.mlr-org.com/reference/mlr_filters_importance.html" class="external-link">importance filter</a> - an <a href="https://mlr3.mlr-org.com/reference/Learner.html" class="external-link">mlr3 Learner</a> is passed that returns an importance score for each predictor. We then set <code>is_selected</code> from the score and assign the scored table back to <code>db$trans_preds_t</code>. The assignment is an upsert: it updates the <code>is_selected</code> fields and adds the score column to the DB table for reporting purposes.</p>
 <div class="cell" data-seed="666">
 <div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># set full crossproduct of transitions - predictors</span></span>
-<span><span class="va">db</span><span class="op">$</span><span class="fu">set_full_trans_preds</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 44</code></pre>
-</div>
-<div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># return importance scores for each predictor - transition combination</span></span>
-<span><span class="va">trans_pred_scored</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="fu">get_pred_filter_score</span><span class="op">(</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">trans_preds_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_preds_t.html">derive_trans_preds_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># return importance scores for each predictor - transition combination</span></span>
+<span><span class="va">trans_pred_scored</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_preds_t.html">derive_trans_preds_t</a></span><span class="op">(</span></span>
+<span>  <span class="va">db</span>,</span>
 <span>  filter <span class="op">=</span> <span class="fu">mlr3filters</span><span class="fu">::</span><span class="va"><a href="https://mlr3filters.mlr-org.com/reference/mlr_filters_importance.html" class="external-link">FilterImportance</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
 <span>    learner <span class="op">=</span> <span class="fu">mlr3</span><span class="fu">::</span><span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">lrn</a></span><span class="op">(</span><span class="st">"classif.rpart"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode cell-code" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># deselect the low scorers; keep predictors that couldn't be scored</span></span>
 <span><span class="va">trans_pred_scored</span><span class="op">[</span>, <span class="va">is_selected</span> <span class="op">:=</span> <span class="va">importance</span> <span class="op">&gt;</span> <span class="fl">5</span> <span class="op">|</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">importance</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">db</span><span class="op">$</span><span class="va">trans_preds_t</span> <span class="op">&lt;-</span> <span class="va">trans_pred_scored</span></span></code></pre></div>
@@ -493,22 +497,25 @@ Added column(s) to `trans_preds_t`: importance (DOUBLE)
 </h3>
 <p>Now we fit partial models using training/validation splits, allowing for a goodness-of-fit estimation using <a href="https://mlr3book.mlr-org.com/chapters/chapter2/data_and_basic_modeling.html#sec-eval" class="external-link">mlr3 Measures</a>. We fit a first series of models using a featureless learner, i.e. only estimating the response from the target variable (did a transition occur?) probability distribution. We then fit an <a href="https://mlr3.mlr-org.com/reference/mlr_learners_classif.rpart.html" class="external-link">rpart</a> recursive partitioning and regression learner. Next, <code><a href="../reference/trans_models_t.html">fit_full_models()</a></code> reads the partial models stored in <code>db$trans_models_t</code>, chooses the best model for each transition based on goodness of fit, and refits each chosen model on all available predictor data. Assigning the result back to db$trans_models_t stores these full models for the extrapolation step.</p>
 <div class="cell" data-seed="666">
-<div class="sourceCode cell-code" id="cb28"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_models_t</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="fu">fit_partial_models</span><span class="op">(</span></span>
+<div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_models_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_models_t.html">fit_partial_models</a></span><span class="op">(</span></span>
+<span>  <span class="va">db</span>,</span>
 <span>  learner <span class="op">=</span> <span class="fu">mlr3</span><span class="fu">::</span><span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">lrn</a></span><span class="op">(</span><span class="st">"classif.featureless"</span><span class="op">)</span>,</span>
 <span>  measures <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"classif.auc"</span>, <span class="st">"classif.acc"</span><span class="op">)</span>,</span>
 <span>  sample_frac <span class="op">=</span> <span class="fl">0.7</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">666</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode cell-code" id="cb29"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_models_t</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="fu">fit_partial_models</span><span class="op">(</span></span>
+<div class="sourceCode cell-code" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_models_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_models_t.html">fit_partial_models</a></span><span class="op">(</span></span>
+<span>  <span class="va">db</span>,</span>
 <span>  learner <span class="op">=</span> <span class="fu">mlr3</span><span class="fu">::</span><span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">lrn</a></span><span class="op">(</span><span class="st">"classif.rpart"</span><span class="op">)</span>,</span>
 <span>  measures <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"classif.auc"</span>, <span class="st">"classif.acc"</span><span class="op">)</span>,</span>
 <span>  sample_frac <span class="op">=</span> <span class="fl">0.7</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">666</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode cell-code" id="cb30"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_models_t</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="fu">fit_full_models</span><span class="op">(</span></span>
+<div class="sourceCode cell-code" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_models_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_models_t.html">fit_full_models</a></span><span class="op">(</span></span>
+<span>  <span class="va">db</span>,</span>
 <span>  select_score <span class="op">=</span> <span class="st">"classif.auc"</span>,</span>
 <span>  select_maximize <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -522,17 +529,16 @@ Fitting full models for 4 transitions...
 </details></section><section class="level2" data-number="3.3"><h3 data-number="3.3" id="transition-rates-and-allocation-parameters">
 <span class="header-section-number">3.3</span> Transition Rates and Allocation Parameters<a class="anchor" aria-label="anchor" href="#transition-rates-and-allocation-parameters"></a>
 </h3>
-<p>As a constrained pattern-based model, we need to provide transition rates to the DinamicaEGO allocator. In a simple approach, we can extrapolate the rate of each transition from the observed data:</p>
+<p>As a constrained pattern-based model, we need to provide transition rates to the DinamicaEGO allocator. In a simple approach, we can extrapolate the trend of each transition’s observed rate:</p>
 <div class="cell" data-seed="666">
-<div class="sourceCode cell-code" id="cb31"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_rates_t</span> <span class="op">&lt;-</span></span>
-<span>  <span class="va">db</span><span class="op">$</span><span class="fu">get_obs_trans_rates</span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/trans_rates_t.html">extrapolate_trans_rates</a></span><span class="op">(</span>periods <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">periods_t</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode cell-code" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_rates_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_rates_t.html">derive_trans_rates_t</a></span><span class="op">(</span><span class="va">db</span>, method <span class="op">=</span> <span class="st">"trend"</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>We estimate allocation parameters, which determine the shape and size of new patches, respectively which fraction of converted land use is in new versus expanded patches. This estimation procedure is not unbiased and hence a single estimate may not be enough: normally, we would perturb the estimate, write each perturbed set onto an <code>id_run</code> of its own, and identify the best parametrization. For simplicity, we now just take the estimate for granted; <code><a href="../reference/alloc_params_t.html">create_alloc_params_t()</a></code> returns it for the active run, here the base run <code>id_run=0</code>.</p>
+<p>A scenario of class areas or shares to reach would instead use <code>method = "demand"</code>, which solves for the rates that get there within the envelope of the observed ones, see <code><a href="../reference/trans_rates_t.html">?trans_rates_t</a></code>.</p>
+<p>We estimate allocation parameters, which determine the shape and size of new patches, respectively which fraction of converted land use is in new versus expanded patches. This estimation procedure is not unbiased and hence a single estimate may not be enough: normally, we would perturb the estimate, write each perturbed set onto an <code>id_run</code> of its own, and identify the best parametrization. For simplicity, we now just take the estimate for granted; <code><a href="../reference/alloc_params_t.html">derive_alloc_params_t()</a></code> returns it for the active run, here the base run <code>id_run=0</code>.</p>
 <div class="cell" data-seed="666">
-<div class="sourceCode cell-code" id="cb32"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">alloc_params_t</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="fu">create_alloc_params_t</span><span class="op">(</span><span class="op">)</span> <span class="co"># estimated for the active id_run 0</span></span></code></pre></div>
+<div class="sourceCode cell-code" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">alloc_params_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alloc_params_t.html">derive_alloc_params_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span> <span class="co"># estimated for the active id_run 0</span></span></code></pre></div>
 </div>
 <details><summary>
 Messages
@@ -547,7 +553,7 @@ Computed allocation parameters for 4 transitions (id_run=0)
 </h2>
 <p>For this tutorial, we will use the CLUMPY backend for a self-contained stochastic allocation that does not require the presence of <a href="install-dinamica.html">DinamicaEGO</a> as an external solver.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/allocate.html">allocate</a></span><span class="op">(</span></span>
 <span>  <span class="va">db</span>,</span>
 <span>  id_periods <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">periods_t</span><span class="op">[</span><span class="va">is_extrapolated</span> <span class="op">==</span> <span class="cn">TRUE</span>, <span class="va">id_period</span><span class="op">]</span>, <span class="co"># all extrapolation periods</span></span>
@@ -571,15 +577,15 @@ Predicting transition 4/4 (id_trans=4)
 </details><section class="level2" data-number="4.1"><h3 data-number="4.1" id="visualization">
 <span class="header-section-number">4.1</span> Visualization<a class="anchor" aria-label="anchor" href="#visualization"></a>
 </h3>
-<p>Finally, we can extract the simulated LULC maps into <code>SpatRaster</code> objects to visualize them.</p>
+<p>Finally, we lay the simulated land use out as a <code>SpatRaster</code> to visualize it.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">labels</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="va">periods_t</span><span class="op">[</span></span>
 <span>  <span class="va">id_period</span> <span class="op">!=</span> <span class="fl">0</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/IDateTime.html" class="external-link">year</a></span><span class="op">(</span><span class="va">start_date</span><span class="op">)</span>, <span class="st">" to "</span>, <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/IDateTime.html" class="external-link">year</a></span><span class="op">(</span><span class="va">end_date</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">]</span></span>
 <span><span class="va">plot_maps</span> <span class="op">&lt;-</span></span>
-<span>  <span class="va">db</span><span class="op">$</span><span class="fu">lulc_data_as_rast</span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="va">db</span><span class="op">$</span><span class="va">lulc_data_t</span>, coords <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">categories</a></span><span class="op">(</span></span>
 <span>    layer <span class="op">=</span> <span class="fl">0</span>, <span class="co"># set for all layers</span></span>
 <span>    value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>id <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, name <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">lulc_meta_t</span><span class="op">$</span><span class="va">pretty_name</span><span class="op">)</span></span>
@@ -596,7 +602,7 @@ Predicting transition 4/4 (id_trans=4)
 </div>
 <p>Due to the extrapolated transition rates, the last step shows a similar difference as exists between the first three periods. We can also show the cumulative difference like so:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">changes</span> <span class="op">&lt;-</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rspatial.github.io/terra/reference/ifelse.html" class="external-link">ifel</a></span><span class="op">(</span><span class="va">plot_maps</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span> <span class="op">!=</span> <span class="va">plot_maps</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span>, <span class="va">plot_maps</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span>, <span class="cn">NA</span><span class="op">)</span>,</span>

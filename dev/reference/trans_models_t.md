@@ -10,7 +10,7 @@ proper structure for storing fitted models via the mlr3 interface.
 as_trans_models_t(x)
 
 fit_partial_models(
-  self,
+  db,
   learner,
   measures,
   sample_frac = 0.7,
@@ -22,7 +22,7 @@ fit_partial_models(
 )
 
 fit_full_models(
-  self,
+  db,
   learner = NULL,
   select_score = NULL,
   select_maximize = TRUE,
@@ -35,7 +35,7 @@ fit_full_models(
 # S3 method for class 'trans_models_t'
 print(x, ...)
 
-get_crossval_plots(self, id_run = NULL, id_trans = NULL, ...)
+crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 ```
 
 ## Arguments
@@ -44,7 +44,7 @@ get_crossval_plots(self, id_run = NULL, id_trans = NULL, ...)
 
   A list or data.frame coercible to a data.table
 
-- self:
+- db:
 
   [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
   instance
@@ -79,7 +79,7 @@ get_crossval_plots(self, id_run = NULL, id_trans = NULL, ...)
 - compute:
 
   Name of the mirai compute profile to run on, see
-  [`map_evoland()`](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db_util.md):
+  [`map_evoland()`](https://ethzplus.github.io/evoland.plus/dev/reference/map_evoland.md):
   on its daemons when they are set, serially otherwise.
 
 - id_trans:
@@ -175,7 +175,7 @@ A data.table of class "trans_models_t" with columns:
     reconstructs its learner from `learner_spec`, and retrains on the
     full data. Requires `fit_partial_models()` to have been run first.
 
-- `get_crossval_plots()`: Deserialize cross-validation predictions and
-  return plots via
-  [`mlr3viz::autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
-  Requires the `mlr3viz` package.
+- `crossval_plots()`: Deserialize the cross-validation predictions and
+  return their plots, made with
+  [`mlr3viz::autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
+  one per model. Requires the `mlr3viz` package.

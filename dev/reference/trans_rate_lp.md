@@ -99,7 +99,7 @@ and which enter the reachability precheck.
 - `rates`:
 
   The solved flows as rates of their anterior class, which is what
-  [`adjusted_trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db_views.md)
+  [`trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_v.md)
   and the allocators consume.
 
 - `diagnostics`:
@@ -571,7 +571,7 @@ The objects of this class are cloneable with this method.
 ## Examples
 
 ``` r
-periods <- create_periods_t("P10Y", "1990-01-01", "2020-01-01", "2040-01-01")
+periods <- periods_t("P10Y", "1990-01-01", "2020-01-01", "2040-01-01")
 lulc_data <- as_lulc_data_t(data.table::data.table(
   id_run = 0L,
   id_coord = 1:10000,
@@ -588,13 +588,13 @@ bounds <- data.table::data.table(
   is_viable = TRUE
 )
 
-solver <- solve_trans_rates(
+solver <- trans_rate_lp$new(
   lulc_data = lulc_data,
   bounds = bounds,
   periods = periods,
-  targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5)),
-  shapes = NULL
+  targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5))
 )
+solver$solve()
 solver$areas
 #>    id_lulc id_period  area
 #>      <int>     <int> <num>

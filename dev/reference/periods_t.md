@@ -12,7 +12,7 @@ period.
 ``` r
 as_periods_t(x)
 
-create_periods_t(
+periods_t(
   period_length_str = "P10Y",
   start_observed = "1985-01-01",
   end_observed = "2020-01-01",
@@ -76,12 +76,13 @@ A data.table of class "periods_t" with columns:
 - `is_extrapolated`: Whether the period is used for extrapolation
   (`TRUE`) or matched to observations (`FALSE`)
 
+## Details
+
+`periods_t()` builds regular periods of `period_length_str` from
+`start_observed` until `end_extrapolated`, with period 0 at
+`end_observed`.
+
 ## Methods (by generic)
 
 - `print(periods_t)`: Print a periods_t object, passing params to
   data.table print
-
-## Functions
-
-- `create_periods_t()`: Creates a regular `periods_t` table from
-  specifications.

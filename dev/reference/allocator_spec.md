@@ -56,5 +56,5 @@ A specification is a list of class `allocator_spec` with
 
 - `one_period(ctx)`: takes the allocation context
   [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
-  builds and returns the posterior map as a data.table with `id_coord`
-  and `id_lulc`, one row per row of `ctx$anterior`.
+  builds and returns the posterior land use as a data.table with
+  `id_coord` and `id_lulc`, one row per row of `ctx$anterior`.

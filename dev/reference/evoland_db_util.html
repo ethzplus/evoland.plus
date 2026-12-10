@@ -25,6 +25,21 @@ evoland_db and its subclasses."><meta name="robots" content="noindex"></head><bo
     <li><a class="dropdown-item" href="../articles/install-dinamica.html">Installing Dinamica EGO</a></li>
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>
   </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-developer-documentation" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Developer documentation</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation"><li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/README.md">Style guide</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/r.md">R style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/cpp.md">C++ / Rcpp style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/sql.md">SQL style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/prose.md">Prose style</a></li>
+  </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/ethzplus/evoland.plus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -48,9 +63,7 @@ evoland_db and its subclasses."><meta name="robots" content="noindex"></head><bo
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_evoland_db_read_expr</span><span class="op">(</span><span class="va">self</span>, <span class="va">super</span>, <span class="va">table_name</span>, <span class="va">id_run</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">map_evoland</span><span class="op">(</span><span class="va">items</span>, <span class="va">worker_fun</span>, <span class="va">parent_db</span>, compute <span class="op">=</span> <span class="st">"default"</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_evoland_db_read_expr</span><span class="op">(</span><span class="va">self</span>, <span class="va">super</span>, <span class="va">table_name</span>, <span class="va">id_run</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -72,34 +85,10 @@ evoland_db and its subclasses."><meta name="robots" content="noindex"></head><bo
 <dt id="arg-id-run">id_run<a class="anchor" aria-label="anchor" href="#arg-id-run"></a></dt>
 <dd><p>Integer, the run whose lineage is read; <code>NULL</code> reads every run as stored</p></dd>
 
-
-<dt id="arg-items">items<a class="anchor" aria-label="anchor" href="#arg-items"></a></dt>
-<dd><p>A list of items to iterate over</p></dd>
-
-
-<dt id="arg-worker-fun">worker_fun<a class="anchor" aria-label="anchor" href="#arg-worker-fun"></a></dt>
-<dd><p>A function to apply to each item, with signature <code>worker_fun(item, db, ...)</code>.</p></dd>
-
-
-<dt id="arg-parent-db">parent_db<a class="anchor" aria-label="anchor" href="#arg-parent-db"></a></dt>
-<dd><p>An <a href="evoland_db.html">evoland_db</a> instance: passed to the worker in the serial case, and
-giving the catalog and data path the daemons connect to otherwise.</p></dd>
-
-
-<dt id="arg-compute">compute<a class="anchor" aria-label="anchor" href="#arg-compute"></a></dt>
-<dd><p>Name of the mirai compute profile to run on, see <code><a href="https://mirai.r-lib.org/reference/daemons.html" class="external-link">mirai::daemons()</a></code>. The
-default profile, <code>"default"</code>, runs serially while it has no daemons; any other profile
-must have daemons set. <code>NULL</code> always runs serially.</p></dd>
-
-
-<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments passed to <code>worker_fun</code>.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A SQL expression string to read most specific data for slice</p>
-<p>A list of results</p>
     </div>
     <div class="section level2">
     <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a></h2>
@@ -111,15 +100,6 @@ that is not in the registry is run-scoped if its stored metadata carries <code>i
 A table that is not run-scoped, or a read without <code>id_run</code>, falls back to the default
 read expression. Otherwise, the read expression filters for <code>id_run</code> and its lineage,
 taking each slice from the closest run in the lineage that holds it.</p></li>
-<li><p><code>map_evoland()</code>: Apply a worker function to each item, on mirai daemons when
-they are set and serially otherwise, and return the results once all items are done.</p>
-<p>Turn parallelism on with <code><a href="https://mirai.r-lib.org/reference/daemons.html" class="external-link">mirai::daemons()</a></code>, e.g. <code>mirai::daemons(4)</code>, and off with
-<code>mirai::daemons(0)</code>; nothing else changes. With daemons set for <code>compute</code>, each daemon opens
-one connection to the same catalog and data files as <code>parent_db</code> and reuses it for every
-item it is given; evoland.plus must be installed where the daemons run. DuckDB on each
-daemon gets an equal share of its machine's cores, so that the daemons together do not
-oversubscribe it. Without daemons, the worker gets <code>parent_db</code> itself. Workers must not rely
-on anything but the item and the database: an item carries the run it is for.</p></li>
 </ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

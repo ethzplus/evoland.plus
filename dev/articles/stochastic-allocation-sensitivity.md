@@ -15,13 +15,14 @@ contact, but it hides an important property of patch-based allocators:
 pattern can still vary from run to run because allocation is
 stochastic**.
 
-For sensitivity analysis, a single map is therefore not enough. In this
-vignette we will:
+For sensitivity analysis, a single realization is therefore not enough.
+In this vignette we will:
 
 1.  establish a simple synthetic model,
 2.  register 30 allocation realizations in `runs_t`,
 3.  allocate exactly one extrapolated period 30 times,
-4.  compare each extrapolated realization to the last observed map, and
+4.  compare each extrapolated realization to the last observed land use,
+    and
 5.  summarize the results as a **change-frequency heatmap** showing
     where change happens consistently.
 
@@ -50,7 +51,7 @@ the synthetic data, plus a single extrapolated period.
 
 db <- evoland_db$new(path = "stochastic-sensitivity.evolanddb")
 
-db$lulc_meta_t <- create_lulc_meta_t(
+db$lulc_meta_t <- as_lulc_meta_t(
   list(
     forest = list(pretty_name = "Forest"),
     arable = list(pretty_name = "Arable Land"),
@@ -61,13 +62,9 @@ db$lulc_meta_t <- create_lulc_meta_t(
 
 landscape <- synthetic_landscape(n_periods = 3, n_cells = 50)
 
-db$coords_t <- create_coords_t_square(
-  epsg = 3857L,
-  extent = terra::ext(landscape$lulc),
-  resolution = terra::res(landscape$lulc)[1]
-)
+db$coords_t <- as_coords_t(landscape$lulc)
 
-db$periods_t <- create_periods_t(
+db$periods_t <- periods_t(
   period_length_str = "P10Y",
   start_observed = "1995-01-01",
   end_observed = "2020-01-01",
@@ -94,7 +91,7 @@ plot(landscape$lulc, nc = 3, col = lulc_palette)
 ``` r
 
 db$lulc_data_t <-
-  extract_using_coords_t(landscape$lulc, db$coords_t)[,
+  terra::extract(landscape$lulc, db$coords_t)[,
     .(
       id_run = 0L,
       id_coord,
@@ -120,9 +117,10 @@ plot(landscape$drivers, nc = 3)
 
 ``` r
 
-drivers_at_coords <- extract_using_coords_t(landscape$drivers, db$coords_t)
+drivers_at_coords <- terra::extract(landscape$drivers, db$coords_t)
 for (driver in names(landscape$drivers)) {
-  db$add_predictor(
+  add_predictor(
+    db,
     pred_data_raw = drivers_at_coords[layer == driver, .(id_coord, id_period = 0L, value)],
     name = driver,
     fill_value = 0
@@ -136,7 +134,7 @@ Code
 
 ``` r
 
-db$add_predictor_neighbors(distance_breaks = c(0, 300, 1000))
+add_predictor_neighbors(db, distance_breaks = c(0, 300, 1000))
 ```
 
 Messages
@@ -155,21 +153,17 @@ predictors per transition. These will then be used to train models.
 
 ``` r
 
-db$trans_meta_t <- create_trans_meta_t(db)
-db$trans_viability_t <- create_trans_viability_t(
+db$trans_meta_t <- derive_trans_meta_t(db)
+db$trans_viability_t <- derive_trans_viability_t(
   db,
   min_cardinality_abs = 20,
   exclude_anterior = 4 # exclude immutable class
 )
 
-db$set_full_trans_preds()
-```
+db$trans_preds_t <- derive_trans_preds_t(db)
 
-    [1] 44
-
-``` r
-
-trans_pred_scored <- db$get_pred_filter_score(
+trans_pred_scored <- derive_trans_preds_t(
+  db,
   filter = mlr3filters::FilterImportance$new(
     learner = mlr3::lrn("classif.rpart")
   )
@@ -199,7 +193,7 @@ to assess their goodness of fit.
 
 ``` r
 
-trans_models <- db$fit_full_models(learner = mlr3::lrn("classif.rpart"))
+trans_models <- fit_full_models(db, learner = mlr3::lrn("classif.rpart"))
 ```
 
 ``` r
@@ -235,7 +229,7 @@ which every run of the ensemble inherits:
 ``` r
 
 db$trans_viability_t <-
-  db$trans_meta_v()[
+  trans_meta_v(db)[
     is_viable == TRUE & !id_trans %in% modeled_trans,
     .(id_run = 0L, id_trans, is_viable = FALSE)
   ] |>
@@ -250,8 +244,8 @@ last observed period, carried forward.
 
 ``` r
 
-db$trans_rates_t <- db$get_obs_trans_rates()[id_period == 3L][, id_period := 4L][]
-db$alloc_params_t <- db$create_alloc_params_t()
+db$trans_rates_t <- derive_trans_rates_t(db)[id_period == 3L][, id_period := 4L][]
+db$alloc_params_t <- derive_alloc_params_t(db)
 ```
 
 Messages
@@ -327,13 +321,13 @@ lineage that allocation reads from and the `id_run` stamped on the
 results it writes – with R’s random number generator seeded from that
 run’s `rng_seed` and the period. Each realization can therefore be
 replayed from the database alone, and allocating a run again, alone or
-with others, gives the same map. Since every run branches off the base
-run in period 4 and holds no inputs of its own, all runs share their
-parent’s transition potentials and allocation context: both are prepared
-once, and each run is allocated on them in turn. With mirai daemons set
-(e.g. `mirai::daemons(4)`), the runs are spread over them. Because only
-the seed changes between iterations, the resulting maps differ purely
-through allocation stochasticity.
+with others, gives the same land use. Since every run branches off the
+base run in period 4 and holds no inputs of its own, all runs share
+their parent’s transition potentials and allocation context: both are
+prepared once, and each run is allocated on them in turn. With mirai
+daemons set (e.g. `mirai::daemons(4)`), the runs are spread over them.
+Because only the seed changes between iterations, the resulting land use
+differs purely through allocation stochasticity.
 
 ``` r
 
@@ -400,23 +394,25 @@ change_maps <-
       mode_simulated = id_lulc_simulated |> tabulate() |> which.max() |> as.double()
     ),
     by = .(id_coord)
+  ][
+    db$coords_t,
+    on = .(id_coord),
+    .(lon, lat, n_changed, p_changed, observed, mode_simulated)
   ] |>
-  data.table::melt(id.vars = "id_coord") |>
-  tabular_to_raster(coords = db$coords_minimal, value_col = "value")
+  terra::rast(type = "xyz", crs = "EPSG:3857")
 ```
 
-The chunk above melts these four per-cell summaries into long form and
-rasterizes them with
-[`tabular_to_raster()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_terra.md),
-producing one map layer per statistic. Below we plot the
-change-frequency layer as a heatmap.
+The chunk above joins these four per-cell summaries to the coordinates
+and rasterizes them with terra’s `rast(type = "xyz")`, producing one map
+layer per statistic. Below we plot the change-frequency layer as a
+heatmap.
 
 ## 9 Heatmap of stochastic change consistency
 
 ``` r
 
 plot(
-  change_maps$variable_p_variable_changed,
+  change_maps$p_changed,
   main = "Share of runs in which a cell changes class"
 )
 ```
@@ -446,8 +442,9 @@ realizations into a short looping animation – one frame per run.
 ``` r
 
 realisation_rasters <-
-  simulated_extrap |>
-  tabular_to_raster(coords = db$coords_minimal, value_col = "id_lulc_simulated")
+  db$fetch("lulc_data_t", id_run = NULL, where = "id_run > 0 and id_period = 4") |>
+  as_lulc_data_t() |>
+  terra::rast(coords = db$coords_t)
 
 # one plot per layer -> one GIF frame per realization
 for (i in seq_len(terra::nlyr(realisation_rasters))) {
@@ -485,8 +482,12 @@ urban_frequency <-
       p_urban = mean(id_lulc_simulated == 3L) # urban id
     ),
     by = .(id_coord)
+  ][
+    db$coords_t,
+    on = .(id_coord),
+    .(lon, lat, p_urban)
   ] |>
-  tabular_to_raster(db$coords_minimal, value_col = "p_urban")
+  terra::rast(type = "xyz", crs = "EPSG:3857")
 
 plot(
   urban_frequency,
@@ -519,7 +520,7 @@ replicates per parameter set.
 
 Repeated allocation changes the interpretation of the model output:
 
-- one extrapolated map is a **draw**,
+- one extrapolated land use is a **draw**,
 - the stack of 30 realizations is an **ensemble**, and
 - the heatmap of change frequency is a compact way to communicate
   **where the ensemble is robust and where it is uncertain**.

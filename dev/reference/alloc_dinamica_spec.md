@@ -3,9 +3,9 @@
 Allocation with [Dinamica EGO](https://dinamicaego.com/)'s expander and
 patcher (`AllocateTransitions`), run as an external program, see the
 `install-dinamica` vignette. Each period's inputs are written to a
-working directory: the anterior map, one probability map per viable
-transition (the adjusted potentials), the transition rates, and the
-expansion and patcher tables from `alloc_params_t` (`frac_expander`,
+working directory: the anterior land use, one probability raster per
+viable transition (the adjusted potentials), the transition rates, and
+the expansion and patcher tables from `alloc_params_t` (`frac_expander`,
 `mean_patch_size`, `patch_size_variance`, `patch_isometry`).
 
 [`check_dinamica()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_dinamica.md)
@@ -18,9 +18,8 @@ use a built-in seed instead of a time-based one. Together with running
 single-threaded (`-processors=1`, `-disable-parallel-functors`,
 `-disable-parallel-map-load`, `-disable-parallel-steps`), it still does
 not make a run reproducible: as of Dinamica 8.14.1, the same inputs give
-a different allocation on each run. These options can be passed to
-[`exec_dinamica()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_dinamica.md)
-as `additional_args`.
+a different allocation on each run. evoland.plus does not pass these
+options.
 
 ## Usage
 

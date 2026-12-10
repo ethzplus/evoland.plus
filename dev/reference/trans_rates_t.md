@@ -3,24 +3,25 @@
 Creates a trans_rates_t table that stores transition rates for each
 transition type in each time period. For observed periods, rates
 describe the change that happened; for extrapolated periods, they
-prescribe the change allocation has to produce. Future rates can be
-extrapolated with a linear regression (`extrapolate_trans_rates()`) or
-derived from target class shares or areas with a linear program
-([`solve_trans_rates()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_solver.md)).
+prescribe the change allocation has to produce. `derive_trans_rates_t()`
+finds both for a run.
 
 ## Usage
 
 ``` r
 as_trans_rates_t(x)
 
-get_obs_trans_rates(self, id_run = 0L)
-
-extrapolate_trans_rates(obs_rates, periods)
+derive_trans_rates_t(
+  db,
+  id_run = 0L,
+  method = c("observed", "trend", "demand"),
+  ...
+)
 
 # S3 method for class 'trans_rates_t'
 print(x, nrow = 10, ...)
 
-trans_rate_areas(lulc_data, rates, trans_meta)
+trans_rate_areas(db, id_run = 0L)
 ```
 
 ## Arguments
@@ -29,50 +30,32 @@ trans_rate_areas(lulc_data, rates, trans_meta)
 
   A list or data.frame coercible to a data.table
 
-- self:
+- db:
 
-  a DB instance
+  An
+  [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
+  instance
 
 - id_run:
 
   Integer; the run whose land use is read, through its lineage, and
   whose `id_run` the rates carry
 
-- obs_rates:
+- method:
 
-  A trans_rates_t table of observed transition rates for historical
-  periods
+  One of `"observed"`, `"trend"` or `"demand"`, see Deriving rates
 
-- periods:
+- ...:
 
-  A periods_t table with is_extrapolated = TRUE for future periods
+  For `derive_trans_rates_t(method = "demand")`, `targets`, `shapes` and
+  solver options, see Deriving rates; for
+  [`print()`](https://rdrr.io/r/base/print.html), passed to
+  [data.table::print.data.table](https://rdrr.io/pkg/data.table/man/print.data.table.html)
 
 - nrow:
 
   see
   [data.table::print.data.table](https://rdrr.io/pkg/data.table/man/print.data.table.html)
-
-- ...:
-
-  passed to
-  [data.table::print.data.table](https://rdrr.io/pkg/data.table/man/print.data.table.html)
-
-- lulc_data:
-
-  A
-  [lulc_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.md)
-  for a single `id_run`; the areas of its last period are the state the
-  replay starts from.
-
-- rates:
-
-  A trans_rates_t table for a single `id_run`.
-
-- trans_meta:
-
-  A
-  [trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
-  table, resolving `id_trans` to a pair of classes.
 
 ## Value
 
@@ -95,19 +78,18 @@ A data.table of class "trans_rates_t" with columns:
 
 `trans_rate_areas()` returns a data.table with `id_lulc`, `id_period`
 and `area`; `id_period` is the period whose *state* the area describes,
-so the initial state carries the last period of `lulc_data`.
+so the initial state carries the last observed period.
 
 ## Details
 
 `rate` is the quantity of change:
 [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
 changes `round(rate * n_anterior)` cells of each transition, with
-`n_anterior` taken from the anterior map it allocates from. `count` is
-for reporting only: the observed number of transitioning cells for
-observed periods, the planned number for rates solved by
-[`solve_trans_rates()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_solver.md),
-and `NA` for rates extrapolated by regression, whose count depends on
-the map they will be applied to.
+`n_anterior` taken from the anterior land use it allocates from. `count`
+is for reporting only: the observed number of transitioning cells for
+observed periods, the planned number for `method = "demand"`, and `NA`
+for `method = "trend"`, whose count depends on the land use the rates
+will be applied to.
 
 ## Methods (by generic)
 
@@ -116,20 +98,53 @@ the map they will be applied to.
 
 ## Functions
 
-- `get_obs_trans_rates()`: Calculate observed transition rates from
-  historical data. For each period and transition type, calculates the
-  rate as the proportion of id_lulc_anterior cells that transitioned to
-  id_lulc_posterior.
+- `trans_rate_areas()`: Replay the committed rates of a run's
+  extrapolated periods forward from its last observed land use, to
+  recover the class areas they imply. Transitions without a rate are
+  implied to be zero, so the residual `1 - sum(rate)` of each class
+  persists. This is what makes a solved trajectory recoverable from a
+  trans_rates_t alone, and therefore comparable against the areas an
+  allocation run actually realised.
 
-- `extrapolate_trans_rates()`: Return future transition rates using
-  linear regression. For each id_run + id_trans, fits a linear model of
-  rate vs period number and extrapolates to future periods. Negative
-  predicted rates are set to 0. The extrapolated rows have no `count`:
-  it depends on the anterior map the rate will be applied to.
+## Deriving rates
 
-- `trans_rate_areas()`: Replay a rate table forward from an observed
-  state to recover the class areas it implies. Transitions not recorded
-  in `rates` are implied to be zero, so the residual `1 - sum(rate)` of
-  each class persists. This is what makes a solved trajectory
-  recoverable from a trans_rates_t alone, and therefore comparable
-  against the areas an allocation run actually realised.
+`derive_trans_rates_t()` returns the rates of a run, ready to commit.
+The observed rates are, per period and transition, the share of the
+cells of `id_lulc_anterior` that turned into `id_lulc_posterior`, in the
+observed periods of the run's land use. `method` chooses whether and how
+the extrapolated periods get rates too:
+
+- `"observed"`: the observed rates only.
+
+- `"trend"`: the observed rates, and per transition a linear regression
+  of the rate on the mid date of the period, extrapolated to the
+  extrapolated periods. Negative predictions are set to 0. The
+  regressions are independent of each other and take no scenario.
+
+- `"demand"`: the observed rates, and the rates a linear program finds
+  to take the landscape from its last observed state to class `targets`
+  over the extrapolated periods, staying within the envelope of observed
+  rates where the targets allow; see
+  [trans_rates_solver](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_solver.md).
+  The solver's diagnostics, how far it departed from the targets and
+  from observed history, are attached to the result as the attribute
+  `"diagnostics"` (see `diagnostics` in
+  [trans_rate_lp](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rate_lp.md)).
+  Committing the rates discards them.
+
+The `...` of `method = "demand"` carry the scenario, everything else
+comes from `db`:
+
+- `targets`: a data.table with `id_lulc` and either `area` (cells) or
+  `share` (of the landscape), for every class of the last observed
+  period.
+
+- `shapes`: a data.table with `id_lulc` and `shape`, the elicited
+  trajectory per class; `NULL` (the default) for none.
+
+- the solver options of
+  [trans_rate_lp](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rate_lp.md),
+  such as the penalty weights, `monotone`, `terminal_band` and
+  `max_reachability_ratio`.
+
+`"observed"` and `"trend"` take no `...`.

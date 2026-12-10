@@ -12,18 +12,18 @@ so they follow the LULC data of every period a run allocates.
 ## Usage
 
 ``` r
-add_predictor_neighbors(self, distance_breaks = c(0, 100, 500, 1000))
+add_predictor_neighbors(db, distance_breaks = c(0, 100, 500, 1000))
 
-neighbor_counts_v(self, id_period, id_run = 0L)
+neighbor_counts_v(db, id_period, id_run = 0L)
 ```
 
 ## Arguments
 
-- self:
+- db:
 
   An
   [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
-  object
+  instance
 
 - distance_breaks:
 

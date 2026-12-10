@@ -15,11 +15,12 @@ EGO](https://dinamicaego.com/).
 - `R/ducklake_db.R`, `R/ducklake_db_utils.R`: generic DuckLake-backed DB
   layer
 - `R/evoland_db.R`, `R/evoland_db_util.R`, `R/evoland_db_views.R`:
-  domain DB and views (inherits ducklake_db); register new methods using
-  `create_method_binding` in `evoland_db` constructor
+  domain DB (inherits ducklake_db) with its table bindings and
+  parameterless views, and the views that take parameters
 - `R/*_t.R`: table type definitions (`as_*_t` constructors)
 - `R/util*.R`: internal helpers
-- `R/*.R` (remaining): domain logic (allocation, filtering, modelling)
+- `R/*.R` (remaining): domain logic (allocation, filtering, modelling),
+  as functions taking the database first
 - `src/`: Rcpp / C++ code
 - `inst/tinytest/`: tests
 - `inst/dinamica_models/`: Dinamica EGO models
@@ -77,7 +78,7 @@ creating a new one. Tests that need a longer series of manipulations of
 the database (fitting models, allocating periods, evaluating runs)
 belong in `test_integ_*.R`.
 
-- Test the full package using `R -e "tinytest::build_test_install()"`.
+- Test the full package using `R -e "tinytest::build_install_test()"`.
 - Test individual files using
   `R -e "pkgload::load_all(); tinytest::run_test_file('inst/tinytest/somefile.R')"`
 
@@ -135,16 +136,34 @@ headers when the code should also compile as a standalone program.
     inherits (`inherit_by`). The specs are collected in `EVOLAND_SCHEMA`
     (`R/evoland_db.R`); constructors, validation, help pages and the ER
     diagram read them.
+
   - Because the catalog may be read and written from external tools, it
     should be considered part of the API. Schema changes should be
     avoided as much as possible.
+
   - After changing a table’s spec, regenerate the ER diagram and the
     column tables in `devdocs/design/database.md` with
     `Rscript devdocs/er_diagram.R`, and the help pages with roxygen; CI
     fails if the diagram is out of date.
-  - Ad-hoc views are suffixed `_v` and generally exposed as active
-    bindings, or as methods if they are parameterized.
-  - Every new method must be added in `R/evoland_db.R` and *not* with
-    `$set`. This is because the roxygen documentation routine for R6
-    objects relies on all documentation being available in a single
-    file.
+
+  - Ad-hoc views are suffixed `_v` and exposed as active bindings, or as
+    functions taking the database first if they are parameterized.
+
+  - Everything else is an exported function, defined next to the table
+    it works on; don’t add methods to `evoland_db` for it. Its name says
+    what it does (details in `devdocs/style/r.md`):
+
+    | What it does | Form |
+    |----|----|
+    | Build a table from R objects, without a database | `as_*_t(x)`, an S3 generic on `x` |
+    | Build a table from parameters, without a database | `*_t(...)`, e.g. [`periods_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/periods_t.md) |
+    | Derive a table from the database, for the caller to commit | `derive_*_t(db, ...)` |
+    | Fit models, for the caller to commit | `fit_*_models(db, ...)` |
+    | Read derived data that is never stored | `*_v(db, ...)` |
+    | Run a workflow step that writes to the database | `add_*()`, `predict_*()`, [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md) |
+    | Convert to or from another package’s type | that package’s generic |
+
+  - Declare every member of `evoland_db` in its class body in
+    `R/evoland_db.R`, *not* with `$set`. This is because the roxygen
+    documentation routine for R6 objects relies on all documentation
+    being available in a single file.

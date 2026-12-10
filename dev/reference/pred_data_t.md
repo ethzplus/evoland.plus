@@ -14,24 +14,20 @@ as_pred_data_t(x)
 # S3 method for class 'pred_data_t'
 print(x, nrow = 10, ...)
 
-pred_data_available_v(self)
+pred_data_available_v(db)
 
 pred_wide_train_v(
-  self,
-  private,
+  db,
   id_trans,
   id_pred,
   id_period_anterior = NULL,
   id_run = 0L
 )
 
-pred_wide_predict_v(self, id_trans, id_period_anterior, id_run = 0L)
-
-set_pred_coltypes(result, pred_meta_t)
+pred_wide_predict_v(db, id_trans, id_period_anterior, id_run = 0L)
 
 add_predictor(
-  self,
-  private,
+  db,
   pred_data_raw,
   name,
   fill_value,
@@ -60,14 +56,11 @@ add_predictor(
   passed to
   [data.table::print.data.table](https://rdrr.io/pkg/data.table/man/print.data.table.html)
 
-- self, :
+- db:
 
+  An
   [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
-  instance to query
-
-- private:
-
-  The private fields of `self`
+  instance
 
 - id_trans:
 
@@ -88,15 +81,6 @@ add_predictor(
 - id_run:
 
   Integer; the run the predictor data are written under
-
-- result:
-
-  data.table with predictor columns named `id_pred_{n}`
-
-- pred_meta_t:
-
-  see
-  [pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
 
 - pred_data_raw:
 
@@ -136,7 +120,7 @@ add_predictor(
 
   opt. list of lists: each list containing one `url` and a `md5sum`
   field, see
-  [`create_pred_meta_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
+  [`as_pred_meta_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
   and
   [`download_and_verify()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_download.md)
 
@@ -170,30 +154,24 @@ one column per predictor (`id_pred_{n}`), ordered by id_coord and
 id_period_anterior so that subsampling and order-sensitive learners
 replay
 
-## Methods (by generic)
+## Details
 
-- `print(pred_data_t)`: Print a pred_data_t object, passing params to
-  data.table print
+[`print()`](https://rdrr.io/r/base/print.html): Print a pred_data_t
+object, passing params to data.table print
 
-## Functions
+`pred_data_available_v()`: Check if predictor data is complete, i.e.
+each entry in
+[pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
+is either present in period 0 or for all other periods for a given run.
+Neighbor predictors are left out, see
+[neighbor_predictors](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md).
 
-- `pred_data_available_v()`: Check if predictor data is complete, i.e.
-  each entry in
-  [pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
-  is either present in period 0 or for all other periods for a given
-  run. Neighbor predictors are left out, see
-  [neighbor_predictors](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md).
+`pred_wide_train_v()`: Get transitions along with their predictor data
+in a wide data.table
 
-- `pred_wide_train_v()`: Get transitions along with their predictor data
-  in a wide data.table
+`pred_wide_predict_v()`: Get predictor data in a wide data.table for
+transition potential prediction (cols `id_coord, id_pred_{n}`)
 
-- `pred_wide_predict_v()`: Get predictor data in a wide data.table for
-  transition potential prediction (cols `id_coord, id_pred_{n}`)
-
-- `set_pred_coltypes()`: In-place casting of predictor columns to their
-  correct data types based on pred_meta_t; also fills NA values with
-  fill_value from pred_meta_t if specified
-
-- `add_predictor()`: Add a predictor to the database, given a data.table
-  with columns `id_coord`, `id_period`, and `value` (predictor value),
-  under `id_run`.
+`add_predictor()`: Add a predictor to the database, given a data.table
+with columns `id_coord`, `id_period`, and `value` (predictor value),
+under `id_run`.

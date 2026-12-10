@@ -6,20 +6,20 @@ was observed. The table is the same for all runs: `id_trans` identifies
 a pair of anterior and posterior classes in every run. Whether a
 transition is viable for modelling is stored per run in
 [trans_viability_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_viability_t.md);
-`db$trans_meta_v(id_run)` returns this table with the viability resolved
-for a run, in a column `is_viable`.
+`trans_meta_v(db, id_run)` returns this table with the viability
+resolved for a run, in a column `is_viable`.
 
 ## Usage
 
 ``` r
 as_trans_meta_t(x)
 
-create_trans_meta_t(db, id_run = 0L)
+derive_trans_meta_t(db, id_run = 0L)
 
 # S3 method for class 'trans_meta_t'
 print(x, nrow = 10, ...)
 
-trans_meta_v(self, id_run = 0L)
+trans_meta_v(db, id_run = 0L)
 ```
 
 ## Arguments
@@ -36,7 +36,7 @@ trans_meta_v(self, id_run = 0L)
 
 - id_run:
 
-  Integer, the run whose land use data (`create_trans_meta_t()`) or
+  Integer, the run whose land use data (`derive_trans_meta_t()`) or
   viability overrides (`trans_meta_v()`) are read, through its lineage
 
 - nrow:
@@ -48,12 +48,6 @@ trans_meta_v(self, id_run = 0L)
 
   passed to
   [data.table::print.data.table](https://rdrr.io/pkg/data.table/man/print.data.table.html)
-
-- self:
-
-  An
-  [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
-  instance
 
 ## Value
 
@@ -79,8 +73,8 @@ A data.table of class "trans_meta_t" with columns:
 
 The usual workflow derives both tables from the observed transitions:
 
-    db$trans_meta_t <- create_trans_meta_t(db)
-    db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
+    db$trans_meta_t <- derive_trans_meta_t(db)
+    db$trans_viability_t <- derive_trans_viability_t(db, min_cardinality_abs = 5L)
 
 ## Methods (by generic)
 
@@ -89,9 +83,9 @@ The usual workflow derives both tables from the observed transitions:
 
 ## Functions
 
-- `create_trans_meta_t()`: Calculate the transition metadata from the
+- `derive_trans_meta_t()`: Calculate the transition metadata from the
   transitions observed in the land use data of a run
-  (`db$trans_v(id_run)`). `id_trans` numbers the transitions in the
+  (`trans_v(db, id_run)`). `id_trans` numbers the transitions in the
   order of their classes.
 
 - `trans_meta_v()`: The transition metadata with `is_viable` resolved

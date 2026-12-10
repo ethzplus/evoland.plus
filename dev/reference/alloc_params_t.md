@@ -19,9 +19,7 @@ isometry_from_elongation(
   clamp = TRUE
 )
 
-compute_alloc_params_single(lulc_ant, lulc_post, id_lulc_ant, id_lulc_post)
-
-create_alloc_params_t(self, id_period_post = NULL, id_run = 0L)
+derive_alloc_params_t(db, id_period_post = NULL, id_run = 0L)
 ```
 
 ## Arguments
@@ -54,26 +52,11 @@ create_alloc_params_t(self, id_period_post = NULL, id_run = 0L)
   Logical, whether to clamp values outside the curve range to min/max or
   to return NA
 
-- lulc_ant:
+- db:
 
-  SpatRast with LULC data for the anterior (earlier) period
-
-- lulc_post:
-
-  SpatRast with LULC data for the posterior (later) period
-
-- id_lulc_ant:
-
-  Integer ID of the anterior LULC class
-
-- id_lulc_post:
-
-  Integer ID of the posterior LULC class
-
-- self:
-
+  An
   [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
-  instance to query
+  instance
 
 - id_period_post:
 
@@ -117,22 +100,6 @@ A data.table of class "alloc_params_t" with columns:
 - `frac_patcher`: Fraction of transition cells forming new patches, in
   \[0, 1\]
 
-A named list with allocation parameters:
-
-- mean_patch_size: Mean area of patches (cell units)
-
-- patch_size_variance: Variance of patch area (cell units)
-
-- patch_elongation: Mean patch elongation (raw, range 0–1)
-
-- patch_isometry: Dinamica isometry derived from elongation
-
-- frac_expander: Fraction of transition cells adjacent to old patches in
-  \[0, 1\]
-
-- frac_patcher: Fraction of transition cells forming new patches in \[0,
-  1\]
-
 ## Methods (by generic)
 
 - `print(alloc_params_t)`: Print a alloc_params_t object, passing params
@@ -144,11 +111,7 @@ A named list with allocation parameters:
   "isometry" patcher parameter, c.f. fig. 3.10 in Mazy, 2022
   https://theses.hal.science/tel-04382012v1
 
-- `compute_alloc_params_single()`: Compute allocation parameters for a
-  single transition and period pair. This is an internal function used
-  by `create_alloc_params_t`.
-
-- `create_alloc_params_t()`: Estimate allocation parameters for each
+- `derive_alloc_params_t()`: Estimate allocation parameters for each
   viable transition from the observed periods, averaged across period
   pairs, and return them for `id_run`. Only the best estimate is
   returned: how to perturb it, e.g. to probe the sensitivity of an

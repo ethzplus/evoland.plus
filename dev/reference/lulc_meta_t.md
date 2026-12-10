@@ -7,9 +7,7 @@ classes.
 ## Usage
 
 ``` r
-as_lulc_meta_t(x)
-
-create_lulc_meta_t(lulc_class_spec)
+as_lulc_meta_t(x, ...)
 
 # S3 method for class 'lulc_meta_t'
 print(x, nrow = 10, ...)
@@ -19,21 +17,19 @@ print(x, nrow = 10, ...)
 
 - x:
 
-  List-like coercible to `lulc_meta_t` via
+  A table of land use classes, or anything
   [`data.table::as.data.table()`](https://rdrr.io/pkg/data.table/man/as.data.table.html)
-
-- lulc_class_spec:
-
-  A named list of land use class specifications, see examples
-
-- nrow:
-
-  see
-  [data.table::print.data.table](https://rdrr.io/pkg/data.table/man/print.data.table.html)
+  turns into one; or a named list of land use class specifications, each
+  a list, numbered in their order, see examples.
 
 - ...:
 
   passed to
+  [data.table::print.data.table](https://rdrr.io/pkg/data.table/man/print.data.table.html)
+
+- nrow:
+
+  see
   [data.table::print.data.table](https://rdrr.io/pkg/data.table/man/print.data.table.html)
 
 ## Value
@@ -57,15 +53,10 @@ A data.table of class "lulc_meta_t" with columns:
 - `print(lulc_meta_t)`: Print an lulc_meta_t object, passing params to
   data.table print
 
-## Functions
-
-- `create_lulc_meta_t()`: Creates a lulc_meta_t table from land use
-  class specifications
-
 ## Examples
 
 ``` r
-create_lulc_meta_t(list(
+as_lulc_meta_t(list(
   forest = list(
     pretty_name = "Dense Forest",
     description = "Mature, dense forest cover",

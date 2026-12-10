@@ -3,12 +3,12 @@
 LULC data: one row per observed transition type, with how often it was observed.
 The table is the same for all runs: id_trans identifies a pair of anterior and
 posterior classes in every run. Whether a transition is viable for modelling is
-stored per run in trans_viability_t; db$trans_meta_v(id_run) returns this table
+stored per run in trans_viability_t; trans_meta_v(db, id_run) returns this table
 with the viability resolved for a run, in a column is_viable."><meta property="og:description" content="Creates a trans_meta_t table based on observed land use transitions in the
 LULC data: one row per observed transition type, with how often it was observed.
 The table is the same for all runs: id_trans identifies a pair of anterior and
 posterior classes in every run. Whether a transition is viable for modelling is
-stored per run in trans_viability_t; db$trans_meta_v(id_run) returns this table
+stored per run in trans_viability_t; trans_meta_v(db, id_run) returns this table
 with the viability resolved for a run, in a column is_viable."><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -33,6 +33,21 @@ with the viability resolved for a run, in a column is_viable."><meta name="robot
     <li><a class="dropdown-item" href="../articles/install-dinamica.html">Installing Dinamica EGO</a></li>
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>
   </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-developer-documentation" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Developer documentation</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation"><li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/README.md">Style guide</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/r.md">R style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/cpp.md">C++ / Rcpp style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/sql.md">SQL style</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/style/prose.md">Prose style</a></li>
+  </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/ethzplus/evoland.plus/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -54,7 +69,7 @@ with the viability resolved for a run, in a column is_viable."><meta name="robot
 LULC data: one row per observed transition type, with how often it was observed.
 The table is the same for all runs: <code>id_trans</code> identifies a pair of anterior and
 posterior classes in every run. Whether a transition is viable for modelling is
-stored per run in <a href="trans_viability_t.html">trans_viability_t</a>; <code>db$trans_meta_v(id_run)</code> returns this table
+stored per run in <a href="trans_viability_t.html">trans_viability_t</a>; <code>trans_meta_v(db, id_run)</code> returns this table
 with the viability resolved for a run, in a column <code>is_viable</code>.</p>
     </div>
 
@@ -62,12 +77,12 @@ with the viability resolved for a run, in a column <code>is_viable</code>.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">as_trans_meta_t</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">create_trans_meta_t</span><span class="op">(</span><span class="va">db</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span>
+<span><span class="fu">derive_trans_meta_t</span><span class="op">(</span><span class="va">db</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'trans_meta_t'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, nrow <span class="op">=</span> <span class="fl">10</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">trans_meta_v</span><span class="op">(</span><span class="va">self</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">trans_meta_v</span><span class="op">(</span><span class="va">db</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -83,7 +98,7 @@ with the viability resolved for a run, in a column <code>is_viable</code>.</p>
 
 
 <dt id="arg-id-run">id_run<a class="anchor" aria-label="anchor" href="#arg-id-run"></a></dt>
-<dd><p>Integer, the run whose land use data (<code>create_trans_meta_t()</code>) or viability
+<dd><p>Integer, the run whose land use data (<code>derive_trans_meta_t()</code>) or viability
 overrides (<code>trans_meta_v()</code>) are read, through its lineage</p></dd>
 
 
@@ -93,10 +108,6 @@ overrides (<code>trans_meta_v()</code>) are read, through its lineage</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>passed to <a href="https://rdrr.io/pkg/data.table/man/print.data.table.html" class="external-link">data.table::print.data.table</a></p></dd>
-
-
-<dt id="arg-self">self<a class="anchor" aria-label="anchor" href="#arg-self"></a></dt>
-<dd><p>An <a href="evoland_db.html">evoland_db</a> instance</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -111,8 +122,8 @@ overrides (<code>trans_meta_v()</code>) are read, through its lineage</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The usual workflow derives both tables from the observed transitions:</p>
-<p></p><div class="sourceCode r"><pre><code><span><span class="va">db</span><span class="op">$</span><span class="va">trans_meta_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_meta_t.html">create_trans_meta_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span>
-<span><span class="va">db</span><span class="op">$</span><span class="va">trans_viability_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_viability_t.html">create_trans_viability_t</a></span><span class="op">(</span><span class="va">db</span>, min_cardinality_abs <span class="op">=</span> <span class="fl">5L</span><span class="op">)</span></span></code></pre><p></p></div>
+<p></p><div class="sourceCode r"><pre><code><span><span class="va">db</span><span class="op">$</span><span class="va">trans_meta_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_meta_t.html">derive_trans_meta_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">trans_viability_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_viability_t.html">derive_trans_viability_t</a></span><span class="op">(</span><span class="va">db</span>, min_cardinality_abs <span class="op">=</span> <span class="fl">5L</span><span class="op">)</span></span></code></pre><p></p></div>
     </div>
     <div class="section level2">
     <h2 id="methods-by-generic-">Methods (by generic)<a class="anchor" aria-label="anchor" href="#methods-by-generic-"></a></h2>
@@ -122,8 +133,8 @@ overrides (<code>trans_meta_v()</code>) are read, through its lineage</p></dd>
     <div class="section level2">
     <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a></h2>
 
-<ul><li><p><code>create_trans_meta_t()</code>: Calculate the transition metadata from the transitions observed
-in the land use data of a run (<code>db$trans_v(id_run)</code>). <code>id_trans</code> numbers the transitions in
+<ul><li><p><code>derive_trans_meta_t()</code>: Calculate the transition metadata from the transitions observed
+in the land use data of a run (<code>trans_v(db, id_run)</code>). <code>id_trans</code> numbers the transitions in
 the order of their classes.</p></li>
 <li><p><code>trans_meta_v()</code>: The transition metadata with <code>is_viable</code> resolved for a run,
 see <a href="trans_viability_t.html">trans_viability_t</a></p></li>

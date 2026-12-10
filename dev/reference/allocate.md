@@ -1,9 +1,9 @@
 # Allocate land use change
 
-*Allocation* places the projected quantity of change on the map: for
-each period, it turns the land use at the start of the period (the
-*anterior* map) into the land use at its end (the *posterior* map),
-given the transition potentials and the demanded transition rates.
+*Allocation* places the projected quantity of change in space: for each
+period, it turns the land use at the start of the period (the *anterior*
+land use) into the land use at its end (the *posterior* land use), given
+the transition potentials and the demanded transition rates.
 
 `allocate()` runs a contiguous sequence of periods for one or more runs.
 For each period it
@@ -12,25 +12,25 @@ For each period it
     them yet, see
     [`predict_trans_pot()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md);
 
-2.  builds the allocation context: the anterior map, the
+2.  builds the allocation context: the anterior land use, the
     allocation-ready potentials
-    ([`adjusted_trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db_views.md)),
+    ([`trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_v.md)),
     the viable transitions, the quantity of change per transition and
     the allocation parameters;
 
 3.  hands the context to the allocator, once per run, which returns the
-    posterior map;
+    posterior land use;
 
-4.  commits the maps of all runs to `lulc_data_t`, in which the neighbor
-    predictors of the next period are counted, see
+4.  commits the land use of all runs to `lulc_data_t`, in which the
+    neighbor predictors of the next period are counted, see
     [neighbor_predictors](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md).
 
 `allocate_one_period()` runs steps 1-3 for one period and returns the
-maps without committing them. Use it to write your own loop: edit
+land use without committing it. Use it to write your own loop: edit
 `trans_pot_t` between prediction and allocation (e.g. theory-driven
-shifts in potential due to policy interventions), edit the allocated map
-afterwards, or draw an ensemble of single-period realisations. Commit
-the map with `db$commit(x, "lulc_data_t", method = "upsert")`.
+shifts in potential due to policy interventions), edit the allocated
+land use afterwards, or draw an ensemble of single-period realisations.
+Commit it with `db$commit(x, "lulc_data_t", method = "upsert")`.
 
 The allocator is one of
 [`alloc_clumpy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_clumpy_spec.md)
@@ -98,11 +98,12 @@ allocate_one_period(
 - id_run:
 
   Integer vector of distinct runs to allocate. Each reads its anterior
-  map, demand and allocation parameters through its lineage, and its
-  allocated maps are written under it. For `allocate_one_period()`,
-  several runs must share their ancestor `potentials_ancestor`
-  generations up, and are all allocated on the context read under that
-  ancestor: their own rates and allocation parameters are not read.
+  land use, demand and allocation parameters through its lineage, and
+  its allocated land use is written under it. For
+  `allocate_one_period()`, several runs must share their ancestor
+  `potentials_ancestor` generations up, and are all allocated on the
+  context read under that ancestor: their own rates and allocation
+  parameters are not read.
 
 - force_predict:
 
@@ -126,7 +127,7 @@ allocate_one_period(
 
   Name of the mirai compute profile to allocate the runs of a period on,
   see
-  [`map_evoland()`](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db_util.md).
+  [`map_evoland()`](https://ethzplus.github.io/evoland.plus/dev/reference/map_evoland.md).
 
 - id_period_post:
 
@@ -148,7 +149,7 @@ allocate_one_period(
 `allocate()`: called for its side effects on `lulc_data_t` and
 `trans_pot_t`; returns `NULL` invisibly. `allocate_one_period()`: an
 [lulc_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.md)
-with the posterior map of each run.
+with the posterior land use of each run.
 
 ## Runs, branches and seeds
 
@@ -163,34 +164,34 @@ of
   every period of `id_periods`.
 
 - `rng_seed`: before allocating a period, R's default random number
-  generator is seeded with `rng_seed + id_period`, so that a run's maps
-  replay whichever runs it is allocated with, and on whichever process.
-  Runs without a seed draw from the caller's generator. Seeding does not
-  change the state of the caller's generator.
+  generator is seeded with `rng_seed + id_period`, so that a run's land
+  use replays whichever runs it is allocated with, and on whichever
+  process. Runs without a seed draw from the caller's generator. Seeding
+  does not change the state of the caller's generator.
 
 Periods are allocated one after the other, and each for all runs that
-have reached it, so that a branch finds the maps of the run it branches
-off. In the period it branches off, a run allocates on its parent's
-transition potentials, unless it holds its own: predictors before that
-period, the anterior map, potentials or overrides of which transitions
-are viable
+have reached it, so that a branch finds the land use of the run it
+branches off. In the period it branches off, a run allocates on its
+parent's transition potentials, unless it holds its own: predictors
+before that period, the anterior land use, potentials or overrides of
+which transitions are viable
 ([trans_viability_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_viability_t.md)).
 Branches that also hold no rates or allocation parameters of their own
 share their parent's allocation context: it is built once, and each of
 them allocated on it in turn. The runs of a period are spread over the
 mirai daemons of `compute`, see
-[`map_evoland()`](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db_util.md),
-and their maps committed once all are done; transition potentials are
-predicted beforehand, on the calling process.
+[`map_evoland()`](https://ethzplus.github.io/evoland.plus/dev/reference/map_evoland.md),
+and their land use committed once all are done; transition potentials
+are predicted beforehand, on the calling process.
 
 The demanded quantity of change is the same for every allocator: for
 each transition viable in the run (see
 [trans_viability_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_viability_t.md)),
 `round(rate * n_anterior)` cells, where `rate` is the transition's rate
 in `trans_rates_t` for the posterior period and `n_anterior` the number
-of cells of its anterior class in the anterior map. Transitions without
-a rate change no cells. How closely the allocated map meets the demand
-depends on the allocator: the greedy allocator meets it exactly where
-enough candidate cells exist, CLUMPY's uSAM on average and its uPAM to
-within a patch, see
+of cells of its anterior class in the anterior land use. Transitions
+without a rate change no cells. How closely the allocated land use meets
+the demand depends on the allocator: the greedy allocator meets it
+exactly where enough candidate cells exist, CLUMPY's uSAM on average and
+its uPAM to within a patch, see
 [`alloc_clumpy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_clumpy_spec.md).
