@@ -47,14 +47,11 @@ dependencies = [
 ]
 ```
 
-Without rv, install it with remotes:
+If you prefer, you can also install it with `remotes::install_github("ethzplus/evoland.plus")`.
 
-```r
-# install.packages("remotes")
-remotes::install_github("ethzplus/evoland.plus")
-```
-
-The package compiles C++ code, so you need a working build toolchain (Rtools on Windows, Xcode command line tools on macOS), and [terra](https://rspatial.github.io/terra/) needs GDAL and PROJ.
+The package compiles C++ code via Rcpp and therefore needs a compiler available on your system.
+See [Rcpp-FAQ.pdf](https://www.rcpp.org/pdf/Rcpp-FAQ.pdf#%5B%7B%22num%22%3A6%2C%22gen%22%3A0%7D%2C%7B%22name%22%3A%22XYZ%22%7D%2C56.343%2C478.66%2Cnull%5D) for installation instructions.
+[terra](https://rspatial.github.io/terra/) also needs GDAL and PROJ.
 The optional Dinamica EGO allocator needs an external program, see [Installing Dinamica EGO](https://ethzplus.github.io/evoland.plus/articles/install-dinamica.html).
 
 ## Documentation
@@ -71,7 +68,6 @@ The documentation is published for the [release](https://ethzplus.github.io/evol
 PRs are very welcome!
 It's probably best to first discuss the underlying issue; @mmyrte is very happy to help figure out a solution.
 Conventions for R, C++, SQL and prose are collected in the [style guide](https://github.com/ethzplus/evoland.plus/blob/main/devdocs/style/README.md); [AGENTS.md](https://github.com/ethzplus/evoland.plus/blob/main/AGENTS.md) has the project layout and development commands.
-Code should be formatted with [air](https://posit-dev.github.io/air/) before committing.
 
 The repository's [`rproject.toml`](https://github.com/ethzplus/evoland.plus/blob/main/rproject.toml) sets up a development library: run `rv sync` in your checkout, then `devtools::load_all()` to load the package from source.
 Tests are written as `tinytest`s that can be run after package installation, ensuring that your system is set up correctly.
@@ -82,5 +78,6 @@ This project is licensed under the AGPL-3 License - see the [LICENSE.md](LICENSE
 
 ## Acknowledgments
 
-This work represents a re-implementation and enhancement of [Benjamin Black's](https://github.com/blenback) land use model published at <https://github.com/ethzplus/evoland-plus-legacy>, building on substantial prior experience while modernizing the technical implementation.
-The [evoland-plus HPC](https://ethzplus.github.io/evoland-plus-HPC/) pipeline couples the land use model for Switzerland with species distribution modelling and indicators of nature's contributions to people on high performance computing clusters.
+The development of this package was funded through Horizon Europe's [MOSAIC grant](https://doi.org/10.3030/101081238).
+It is the spiritual successor of [Benjamin Black's](https://github.com/blenback) land use model for Switzerland, published at <https://github.com/ethzplus/evoland-plus-legacy>, building on that modelling effort's learnings over the years.
+The [evoland-plus HPC](https://ethzplus.github.io/evoland-plus-HPC/) pipeline couples the land use model for Switzerland with species distribution modelling and indicators of nature's contributions to people for use on high performance computing clusters.
