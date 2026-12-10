@@ -55,7 +55,8 @@ Which one to use depends on the question:
 
 Each allocation goes into a run of its own, which branches off the base run 0 in the extrapolated period and inherits its potentials, rates and allocation parameters.
 `evoland.plus` does not record the allocator, so the run's `description` does.
-CLUMPY gets two runs with different seeds; Dinamica EGO gets one only where `check_dinamica()` finds it.
+CLUMPY gets three runs: two with the tutorial's allocation parameters and different seeds, and one with larger patches that may merge.
+Dinamica EGO gets a run only where `check_dinamica()` finds it.
 
 ```{r}
 #| label: register-runs
@@ -63,15 +64,27 @@ has_dinamica <- length(check_dinamica(quiet = TRUE)$required) == 0L
 id_period_post <- db$periods_t[is_extrapolated == TRUE, min(id_period)]
 id_period_ant <- id_period_post - 1L
 
-runs <- data.table(
-  id_run = 1:4,
-  parent_id_run = 0L,
-  description = c("CLUMPY, seed 1", "CLUMPY, seed 2", "Greedy", "Dinamica EGO"),
-  rng_seed = c(1L, 2L, NA, NA),
-  id_period_eval_start = id_period_post
-)[has_dinamica | id_run != 4L]
-db$runs_t <- as_runs_t(rbind(db$runs_t, runs))
+runs <- rowwiseDT(
+  id_run=, description=                , rng_seed=,
+  1L,      "CLUMPY, seed 1"            , 1L,
+  2L,      "CLUMPY, seed 2"            , 2L,
+  3L,      "CLUMPY, patches of 8 cells", 3L,
+  4L,      "Greedy"                    , NA,
+  5L,      "Dinamica EGO"              , NA
+)[, `:=`(parent_id_run = 0L, id_period_eval_start = id_period_post)][has_dinamica | id_run != 5L]
+db$runs_t <- as_runs_t(rbind(db$runs_t, runs, fill = TRUE))
 db$runs_t
+```
+
+The tutorial estimated patches of about one cell from its data.
+Run 3 gets allocation parameters of its own, which override the base run's: patches of 8 cells on average, with a standard deviation of 4 cells.
+On the 50 x 50 grid, the smallest transition demands 17 cells, so much larger patches would leave it one or two patches, and overshoot its demand by up to one of them.
+
+```{r}
+#| label: larger-patches
+db$alloc_params_t <- db$alloc_params_t[id_run == 0L][,
+  `:=`(id_run = 3L, mean_patch_size = 8, patch_size_variance = 16)
+]
 ```
 
 ```{r}
@@ -88,14 +101,15 @@ allocate_into <- function(id_run, allocator) {
   )
 }
 allocate_into(1:2, alloc_clumpy_spec())
-allocate_into(3L, alloc_greedy_spec())
+allocate_into(3L, alloc_clumpy_spec(avoid_aggregation = FALSE))
+allocate_into(4L, alloc_greedy_spec())
 ```
 
 ```{r}
 #| label: allocate-dinamica
 #| output: false
 #| eval: !expr has_dinamica
-allocate_into(4L, alloc_dinamica_spec())
+allocate_into(5L, alloc_dinamica_spec())
 ```
 
 Dinamica EGO was `r if (has_dinamica) "available" else "not available"` where this page was rendered, so it `r if (has_dinamica) "is" else "is not"` part of the comparison below.
@@ -106,7 +120,7 @@ The last observed land use, and the land use each run allocated for the extrapol
 
 ```{r}
 #| label: plot-land-use
-#| fig-asp: 0.35
+#| fig-asp: 0.75
 lulc <- rbind(
   db$fetch("lulc_data_t", where = glue::glue("id_period = {id_period_ant}")),
   db$fetch(
@@ -123,7 +137,7 @@ plot_with_legend <- function(x) {
   plot(
     x,
     col = lulc_colors, # from the tutorial
-    nc = nlyr(x),
+    nc = 3,
     legend = FALSE,
     axes = FALSE,
     mar = c(2.5, 0.5, 1.5, 0.5)
@@ -146,12 +160,13 @@ Only the changed cells show the differences:
 
 ```{r}
 #| label: plot-changes
-#| fig-asp: 0.4
+#| fig-asp: 0.75
 changes <- ifel(lulc_rast[[-1]] != lulc_rast[[1]], lulc_rast[[-1]], NA)
 plot_with_legend(changes)
 ```
 
-CLUMPY scatters the change, and the two seeds place it on different cells.
+With the tutorial's one-cell patches, CLUMPY scatters the change, and the two seeds place it on different cells.
+With patches of 8 cells, the same potentials give fewer, compact patches.
 Greedy puts it into compact fronts, and the strip along the upper edge comes from ties: the tutorial's models give each transition only a few distinct potentials, greedy breaks ties by `id_coord`, and `id_coord` runs row by row from the top.
 Run again, greedy gives the same land use, and CLUMPY with the same seed does too.
 
@@ -187,8 +202,8 @@ runs$id_run |>
   merge(demanded, by = c("id_lulc_anterior", "id_lulc_posterior"))
 ```
 
-Here every allocation meets the demand exactly.
-In general, the allocators differ as the table above says; `?alloc_clumpy_spec` lists the warnings CLUMPY gives where it cannot.
+Greedy and the one-cell CLUMPY runs meet the demand exactly.
+With patches of 8 cells, CLUMPY grows patches until the demand is used up, so it exceeds the demand by less than the last patch; `?alloc_clumpy_spec` lists the warnings it gives where it falls short.
 
 # Patches
 
@@ -200,18 +215,23 @@ as.list(changes) |>
   setNames(names(changes)) |>
   lapply(\(x) {
     patch_sizes <- patches(x, directions = 4, values = TRUE) |> freq()
-    data.table(n_patches = nrow(patch_sizes), mean_cells = mean(patch_sizes$count))
+    data.table(
+      n_patches = nrow(patch_sizes),
+      mean_cells = mean(patch_sizes$count),
+      max_cells = max(patch_sizes$count)
+    )
   }) |>
   rbindlist(idcol = "description")
 ```
 
-CLUMPY grows patches of the size estimated in `alloc_params_t`, about one cell from the tutorial's data, and keeps the patches of one transition apart (`avoid_aggregation`).
+With the tutorial's parameters, CLUMPY grows patches of about one cell and keeps the patches of one transition apart (`avoid_aggregation = TRUE`, the default).
+With patches of 8 cells and `avoid_aggregation = FALSE`, patches may touch and merge, which gives the largest ones; most stay below 8 cells, because a patch stops growing where its anterior class runs out, and the tutorial's landscape is fragmented.
 Greedy has no patch geometry; its change clumps where cells of high or tied potential lie next to each other.
 
 # Agreement between allocations
 
 Without observed land use for the extrapolated period, the evaluation views can still compare allocations with each other.
-`figure_of_merit_v()` takes the first CLUMPY run as reference: `hits` counts the changed cells that another run changed to the same class, and `figure_of_merit_null` is the figure of merit expected if the same quantities were placed at random.
+`figure_of_merit_v()` takes the greedy run, the deterministic baseline, as reference: `hits` counts the changed cells that another run changed to the same class, and `figure_of_merit_null` is the figure of merit expected if the same quantities were placed at random.
 
 ```{r}
 #| label: figure-of-merit
@@ -219,13 +239,13 @@ figure_of_merit_v(
   db,
   id_period_ant,
   id_period_post,
-  id_run_reference = 1L,
-  id_run_simulated = runs$id_run[-1]
+  id_run_reference = 4L,
+  id_run_simulated = runs[id_run != 4L, id_run]
 )[, .(id_run, hits, figure_of_merit, figure_of_merit_null)]
 ```
 
-Two CLUMPY realizations share more change than random placement would, but little of it: a single realization is one plausible land use, and only an ensemble shows where change is likely.
-Greedy shares more with the first realization than the second realization does, as CLUMPY changes cells of high potential most often, and greedy takes these first.
+Each CLUMPY realization shares more change with greedy than random placement would, as CLUMPY changes cells of high potential most often and greedy takes these first, but it shares little: a single realization is one plausible land use, and only an ensemble shows where change is likely.
+The realization with larger patches shares less, since only a patch's starting cell is drawn from the potentials, and its other cells follow them only where they vary little over the patch.
 
 # Further options
 
