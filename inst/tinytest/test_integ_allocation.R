@@ -455,7 +455,12 @@ expect_equal(
   c(1L, 3L, 4L)
 )
 # run 20 still inherits run 0's predictor set of transition 2, which scoring skips
-run_20_scores <- suppressMessages(derive_trans_preds_t(db, id_run = 20L, filter = "correlation"))
+run_20_scores <- suppressMessages(derive_trans_preds_t(
+  db,
+  id_run = 20L,
+  filter = "importance",
+  learner = mlr3::lrn("classif.rpart")
+))
 expect_equal(sort(unique(run_20_scores[["id_trans"]])), c(1L, 3L, 4L))
 expect_message(
   db$trans_models_t <- fit_partial_models(

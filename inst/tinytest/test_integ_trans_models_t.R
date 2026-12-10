@@ -442,5 +442,10 @@ child_full <- suppressMessages(fit_full_models(
 ))
 expect_equal(unique(child_full[["id_run"]]), 2L)
 expect_true(all(!vapply(child_full[["learner_full"]], is.null, logical(1L))))
-child_scores <- suppressMessages(derive_trans_preds_t(db, filter = "correlation", id_run = 2L))
+child_scores <- suppressMessages(derive_trans_preds_t(
+  db,
+  filter = "importance",
+  learner = mlr3::lrn("classif.rpart"),
+  id_run = 2L
+))
 expect_equal(unique(child_scores[["id_run"]]), 2L)

@@ -121,3 +121,11 @@ expect_message(
 )
 expect_equal(perf_refined[id_trans == 1L, id_pred], 1:2)
 expect_equal(perf_refined[id_trans == 2L, id_pred], 1:4)
+
+# a filter incompatible with the task (correlation: regression only) warns and
+# leaves the transition unscored
+expect_warning(
+  unscored <- suppressMessages(derive_trans_preds_t(db, filter = "correlation", id_trans = 1L)),
+  "Error processing id_trans=1"
+)
+expect_equal(unscored[["correlation"]], c(NA_real_, NA_real_))
