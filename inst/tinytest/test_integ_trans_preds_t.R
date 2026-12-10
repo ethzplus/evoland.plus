@@ -23,9 +23,10 @@ expect_stdout(print(as_trans_preds_t()), "Transition-Predictor Relationships")
 lgr::get_logger("mlr3")$set_threshold("warn")
 
 set.seed(123)
-# Test covariance filter
+# Test covariance filter; with trans_preds_t still empty, every pair is scored
 expect_message(
-  perf_results <- db$get_pred_filter_score(
+  perf_results <- derive_trans_preds_t(
+    db,
     # the default performance measure for a classification task is classif.ce
     # with minimize TRUE so we expect scores in [-1,0]
     filter = mlr3filters::FilterPerformance$new(resampling = mlr3::rsmp("cv", folds = 2))
@@ -58,7 +59,8 @@ expect_equal(perf_results, perf_expected, tol = 1e-6)
 # Test an importance filter, the usual covariate selection step
 set.seed(13233)
 expect_message(
-  importance_results <- db$get_pred_filter_score(
+  importance_results <- derive_trans_preds_t(
+    db,
     filter = mlr3filters::FilterImportance$new(learner = mlr3::lrn("classif.rpart"))
   ),
   "Processing 4 transitions"
@@ -88,12 +90,13 @@ importance_expected <-
   )) # nolint end
 expect_equal(importance_results, importance_expected, tol = 1e-6)
 
-# get_pred_filter_score restricted to id_trans == 1; expect exactly 1 transition processed
-db$set_full_trans_preds(reset = TRUE)
+# derive_trans_preds_t restricted to id_trans == 1; expect exactly 1 transition processed
+db$trans_preds_t <- derive_trans_preds_t(db)
 
 set.seed(123)
 expect_message(
-  perf_results_manual <- db$get_pred_filter_score(
+  perf_results_manual <- derive_trans_preds_t(
+    db,
     filter = mlr3filters::FilterPerformance$new(resampling = mlr3::rsmp("cv", folds = 2)),
     id_trans = 1L
   ),
@@ -108,12 +111,13 @@ expect_equal(
 )
 
 # a second filter only scores the pairs the first one kept
-db$set_full_trans_preds(reset = TRUE)
+db$trans_preds_t <- derive_trans_preds_t(db)
 importance_results[, is_selected := id_trans != 1L | importance > 5]
 suppressMessages(db$trans_preds_t <- importance_results)
 set.seed(123)
 expect_message(
-  perf_refined <- db$get_pred_filter_score(
+  perf_refined <- derive_trans_preds_t(
+    db,
     filter = mlr3filters::FilterPerformance$new(resampling = mlr3::rsmp("cv", folds = 2))
   ),
   "Processing 4 transitions"

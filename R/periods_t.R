@@ -56,7 +56,10 @@ as_periods_t <- function(x) {
   })
 }
 
-#' @describeIn periods_t Creates a regular `periods_t` table from specifications.
+#' @rdname periods_t
+#' @details
+#' `periods_t()` builds regular periods of `period_length_str` from `start_observed` until
+#' `end_extrapolated`, with period 0 at `end_observed`.
 #' @param period_length_str ISO 8601 duration string specifying the length of each
 #' period (currently only accepting years, e.g., "P5Y" for 5 years)
 #' @param start_observed Start date of the observed data (YYYY-MM-DD)
@@ -65,7 +68,7 @@ as_periods_t <- function(x) {
 #' @param end_extrapolated End date for extrapolation time range (YYYY-MM-DD); only full
 #' periods _before_ this date are taken into account.
 #' @export
-create_periods_t <- function(
+periods_t <- function(
   period_length_str = "P10Y",
   start_observed = "1985-01-01",
   end_observed = "2020-01-01",

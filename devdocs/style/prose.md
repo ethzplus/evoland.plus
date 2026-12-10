@@ -64,7 +64,7 @@ A canonical layout for the table pages (`as_*_t()` and their helpers) is to be w
 - Subject line: `<scope>: <what changed>`, at most ~72 characters. The scope is the function, table or area touched:
 
   ```
-  create_periods_t: make last period same length as others
+  periods_t: make last period same length as others
   ducklake_db: fix concurrent write starvation
   ```
 

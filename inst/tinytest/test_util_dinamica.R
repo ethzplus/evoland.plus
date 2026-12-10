@@ -108,7 +108,7 @@ if (Sys.which("DinamicaConsole") != "") {
   )
   expect_message(
     expect_length(
-      exec_dinamica(tmpfile_ego),
+      evoland.plus:::exec_dinamica(tmpfile_ego),
       4 # list of status, stdout, stderr, timeout
     ),
     "Logging to"
@@ -123,7 +123,7 @@ if (Sys.which("DinamicaConsole") != "") {
     eos = NULL
   )
   expect_stdout(
-    exec_dinamica(tmpfile_ego, echo = TRUE, write_logfile = FALSE),
+    evoland.plus:::exec_dinamica(tmpfile_ego, echo = TRUE, write_logfile = FALSE),
     "Running model script"
   )
   unlink(tmpfile_ego)
@@ -138,7 +138,7 @@ if (Sys.which("DinamicaConsole") != "") {
     expect_message(
       # capture the R error within this calling process
       expect_error(
-        exec_dinamica(tmpfile_ego, echo = TRUE),
+        evoland.plus:::exec_dinamica(tmpfile_ego, echo = TRUE),
         "Dinamica registered an error"
       )
     ),

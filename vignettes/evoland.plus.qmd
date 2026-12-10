@@ -172,7 +172,7 @@ Real data sources usually have many more classes than a model needs, so several 
 
 ```{r}
 #| label: lulc-categories
-db$lulc_meta_t <- create_lulc_meta_t(
+db$lulc_meta_t <- as_lulc_meta_t(
   list(
     forest = list(
       pretty_name = "Forest",
@@ -211,11 +211,7 @@ Its grid defines our spatial domain.
 #| seed: 123
 landscape <- synthetic_landscape(n_periods = 3, n_cells = 50)
 
-db$coords_t <- create_coords_t_square(
-  epsg = 3857L,
-  extent = terra::ext(landscape$lulc),
-  resolution = terra::res(landscape$lulc)[1]
-)
+db$coords_t <- as_coords_t(landscape$lulc)
 ```
 
 You can retrieve coords_t from disk and filter using [`data.table` semantics](https://raw.githubusercontent.com/rstudio/cheatsheets/master/datatable.pdf):
@@ -237,7 +233,7 @@ Note that an additional "0th" period is added at the end of the observed range; 
 
 ```{r}
 #| label: set-periods
-db$periods_t <- create_periods_t(
+db$periods_t <- periods_t(
   period_length_str = "P10Y", # 10 year period
   start_observed = "1995-01-01",
   end_observed = "2020-01-01",
@@ -251,7 +247,7 @@ db$periods_t <- create_periods_t(
 
 The synthetic landscape changes through a known process, so that the model has a signal to learn:
 urban land grows next to existing urban land where accessibility is high, forest turns into arable land on good sites next to arable land, and arable land returns to forest on poor, remote sites next to forest.
-`?synthetic_landscape` states the process exactly; the model below does not get to see it, only the maps and the drivers.
+`?synthetic_landscape` states the process exactly; the model below does not get to see it, only the land use and the drivers.
 
 ```{r}
 #| label: synthetic-lulc-data
@@ -260,12 +256,12 @@ lulc_colors <- data.frame(value = 1:4, color = c("#91B690", "#EB9486", "#F3DE8A"
 plot(landscape$lulc, nc = 3, col = lulc_colors)
 ```
 
-We now extract the generated values at our coordinates using `extract_using_coords_t`, giving us a tabular representation of `id_coord, id_period, src_class` tuples.
+We now extract the generated values at our coordinates using terra's `extract()`, giving us a tabular representation of `id_coord, id_period, src_class` tuples.
 In a second step, we join in a long representation of the LULC metadata, associating `id_lulc` with `src_class`.
 
 ```{r}
 #| label: extract-and-join-lulc
-synthetic_at_coords <- extract_using_coords_t(landscape$lulc, db$coords_t)
+synthetic_at_coords <- extract(landscape$lulc, db$coords_t)
 
 synthetic_joint_meta <-
   synthetic_at_coords[, .(
@@ -296,17 +292,17 @@ db$lulc_data_t <- as_lulc_data_t(synthetic_joint_meta[, .(
 Now that we have LULC data in our DB, we can derive data from it, e.g. we grab a view where a transition occurred, i.e. the anterior and posterior LULC ID are not the same.
 
 ```{r}
-db$trans_v()[id_lulc_anterior != id_lulc_posterior]
+trans_v(db)[id_lulc_anterior != id_lulc_posterior]
 ```
 
 ## Add Predictors and Neighbors
 
-You have seen above how [`extract_using_coords_t`](../reference/util_terra.html) can be used to transform a `SpatRaster` into a tabular form.
-It can also be used with `SpatVector` objects, and the resulting tables need not just be LULC data: we use it to extract the drivers of the synthetic landscape as predictors.
+You have seen above how [`extract()`](../reference/terra_methods.html) at a `coords_t` transforms a `SpatRaster` into a tabular form.
+It also accepts `SpatVector` objects, and the resulting tables need not just be LULC data: we use it to extract the drivers of the synthetic landscape as predictors.
 Two of them, `accessibility` and `site_quality`, drive the change; `random_nuisance` does not, and a good model should learn to ignore it.
 
 The drivers do not change over time, so we store them under the static period `0`.
-`db$add_predictor()` registers each predictor's metadata and data in one go.
+`add_predictor()` registers each predictor's metadata and data in one go.
 The metadata holds a `fill_value` used to define what value should be used at a coordinate point with no explicit data set - e.g. if a square kilometre does not have a population count set, we can infer that it should be zero.
 
 ```{r}
@@ -314,9 +310,10 @@ The metadata holds a `fill_value` used to define what value should be used at a 
 #| fig-asp: 0.3
 plot(landscape$drivers, nc = 3)
 
-drivers_at_coords <- extract_using_coords_t(landscape$drivers, db$coords_t)
+drivers_at_coords <- extract(landscape$drivers, db$coords_t)
 for (driver in names(landscape$drivers)) {
-  db$add_predictor(
+  add_predictor(
+    db,
     pred_data_raw = drivers_at_coords[layer == driver, .(id_coord, id_period = 0L, value)],
     name = driver,
     fill_value = 0,
@@ -326,18 +323,13 @@ for (driver in names(landscape$drivers)) {
 ```
 
 Statistical models like GLMs or random forests lack inherent spatial concepts, so we explicitly calculate neighborhood relations for each coordinate to create spatial predictors (e.g., "number of neighboring forest cells within 100m").
-This is done by creating a neighbor lookup table ([`db$set_neighbors`](../reference/neighbors_t.html) and then counting the number of neighbors within each distance break class and land use category (`db$generate_neighbor_predictors`).
+This is done by registering a predictor for each distance interval and land use category ([`add_predictor_neighbors()`](../reference/neighbor_predictors.html)).
+The number of neighbors is not stored, but counted in the LULC data of the anterior period whenever a model is trained or a transition potential predicted, so that it follows the land use the simulation allocates.
 
 ```{r}
 #| label: neighbors
 #| out: false
-db$set_neighbors(
-  max_distance = 1000,
-  distance_breaks = c(0, 300, 1000),
-  quiet = TRUE
-)
-
-db$generate_neighbor_predictors()
+add_predictor_neighbors(db, distance_breaks = c(0, 300, 1000))
 ```
 
 Have a look at the predictor metadata we have defined, it now contains new rows for the neighbor predictors:
@@ -357,21 +349,21 @@ For a hands-on introduction, see [mlr3 by Example](https://mlr3book.mlr-org.com/
 `trans_meta_t` lists the observed transitions and how often each occurred.
 Which of them are eligible for modeling (*viable*) is stored separately, in `trans_viability_t`, so that runs can allow or disallow transitions differently.
 Here, the defaults of the base run require a minimum number of observed occurrences and exclude the lake, which cannot change.
-`db$trans_meta_v()` shows the transitions together with their viability.
+`trans_meta_v()` shows the transitions together with their viability.
 
 ```{r}
 #| label: eligible-transitions-and-predictors
-db$trans_meta_t <- create_trans_meta_t(db)
-db$trans_viability_t <- create_trans_viability_t(
+db$trans_meta_t <- derive_trans_meta_t(db)
+db$trans_viability_t <- derive_trans_viability_t(
   db,
   min_cardinality_abs = 20,
   exclude_anterior = 4 # the lake
 )
-db$trans_meta_v()
+trans_meta_v(db)
 ```
 
 Because each transition may be modelled using different predictors (aka *features*), we start out by setting the `trans_preds_t` table to the full cross product of viable transitions and predictors.
-We then carry out a feature selection step in `get_pred_filter_score`, which here is used with a variable [importance filter](https://mlr3filters.mlr-org.com/reference/mlr_filters_importance.html) - an [mlr3 Learner](https://mlr3.mlr-org.com/reference/Learner.html) is passed that returns an importance score for each predictor.
+We then carry out a feature selection step: `derive_trans_preds_t()` with a `filter` scores the selected pairs, here with a variable [importance filter](https://mlr3filters.mlr-org.com/reference/mlr_filters_importance.html) - an [mlr3 Learner](https://mlr3.mlr-org.com/reference/Learner.html) is passed that returns an importance score for each predictor.
 We then set `is_selected` from the score and assign the scored table back to `db$trans_preds_t`.
 The assignment is an upsert: it updates the `is_selected` fields and adds the score column to the DB table for reporting purposes.
 
@@ -379,10 +371,11 @@ The assignment is an upsert: it updates the `is_selected` fields and adds the sc
 #| seed: 666
 #| label: prune-trans-preds
 # set full crossproduct of transitions - predictors
-db$set_full_trans_preds()
+db$trans_preds_t <- derive_trans_preds_t(db)
 
 # return importance scores for each predictor - transition combination
-trans_pred_scored <- db$get_pred_filter_score(
+trans_pred_scored <- derive_trans_preds_t(
+  db,
   filter = mlr3filters::FilterImportance$new(
     learner = mlr3::lrn("classif.rpart")
   )
@@ -403,20 +396,23 @@ Next, `fit_full_models()` reads the partial models stored in `db$trans_models_t`
 ```{r}
 #| seed: 666
 #| label: trans-models
-db$trans_models_t <- db$fit_partial_models(
+db$trans_models_t <- fit_partial_models(
+  db,
   learner = mlr3::lrn("classif.featureless"),
   measures = c("classif.auc", "classif.acc"),
   sample_frac = 0.7,
   seed = 666
 )
-db$trans_models_t <- db$fit_partial_models(
+db$trans_models_t <- fit_partial_models(
+  db,
   learner = mlr3::lrn("classif.rpart"),
   measures = c("classif.auc", "classif.acc"),
   sample_frac = 0.7,
   seed = 666
 )
 
-db$trans_models_t <- db$fit_full_models(
+db$trans_models_t <- fit_full_models(
+  db,
   select_score = "classif.auc",
   select_maximize = TRUE
 )
@@ -425,24 +421,24 @@ db$trans_models_t <- db$fit_full_models(
 ## Transition Rates and Allocation Parameters
 
 As a constrained pattern-based model, we need to provide transition rates to the DinamicaEGO allocator.
-In a simple approach, we can extrapolate the rate of each transition from the observed data:
+In a simple approach, we can extrapolate the trend of each transition's observed rate:
 
 ```{r}
 #| seed: 666
 #| label: transition-rates-alloc-params
-db$trans_rates_t <-
-  db$get_obs_trans_rates() |>
-  extrapolate_trans_rates(periods = db$periods_t)
+db$trans_rates_t <- derive_trans_rates_t(db, method = "trend")
 ```
+
+A scenario of class areas or shares to reach would instead use `method = "demand"`, which solves for the rates that get there within the envelope of the observed ones, see `?trans_rates_t`.
 
 We estimate allocation parameters, which determine the shape and size of new patches, respectively which fraction of converted land use is in new versus expanded patches.
 This estimation procedure is not unbiased and hence a single estimate may not be enough:
 normally, we would perturb the estimate, write each perturbed set onto an `id_run` of its own, and identify the best parametrization.
-For simplicity, we now just take the estimate for granted; `create_alloc_params_t()` returns it for the active run, here the base run `id_run=0`.
+For simplicity, we now just take the estimate for granted; `derive_alloc_params_t()` returns it for the active run, here the base run `id_run=0`.
 
 ```{r}
 #| seed: 666
-db$alloc_params_t <- db$create_alloc_params_t() # estimated for the active id_run 0
+db$alloc_params_t <- derive_alloc_params_t(db) # estimated for the active id_run 0
 ```
 
 # Prediction + Allocation
@@ -463,7 +459,7 @@ allocate(
 
 ## Visualization
 
-Finally, we can extract the simulated LULC maps into `SpatRaster` objects to visualize them.
+Finally, we lay the simulated land use out as a `SpatRaster` to visualize it.
 
 ```{r}
 #| label: visualization-cats
@@ -472,7 +468,7 @@ labels <- db$periods_t[
   paste0(year(start_date), " to ", year(end_date))
 ]
 plot_maps <-
-  db$lulc_data_as_rast() |>
+  rast(db$lulc_data_t, coords = db$coords_t) |>
   categories(
     layer = 0, # set for all layers
     value = data.frame(id = 1:4, name = db$lulc_meta_t$pretty_name)

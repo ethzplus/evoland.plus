@@ -46,7 +46,7 @@ which enter a solve and which enter the reachability precheck.
 }
 
 \examples{
-periods <- create_periods_t("P10Y", "1990-01-01", "2020-01-01", "2040-01-01")
+periods <- periods_t("P10Y", "1990-01-01", "2020-01-01", "2040-01-01")
 lulc_data <- as_lulc_data_t(data.table::data.table(
   id_run = 0L,
   id_coord = 1:10000,
@@ -63,20 +63,19 @@ bounds <- data.table::data.table(
   is_viable = TRUE
 )
 
-solver <- solve_trans_rates(
+solver <- trans_rate_lp$new(
   lulc_data = lulc_data,
   bounds = bounds,
   periods = periods,
-  targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5)),
-  shapes = NULL
+  targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5))
 )
+solver$solve()
 solver$areas
 
 }
 \seealso{
 \link{trans_rates_solver}, \link{lp_problem}, \link{trans_rates_t}
 }
-\keyword{internal}
 \section{Super class}{
 \code{\link[evoland.plus:lp_problem]{lp_problem}} -> \code{trans_rate_lp}
 }
@@ -102,7 +101,7 @@ hard historic rates, ignoring targets. Solved on demand and then cached.}
     \item{\code{flows}}{The solved transition flows, in cells.}
 
     \item{\code{rates}}{The solved flows as rates of their anterior class, which is what
-\code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} and the allocators consume.}
+\code{\link[=trans_pot_v]{trans_pot_v()}} and the allocators consume.}
 
     \item{\code{diagnostics}}{How far the solution had to depart from the target and from
 observed history. These are results, not debug output: a solver that does not report

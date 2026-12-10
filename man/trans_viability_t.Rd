@@ -3,13 +3,13 @@
 \name{trans_viability_t}
 \alias{trans_viability_t}
 \alias{as_trans_viability_t}
-\alias{create_trans_viability_t}
+\alias{derive_trans_viability_t}
 \alias{print.trans_viability_t}
 \title{Create Transition Viability Table}
 \usage{
 as_trans_viability_t(x)
 
-create_trans_viability_t(
+derive_trans_viability_t(
   db,
   min_cardinality_abs = NULL,
   min_frequency_rel = NULL,
@@ -56,11 +56,11 @@ with and without it.
 \details{
 The defaults are the rows of the root run, 0; a run stores a row per transition it changes.
 Each transition takes the row of the closest run in the lineage that has one and is viable
-without any. \code{db$trans_meta_v(id_run)} returns the resolved set, which the run's predictor
+without any. \code{trans_meta_v(db, id_run)} returns the resolved set, which the run's predictor
 selection, model fitting, prediction and allocation work on. A run that branches off its
 parent (see \code{\link[=allocate]{allocate()}}) and holds rows of its own predicts its own transition potentials.
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{db$trans_viability_t <- derive_trans_viability_t(db, min_cardinality_abs = 5L)
 # run 1 also disallows transition 3
 db$trans_viability_t <- as_trans_viability_t(list(id_run = 1L, id_trans = 3L, is_viable = FALSE))
 }\if{html}{\out{</div>}}
@@ -73,7 +73,7 @@ data.table print
 }}
 \section{Functions}{
 \itemize{
-\item \code{create_trans_viability_t()}: Mark each transition of \code{db$trans_meta_t} as viable unless it
+\item \code{derive_trans_viability_t()}: Mark each transition of \code{db$trans_meta_t} as viable unless it
 is excluded or falls below the thresholds; with both thresholds, a transition is non-viable
 only if it falls below both.
 

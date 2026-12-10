@@ -3,12 +3,9 @@
 \name{evoland_db_util}
 \alias{evoland_db_util}
 \alias{get_evoland_db_read_expr}
-\alias{map_evoland}
 \title{Utility functions and methods for \code{evoland_db}}
 \usage{
 get_evoland_db_read_expr(self, super, table_name, id_run)
-
-map_evoland(items, worker_fun, parent_db, compute = "default", ...)
 }
 \arguments{
 \item{self}{The \code{evoland_db} instance}
@@ -18,24 +15,9 @@ map_evoland(items, worker_fun, parent_db, compute = "default", ...)
 \item{table_name}{The name of the table to read from}
 
 \item{id_run}{Integer, the run whose lineage is read; \code{NULL} reads every run as stored}
-
-\item{items}{A list of items to iterate over}
-
-\item{worker_fun}{A function to apply to each item, with signature \code{worker_fun(item, db, ...)}.}
-
-\item{parent_db}{An \link{evoland_db} instance: passed to the worker in the serial case, and
-giving the catalog and data path the daemons connect to otherwise.}
-
-\item{compute}{Name of the mirai compute profile to run on, see \code{\link[mirai:daemons]{mirai::daemons()}}. The
-default profile, \code{"default"}, runs serially while it has no daemons; any other profile
-must have daemons set. \code{NULL} always runs serially.}
-
-\item{...}{Additional arguments passed to \code{worker_fun}.}
 }
 \value{
 A SQL expression string to read most specific data for slice
-
-A list of results
 }
 \description{
 Factored out utility functions and methods specifically used in conjunction with
@@ -51,15 +33,5 @@ A table that is not run-scoped, or a read without \code{id_run}, falls back to t
 read expression. Otherwise, the read expression filters for \code{id_run} and its lineage,
 taking each slice from the closest run in the lineage that holds it.
 
-\item \code{map_evoland()}: Apply a worker function to each item, on mirai daemons when
-they are set and serially otherwise, and return the results once all items are done.
-
-Turn parallelism on with \code{mirai::daemons()}, e.g. \code{mirai::daemons(4)}, and off with
-\code{mirai::daemons(0)}; nothing else changes. With daemons set for \code{compute}, each daemon opens
-one connection to the same catalog and data files as \code{parent_db} and reuses it for every
-item it is given; evoland.plus must be installed where the daemons run. DuckDB on each
-daemon gets an equal share of its machine's cores, so that the daemons together do not
-oversubscribe it. Without daemons, the worker gets \code{parent_db} itself. Workers must not rely
-on anything but the item and the database: an item carries the run it is for.
-
 }}
+\keyword{internal}

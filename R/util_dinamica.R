@@ -98,9 +98,7 @@ require_dinamica <- function(allow_fallback = TRUE, warn = TRUE) {
 #' each run (see ethzplus/evoland.plus#104).
 #' @param write_logfile bool, write stdout&stderr to a file?
 #' @param echo bool, direct echo to console?
-#'
-#' @export
-
+#' @noRd
 exec_dinamica <- function(
   model_path,
   log_level = NULL,
@@ -203,9 +201,10 @@ dinamica_console_command <- function() {
 }
 
 #' @describeIn util_dinamica Set up evoland-specific Dinamica EGO files; execute using
-#' [exec_dinamica()]
+#' `exec_dinamica()`
 #' @param work_dir Working dir, where to place ego files and control table
-#' @param ... passed to [exec_dinamica()]
+#' @param ... passed to `exec_dinamica()`
+#' @noRd
 run_alloc_dinamica <- function(
   work_dir = format(Sys.time(), "%Y-%m-%d_%Hh%Mm%Ss"),
   ...
@@ -254,7 +253,7 @@ run_alloc_dinamica <- function(
 #' @param outfile Output file path (optional)
 #' @param mode Character, either "encode" or "decode"
 #' @param check Default TRUE, simple check to ensure that you're handling what you're expecting
-
+#' @noRd
 process_dinamica_script <- function(infile, outfile, mode = "encode", check = TRUE) {
   require_suggested("base64enc", "encode and decode Dinamica script chunks")
 

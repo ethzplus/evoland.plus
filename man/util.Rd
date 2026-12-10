@@ -72,3 +72,4 @@ actionable message rather than with the one R gives for a missing namespace
 \item \code{cast_dt_col()}: Cast a data.table column; invisibly returns x
 
 }}
+\keyword{internal}

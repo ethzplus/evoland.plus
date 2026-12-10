@@ -3,13 +3,12 @@
 \name{periods_t}
 \alias{periods_t}
 \alias{as_periods_t}
-\alias{create_periods_t}
 \alias{print.periods_t}
 \title{Create Period Table}
 \usage{
 as_periods_t(x)
 
-create_periods_t(
+periods_t(
   period_length_str = "P10Y",
   start_observed = "1985-01-01",
   end_observed = "2020-01-01",
@@ -54,13 +53,12 @@ change models. Periods outside the observed range are designated \code{is_extrap
 The special period with ID 0 is used for static phenomena, coded as instantaneous at
 the end of the observed period.
 }
+\details{
+\code{periods_t()} builds regular periods of \code{period_length_str} from \code{start_observed} until
+\code{end_extrapolated}, with period 0 at \code{end_observed}.
+}
 \section{Methods (by generic)}{
 \itemize{
 \item \code{print(periods_t)}: Print a periods_t object, passing params to data.table print
-
-}}
-\section{Functions}{
-\itemize{
-\item \code{create_periods_t()}: Creates a regular \code{periods_t} table from specifications.
 
 }}

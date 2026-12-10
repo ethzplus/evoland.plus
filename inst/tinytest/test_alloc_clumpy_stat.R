@@ -341,7 +341,7 @@ elongated <-
   allocate_patches(seed = 6L, elongation = 0.8) |>
   evoland.plus:::calculate_class_stats_cpp(cellsize = 1, directions = 4L)
 expect_equal(elongated[["patch_elongation_mean"]], 0.8, tolerance = 0.1)
-# This needs rook adjacency, which create_alloc_params_t() uses: by queen adjacency, patches
+# This needs rook adjacency, which derive_alloc_params_t() uses: by queen adjacency, patches
 # that touch by a corner count as one, which the grower does not prevent, so fewer and larger
 # patches are measured than were allocated.
 by_queen <- evoland.plus:::calculate_class_stats_cpp(patches, cellsize = 1)

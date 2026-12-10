@@ -3,8 +3,8 @@
 #' @description
 #' Allocation with [Dinamica EGO](https://dinamicaego.com/)'s expander and patcher
 #' (`AllocateTransitions`), run as an external program, see the `install-dinamica` vignette.
-#' Each period's inputs are written to a working directory: the anterior map, one probability
-#' map per viable transition (the adjusted potentials), the transition rates, and the
+#' Each period's inputs are written to a working directory: the anterior land use, one
+#' probability raster per viable transition (the adjusted potentials), the transition rates, and the
 #' expansion and patcher tables from `alloc_params_t` (`frac_expander`, `mean_patch_size`,
 #' `patch_size_variance`, `patch_isometry`).
 #'
@@ -16,7 +16,7 @@
 #' Together with running single-threaded (`-processors=1`, `-disable-parallel-functors`,
 #' `-disable-parallel-map-load`, `-disable-parallel-steps`), it still does not make a run
 #' reproducible: as of Dinamica 8.14.1, the same inputs give a different allocation on each
-#' run. These options can be passed to [exec_dinamica()] as `additional_args`.
+#' run. evoland.plus does not pass these options.
 #'
 #' @param work_dir Character or `NULL`; directory under which each period gets its own working
 #'   directory, `run_<id_run>_period_<id_period_post>`. `NULL` (default) uses a temporary

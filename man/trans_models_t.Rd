@@ -6,13 +6,13 @@
 \alias{fit_partial_models}
 \alias{fit_full_models}
 \alias{print.trans_models_t}
-\alias{get_crossval_plots}
+\alias{crossval_plots}
 \title{Create Transition Models Table}
 \usage{
 as_trans_models_t(x)
 
 fit_partial_models(
-  self,
+  db,
   learner,
   measures,
   sample_frac = 0.7,
@@ -26,7 +26,7 @@ fit_partial_models(
 )
 
 fit_full_models(
-  self,
+  db,
   learner = NULL,
   select_score = NULL,
   select_maximize = TRUE,
@@ -40,12 +40,12 @@ fit_full_models(
 
 \method{print}{trans_models_t}(x, ...)
 
-get_crossval_plots(self, id_run = NULL, id_trans = NULL, ...)
+crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 }
 \arguments{
 \item{x}{A list or data.frame coercible to a data.table}
 
-\item{self}{\link{evoland_db} instance}
+\item{db}{\link{evoland_db} instance}
 
 \item{learner}{An mlr3 \code{Learner} or \code{AutoTuner} object for direct-learner mode that
 supports twoclass classification. Its \code{predict_type} is coerced to \code{"prob"} if not
@@ -106,7 +106,7 @@ transition with more rows is trained on a case-control sample: its rarer class o
 \code{did_transition} in full, up to half of \code{max_train_rows}, and a random sample of the
 other class. Each row is weighted by the inverse of its class's sampling fraction, so
 that the predicted probabilities keep the level of a fit on every row, which
-\code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} relies on to compare transitions. The learner must therefore
+\code{\link[=trans_pot_v]{trans_pot_v()}} relies on to compare transitions. The learner must therefore
 support weights (\code{"weights"} in its \verb{$properties}). The fit records \code{max_train_rows}
 and, if given, \code{seed} (as \code{train_seed}) in \code{learner_params}.}
 
@@ -158,7 +158,7 @@ partial model per transition by \code{select_score}, reconstructs its learner fr
 have been run first.
 }
 
-\item \code{get_crossval_plots()}: Deserialize cross-validation predictions and return
-plots via \code{mlr3viz::autoplot()}. Requires the \code{mlr3viz} package.
+\item \code{crossval_plots()}: Deserialize the cross-validation predictions and return their
+plots, made with \code{mlr3viz::autoplot()}, one per model. Requires the \code{mlr3viz} package.
 
 }}

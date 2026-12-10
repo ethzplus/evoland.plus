@@ -45,6 +45,9 @@ with recursive
       id_pred
     from
       {pred_meta_read_expr}
+    where
+      -- neighbor predictors are computed from lulc_data_t, never stored
+      neighbor_relation['id_lulc'] is null
   ),
   lineage as (
     select

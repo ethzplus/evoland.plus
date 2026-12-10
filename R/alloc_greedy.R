@@ -5,11 +5,11 @@
 #' highest transition potential: rank the candidate (cell, transition) pairs, then walk the
 #' ranking and accept a pair when its cell has not changed yet and its transition still has
 #' quantity left. Every cell changes at most once, and no transition exceeds its demand. There
-#' is no randomness and no patch geometry, so the result is one map, the same on every run.
+#' is no randomness and no patch geometry, so the result is the same land use on every run.
 #'
 #' This is the allocator behind lulcc's Ordered model (Fuchs et al. 2013) and SEALS'
 #' rank-and-fill, and a useful comparator for the stochastic allocators: it concentrates
-#' change on the most probable cells, which a single-map score such as the figure of merit
+#' change on the most probable cells, which a single-run score such as the figure of merit
 #' rewards, whereas an ensemble of unbiased realisations ([alloc_clumpy_spec()]) reproduces
 #' where change occurs.
 #'
@@ -31,13 +31,13 @@
 #'
 #' Ties are rare for continuous potentials, but common for coarse ones (e.g. classification
 #' trees, or potentials rounded on input), and `id_coord` usually follows the raster's row
-#' order, so tied cells are taken from the top of the map first.
+#' order, so tied cells are taken from the top of the grid first.
 #'
 #' The allocation works on `id_coord` rows only, not on a raster, so it applies to any regular
 #' tessellation `coords_t` can describe. The quantity of change is a number of cells, though,
 #' so cells of unequal area or productivity are not weighted (see ethzplus/evoland.plus#91).
 #' The ranking uses the allocation-ready potentials of
-#' [adjusted_trans_pot_v()], which are scaled to each transition's rate, so that they are
+#' [trans_pot_v()], which are scaled to each transition's rate, so that they are
 #' comparable across transitions.
 #'
 #' @param arbitration Character, `"joint"` (default) or `"ordered"`; how transitions compete for
