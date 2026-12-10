@@ -388,6 +388,13 @@ expect_equal(
   attr(demand_rates, "diagnostics")[["target_error"]][["area_final"]],
   tolerance = 1e-6
 )
+# the reachability precheck and the rate bounds behind it are what the demand program used
+expect_equal(
+  trans_rate_reachability(db)[id_period == max(id_period), .(id_lulc, area_min, area_max)],
+  attr(demand_rates, "diagnostics")[["reachability"]][, .(id_lulc, area_min, area_max)],
+  tolerance = 1e-6
+)
+expect_true(trans_rate_bounds(db)[, all(min_rate <= ref_rate & ref_rate <= max_rate)])
 # one potential per viable transition and cell of its anterior class in period 3
 expect_equal(
   db$row_count("trans_pot_t"),
