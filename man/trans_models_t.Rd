@@ -85,17 +85,13 @@ random or spatial holdout trains on. Default 0.7.}
 \item{block_size}{Numeric, the side of the blocks of a spatial holdout, in the unit of the
 CRS of \link{coords_t}.}
 
-\item{max_train_rows}{Optional integer, the most rows to train a learner on, to keep
-fitting fast on large domains. \code{NULL} (default) trains on every row. If a transition has
-more rows, the learner is trained on a sample of them: all rows of the rarer outcome
-(usually the cells that changed), up to half of \code{max_train_rows}, and a random draw of
-the others. The drawn rows count for the rows left out, so that the predicted
-probabilities stay as high as those of a learner trained on every row; \code{\link[=trans_pot_v]{trans_pot_v()}}
-compares them across transitions. The learner must therefore support weights
-(\code{"weights"} in its \verb{$properties}). The held-out rows are never sampled. The fit records
-\code{max_train_rows} and the \code{seed} (as \code{train_seed}) in \code{learner_params}. Balancing the
-classes with mlr3pipelines, e.g. \code{po("classbalancing")} in a \code{GraphLearner}, also
-samples the rows but does not weight them, so it shifts the probabilities.}
+\item{max_train_rows}{Optional integer, the largest number of rows a learner is trained
+on, to keep fitting fast on large domains. \code{NULL} (default) trains on every row. A
+transition with more rows is trained on a random sample: it keeps the rows of the rarer
+outcome (usually the cells that changed), up to half of \code{max_train_rows}, and thins out
+the common one. The sampled rows are weighted so that the predicted probabilities stay
+comparable to those of a fit on every row, which needs a learner that supports weights.
+Rows held out for scoring are never sampled.}
 
 \item{seed}{Optional integer seed, set before each transition's fit, so that the holdout,
 the sample of \code{max_train_rows} and a learner drawing random numbers replay.}
