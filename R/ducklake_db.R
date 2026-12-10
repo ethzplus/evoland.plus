@@ -8,8 +8,8 @@ TRANSIENT_CATALOG_ERRORS <- paste(
   sep = "|"
 )
 
-# a statement that only opens or closes a transaction, see `control_transaction()`
-TRANSACTION_CONTROL <- "^\\s*(begin|start|commit|end|rollback|abort)(\\s+transaction)?\\s*;?\\s*$"
+# a statement that opens or closes a transaction, which only `$transaction()` may do
+TRANSACTION_CONTROL <- "^\\s*(begin|start\\s+transaction|commit|end|rollback|abort)\\b"
 
 # regex to identify remote URIs
 REMOTE_URI_PREFIX <- "^(s3|gcs|r2|az|abfss?|https?)://"
@@ -225,8 +225,9 @@ ducklake_db <- R6::R6Class(
 
     #' @description
     #' Execute a SQL statement. Retried on catalog lock contention, except inside a
-    #' transaction, which `$transaction()` retries as a whole instead. `begin`, `commit`
-    #' and `rollback` run once, so a conflicting `commit` reports the conflict.
+    #' transaction, which `$transaction()` retries as a whole instead. Statements that open
+    #' or close a transaction are refused, since only `$transaction()` keeps track of one;
+    #' `DBI::dbExecute(db$connection, ...)` bypasses this check at the caller's own risk.
     #' @param statement A SQL statement, interpolated with [glue::glue_sql()] in the
     #' caller's environment: `{value}` is quoted as a value, ``{`name`}`` as an
     #' identifier, ``{`names`*}`` as a comma-separated list of them, and a
@@ -246,9 +247,8 @@ ducklake_db <- R6::R6Class(
         .envir = parent.frame()
       )
 
-      control <- regmatches(statement, regexec(TRANSACTION_CONTROL, statement, ignore.case = TRUE))
-      if (length(control[[1L]])) {
-        return(private$control_transaction(statement, tolower(control[[1L]][[2L]])))
+      if (grepl(TRANSACTION_CONTROL, statement, ignore.case = TRUE)) {
+        stop("Open and close transactions with `$transaction()`, not `$execute()`", call. = FALSE)
       }
 
       private$with_retry(function() {
@@ -585,18 +585,22 @@ ducklake_db <- R6::R6Class(
       }
 
       private$with_retry(function() {
-        self$execute("begin transaction")
+        DBI::dbExecute(self$connection, "begin transaction")
+        private$in_transaction <- TRUE
 
         # unwinds on error and on interrupt, so that a retry -- which
-        # re-enters this function -- starts from a clean connection. A failed
-        # commit has already ended the transaction.
-        on.exit(if (private$in_transaction) try(self$execute("rollback"), silent = TRUE))
+        # re-enters this function -- starts from a clean connection
+        on.exit({
+          try(DBI::dbExecute(self$connection, "rollback"), silent = TRUE)
+          private$in_transaction <- FALSE
+        })
 
         result <- eval(code, envir)
 
         # the commit is the statement that actually contends for the catalog; failure
         # sends the whole block round again
-        self$execute("commit")
+        DBI::dbExecute(self$connection, "commit")
+        on.exit(private$in_transaction <- FALSE)
 
         result
       })
@@ -892,25 +896,8 @@ ducklake_db <- R6::R6Class(
       c(catalog_ext, if (remote_data) "httpfs")
     },
 
-    # whether a transaction is open on this connection, by `$transaction()` or by a
-    # bare `begin` through `$execute()`
+    # whether a transaction() is open on this connection
     in_transaction = FALSE,
-
-    # Run a statement that opens or closes a transaction once, never through
-    # with_retry(): a commit that failed on a conflict has already ended its
-    # transaction, so replaying it would only report that none is active.
-    control_transaction = function(statement, verb) {
-      opens <- verb %in% c("begin", "start")
-      if (!opens) {
-        # failed or not, a commit or rollback leaves no transaction open
-        on.exit(private$in_transaction <- FALSE)
-      }
-      result <- DBI::dbExecute(self$connection, statement)
-      if (opens) {
-        private$in_transaction <- TRUE
-      }
-      result
-    },
 
     # values kept by cached(), by key
     cache = list(),

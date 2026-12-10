@@ -135,8 +135,9 @@ never interrupts.}
 \if{latex}{\out{\hypertarget{method-ducklake_db-execute}{}}}
 \subsection{\code{ducklake_db$execute()}}{
   Execute a SQL statement. Retried on catalog lock contention, except inside a
-transaction, which \verb{$transaction()} retries as a whole instead. \code{begin}, \code{commit}
-and \code{rollback} run once, so a conflicting \code{commit} reports the conflict.
+transaction, which \verb{$transaction()} retries as a whole instead. Statements that open
+or close a transaction are refused, since only \verb{$transaction()} keeps track of one;
+\code{DBI::dbExecute(db$connection, ...)} bypasses this check at the caller's own risk.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ducklake_db$execute(statement, ..., .open = "{", .close = "}")}

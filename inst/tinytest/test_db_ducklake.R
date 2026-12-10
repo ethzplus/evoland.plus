@@ -530,32 +530,20 @@ duckdb::duckdb_register(
   "iso_new_v",
   data.table::data.table(id = 1:50, value = 2)
 )
-db$execute("begin transaction")
-db$execute("create or replace table dl_db.iso_t as from iso_new_v limit 0")
-db$execute("insert into dl_db.iso_t by name (from iso_new_v)")
+db$transaction({
+  db$execute("create or replace table dl_db.iso_t as from iso_new_v limit 0")
+  db$execute("insert into dl_db.iso_t by name (from iso_new_v)")
 
-expect_equal(db$row_count("iso_t"), 50L) # writer sees its own changes
-expect_equal(db_reader$row_count("iso_t"), 300L) # reader still sees the old snapshot
-
-db$execute("commit")
+  expect_equal(db$row_count("iso_t"), 50L) # writer sees its own changes
+  expect_equal(db_reader$row_count("iso_t"), 300L) # reader still sees the old snapshot
+})
 expect_equal(db_reader$row_count("iso_t"), 50L)
 
-# a commit() inside a bare begin joins that transaction rather than opening its own
-db$execute("begin transaction")
-db$commit(data.table::data.table(id = 51L, value = 2), "iso_t", method = "append")
-expect_equal(db_reader$row_count("iso_t"), 50L)
-db$execute("commit")
-expect_equal(db_reader$row_count("iso_t"), 51L)
+# only $transaction() opens and closes transactions, as only it keeps track of them
+expect_error(db$execute("begin transaction"), "transaction\\(\\)")
 
-# updates of one table conflict at commit. A bare commit runs once, so it reports the
-# conflict rather than, retried, that no transaction is active.
-db$execute("begin transaction")
-db$execute("update dl_db.iso_t set value = 3 where id = 1")
-db_reader$execute("update dl_db.iso_t set value = 4 where id = 2")
-expect_error(db$execute("commit"), "Transaction conflict")
-expect_equal(db$transaction(db$row_count("iso_t")), 51L) # no transaction left open
-
-# commit() retries such a conflict as a whole, uniqueness check included
+# updates of one table conflict at commit; commit() retries that as a whole, uniqueness
+# check included
 iso_private <- db$.__enclos_env__$private
 check_uniqueness <- iso_private$check_source_uniqueness
 n_checks <- 0L
@@ -986,14 +974,6 @@ expect_error(
 )
 expect_equal(cached_tx_a(), 7)
 expect_equal(n_computed, 3L)
-# so does a bare begin, whose rolled-back writes must not be kept
-db$execute("begin transaction")
-db$commit(data.table::data.table(id = 9L, value = 90L), "tx_a", method = "append")
-expect_equal(cached_tx_a(), 8)
-db$execute("rollback")
-expect_equal(cached_tx_a(), 7)
-expect_equal(n_computed, 4L)
-
 # Test 61: `path` is only needed for the halves derived from it
 split_dir <- tempfile("ducklake_db_split_")
 dir.create(file.path(split_dir, "data"), recursive = TRUE)
