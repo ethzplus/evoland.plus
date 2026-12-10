@@ -36,7 +36,7 @@ A specification is a list of class \code{allocator_spec} with
 \item \code{check()}: called by \code{\link[=allocate]{allocate()}} before anything else, e.g. to check that an external
 program is installed;
 \item \code{one_period(ctx)}: takes the allocation context \code{\link[=allocate]{allocate()}} builds and returns the
-posterior map as a data.table with \code{id_coord} and \code{id_lulc}, one row per row of
+posterior land use as a data.table with \code{id_coord} and \code{id_lulc}, one row per row of
 \code{ctx$anterior}.
 }
 }

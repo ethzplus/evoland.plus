@@ -20,7 +20,7 @@
 #' per coordinate point and neighbor predictor, until the next write to the database.
 #'
 #' @name neighbor_predictors
-#' @param self An [evoland_db] object
+#' @param db An [evoland_db] instance
 NULL
 
 #' @describeIn neighbor_predictors Register in `pred_meta_t` one neighbor predictor per land
@@ -29,7 +29,8 @@ NULL
 #' name, keep their `id_pred`.
 #' @param distance_breaks Increasing, non-negative numeric vector of at least two distances,
 #'   in the unit of the coordinates
-add_predictor_neighbors <- function(self, distance_breaks = c(0, 100, 500, 1000)) {
+#' @export
+add_predictor_neighbors <- function(db, distance_breaks = c(0, 100, 500, 1000)) {
   stopifnot(
     "distance_breaks must be at least two increasing, non-negative numbers" = {
       is.numeric(distance_breaks) &&
@@ -48,13 +49,13 @@ add_predictor_neighbors <- function(self, distance_breaks = c(0, 100, 500, 1000)
     distance_max = distance_breaks[-1L],
     label = paste(label[-n], label[-1L], sep = "_")
   )
-  preds <- self$lulc_meta_t[, c(.(class_name = pretty_name), bands), keyby = id_lulc]
+  preds <- db$lulc_meta_t[, c(.(class_name = pretty_name), bands), keyby = id_lulc]
 
   # next_id() reserves the ids within the transaction, see there
-  self$transaction({
-    first_id_pred <- self$next_id("pred_meta_t", "id_pred", n = nrow(preds))[[1L]]
+  db$transaction({
+    first_id_pred <- db$next_id("pred_meta_t", "id_pred", n = nrow(preds))[[1L]]
     # upserted on name, so predictors that exist already keep their id_pred
-    self$pred_meta_t <-
+    db$pred_meta_t <-
       preds[, .(
         id_pred = first_id_pred - 1L + seq_len(.N),
         name = paste0("id_lulc_", id_lulc, "_dist_", label),
@@ -81,7 +82,7 @@ add_predictor_neighbors <- function(self, distance_breaks = c(0, 100, 500, 1000)
   })
 
   message(glue::glue("Added {nrow(preds)} neighbor predictor variables"))
-  invisible(self)
+  invisible(db)
 }
 
 #' @describeIn neighbor_predictors The counts of the neighbor predictors in the LULC data of a
@@ -89,18 +90,19 @@ add_predictor_neighbors <- function(self, distance_breaks = c(0, 100, 500, 1000)
 #' point without a neighbor of the counted class in the interval has no row, its count is 0.
 #' @param id_period Integer period ID of the LULC data to count in
 #' @param id_run Integer, the run whose LULC data is counted, through its lineage
-neighbor_counts_v <- function(self, id_period, id_run = 0L) {
+#' @export
+neighbor_counts_v <- function(db, id_period, id_run = 0L) {
   stopifnot(
     "id_run must be a single integer" = is_scalar_integerish(id_run),
     "id_period must be a single integer" = is_scalar_integerish(id_period)
   )
-  neighbors <- neighbor_pred_meta(self$pred_meta_t)
+  neighbors <- neighbor_pred_meta(db$pred_meta_t)
   if (nrow(neighbors) == 0L) {
     return(as_pred_data_t())
   }
 
   data.table::melt(
-    count_neighbors(self, neighbors, id_period, id_run),
+    count_neighbors(db, neighbors, id_period, id_run),
     id.vars = c("id_period", "id_coord"),
     variable.name = "id_pred",
     variable.factor = FALSE
@@ -150,21 +152,11 @@ count_neighbors <- function(self, neighbors, id_period, id_run, id_coord = NULL)
 
 # The counts of every neighbor predictor around every point in the LULC data of `id_period`,
 # see count_neighbors(). Training counts on the same LULC data for every transition, so they
-# are kept in private$neighbor_counts until the catalog has a new snapshot.
-cached_neighbor_counts <- function(self, private, id_period, id_run) {
-  # within a transaction, the snapshot does not show whether lulc_data_t has changed
-  if (private$in_transaction) {
-    return(count_neighbors(self, neighbor_pred_meta(self$pred_meta_t), id_period, id_run))
-  }
-  snapshot <- self$get_query(
-    "select max(snapshot_id) from ducklake_snapshots(dl_db)",
-    as_atomic = TRUE
+# are cached until a table they are read from changes; runs_t resolves the lineage.
+cached_neighbor_counts <- function(db, id_period, id_run) {
+  db$cached(
+    paste("neighbor_counts", id_run, id_period),
+    count_neighbors(db, neighbor_pred_meta(db$pred_meta_t), id_period, id_run),
+    tables = c("coords_t", "lulc_data_t", "pred_meta_t", "runs_t")
   )
-  if (!identical(private$neighbor_counts[["snapshot"]], snapshot)) {
-    private$neighbor_counts <- list(snapshot = snapshot)
-  }
-  key <- paste(id_run, id_period)
-  private$neighbor_counts[[key]] <-
-    private$neighbor_counts[[key]] %||%
-    count_neighbors(self, neighbor_pred_meta(self$pred_meta_t), id_period, id_run)
 }

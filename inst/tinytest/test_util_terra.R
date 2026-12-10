@@ -8,13 +8,9 @@ testextent <- terra::ext(c(
 ))
 
 # Create a set of coordinate points for testing
-coords_t <- create_coords_t_square(
-  epsg = 2056,
-  extent = testextent,
-  resolution = 100
-)
+coords_t <- as_coords_t(terra::rast(testextent, resolution = 100, crs = "EPSG:2056"))
 
-# Test extract_using_coords_t with SpatRaster ####
+# terra::extract() at a coords_t, from a SpatRaster ####
 # Create synthetic SpatRaster with multiple layers, extending beyond coords_t
 rast_template <- terra::rast(
   extent = terra::extend(testextent, 10000),
@@ -37,11 +33,11 @@ names(layer3) <- "elevation_diff"
 
 
 # both layers are double, no warning; throw away result
-expect_silent(extract_using_coords_t(c(layer2, layer3), coords_t))
+expect_silent(terra::extract(c(layer2, layer3), coords_t))
 
 # layer1 is int, will be coerced to double; keep result for inspection
 expect_warning(
-  raster_result <- extract_using_coords_t(
+  raster_result <- terra::extract(
     rast_combined <- c(layer1, layer2, layer3),
     coords_t
   ),
@@ -64,13 +60,13 @@ expect_equal(nrow(raster_result), 300L) # 100 coords * 3 layers
 # Irregular coordinate points: sparse ones far apart, two 1 m apart in one cell, two 1 m apart
 # on either side of a cell edge (at x = 2697500), and one outside the raster. Each point reads
 # the cell it falls in, as terra's own point extraction does, and the outside point reads NA
-irregular_coords <- data.table::data.table(
+irregular_coords <- as_coords_t(data.table::data.table(
   id_coord = 1:7,
   lon = c(2690123.4, 2705987.6, 2697450.2, 2697451.2, 2697499.5, 2697500.5, 2720000),
   lat = c(1245321.7, 1259876.5, 1252550.3, 1252550.8, 1252250, 1252250, 1252500)
-)
+))
 data.table::setattr(irregular_coords, "epsg", 2056L)
-irregular_result <- extract_using_coords_t(layer2, irregular_coords, na_omit = FALSE)
+irregular_result <- terra::extract(layer2, irregular_coords, na_omit = FALSE)
 expect_equal(
   irregular_result$value,
   terra::extract(layer2, as.matrix(irregular_coords[, .(lon, lat)]))[[1L]]
@@ -79,19 +75,19 @@ expect_equal(
 expect_equal(irregular_result$value[3], irregular_result$value[4])
 expect_true(irregular_result$value[5] != irregular_result$value[6])
 expect_true(is.na(irregular_result$value[7]))
-expect_equal(extract_using_coords_t(layer2, irregular_coords)$id_coord, 1:6)
+expect_equal(terra::extract(layer2, irregular_coords)$id_coord, 1:6)
 
 # a raster in another CRS is read at the coordinate points projected to that CRS
 layer2_wgs84 <- terra::project(layer2, "EPSG:4326")
 expect_equal(
-  extract_using_coords_t(layer2_wgs84, coords_t, na_omit = FALSE)$value,
+  terra::extract(layer2_wgs84, coords_t, na_omit = FALSE)$value,
   terra::vect(as.matrix(coords_t[, .(lon, lat)]), crs = "EPSG:2056") |>
     terra::project("EPSG:4326") |>
     terra::extract(x = layer2_wgs84, y = _) |>
     _[[2L]]
 )
 
-# Test extract_using_coords_t with SpatVector ####
+# terra::extract() at a coords_t, from a SpatVector ####
 vect_data <-
   coords_t[, .(
     alternate_id_name = id_coord,
@@ -104,7 +100,7 @@ vect_data <-
   # this will create overlapping buffers, making extraction non-trivial
   terra::buffer(200)
 
-expect_silent(vector_result <- extract_using_coords_t(vect_data, coords_t))
+expect_silent(vector_result <- terra::extract(vect_data, coords_t))
 
 expect_equal(
   vector_result[id_coord == 1][order(attribute, -rank(value))],
@@ -132,13 +128,13 @@ terra::values(rast_with_na) <- values_with_na
 names(rast_with_na) <- "with_na"
 
 # Test with na_omit = TRUE (default)
-result_na_omit_true <- extract_using_coords_t(rast_with_na, coords_t, na_omit = TRUE)
+result_na_omit_true <- terra::extract(rast_with_na, coords_t, na_omit = TRUE)
 expect_true(all(!is.na(result_na_omit_true$value)))
 # can test for equality given that we set the seed
 expect_equal(nrow(result_na_omit_true), 67)
 
 # Test with na_omit = FALSE
-result_na_omit_false <- extract_using_coords_t(rast_with_na, coords_t, na_omit = FALSE)
+result_na_omit_false <- terra::extract(rast_with_na, coords_t, na_omit = FALSE)
 expect_true(anyNA(result_na_omit_false$value))
 expect_equal(nrow(result_na_omit_false), 100L)
 
@@ -147,79 +143,61 @@ vect_with_na <- vect_data
 vect_with_na$population[1:20] <- NA_integer_
 
 # Test with na_omit = TRUE (default)
-vector_na_omit_true <- extract_using_coords_t(vect_with_na, coords_t, na_omit = TRUE)
+vector_na_omit_true <- terra::extract(vect_with_na, coords_t, na_omit = TRUE)
 expect_equal(nrow(vector_na_omit_true), 2016L)
 expect_true(!anyNA(vector_na_omit_true$value))
 
 # Test with na_omit = FALSE
-vector_na_omit_false <- extract_using_coords_t(vect_with_na, coords_t, na_omit = FALSE)
+vector_na_omit_false <- terra::extract(vect_with_na, coords_t, na_omit = FALSE)
 expect_true(anyNA(vector_na_omit_false$value))
 
 
-# Test tabular_to_raster ####
-# Simple case: data with id_coord and a value column indicating class
-data_simple <- data.table::data.table(
-  id_coord = coords_t$id_coord,
-  lulc = sample(1:5, nrow(coords_t), replace = TRUE)
-)
-expect_silent(
-  rast_simple <- tabular_to_raster(data_simple, coords_t, value_col = "lulc")
-)
-expect_inherits(rast_simple, "SpatRaster")
-expect_equal(terra::nlyr(rast_simple), 1L)
-expect_equal(names(rast_simple), "lulc")
-expect_equal(terra::res(rast_simple)[1], 100) # inherits from coords
-
-# 2. Complex case: data with additional grouping columns (pivot required)
-# Create data with 2 scenarios and 2 years -> should yield 4 layers
-data_grouped <- data.table::CJ(
-  id_coord = coords_t$id_coord,
-  scenario = c("scenA", "scenB"),
-  year = c(2020, 2030)
-)
-data_grouped[, value := as.numeric(id_coord)] # Dummy value
-
-expect_silent(
-  rast_grouped <- tabular_to_raster(data_grouped, coords_t, value_col = "value")
-)
-# Check naming convention logic: grouping_col + _ + value
-# implies 4 layers got generated
-# e.g., scenario_scenA_year_2020
+# our methods win over terra's for data.frames, also after subsetting rows; selecting columns
+# keeps the class but drops the epsg attribute. A data.frame of coordinates goes to terra's
+# method, which reads it as x and y
+expect_equal(terra::extract(layer2, coords_t[id_coord <= 2L])[["id_coord"]], 1:2)
+expect_error(terra::extract(layer2, coords_t[, .(id_coord, lon, lat)]), "epsg attribute")
 expect_equal(
-  names(rast_grouped),
-  c(
-    "scenario_scenA_year_2020",
-    "scenario_scenA_year_2030",
-    "scenario_scenB_year_2020",
-    "scenario_scenB_year_2030"
-  )
+  names(terra::extract(layer2, data.frame(lon = coords_t[["lon"]], lat = coords_t[["lat"]]))),
+  c("ID", "precipitation")
 )
 
-# 3. Explicit resolution argument
-# Pass a resolution different from the default 100 in coords
-expect_silent(
-  rast_res_arg <- tabular_to_raster(
-    data_simple,
-    coords_t,
-    value_col = "lulc",
-    resolution = 50
-  )
+# terra::rast() lays land use out on the grid of the coordinates, one layer per run and period
+# in that order; points without a value are NA
+lulc <- as_lulc_data_t(rbind(
+  coords_t[, .(id_run = 0L, id_coord, id_lulc = 1L, id_period = 2L)],
+  coords_t[id_coord <= 10L, .(id_run = 0L, id_coord, id_lulc = 2L, id_period = 10L)]
+))
+lulc_rast <- terra::rast(lulc, coords = coords_t)
+expect_equal(names(lulc_rast), c("id_run_0_id_period_2", "id_run_0_id_period_10"))
+expect_equal(as.vector(terra::ext(lulc_rast)), as.vector(testextent))
+expect_equal(terra::res(lulc_rast), c(100, 100))
+expect_equal(sum(!is.na(terra::values(lulc_rast[["id_run_0_id_period_10"]]))), 10L)
+expect_equal(
+  terra::extract(lulc_rast, coords_t)[, .N, by = .(layer, value)][["N"]],
+  c(100L, 10L)
 )
-expect_equal(terra::res(rast_res_arg)[1], 50)
+expect_equal(class(terra::rast(lulc[id_period == 2L], coords = coords_t))[1], "SpatRaster")
 
-# 4. Estimate resolution from coords (e.g. because not on regular raster)
-coords_no_res <- data.table::copy(coords_t)
-attr(coords_no_res, "resolution") <- NULL
-
-expect_silent(
-  rast_auto_res <- tabular_to_raster(
-    data_simple,
-    coords_no_res,
-    value_col = "lulc"
-  )
+# predictor data and transition potentials get one layer per predictor or transition
+preds <- as_pred_data_t(
+  data.table::CJ(id_run = 0L, id_period = 0L, id_pred = 2:1, id_coord = 1:3)[,
+    value := id_pred * 10 + id_coord
+  ]
 )
-# Should calculate 100 based on coordinate spacing
-expect_equal(terra::res(rast_auto_res)[1], 100)
+pred_rast <- terra::rast(preds, coords = coords_t)
+expect_equal(
+  names(pred_rast),
+  c("id_run_0_id_period_0_id_pred_1", "id_run_0_id_period_0_id_pred_2")
+)
+expect_equal(
+  terra::extract(pred_rast, coords_t[id_coord <= 3L])[["value"]],
+  c(11, 12, 13, 21, 22, 23)
+)
+pots <- as_trans_pot_t(
+  list(id_run = 0L, id_trans = 1L, id_period_post = 4L, id_coord = 1L, value = 0.5)
+)
+expect_equal(names(terra::rast(pots, coords = coords_t)), "id_run_0_id_period_post_4_id_trans_1")
 
 # Test coords_grid and friends ####
 # a 3 x 3 grid; terra numbers cells from the top left, so id_coord 1 (bottom left) is cell 7

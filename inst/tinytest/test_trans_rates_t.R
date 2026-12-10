@@ -27,7 +27,7 @@ obs_rates <-
   as_trans_rates_t()
 
 # Test extrapolate_trans_rates
-extrap_rates <- extrapolate_trans_rates(obs_rates, periods)
+extrap_rates <- evoland.plus:::extrapolate_trans_rates(obs_rates, periods)
 
 expected_extrap_rates <-
   data.table::rowwiseDT(

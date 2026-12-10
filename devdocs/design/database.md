@@ -216,14 +216,13 @@ Which standard outputs (tables, graphs, maps) the package generates, and therefo
 <!-- END GENERATED COLUMNS coords_t -->
 
 `coords_t` specifies the coordinate points at which the model is set up and run.
-It is either derived from a reference grid (e.g. existing LULC data) or generated from parameters; `create_coords_t_square()` builds a regular square grid from an extent and a resolution.
+It is either derived from a reference grid (e.g. existing LULC data) or generated from parameters; `as_coords_t()` takes the cells of a raster, such as an empty `terra::rast()` of a given extent and resolution.
 Triangular or hexagonal tilings, and a polygon column describing the surface each point stands for, are possible future extensions.
 
 The CRS and grid geometry are stored as table metadata: `epsg`, the bounding box (`xmin`, `xmax`, `ymin`, `ymax`) and `resolution` for regular grids.
 
 Every other spatial table refers to `id_coord` instead of carrying coordinates, so data are stored in long format, one row per coordinate point.
-To turn a slice of `lulc_data_t` or `pred_data_t` back into a map, join it to `coords_t` and rasterize the points with `terra::rasterize()` against a template built from the grid metadata (see `lulc_data_as_rast()`).
-This works for irregular coordinate points as well as for dense grids.
+To turn a slice of `lulc_data_t`, `pred_data_t` or `trans_pot_t` back into a raster, `terra::rast(x, coords = db$coords_t)` lays it out on a template built from the grid metadata.
 
 ### `periods_t`
 
@@ -239,7 +238,7 @@ This works for irregular coordinate points as well as for dense grids.
 <!-- END GENERATED COLUMNS periods_t -->
 
 This table identifies periods in the past and future.
-`create_periods_t()` builds it from a start and end date for the observations, an end date for the extrapolation, and a period length.
+`periods_t()` builds it from a start and end date for the observations, an end date for the extrapolation, and a period length.
 Periods do not overlap: each period ends the day before the next one starts.
 A date on the boundary between two periods therefore belongs to the later one.
 
@@ -346,7 +345,7 @@ The table is partitioned by `(id_run, id_period)`.
 ### `trans_meta_t`
 
 Relates _anterior_ and _posterior_ classes to each other as _transitions_, with statistics about their frequency in the observed data.
-`create_trans_meta_t(db)` derives it from the observed transitions (`db$trans_v()`).
+`derive_trans_meta_t(db)` derives it from the observed transitions (`trans_v(db)`).
 The table is the same for every run: `id_trans` identifies a pair of classes everywhere it is referenced.
 
 <!-- BEGIN GENERATED COLUMNS trans_meta_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
@@ -379,15 +378,13 @@ Including or excluding a transition is relevant for the path along which a certa
 
 ### `trans_preds_t`
 
-An m to n relation listing the predictors each transition's model may use.
-`$set_full_trans_preds()` initializes it with the cartesian product of predictors and viable transitions, all selected.
-Feature selection then prunes it: `$get_pred_filter_score()` scores the selected transition-predictor pairs with an [mlr3filters](https://mlr3filters.mlr-org.com) filter, the caller sets `is_selected` from the score, and the scored table is upserted.
-Repeating this with different filters prunes the selection step by step, e.g. a cheap correlation filter first and an importance-based one on what remains.
+An m to n relation listing the predictors each transition's model may use, aka the feature selection.
+`derive_trans_preds_t()` without a filter returns the cartesian product of predictors and viable transitions marked as selected.
+When calling `derive_trans_preds_t()` with a `filter` argument (see [mlr3filters](https://mlr3filters.mlr-org.com)), each previously selected predictor is scored.
+The caller can then determine an elimination threshold based on the obtained filter scores, setting `is_selected=FALSE` for predictors below the cutoff.
+By repeating this scoring/elimination step, different filters can be applied in series to prunes the selection step by step, e.g. a cheap correlation filter first and an importance-based one on what remains.
+By making the selection an explicit field instead of simply dropping the `id_trans x id_pred` relation from the table, we i) handle run inheritance cleanly, and ii) retain the filter scores for later reporting purposes.
 
-Pruning flips `is_selected` rather than deleting rows, for two reasons.
-A run inherits each pair from its closest ancestor that holds it, so a child run can only drop an inherited predictor by holding the pair with `is_selected = FALSE`; a missing row would let the ancestor's show through.
-And the scores each filter writes, in a column named after the filter, stay next to the decision they informed.
-These score columns are added to the table as they are first written and are not part of the schema readers rely on; readers use only the selected pairs.
 
 <!-- BEGIN GENERATED COLUMNS trans_preds_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
 | uniqueness | colname     | type | description                                            |
@@ -413,16 +410,16 @@ Rates are not probabilities: for observed periods they describe the change that 
 |            | rate      | float | Transition rate: count of transitions in (id_trans, id_period) over count of cells of id_lulc_anterior in id_period |
 <!-- END GENERATED COLUMNS trans_rates_t -->
 
-Observed rates come from `$get_obs_trans_rates()`.
-Rates for extrapolated periods can be extrapolated from the observed ones with a linear regression (`extrapolate_trans_rates()`), or derived from target class shares or areas with a linear program that yields a constrained optimal set of rates (`solve_trans_rates()`, see `trans_rates_lp`).
+`derive_trans_rates_t()` returns the observed rates of a run.
+With `method = "trend"` it adds rates for the extrapolated periods from a linear regression on the observed ones, and with `method = "demand"` from a linear program that takes target class shares or areas and yields a constrained optimal set of rates (see `trans_rates_lp`).
 
 ### `trans_models_t`
 
 Transition potential models: for each viable `id_trans`, one or more fitted models with their scores.
 The table is populated in one of two ways:
 
-- Select by score: each call to `$fit_partial_models(learner, ...)` fits one candidate learner per transition on a training split and scores it on the held-out split; `$fit_full_models(select_score = ...)` refits the best-scoring candidate per transition on the full data.
-- Direct: `$fit_full_models(learner = ...)` fits the given learner on the full data straight away, with no candidates to compare. An mlr3 `AutoTuner` works in either mode and does its own tuning internally.
+- Select by score: each call to `fit_partial_models(db, learner, ...)` fits one candidate learner per transition on a training split and scores it on the held-out split; `fit_full_models(db, select_score = ...)` refits the best-scoring candidate per transition on the full data.
+- Direct: `fit_full_models(db, learner = ...)` fits the given learner on the full data straight away, with no candidates to compare. An mlr3 `AutoTuner` works in either mode and does its own tuning internally.
 
 <!-- BEGIN GENERATED COLUMNS trans_models_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
 | uniqueness | colname              | type   | description                                                                                                                                                                                                                                                         |
@@ -461,7 +458,7 @@ Multiclass learners (ethzplus/evoland.plus#58) would fit one model per anterior 
 <!-- END GENERATED COLUMNS alloc_params_t -->
 
 Patch statistics measured on the observed transitions, used to parameterize allocation.
-`create_alloc_params_t()` estimates one set per viable transition on the active run; perturbed variants for sensitivity analysis go on child runs.
+`derive_alloc_params_t()` estimates one set per viable transition on the active run; perturbed variants for sensitivity analysis go on child runs.
 
 The CLUMPY allocator reads `mean_patch_size`, `patch_size_variance` and `patch_elongation`.
 `patch_isometry`, `frac_expander` and `frac_patcher` are only used by the Dinamica allocator; whether CLUMPY should split allocation into expansion and new patches too is open in ethzplus/evoland.plus#78.
@@ -469,10 +466,10 @@ The CLUMPY allocator reads `mean_patch_size`, `patch_size_variance` and `patch_e
 ### Neighbor predictors
 
 A neighbor predictor counts, around each coordinate point, the points of one class within a distance interval, in the LULC data of the anterior period.
-It has no table of its own: it is a row of `pred_meta_t` whose `neighbor_relation` holds the class (`id_lulc`) and the bounds of the interval (`distance_min`, `distance_max`), registered by `$add_predictor_neighbors()`.
+It has no table of its own: it is a row of `pred_meta_t` whose `neighbor_relation` holds the class (`id_lulc`) and the bounds of the interval (`distance_min`, `distance_max`), registered by `add_predictor_neighbors()`.
 A point at euclidean distance `d` counts if `distance_min < d <= distance_max`, so distinct points with the same coordinates are never counted, just as a point is not its own neighbor.
 
-The counts are not stored but computed in C++ (`neighbor_counts_cpp()`) whenever a design matrix for training or prediction is built, so that they follow the LULC data of every period a run allocates; `$neighbor_counts_v()` exports them.
+The counts are not stored but computed in C++ (`neighbor_counts_cpp()`) whenever a design matrix for training or prediction is built, so that they follow the LULC data of every period a run allocates; `neighbor_counts_v()` exports them.
 The points are sorted into a grid of cells a quarter of the largest distance wide, and each origin scans the cells within reach, so the cost is proportional to the number of point pairs within that distance, and the points need not form a regular grid.
 Storing the pairs would take one row per pair, about 1.1 GB for 4 million points within 1000 m on a 100 m grid, and minutes to build, without making the counts faster to read.
 Stored counts per run and period in `pred_data_t` would take about ten times the space of the LULC data they are counted from, at a radius of ten cells.
@@ -483,9 +480,9 @@ Directional neighborhood predictors (ethzplus/evoland.plus#77) would add a beari
 
 The raw transition potential per coordinate point, transition and posterior period: the probability the transition's model predicts, in [0, 1].
 Raw potentials are not calibrated to the demanded rates, and the potentials of a cell's transitions may sum to more than 1.
-The `adjusted_trans_pot_v` view makes them allocation-ready (see [Views](#views)).
+The `trans_pot_v` view makes them allocation-ready (see [Views](#views)).
 
-The table is written by `$predict_trans_pot()`.
+The table is written by `predict_trans_pot()`.
 It carries `id_run` so that each run can use its own potentials; with `allocate(..., potentials_ancestor = 1)`, sibling runs (e.g. a Monte Carlo ensemble) share the potentials predicted under their parent run.
 Potentials can also be computed outside the package and written to the table directly.
 It is partitioned by `id_run`.
@@ -503,17 +500,17 @@ It is partitioned by `id_run`.
 ## Views
 
 Views are computed on demand and not stored.
-They are exposed on `evoland_db` as active bindings, or as methods if they take parameters, and read through the active run's lineage.
+A view without parameters is an active binding of `evoland_db` (`db$lulc_meta_long_v`); a view with parameters is a function taking the database first (`trans_v(db, id_run)`), which reads through the lineage of the run it is given.
 
-| View                                                | Returns                                                                                                                                                                     |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `trans_v`                                           | Observed transitions: one row per coordinate point and period, with the class in the preceding period as anterior. Input to `create_trans_meta_t()` and the observed rates. |
-| `lulc_meta_long_v`                                  | `lulc_meta_t` unrolled to one row per source class, for reclassifying source data.                                                                                          |
-| `pred_sources_v`                                    | Distinct predictor source URLs and their MD5 checksums.                                                                                                                     |
-| `pred_wide_train_v(id_trans, id_pred)`              | The design matrix for fitting one transition's model: `id_coord`, `id_period_anterior`, `did_transition`, and one `id_pred_<n>` column per predictor.                       |
-| `pred_wide_predict_v(id_trans, id_period_anterior)` | The same predictors in wide format for one period, as input to prediction.                                                                                                  |
-| `adjusted_trans_pot_v(id_period_post)`              | Allocation-ready potentials: each transition's raw potentials scaled so their mean matches the demanded rate, then divided by the cell's total wherever that exceeds 1.     |
-| `figure_of_merit_v(...)`                            | Pontius' figure of merit of simulated against observed change, per run and optionally per transition.                                                                       |
-| `coords_minimal`, `extent`                          | `coords_t` reduced to `id_coord`, `lon`, `lat` with grid metadata, and its extent as a `terra::SpatExtent`.                                                                 |
+| View                                                    | Returns                                                                                                                                                                     |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `trans_v(db)`                                           | Observed transitions: one row per coordinate point and period, with the class in the preceding period as anterior. Input to `derive_trans_meta_t()` and the observed rates. |
+| `lulc_meta_long_v`                                      | `lulc_meta_t` unrolled to one row per source class, for reclassifying source data.                                                                                          |
+| `pred_sources_v`                                        | Distinct predictor source URLs and their MD5 checksums.                                                                                                                     |
+| `pred_wide_train_v(db, id_trans, id_pred)`              | The design matrix for fitting one transition's model: `id_coord`, `id_period_anterior`, `did_transition`, and one `id_pred_<n>` column per predictor.                       |
+| `pred_wide_predict_v(db, id_trans, id_period_anterior)` | The same predictors in wide format for one period, as input to prediction.                                                                                                  |
+| `trans_pot_v(db, id_period_post)`                       | Allocation-ready potentials: each transition's raw potentials scaled so their mean matches the demanded rate, then divided by the cell's total wherever that exceeds 1.     |
+| `figure_of_merit_v(db, ...)`                            | Pontius' figure of merit of simulated against observed change, per run and optionally per transition.                                                                       |
+| `coords_minimal`, `extent`                              | `coords_t` reduced to `id_coord`, `lon`, `lat` with grid metadata, and its extent as a `terra::SpatExtent`.                                                                 |
 
 Views longer than a few lines live as SQL in `inst/*.sql`; see [../style/sql.md](../style/sql.md).

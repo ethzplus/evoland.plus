@@ -11,10 +11,9 @@ while persisting data to a DuckLake catalog on disk.
 Inherits from \link{ducklake_db} for generic database operations.
 }
 \seealso{
-Additional methods and active bindings are added to this class in separate files:
-\itemize{
-\item \link{evoland_db_views} - View active bindings (lulc_meta_long_v, etc.) and methods
-}
+The workflow steps and the views that take parameters are functions taking the database
+first, e.g. \code{\link[=add_predictor]{add_predictor()}}, \code{\link[=derive_trans_preds_t]{derive_trans_preds_t()}}, \code{\link[=fit_full_models]{fit_full_models()}},
+\code{\link[=predict_trans_pot]{predict_trans_pot()}}, \code{\link[=allocate]{allocate()}}, \code{\link[=trans_v]{trans_v()}}, \code{\link[=figure_of_merit_v]{figure_of_merit_v()}}.
 }
 \section{Super class}{
 \code{\link[evoland.plus:ducklake_db]{ducklake_db}} -> \code{evoland_db}
@@ -49,46 +48,37 @@ its \code{is_selected} to \code{FALSE}}
 
     \item{\code{trans_pot_t}}{Get or upsert raw transition potentials \link{trans_pot_t}.
 These are per-transition model probabilities stored by \code{\link[=predict_trans_pot]{predict_trans_pot()}}.
-Use \code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} for allocation-ready values.}
+Use \code{\link[=trans_pot_v]{trans_pot_v()}} for allocation-ready values.}
 
     \item{\code{reporting_t}}{Get or upsert \link{reporting_t}}
 
     \item{\code{runs_t}}{Get or upsert \link{runs_t}}
+
+    \item{\code{lulc_meta_long_v}}{The land use metadata unrolled to one row per source class:
+\code{id_lulc}, \code{name}, \code{src_class}. Read-only.}
+
+    \item{\code{pred_sources_v}}{The distinct \code{url} and \code{md5sum} of the predictor sources in
+\link{pred_meta_t}. Read-only.}
+
+    \item{\code{extent}}{The spatial extent of \link{coords_t}, as a \link[terra:SpatExtent]{terra::SpatExtent}. Read-only.}
+
+    \item{\code{coords_minimal}}{\link{coords_t} reduced to \code{id_coord}, \code{lon} and \code{lat}, keyed by
+\code{id_coord}, with the grid's \code{epsg}, extent and \code{resolution} as attributes. Read-only.}
   }
   \if{html}{\out{</div>}}
 }
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
-    \item \href{#method-evoland_db-trans_v}{\code{evoland_db$trans_v()}}
-    \item \href{#method-evoland_db-adjusted_trans_pot_v}{\code{evoland_db$adjusted_trans_pot_v()}}
     \item \href{#method-evoland_db-initialize}{\code{evoland_db$new()}}
     \item \href{#method-evoland_db-get_read_expr}{\code{evoland_db$get_read_expr()}}
     \item \href{#method-evoland_db-print}{\code{evoland_db$print()}}
-    \item \href{#method-evoland_db-set_report}{\code{evoland_db$set_report()}}
-    \item \href{#method-evoland_db-add_predictor}{\code{evoland_db$add_predictor()}}
-    \item \href{#method-evoland_db-add_predictor_neighbors}{\code{evoland_db$add_predictor_neighbors()}}
-    \item \href{#method-evoland_db-neighbor_counts_v}{\code{evoland_db$neighbor_counts_v()}}
-    \item \href{#method-evoland_db-pred_wide_train_v}{\code{evoland_db$pred_wide_train_v()}}
-    \item \href{#method-evoland_db-pred_wide_predict_v}{\code{evoland_db$pred_wide_predict_v()}}
-    \item \href{#method-evoland_db-trans_meta_v}{\code{evoland_db$trans_meta_v()}}
-    \item \href{#method-evoland_db-figure_of_merit_v}{\code{evoland_db$figure_of_merit_v()}}
-    \item \href{#method-evoland_db-brier_score_v}{\code{evoland_db$brier_score_v()}}
-    \item \href{#method-evoland_db-lulc_crosstab_v}{\code{evoland_db$lulc_crosstab_v()}}
-    \item \href{#method-evoland_db-create_alloc_params_t}{\code{evoland_db$create_alloc_params_t()}}
-    \item \href{#method-evoland_db-lulc_data_as_rast}{\code{evoland_db$lulc_data_as_rast()}}
-    \item \href{#method-evoland_db-fit_full_models}{\code{evoland_db$fit_full_models()}}
-    \item \href{#method-evoland_db-fit_partial_models}{\code{evoland_db$fit_partial_models()}}
-    \item \href{#method-evoland_db-get_crossval_plots}{\code{evoland_db$get_crossval_plots()}}
-    \item \href{#method-evoland_db-set_full_trans_preds}{\code{evoland_db$set_full_trans_preds()}}
-    \item \href{#method-evoland_db-get_pred_filter_score}{\code{evoland_db$get_pred_filter_score()}}
-    \item \href{#method-evoland_db-predict_trans_pot}{\code{evoland_db$predict_trans_pot()}}
-    \item \href{#method-evoland_db-get_obs_trans_rates}{\code{evoland_db$get_obs_trans_rates()}}
     \item \href{#method-evoland_db-clone}{\code{evoland_db$clone()}}
   }
 }
 \if{html}{\out{<details><summary>Inherited methods</summary>
 <ul>
+  <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="cached"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-cached'><code>ducklake_db$cached()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="checkpoint"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-checkpoint'><code>ducklake_db$checkpoint()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="commit"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-commit'><code>ducklake_db$commit()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="delete_from"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-delete_from'><code>ducklake_db$delete_from()</code></a></span></li>
@@ -103,32 +93,6 @@ Use \code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}} for allocation-r
   <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="transaction"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-transaction'><code>ducklake_db$transaction()</code></a></span></li>
 </ul>
 </details>}}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-trans_v"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-trans_v}{}}}
-\subsection{\code{evoland_db$trans_v()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$trans_v(id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-adjusted_trans_pot_v"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-adjusted_trans_pot_v}{}}}
-\subsection{\code{evoland_db$adjusted_trans_pot_v()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$adjusted_trans_pot_v(
-  id_period_post,
-  id_run = 0L,
-  id_run_trans_pot = id_run
-)}
-    \if{html}{\out{</div>}}
-  }
-}
-
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-evoland_db-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-evoland_db-initialize}{}}}
@@ -161,7 +125,7 @@ initialization; if TRUE, the catalog is attached read-only.}
       \item{\code{sqlite_journal_mode}}{Character. Journal mode for a SQLite catalog, see \link{ducklake_db}.}
       \item{\code{expire_older_than, delete_older_than}}{Retention for \verb{$checkpoint()}, see \link{ducklake_db}.}
       \item{\code{binding_timeout}}{Seconds a read through a table binding may take, see \link{ducklake_db}.}
-      \item{\code{...}}{passed on to \code{set_report}}
+      \item{\code{...}}{Named values to record in \link{reporting_t}, the argument names as keys.}
     }
     \if{html}{\out{</div>}}
   }
@@ -209,531 +173,6 @@ of every run as stored, which is what the table bindings and \verb{$fetch()} ret
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{...}}{passed to super$print}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-set_report"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-set_report}{}}}
-\subsection{\code{evoland_db$set_report()}}{
-  Set reporting metadata, see \code{\link[=db_set_report]{db_set_report()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$set_report(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{each named argument is entered into the table with the argument name
-as its key}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-add_predictor"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-add_predictor}{}}}
-\subsection{\code{evoland_db$add_predictor()}}{
-  Add a predictor, see \code{\link[=add_predictor]{add_predictor()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$add_predictor(
-  pred_data_raw,
-  name,
-  fill_value,
-  pretty_name = name,
-  description = NA_character_,
-  orig_format = NA_character_,
-  sources = list(),
-  unit = NA_character_,
-  id_run = 0L
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{pred_data_raw}}{Data frame with columns \code{id_coord}, \code{id_period}, and \code{value}}
-      \item{\code{name}}{Unique short name}
-      \item{\code{fill_value}}{Value to substitute if a coordinate point in \link{coords_t} does
-not have an explicit associated value}
-      \item{\code{pretty_name}}{char, Friendly name for use in reporting}
-      \item{\code{description}}{char, For use in reporting.}
-      \item{\code{orig_format}}{char, Format description of the underlying data (raster, vector…)}
-      \item{\code{sources}}{data.frame with url/md5sum columns, used for keeping track of
-underlying raw data, see \code{\link[=download_and_verify]{download_and_verify()}}}
-      \item{\code{unit}}{char, SI unit for physical predictors, or descriptions like
-"bed nights/year" as a proxy for touristic activity}
-      \item{\code{id_run}}{Integer; the run the predictor data are written under}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-add_predictor_neighbors"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-add_predictor_neighbors}{}}}
-\subsection{\code{evoland_db$add_predictor_neighbors()}}{
-  Register neighbor predictors, i.e. "how many neighbors within
-distance X are of type Y", see \code{\link[=add_predictor_neighbors]{add_predictor_neighbors()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$add_predictor_neighbors(distance_breaks = c(0, 100, 500, 1000))}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{distance_breaks}}{Increasing, non-negative distances bounding the intervals}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-neighbor_counts_v"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-neighbor_counts_v}{}}}
-\subsection{\code{evoland_db$neighbor_counts_v()}}{
-  The counts of the neighbor predictors in the LULC data of a period, for
-export, see \code{\link[=neighbor_counts_v]{neighbor_counts_v()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$neighbor_counts_v(id_period, id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_period}}{Period whose LULC data is counted}
-      \item{\code{id_run}}{Run whose LULC data is counted, through its lineage}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-pred_wide_train_v"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-pred_wide_train_v}{}}}
-\subsection{\code{evoland_db$pred_wide_train_v()}}{
-  Get transitions along with their predictor data in a wide
-data.table, see \code{\link[=pred_wide_train_v]{pred_wide_train_v()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$pred_wide_train_v(
-  id_trans,
-  id_pred,
-  id_period_anterior = NULL,
-  id_run = 0L
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_trans}}{Integer transition ID, see \link{trans_meta_t}}
-      \item{\code{id_pred}}{Optional integer vector of predictor IDs to include}
-      \item{\code{id_period_anterior}}{Optional integer vector of anterior periods to train on;
-\code{NULL} (default) uses every observed anterior period}
-      \item{\code{id_run}}{Integer, the run whose land use and predictors are read}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-pred_wide_predict_v"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-pred_wide_predict_v}{}}}
-\subsection{\code{evoland_db$pred_wide_predict_v()}}{
-  Retrieve a wide view of the predictor data, see \code{\link[=pred_wide_predict_v]{pred_wide_predict_v()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$pred_wide_predict_v(id_trans, id_period_anterior, id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_trans}}{Integer transition ID, see \link{trans_meta_t}}
-      \item{\code{id_period_anterior}}{Integer ID of period to retrieve data for}
-      \item{\code{id_run}}{Integer, the run whose predictors and anterior map are read}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-trans_meta_v"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-trans_meta_v}{}}}
-\subsection{\code{evoland_db$trans_meta_v()}}{
-  The transition metadata with \code{is_viable} resolved for a run, see
-\code{\link[=trans_meta_v]{trans_meta_v()}} and \link{trans_viability_t}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$trans_meta_v(id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_run}}{Integer, the run whose viability overrides are read, through its lineage}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-figure_of_merit_v"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-figure_of_merit_v}{}}}
-\subsection{\code{evoland_db$figure_of_merit_v()}}{
-  Pontius' figure of merit of simulated against observed change, see
-\code{\link[=figure_of_merit_v]{figure_of_merit_v()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$figure_of_merit_v(
-  id_period_anterior,
-  id_period_post,
-  id_run_reference,
-  id_run_simulated = 0L,
-  by_transition = FALSE,
-  exclude_id_lulc = integer(0)
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_period_anterior}}{Integer, period of the initial map}
-      \item{\code{id_period_post}}{Integer, period of the observed and simulated maps}
-      \item{\code{id_run_reference}}{Integer, run holding the initial and observed maps}
-      \item{\code{id_run_simulated}}{Integer vector, runs holding the simulated maps; defaults to
-the root run, 0}
-      \item{\code{by_transition}}{Logical; if \code{TRUE}, report per transition instead of overall.}
-      \item{\code{exclude_id_lulc}}{Integer vector of classes; cells whose class in the reference
-run, at \code{id_period_anterior} or \code{id_period_post}, is one of them are ignored. Default
-none.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-brier_score_v"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-brier_score_v}{}}}
-\subsection{\code{evoland_db$brier_score_v()}}{
-  Ensembles of simulated maps scored as probabilistic forecasts of the
-observed map, see \code{\link[=brier_score_v]{brier_score_v()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$brier_score_v(
-  id_period_anterior,
-  id_period_post,
-  id_run_reference,
-  ensembles,
-  by_anterior = FALSE,
-  changeable_only = TRUE,
-  exclude_id_lulc = integer(0)
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_period_anterior}}{Integer, period of the initial map}
-      \item{\code{id_period_post}}{Integer, period of the observed and simulated maps}
-      \item{\code{id_run_reference}}{Integer, run holding the initial and observed maps}
-      \item{\code{ensembles}}{Named list of integer vectors, the runs of each ensemble, each holding
-a map of its own for \code{id_period_post}; or an integer vector for a single ensemble}
-      \item{\code{by_anterior}}{Logical; if \code{TRUE}, report per anterior class instead of overall.}
-      \item{\code{changeable_only}}{Logical; if \code{TRUE} (default), score only the cells whose
-anterior class has a viable transition.}
-      \item{\code{exclude_id_lulc}}{Integer vector of classes to ignore, see \code{\link[=brier_score_v]{brier_score_v()}}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-lulc_crosstab_v"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-lulc_crosstab_v}{}}}
-\subsection{\code{evoland_db$lulc_crosstab_v()}}{
-  Cross-tabulation of land use between two periods, see \code{\link[=lulc_crosstab_v]{lulc_crosstab_v()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$lulc_crosstab_v(
-  id_period_anterior,
-  id_period_post,
-  id_run_anterior = 0L,
-  id_run_post = id_run_anterior
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_period_anterior, id_period_post}}{Integer, the two periods to compare}
-      \item{\code{id_run_anterior}}{Integer, run to read \code{id_period_anterior} from; defaults to the
-root run, 0}
-      \item{\code{id_run_post}}{Integer, run to read \code{id_period_post} from; defaults to
-\code{id_run_anterior}}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-create_alloc_params_t"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-create_alloc_params_t}{}}}
-\subsection{\code{evoland_db$create_alloc_params_t()}}{
-  Estimates allocation parameters for all viable transitions, see
-\code{\link[=create_alloc_params_t]{create_alloc_params_t()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$create_alloc_params_t(id_period_post = NULL, id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_period_post}}{Optional integer vector; estimate only from the period pairs
-ending in these periods. \code{NULL} (default) uses every observed pair.}
-      \item{\code{id_run}}{Integer; the run whose land use is read and whose \code{id_run} the
-parameters carry}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-lulc_data_as_rast"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-lulc_data_as_rast}{}}}
-\subsection{\code{evoland_db$lulc_data_as_rast()}}{
-  Retrieve LULC data as a SpatRaster object for a given
-period. See \code{\link[=lulc_data_as_rast]{lulc_data_as_rast()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$lulc_data_as_rast(id_period = NULL, id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_period}}{Optional integer vector of period IDs to include. If
-NULL (default), all periods are included.}
-      \item{\code{id_run}}{Integer; the run whose land use is read}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-fit_full_models"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-fit_full_models}{}}}
-\subsection{\code{evoland_db$fit_full_models()}}{
-  Fit full models (trained on the complete dataset) for each viable transition,
-see \code{\link[=fit_full_models]{fit_full_models()}}. Two mutually exclusive modes: pass \code{learner} to train
-directly, or pass \code{select_score} to pick the best partial model by score.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$fit_full_models(
-  learner = NULL,
-  select_score = NULL,
-  select_maximize = TRUE,
-  compute = "default",
-  id_trans = NULL,
-  id_period_anterior = NULL,
-  id_run = 0L
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{learner}}{An mlr3 \code{Learner} or \code{AutoTuner} for direct-learner mode (\code{NULL}
-when \code{select_score} is used).}
-      \item{\code{select_score}}{Measure ID string for score-select mode, e.g. \code{"classif.auc"}
-(\code{NULL} when \code{learner} is used).}
-      \item{\code{select_maximize}}{Logical; maximize (\code{TRUE}) or minimize (\code{FALSE}) the score.}
-      \item{\code{compute}}{Name of the mirai compute profile to run on, see \code{\link[=map_evoland]{map_evoland()}}}
-      \item{\code{id_trans}}{Optional integer vector; fit only these transitions.}
-      \item{\code{id_period_anterior}}{Optional integer vector; train only on transitions
-observed from these anterior periods. \code{NULL} (default) uses all observed periods.}
-      \item{\code{id_run}}{Integer; the run to fit for. Its predictor selection is read through its
-lineage, and the models are labelled with it.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-fit_partial_models"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-fit_partial_models}{}}}
-\subsection{\code{evoland_db$fit_partial_models()}}{
-  Fit partial models for each viable transition using stratified
-sampling. Models are trained on a subsample and evaluated on held-out data, see
-\code{\link[=fit_partial_models]{fit_partial_models()}} for details.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$fit_partial_models(
-  learner,
-  measures,
-  sample_frac = 0.7,
-  seed = NULL,
-  compute = "default",
-  id_trans = NULL,
-  id_period_anterior = NULL,
-  id_run = 0L
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{learner}}{An mlr3 \code{Learner} or \code{AutoTuner} R6 object.}
-      \item{\code{measures}}{A vector of \code{Measure} names passed to \link[mlr3:msr]{mlr3::msr} or a list of
-\code{Measure} objects for scoring the held-out split.}
-      \item{\code{sample_frac}}{Fraction in \(0, 1\) for stratified sampling.}
-      \item{\code{seed}}{Random seed for reproducible sampling}
-      \item{\code{compute}}{Name of the mirai compute profile to run on, see \code{\link[=map_evoland]{map_evoland()}}}
-      \item{\code{id_trans}}{Optional integer vector; fit only these transitions.}
-      \item{\code{id_period_anterior}}{Optional integer vector; train and score only on
-transitions observed from these anterior periods. \code{NULL} (default) uses all
-observed periods.}
-      \item{\code{id_run}}{Integer; the run to fit for. Its predictor selection is read through its
-lineage, and the models are labelled with it.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-get_crossval_plots"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-get_crossval_plots}{}}}
-\subsection{\code{evoland_db$get_crossval_plots()}}{
-  Get cross-validation plots for stored predictions, see \code{\link[=get_crossval_plots]{get_crossval_plots()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$get_crossval_plots(id_run = NULL, id_trans = NULL, ...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_run}}{Optional integer; filter by run ID.}
-      \item{\code{id_trans}}{Optional integer; filter by transition ID.}
-      \item{\code{...}}{Passed to \code{\link[mlr3viz:autoplot.PredictionClassif]{mlr3viz::autoplot.PredictionClassif()}}}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-set_full_trans_preds"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-set_full_trans_preds}{}}}
-\subsection{\code{evoland_db$set_full_trans_preds()}}{
-  Set an initial full set of transition / predictor relations for a run, see
-\code{\link[=set_full_trans_preds]{set_full_trans_preds()}}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$set_full_trans_preds(reset = FALSE, id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{reset}}{Logical, start the run's selection over, removing its rows and their
-scores? Default FALSE.}
-      \item{\code{id_run}}{Integer; the run to write the predictor sets for}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-get_pred_filter_score"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-get_pred_filter_score}{}}}
-\subsection{\code{evoland_db$get_pred_filter_score()}}{
-  Add filter scores to predictors for each \verb{id_run, id_trans}.
-See \code{\link[=get_pred_filter_score]{get_pred_filter_score()}}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$get_pred_filter_score(
-  filter = "correlation",
-  id_trans = NULL,
-  compute = "default",
-  id_run = 0L,
-  ...
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{filter}}{Character passed to \link[mlr3filters:flt]{mlr3filters::flt} or
-\link[mlr3filters:Filter]{mlr3filters::Filter} object specifying the filter method to use for
-feature selection.}
-      \item{\code{id_trans}}{Optional integer vector; score only these transitions.}
-      \item{\code{compute}}{Name of the mirai compute profile to run on, see \code{\link[=map_evoland]{map_evoland()}}}
-      \item{\code{id_run}}{Integer; the run whose selected predictors are scored, and whose
-\code{id_run} the scores carry}
-      \item{\code{...}}{Additional arguments passed to \code{flt}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-predict_trans_pot"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-predict_trans_pot}{}}}
-\subsection{\code{evoland_db$predict_trans_pot()}}{
-  Predict the raw transition potential for a given period and store in
-\code{trans_pot_t}, see \code{\link[=predict_trans_pot]{predict_trans_pot()}}. Raw potentials are per-transition
-model probabilities (not yet allocation-ready); use \code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}}
-to obtain column-scaled, row-closed values.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$predict_trans_pot(
-  id_period_post,
-  select_score,
-  select_maximize,
-  force = FALSE,
-  id_run = 0L
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_period_post}}{Integerish, posterior period of the transition potential interval}
-      \item{\code{select_score}}{Character string; mlr3 measure ID (e.g. \code{"classif.auc"}) used
-to select model for extrapolation}
-      \item{\code{select_maximize}}{Logical; maximize (\code{TRUE}) or minimize (\code{FALSE}) the score.}
-      \item{\code{force}}{Logical; predict even if \code{trans_pot_t} already holds potentials for
-\code{id_run} and the period.}
-      \item{\code{id_run}}{Integer; the run to predict for, and to write the potentials under.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-evoland_db-get_obs_trans_rates"></a>}}
-\if{latex}{\out{\hypertarget{method-evoland_db-get_obs_trans_rates}{}}}
-\subsection{\code{evoland_db$get_obs_trans_rates()}}{
-  Get the transition rates that were observed, see \link{trans_rates_t}
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{evoland_db$get_obs_trans_rates(id_run = 0L)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{id_run}}{Integer; the run whose land use is read and whose \code{id_run} the rates
-carry}
     }
     \if{html}{\out{</div>}}
   }

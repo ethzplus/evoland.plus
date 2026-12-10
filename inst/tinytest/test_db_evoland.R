@@ -25,14 +25,14 @@ expect_identical(
 )
 expect_equal(db$reporting_t["report_name", value], "evoland_scenario")
 
-# create_alloc_params_t() returns one best estimate per viable transition, for run 1
+# derive_alloc_params_t() returns one best estimate per viable transition, for run 1
 expect_equal(
   sort(db$fetch("alloc_params_t", id_run = 1L)[["id_trans"]]),
-  sort(db$trans_meta_v()[is_viable == TRUE, id_trans])
+  sort(trans_meta_v(db)[is_viable == TRUE, id_trans])
 )
 # id_period_post restricts the estimate to the given period pairs; an empty selection errors
 expect_error(
-  suppressMessages(db$create_alloc_params_t(id_period_post = -1L)),
+  suppressMessages(derive_alloc_params_t(db, id_period_post = -1L)),
   "No observed periods"
 )
 
@@ -106,23 +106,23 @@ db$trans_pot_t <- pots(2L, 0)
 expect_equal(db$fetch("trans_pot_t", id_run = 2L)[["value"]], c(0, 0, 0))
 expect_equal(db$fetch("trans_pot_t", id_run = 1L)[["value"]], c(0.5, 0.5, 0.5))
 
-# create_trans_meta_t() counts the observed changes of class and numbers them by class pair
+# derive_trans_meta_t() counts the observed changes of class and numbers them by class pair
 expect_equal(
-  create_trans_meta_t(db),
+  derive_trans_meta_t(db),
   data.table::data.table(
     id_trans = 1:4,
     id_lulc_anterior = c(1L, 1L, 2L, 2L),
     id_lulc_posterior = c(2L, 3L, 1L, 3L),
     cardinality = c(84L, 17L, 17L, 30L),
     frequency_rel = c(84, 17, 17, 30) / 148,
-    frequency_abs = c(84, 17, 17, 30) / nrow(db$trans_v())
+    frequency_abs = c(84, 17, 17, 30) / nrow(trans_v(db))
   ),
   check.attributes = FALSE
 )
 
-# create_trans_viability_t() derives a run's rows from thresholds and exclusions; with both
+# derive_trans_viability_t() derives a run's rows from thresholds and exclusions; with both
 # thresholds, meeting either keeps a transition viable
-viable_by <- function(...) create_trans_viability_t(db, ...)[order(id_trans), is_viable]
+viable_by <- function(...) derive_trans_viability_t(db, ...)[order(id_trans), is_viable]
 expect_equal(viable_by(min_cardinality_abs = 50L), c(TRUE, FALSE, FALSE, FALSE))
 expect_equal(viable_by(min_frequency_rel = 0.2), c(TRUE, FALSE, FALSE, TRUE))
 expect_equal(
@@ -130,7 +130,7 @@ expect_equal(
   c(TRUE, FALSE, FALSE, TRUE)
 )
 expect_equal(viable_by(exclude_anterior = 2L, exclude_posterior = 2L), c(FALSE, TRUE, FALSE, FALSE))
-expect_equal(create_trans_viability_t(db, id_run = 2L)[["id_run"]], rep(2L, 4L))
+expect_equal(derive_trans_viability_t(db, id_run = 2L)[["id_run"]], rep(2L, 4L))
 
 # viability is resolved per run, through its lineage; the defaults are rows of the root run:
 # the child disallows transition 1; the grandchild allows it again and disallows 4 instead
@@ -155,11 +155,11 @@ db$trans_viability_t <- as_trans_viability_t(data.table::data.table(
   is_viable = FALSE
 ))
 expect_equal(
-  unique(db$pred_wide_predict_v(id_trans = NA, id_period_anterior = 1L, id_run = 1L)[["id_lulc"]]),
+  unique(pred_wide_predict_v(db, id_trans = NA, id_period_anterior = 1L, id_run = 1L)[["id_lulc"]]),
   1L
 )
 expect_equal(
-  sort(unique(db$pred_wide_predict_v(id_trans = NA, id_period_anterior = 1L)[["id_lulc"]])),
+  sort(unique(pred_wide_predict_v(db, id_trans = NA, id_period_anterior = 1L)[["id_lulc"]])),
   1:2
 )
 db$delete_from("trans_viability_t", where = "id_run <> 0")
@@ -169,10 +169,11 @@ db$delete_from("trans_viability_t", where = "id_trans = 4")
 expect_equal(viable_ids(2L), 1:4)
 db$trans_viability_t <- as_trans_viability_t(list(id_run = 0L, id_trans = 4L, is_viable = TRUE))
 
-# fetch back as rast
+# lay the land use out as a raster; the table binding keeps the class that terra::rast()
+# dispatches on, through subsetting too, while $fetch() returns a plain data.table
 expect_equal(
-  db$lulc_data_as_rast()["id_run_0_id_period_1"],
-  m <- db$lulc_data_as_rast(id_period = 1L)
+  terra::rast(db$lulc_data_t, coords = db$coords_t)["id_run_0_id_period_1"],
+  m <- terra::rast(db$lulc_data_t[id_period == 1L], coords = db$coords_minimal)
 )
 expect_length(as.vector(m["id_run_0_id_period_1"]), 900L)
 expect_equal(
@@ -190,7 +191,8 @@ somethingelse_data <- data.table::data.table(
   )
 )
 
-db$add_predictor(
+add_predictor(
+  db,
   pred_data_raw = somethingelse_data,
   name = "somethingelse",
   fill_value = "a",
@@ -220,7 +222,8 @@ expect_inherits(somethingelse_data_roundtrip$value, "numeric")
 expect_length(unique(somethingelse_data_roundtrip$value), 5L)
 
 # adding a predictor again under the same name keeps its id_pred and updates its data
-db$add_predictor(
+add_predictor(
+  db,
   pred_data_raw = somethingelse_data[, .(id_coord, id_period, value = factor("e", letters[1:5]))],
   name = "somethingelse",
   fill_value = "a",
@@ -247,19 +250,19 @@ expected_counts <- data.table::data.table(
   value = rowSums(distances > 100 & distances <= 500)
 )[value > 0]
 expect_equal(
-  db$neighbor_counts_v(id_period = 1L)[id_pred == neighbor_pred, .(id_coord, value)],
+  neighbor_counts_v(db, id_period = 1L)[id_pred == neighbor_pred, .(id_coord, value)],
   expected_counts,
   check.attributes = FALSE
 )
-predicted <- db$pred_wide_predict_v(id_trans = 1L, id_period_anterior = 1L)
+predicted <- pred_wide_predict_v(db, id_trans = 1L, id_period_anterior = 1L)
 expect_equal(
   predicted[[paste0("id_pred_", neighbor_pred)]],
   # coordinates without such a neighbor have no count, and take the fill value 0
   expected_counts[predicted, on = "id_coord", data.table::fcoalesce(as.integer(value), 0L)]
 )
 # training counts in each anterior period too; later transitions read what earlier ones cached
-for (id_trans in rep(db$trans_meta_v()[is_viable == TRUE, id_trans], 2L)) {
-  trained <- db$pred_wide_train_v(id_trans = id_trans)[id_period_anterior == 1L]
+for (id_trans in rep(trans_meta_v(db)[is_viable == TRUE, id_trans], 2L)) {
+  trained <- pred_wide_train_v(db, id_trans = id_trans)[id_period_anterior == 1L]
   expect_equal(
     trained[[paste0("id_pred_", neighbor_pred)]],
     expected_counts[trained, on = "id_coord", data.table::fcoalesce(as.integer(value), 0L)]
@@ -267,16 +270,17 @@ for (id_trans in rep(db$trans_meta_v()[is_viable == TRUE, id_trans], 2L)) {
 }
 # a design matrix of neighbor predictors only
 expect_equal(
-  names(db$pred_wide_train_v(id_trans = 1L, id_pred = neighbor_pred)),
+  names(pred_wide_train_v(db, id_trans = 1L, id_pred = neighbor_pred)),
   c("id_coord", "id_period_anterior", "did_transition", paste0("id_pred_", neighbor_pred))
 )
 # adding the same neighbor predictors again keeps their id_pred
-suppressMessages(db$add_predictor_neighbors(distance_breaks = c(100, 500, 1000)))
+suppressMessages(add_predictor_neighbors(db, distance_breaks = c(100, 500, 1000)))
 expect_equal(db$pred_meta_t[name == "id_lulc_1_dist_100_500", id_pred], neighbor_pred)
 
 # try adding predictor to DB without pred_meta_t
 empty_db <- evoland_db$new(tempfile("empty_evolanddb_"))
-empty_db$add_predictor(
+add_predictor(
+  empty_db,
   pred_data_raw = somethingelse_data,
   name = "somethingelse",
   fill_value = "b"
@@ -299,21 +303,23 @@ expect_equivalent(
 precedence_db <- make_test_db(include_neighbors = FALSE, include_trans_preds = TRUE)
 
 expect_equal(
-  nrow(precedence_db$pred_wide_predict_v(
+  nrow(pred_wide_predict_v(
+    precedence_db,
     id_trans = 1L,
     id_period_anterior = 1L
   )[is.na(id_pred_1)]),
   0L # there should not be any rows with missing id_pred_1 in fixture
 )
 expect_equal(
-  nrow(precedence_db$pred_wide_train_v(
+  nrow(pred_wide_train_v(
+    precedence_db,
     id_trans = 1L,
     id_pred = 1:2
   )[is.na(id_pred_1)]),
   0L # there should not be any rows with missing id_pred_1 in fixture
 )
 # pred_wide_train_v always returns rows in a fixed order, so that subsampling replays
-trans_pred_order <- precedence_db$pred_wide_train_v(id_trans = 1L, id_pred = 1:2)[,
+trans_pred_order <- pred_wide_train_v(precedence_db, id_trans = 1L, id_pred = 1:2)[,
   .(id_coord, id_period_anterior)
 ]
 expect_identical(
@@ -324,7 +330,8 @@ expect_identical(
 trans_pred_periods <- unique(trans_pred_order[["id_period_anterior"]])
 expect_true(length(trans_pred_periods) > 1L)
 expect_identical(
-  unique(precedence_db$pred_wide_train_v(
+  unique(pred_wide_train_v(
+    precedence_db,
     id_trans = 1L,
     id_pred = 1:2,
     id_period_anterior = trans_pred_periods[-length(trans_pred_periods)]
@@ -360,7 +367,8 @@ precedence_db$pred_data_t <- as_pred_data_t(data.table::data.table(
 
 # get predictor data for the transition starting at id_lulc=1
 expect_equal(
-  precedence_db$pred_wide_predict_v(
+  pred_wide_predict_v(
+    precedence_db,
     id_trans = 1L,
     id_period_anterior = 1L
   )[
@@ -370,7 +378,8 @@ expect_equal(
   n_lulc_ant[id_trans == 1L, N] - 1L # all rows but 1 should be NA
 )
 expect_equal(
-  precedence_db$pred_wide_train_v(
+  pred_wide_train_v(
+    precedence_db,
     id_trans = 1L,
     id_pred = 1L
   )[
@@ -382,7 +391,8 @@ expect_equal(
 
 # get predictor data for a transition starting at id_lulc=2 (3: arable -> forest)
 expect_equal(
-  precedence_db$pred_wide_predict_v(
+  pred_wide_predict_v(
+    precedence_db,
     id_trans = 3L,
     id_period_anterior = 1L
   )[
@@ -392,7 +402,8 @@ expect_equal(
   n_lulc_ant[id_trans == 3L, N] # all rows should be NA
 )
 expect_equal(
-  precedence_db$pred_wide_train_v(
+  pred_wide_train_v(
+    precedence_db,
     id_trans = 3L,
     id_pred = 1L
   )[
@@ -421,11 +432,11 @@ db$lulc_data_t <- fom_lulc(10L, 2L, c(2L, 2L, 1L, 1L, 1L, 2L))
 db$lulc_data_t <- fom_lulc(11L, 2L, c(2L, 1L, 2L, 1L, 3L, 2L))
 db$lulc_data_t <- fom_lulc(12L, 2L, c(2L, 2L, 1L, 1L, 1L, 2L))
 
-fom <- db$figure_of_merit_v(1L, 2L, id_run_reference = 10L, id_run_simulated = 11:12)
+fom <- figure_of_merit_v(db, 1L, 2L, id_run_reference = 10L, id_run_simulated = 11:12)
 
 # trans_v reads one run's lineage: run 11's period 2 against the period 1 it inherits from run 10
 expect_equal(
-  db$trans_v(id_run = 11L)[id_period == 2L][order(id_coord)],
+  trans_v(db, id_run = 11L)[id_period == 2L][order(id_coord)],
   data.table::data.table(
     id_period = 2L,
     id_lulc_anterior = c(1L, 1L, 1L, 1L, 2L, 2L),
@@ -451,7 +462,8 @@ expect_equal(
   )
 )
 
-fom_trans <- db$figure_of_merit_v(
+fom_trans <- figure_of_merit_v(
+  db,
   1L,
   2L,
   id_run_reference = 10L,
@@ -474,7 +486,8 @@ expect_equal(
 # the exclusion is decided on the reference run 10 alone: class 2 is the initial or observed
 # class of cells 1, 2, 5 and 6 there, which leaves cells 3 and 4 (1 -> 1 in run 10). Run 11
 # simulates cell 3 as 2, so what remains is one false alarm.
-fom_excl <- db$figure_of_merit_v(
+fom_excl <- figure_of_merit_v(
+  db,
   1L,
   2L,
   id_run_reference = 10L,
@@ -485,7 +498,8 @@ expect_equal(
   unlist(fom_excl[, .(hits, wrong_hits, misses, false_alarms, figure_of_merit)]),
   c(hits = 0, wrong_hits = 0, misses = 0, false_alarms = 1, figure_of_merit = 0)
 )
-fom_excl <- db$figure_of_merit_v(
+fom_excl <- figure_of_merit_v(
+  db,
   1L,
   2L,
   id_run_reference = 10L,
@@ -494,13 +508,29 @@ fom_excl <- db$figure_of_merit_v(
 )
 expect_equal(fom_excl, fom[id_run == 11L])
 
+# trans_similarity_v on the same cells, the first six of the top row: run 12 matches the
+# observed 1 -> 2 exactly; run 11 changed cells 1 and 3 where 1 and 2 were observed, so each
+# changed cell is either on a change of the other run or one cell away from one
+similarity <- trans_similarity_v(
+  db,
+  1L,
+  2L,
+  id_run_reference = 10L,
+  id_run_simulated = 11:12,
+  window_size = 3L
+)[id_lulc_anterior == 1L & id_lulc_posterior == 2L]
+expect_equal(similarity[["id_run"]], 11:12)
+expect_equal(similarity[["n_observed"]], c(2, 2))
+expect_equal(similarity[["similarity"]], c((1 + exp(-1 / 2)) / 2, 1))
+
 # brier_score_v on the same six cells. Run 11 alone is one map with three wrong cells (2, 3,
 # 5), each scoring 2: Brier 1. Run 12 is exact: 0. Together (m = 2), cells 2, 3 and 5 are split
 # between their observed class and another, (0.5^2 + 0.5^2) - 2 * 0.5 + 1 = 0.5 each, the rest
 # 0: Brier 0.25; the fair score removes exactly that split's finite-size penalty, 0.5 each.
 # The uniform reference forecasts 1 -> 2 and 1 -> 1 at 0.5 each (2 of 4 cells each), and
 # 2 -> 1, 2 -> 2 at 0.5 each: 0.5 on every cell.
-brier <- db$brier_score_v(
+brier <- brier_score_v(
+  db,
   1L,
   2L,
   id_run_reference = 10L,
@@ -517,7 +547,8 @@ expect_equal(brier$skill, c(-1, 1, 0.5))
 expect_equal(brier$skill_fair, c(-1, 1, 1))
 
 # per anterior class: class 1 (cells 1-4) and class 2 (cells 5, 6) of the joint ensemble
-brier_by_class <- db$brier_score_v(
+brier_by_class <- brier_score_v(
+  db,
   1L,
   2L,
   id_run_reference = 10L,
@@ -533,7 +564,8 @@ expect_equal(brier_by_class$brier, c(0.25, 0.25))
 # leaving out class 2, as anterior or observed class, leaves cells 3 and 4: run 11 gets one
 # of the two wrong
 expect_equal(
-  db$brier_score_v(
+  brier_score_v(
+    db,
     1L,
     2L,
     id_run_reference = 10L,
@@ -548,7 +580,7 @@ expect_equal(
 # reference run: all six here, and only the four of class 1 once run 10 disallows the
 # transitions out of class 2 (3 and 4). The viability of the members does not matter
 brier_cells <- function() {
-  db$brier_score_v(1L, 2L, id_run_reference = 10L, ensembles = 11:12)$n_cells
+  brier_score_v(db, 1L, 2L, id_run_reference = 10L, ensembles = 11:12)$n_cells
 }
 expect_equal(brier_cells(), 6L)
 db$trans_viability_t <- as_trans_viability_t(data.table::data.table(
@@ -623,36 +655,36 @@ oracle <- function(group = NULL) {
   ]
 }
 expect_equal(
-  db$brier_score_v(1L, 2L, 20L, ensembles = 21:25, changeable_only = FALSE),
+  brier_score_v(db, 1L, 2L, 20L, ensembles = 21:25, changeable_only = FALSE),
   oracle()
 )
 expect_equal(
-  db$brier_score_v(1L, 2L, 20L, ensembles = 21:25, by_anterior = TRUE, changeable_only = FALSE),
+  brier_score_v(db, 1L, 2L, 20L, ensembles = 21:25, by_anterior = TRUE, changeable_only = FALSE),
   oracle("id_lulc_anterior")
 )
 expect_true(all(is.na(oracle("id_lulc_anterior")[id_lulc_anterior == 3L, .(skill, skill_fair)])))
 
 # a run listed twice would count twice
 expect_error(
-  db$brier_score_v(1L, 2L, 20L, ensembles = c(21L, 21L, 22L), changeable_only = FALSE),
+  brier_score_v(db, 1L, 2L, 20L, ensembles = c(21L, 21L, 22L), changeable_only = FALSE),
   "must not list a run twice"
 )
 # run 26 was never allocated: through its lineage it would read the observed map
 expect_error(
-  db$brier_score_v(1L, 2L, 20L, ensembles = list(a = 21L, b = c(22L, 26L))),
+  brier_score_v(db, 1L, 2L, 20L, ensembles = list(a = 21L, b = c(22L, 26L))),
   "runs 26 have no map of their own for period 2"
 )
 # run 27 misses a cell
 db$lulc_data_t <- oracle_lulc(27L, 2L, simulated[-1L, 1L], id_coord = seq_len(n_oracle)[-1L])
 expect_error(
-  db$brier_score_v(1L, 2L, 20L, ensembles = c(21L, 27L), changeable_only = FALSE),
+  brier_score_v(db, 1L, 2L, 20L, ensembles = c(21L, 27L), changeable_only = FALSE),
   "runs 27 for period 2 do not cover all 300 scored cells"
 )
 
 # lulc_crosstab_v: observed change within run 10, simulated change of run 11 from the initial map
 # it inherits, and observed against simulated at period 2
 expect_equal(
-  db$lulc_crosstab_v(1L, 2L, id_run_anterior = 10L),
+  lulc_crosstab_v(db, 1L, 2L, id_run_anterior = 10L),
   data.table::data.table(
     id_lulc_anterior = c(1L, 1L, 2L, 2L),
     id_lulc_posterior = c(1L, 2L, 1L, 2L),
@@ -660,7 +692,7 @@ expect_equal(
   )
 )
 expect_equal(
-  db$lulc_crosstab_v(1L, 2L, id_run_anterior = 11L), # run 11 inherits period 1 from run 10
+  lulc_crosstab_v(db, 1L, 2L, id_run_anterior = 11L), # run 11 inherits period 1 from run 10
   data.table::data.table(
     id_lulc_anterior = c(1L, 1L, 2L, 2L),
     id_lulc_posterior = c(1L, 2L, 2L, 3L),
@@ -668,7 +700,7 @@ expect_equal(
   )
 )
 expect_equal(
-  db$lulc_crosstab_v(2L, 2L, id_run_anterior = 10L, id_run_post = 11L),
+  lulc_crosstab_v(db, 2L, 2L, id_run_anterior = 10L, id_run_post = 11L),
   data.table::data.table(
     id_lulc_anterior = c(1L, 1L, 1L, 2L, 2L),
     id_lulc_posterior = c(1L, 2L, 3L, 1L, 2L),
@@ -700,18 +732,15 @@ expect_equal(
   base_preds[id_trans != child_trans, .(id_run, id_pred, id_trans, is_selected)]
 )
 expect_equal(
-  grep("^id_pred_", names(db$pred_wide_predict_v(child_trans, 1L, id_run = 13L)), value = TRUE),
+  grep("^id_pred_", names(pred_wide_predict_v(db, child_trans, 1L, id_run = 13L)), value = TRUE),
   paste0("id_pred_", base_preds[id_trans == child_trans][1:2, id_pred])
 )
 
-# set_full_trans_preds() refuses a run that holds predictor sets; reset = TRUE starts the run's
-# selection over, its scores included, and leaves the parent's rows alone
-expect_error(
-  db$set_full_trans_preds(id_run = 13L),
-  "already holds predictor sets for this run"
-)
-db$set_full_trans_preds(reset = TRUE, id_run = 13L)
-run_13 <- db$fetch("trans_preds_t", where = "id_run = 13")
+# derive_trans_preds_t() selects every predictor for every viable transition of the run,
+# without writing; assigning it reselects what the run had deselected
+run_13 <- derive_trans_preds_t(db, id_run = 13L)
+expect_equal(nrow(run_13), nrow(db$pred_meta_t) * data.table::uniqueN(base_preds[["id_trans"]]))
 expect_true(all(run_13[["is_selected"]]))
-expect_true(all(is.na(run_13[["score"]])))
-expect_equal(db$row_count("trans_preds_t", where = "id_run = 0"), 48L)
+expect_equal(db$row_count("trans_preds_t", where = "id_run = 13"), 10L)
+db$trans_preds_t <- run_13
+expect_true(all(db$fetch("trans_preds_t", where = "id_run = 13")[["is_selected"]]))

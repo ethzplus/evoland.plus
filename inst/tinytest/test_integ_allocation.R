@@ -12,15 +12,15 @@ if (!at_home()) {
 source(file.path(system.file("tinytest", package = "evoland.plus"), "helper_testdb.R"))
 db <- make_test_db()
 
-db$trans_rates_t <- db$get_obs_trans_rates()
-db$trans_rates_t <- extrapolate_trans_rates(db$trans_rates_t, db$periods_t)
+db$trans_rates_t <- derive_trans_rates_t(db, method = "trend")
 
 test_learner <- mlr3::lrn("classif.featureless", predict_type = "prob")
 test_measures <- c("classif.auc")
 
 # test the package's featureless learner fit and append to disk
 expect_message(
-  db$trans_models_t <- db$fit_partial_models(
+  db$trans_models_t <- fit_partial_models(
+    db,
     learner = test_learner,
     measures = test_measures,
     seed = 1244244
@@ -30,7 +30,8 @@ expect_message(
 
 # Score-select mode: pick best partial model by classif.auc and retrain on full data
 expect_message(
-  db$trans_models_t <- db$fit_full_models(
+  db$trans_models_t <- fit_full_models(
+    db,
     select_score = "classif.auc",
     select_maximize = TRUE
   ),
@@ -44,7 +45,7 @@ lulc_of <- function(id_run, id_period) {
      where id_period = {id_period} order by id_coord"
   )
 }
-viable <- db$trans_meta_v()[is_viable == TRUE]
+viable <- trans_meta_v(db)[is_viable == TRUE]
 # the cells that changed between an anterior and a posterior map, by transition; the anterior
 # map is the observed period 3 unless given
 changes_of <- function(posterior, anterior = lulc_of(0L, 3L)) {
@@ -95,7 +96,7 @@ expect_equal(
   db$get_query("select distinct id_run from dl_db.trans_pot_t", as_atomic = TRUE),
   1L
 )
-adj_pots <- db$adjusted_trans_pot_v(4L, id_run = 1L)
+adj_pots <- trans_pot_v(db, 4L, id_run = 1L)
 expect_equal(nrow(adj_pots), n_potentials(lulc_of(0L, 3L)))
 expect_true(all(adj_pots$value >= 0 & adj_pots$value <= 1))
 
@@ -448,16 +449,17 @@ db$trans_viability_t <- as_trans_viability_t(data.table::data.table(
 
 # calibration: predictor sets and models for the three transitions run 20 allows; the partial
 # models of transition 2 it inherits from run 0 are not refitted
-db$set_full_trans_preds(id_run = 20L)
+db$trans_preds_t <- derive_trans_preds_t(db, id_run = 20L)
 expect_equal(
   sort(unique(db$fetch("trans_preds_t", where = "id_run = 20")[["id_trans"]])),
   c(1L, 3L, 4L)
 )
 # run 20 still inherits run 0's predictor set of transition 2, which scoring skips
-run_20_scores <- suppressMessages(db$get_pred_filter_score("correlation", id_run = 20L))
+run_20_scores <- suppressMessages(derive_trans_preds_t(db, id_run = 20L, filter = "correlation"))
 expect_equal(sort(unique(run_20_scores[["id_trans"]])), c(1L, 3L, 4L))
 expect_message(
-  db$trans_models_t <- db$fit_partial_models(
+  db$trans_models_t <- fit_partial_models(
+    db,
     learner = test_learner,
     measures = test_measures,
     seed = 1244244,
@@ -466,7 +468,7 @@ expect_message(
   "Fitting partial models for 3 transitions..."
 )
 expect_message(
-  db$trans_models_t <- db$fit_full_models(select_score = "classif.auc", id_run = 20L),
+  db$trans_models_t <- fit_full_models(db, select_score = "classif.auc", id_run = 20L),
   "Fitting full models for 3 transitions..."
 )
 

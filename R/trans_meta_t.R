@@ -26,14 +26,14 @@ TRANS_META_T <- table_spec(
 #' LULC data: one row per observed transition type, with how often it was observed.
 #' The table is the same for all runs: `id_trans` identifies a pair of anterior and
 #' posterior classes in every run. Whether a transition is viable for modelling is
-#' stored per run in [trans_viability_t]; `db$trans_meta_v(id_run)` returns this table
+#' stored per run in [trans_viability_t]; `trans_meta_v(db, id_run)` returns this table
 #' with the viability resolved for a run, in a column `is_viable`.
 #'
 #' The usual workflow derives both tables from the observed transitions:
 #'
 #' ```r
-#' db$trans_meta_t <- create_trans_meta_t(db)
-#' db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
+#' db$trans_meta_t <- derive_trans_meta_t(db)
+#' db$trans_viability_t <- derive_trans_viability_t(db, min_cardinality_abs = 5L)
 #' ```
 #'
 #' @name trans_meta_t
@@ -49,10 +49,10 @@ as_trans_meta_t <- function(x) {
 }
 
 #' @describeIn trans_meta_t Calculate the transition metadata from the transitions observed
-#' in the land use data of a run (`db$trans_v(id_run)`). `id_trans` numbers the transitions in
+#' in the land use data of a run (`trans_v(db, id_run)`). `id_trans` numbers the transitions in
 #' the order of their classes.
 #' @export
-create_trans_meta_t <- function(db, id_run = 0L) {
+derive_trans_meta_t <- function(db, id_run = 0L) {
   db$get_query(
     r"{
     with trans as (from {trans_read_expr(db, id_run)}),
@@ -100,7 +100,7 @@ print.trans_meta_t <- function(x, nrow = 10, ...) {
     cat(glue::glue(
       "Transition Metadata Table\n",
       "Total transition types: {nrow(x)}\n",
-      # only as returned by db$trans_meta_v(), resolved for a run
+      # only as returned by trans_meta_v(db), resolved for a run
       if ("is_viable" %in% names(x)) "Viable for modelling: {sum(x[['is_viable']])}\n" else "",
       "Total observed transitions: {sum(x[['cardinality']])}\n\n"
     ))
@@ -128,12 +128,12 @@ trans_meta_read_expr <- function(self, id_run) {
 
 #' @describeIn trans_meta_t The transition metadata with `is_viable` resolved for a run,
 #' see [trans_viability_t]
-#' @param self An [evoland_db] instance
-#' @param id_run Integer, the run whose land use data (`create_trans_meta_t()`) or viability
+#' @export
+#' @param id_run Integer, the run whose land use data (`derive_trans_meta_t()`) or viability
 #'   overrides (`trans_meta_v()`) are read, through its lineage
-trans_meta_v <- function(self, id_run = 0L) {
+trans_meta_v <- function(db, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
-  self$get_query("from {trans_meta_read_expr(self, id_run)} order by id_trans") |>
+  db$get_query("from {trans_meta_read_expr(db, id_run)} order by id_trans") |>
     as_trans_meta_t()
 }
 

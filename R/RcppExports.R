@@ -206,6 +206,7 @@ neighbor_counts_cpp <- function(points, origins, relations) {
 #'   patch grower uses (Mazy 2022, App. 3.I.2).
 #'
 #' @return DataFrame containing class-level statistics.
+#' @keywords internal
 calculate_class_stats_cpp <- function(mat, cellsize, directions = 8L) {
     .Call(`_evoland_plus_calculate_class_stats_cpp`, mat, cellsize, directions)
 }

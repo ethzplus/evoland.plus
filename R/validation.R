@@ -1,40 +1,40 @@
 #' Validation of simulated land use change
 #'
 #' @description
-#' Compare a simulated map against the observed one, both starting from the same initial map:
+#' Compare simulated land use against the observed one, both starting from the same land use:
 #'
-#' - [lulc_crosstab_v()] (`evoland_db$lulc_crosstab_v()`): cross-tabulation of land use between
-#'   two periods, of one run or of two;
-#' - [figure_of_merit_v()] (`evoland_db$figure_of_merit_v()`): Pontius' figure of merit and its
-#'   components, cell by cell, with the value expected from random allocation for comparison;
-#' - [brier_score_v()] (`evoland_db$brier_score_v()`): ensembles of simulated maps scored as
-#'   probabilistic forecasts of the observed map, with the Brier score, its fair variant for
-#'   finite ensembles, and the skill against random allocation of the observed quantities;
-#' - [calc_transition_similarity()]: fuzzy similarity of differences for one transition, which
-#'   tolerates change placed near, rather than exactly on, the observed change.
+#' - [lulc_crosstab_v()]: cross-tabulation of land use between two periods, of one run or of
+#'   two;
+#' - [figure_of_merit_v()]: Pontius' figure of merit and its components, cell by cell, with the
+#'   value expected from random allocation for comparison;
+#' - [brier_score_v()]: ensembles of simulated land use scored as probabilistic forecasts of
+#'   the observed land use, with the Brier score, its fair variant for finite ensembles, and
+#'   the skill against random allocation of the observed quantities;
+#' - [trans_similarity_v()]: fuzzy similarity of differences per transition, which tolerates
+#'   change placed near, rather than exactly on, the observed change.
 #'
 #' @name validation
 NULL
 
-#' Where land use changed between two maps
+#' Where land use changed between two rasters
 #'
-#' @param initial_map,final_map SpatRasters on the same grid
+#' @param initial,final SpatRasters of land use on the same grid
 #' @param from_class,to_class Integer, optional: only count this transition. Give both or
 #'   neither.
 #'
 #' @return Logical SpatRaster: `TRUE` where the land use changed (from `from_class` to
-#'   `to_class`, if given), `FALSE` where it did not, `NA` where either map is `NA`.
+#'   `to_class`, if given), `FALSE` where it did not, `NA` where either raster is `NA`.
 #' @keywords internal
-create_change_map <- function(initial_map, final_map, from_class = NULL, to_class = NULL) {
+changed_cells <- function(initial, final, from_class = NULL, to_class = NULL) {
   stopifnot(
     "Both from_class and to_class must be specified, or both must be NULL" = {
       is.null(from_class) == is.null(to_class)
     }
   )
   if (is.null(from_class)) {
-    return(initial_map != final_map)
+    return(initial != final)
   }
-  initial_map == from_class & final_map == to_class
+  initial == from_class & final == to_class
 }
 
 #' Cross-tabulation of land use between two periods
@@ -43,22 +43,22 @@ create_change_map <- function(initial_map, final_map, from_class = NULL, to_clas
 #' Counts the cells by their land use class in one period and in another: the transition
 #' matrix, in long form. Each period is read from its own run, through that run's lineage, so
 #' the same call gives observed change (both periods from one run), simulated change (a
-#' simulated run from its initial period), or agreement between an observed and a simulated
-#' map of the same period (two runs, one period).
+#' simulated run from its initial period), or agreement between observed and simulated land
+#' use of the same period (two runs, one period).
 #'
-#' @param self An [evoland_db] instance
+#' @param db An [evoland_db] instance
 #' @param id_period_anterior,id_period_post Integer, the two periods to compare
 #' @param id_run_anterior Integer, run to read `id_period_anterior` from; defaults to the root
 #'   run, 0
 #' @param id_run_post Integer, run to read `id_period_post` from; defaults to `id_run_anterior`
 #'
 #' @return A [data.table::data.table()] with `id_lulc_anterior`, `id_lulc_posterior` and
-#'   `n_cells`, one row per pair of classes that occurs. Cells missing from either map are
+#'   `n_cells`, one row per pair of classes that occurs. Cells missing from either period are
 #'   ignored. Use [data.table::dcast()] for the matrix form.
 #'
-#' @keywords internal
+#' @export
 lulc_crosstab_v <- function(
-  self,
+  db,
   id_period_anterior,
   id_period_post,
   id_run_anterior = 0L,
@@ -73,7 +73,7 @@ lulc_crosstab_v <- function(
     "id_run_post must be a single integer" = is_scalar_integerish(id_run_post)
   )
 
-  self$get_query(
+  db$get_query(
     r"{
     select
       a.id_lulc as id_lulc_anterior,
@@ -92,8 +92,8 @@ lulc_crosstab_v <- function(
       a.id_lulc,
       p.id_lulc
     }",
-    anterior_read_expr = self$get_read_expr("lulc_data_t", id_run = id_run_anterior),
-    post_read_expr = self$get_read_expr("lulc_data_t", id_run = id_run_post)
+    anterior_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run_anterior),
+    post_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run_post)
   )
 }
 
@@ -101,9 +101,9 @@ lulc_crosstab_v <- function(
 #'
 #' @description
 #' Compares simulated against observed change with Pontius' figure of merit (Pontius et al.
-#' 2008). The initial and observed maps are read from a reference run, the simulated maps from
-#' one or more other runs, each through its own run lineage. Every cell that changed in either
-#' the observed or a simulated map is one of:
+#' 2008). The initial and observed land use is read from a reference run, the simulated land
+#' use from one or more other runs, each through its own run lineage. Every cell that changed in
+#' either the observed or a simulated run is one of:
 #'
 #' - **hit**: observed change, simulated as change to the observed class;
 #' - **wrong hit**: observed change, simulated as change to another class;
@@ -112,7 +112,7 @@ lulc_crosstab_v <- function(
 #'
 #' The figure of merit is `hits / (misses + hits + wrong hits + false alarms)`, the share of the
 #' union of observed and simulated change that the simulation got right. Cells that persisted in
-#' both maps do not enter it, so, unlike overall agreement, it is not inflated by a mostly
+#' both do not enter it, so, unlike overall agreement, it is not inflated by a mostly
 #' unchanging landscape. Its value scales with how much change there is to get right, so compare
 #' it against `figure_of_merit_null`, the value expected when the simulated quantity of each
 #' transition is placed at random among the cells of its initial class.
@@ -120,17 +120,17 @@ lulc_crosstab_v <- function(
 #' Cells whose change is not the model's to get right, such as a class whose transitions are
 #' imposed deterministically, can be left out with `exclude_id_lulc`. Which cells are left out
 #' is decided on the reference run alone: a cell is ignored, in every simulated run, if its class
-#' in the reference run's initial or observed map is one of them. Its simulated class does not
+#' in the reference run's initial or observed land use is one of them. Its simulated class does not
 #' matter.
 #'
 #' For an ensemble of runs, the expected counts are the means of the per-run counts; recompute
 #' the ratios from those means rather than averaging the per-run ratios.
 #'
-#' @param self An [evoland_db] instance
-#' @param id_period_anterior Integer, period of the initial map
-#' @param id_period_post Integer, period of the observed and simulated maps
-#' @param id_run_reference Integer, run holding the initial and observed maps
-#' @param id_run_simulated Integer vector, runs holding the simulated maps; defaults to the
+#' @param db An [evoland_db] instance
+#' @param id_period_anterior Integer, period of the initial LULC data
+#' @param id_period_post Integer, period of the observed and simulated LULC data
+#' @param id_run_reference Integer, run holding the initial and observed LULC data
+#' @param id_run_simulated Integer vector, runs holding the simulated LULC data; defaults to the
 #'   root run, 0
 #' @param by_transition Logical; if `TRUE`, report per transition instead of overall.
 #' @param exclude_id_lulc Integer vector of classes; cells whose class in the reference run, at
@@ -142,16 +142,16 @@ lulc_crosstab_v <- function(
 #'   (`hits` over simulated change) and `figure_of_merit_null`. Per transition:
 #'   `id_lulc_anterior`, `id_lulc_posterior`, the `observed` and `simulated` cell counts,
 #'   `hits`, `figure_of_merit` (`hits` over the union of observed and simulated change) and
-#'   `figure_of_merit_null`. Cells missing from any of the three maps are ignored.
+#'   `figure_of_merit_null`. Cells missing from any of the three are ignored.
 #'
 #' @references
 #' Pontius, R. G., Boersma, W., Castella, J.-C., et al. (2008). Comparing the input, output, and
 #' validation maps for several models of land change. The Annals of Regional Science, 42(1),
 #' 11-37. https://doi.org/10.1007/s00168-007-0138-2
 #'
-#' @keywords internal
+#' @export
 figure_of_merit_v <- function(
-  self,
+  db,
   id_period_anterior,
   id_period_post,
   id_run_reference,
@@ -170,11 +170,11 @@ figure_of_merit_v <- function(
   )
 
   # each run is read through its own lineage
-  lulc_read_expr <- function(id_run) self$get_read_expr("lulc_data_t", id_run = id_run)
+  lulc_read_expr <- function(id_run) db$get_read_expr("lulc_data_t", id_run = id_run)
   reference_read_expr <- lulc_read_expr(id_run_reference)
   simulated_read_expr <- glue::glue_sql_collapse(
     lapply(id_run_simulated, function(id_run) {
-      self$interpolate_sql(
+      db$interpolate_sql(
         "select {id_run}::integer as id_run, id_coord, id_lulc
         from {lulc_read_expr(id_run)} where id_period = {id_period_post}"
       )
@@ -182,25 +182,25 @@ figure_of_merit_v <- function(
     sep = " union all "
   )
   exclude_filter <- if (length(exclude_id_lulc) > 0L) {
-    self$interpolate_sql(
+    db$interpolate_sql(
       "and a.id_lulc not in ({exclude_id_lulc*}) and o.id_lulc not in ({exclude_id_lulc*})"
     )
   } else {
     DBI::SQL("")
   }
 
-  self$get_query(
+  db$get_query(
     read_sql("figure_of_merit.sql"),
     result = if (by_transition) "per_transition" else "overall"
   )
 }
 
-#' Brier score of ensembles of simulated maps
+#' Brier score of ensembles of simulated land use
 #'
 #' @description
-#' Scores ensembles of simulated maps as probabilistic forecasts of the observed map. The
-#' figure of merit ([figure_of_merit_v()]) scores one map at a time and rewards allocators that
-#' concentrate change on the most probable cells; an ensemble of realisations of a stochastic
+#' Scores ensembles of simulated land use as probabilistic forecasts of the observed land use.
+#' The figure of merit ([figure_of_merit_v()]) scores one run at a time and rewards allocators
+#' that concentrate change on the most probable cells; an ensemble of realisations of a stochastic
 #' allocator is better judged by how well the share of its realisations that put a cell in a
 #' class forecasts where change happens.
 #'
@@ -208,7 +208,7 @@ figure_of_merit_v <- function(
 #' the share of the runs that put the cell in `k`. The multi-category **Brier score** (Brier
 #' 1950) is the squared distance between that forecast and the observed class as a one-hot
 #' vector, summed over the classes and averaged over the cells. It ranges from 0 to 2; a single
-#' map scores 0 on a correct cell and 2 on any miss, false alarm or wrong hit.
+#' run scores 0 on a correct cell and 2 on any miss, false alarm or wrong hit.
 #'
 #' With few members, the forecast probabilities are coarse, which costs an ensemble for its
 #' size rather than its skill. The **fair Brier score** (Ferro 2014) subtracts that expected
@@ -223,16 +223,16 @@ figure_of_merit_v <- function(
 #' of that class's transitions, the cell-wise expectation of placing the observed quantity of
 #' each transition at random within its class, as `figure_of_merit_null` does.
 #'
-#' Every run of an ensemble must hold a map of its own for `id_period_post`, covering every
+#' Every run of an ensemble must hold LULC data of its own for `id_period_post`, covering every
 #' scored cell; a run that does not is an error. The members are read from their own rows of
 #' [lulc_data_t] and not through their lineage, through which a run that was never allocated
-#' would read the observed map and score as perfect. The reference run's maps are read through
-#' its lineage.
+#' would read the observed land use and score as perfect. The reference run's land use is read
+#' through its lineage.
 #'
-#' @param self An [evoland_db] instance
-#' @param id_period_anterior Integer, period of the initial map
-#' @param id_period_post Integer, period of the observed and simulated maps
-#' @param id_run_reference Integer, run holding the initial and observed maps
+#' @param db An [evoland_db] instance
+#' @param id_period_anterior Integer, period of the initial LULC data
+#' @param id_period_post Integer, period of the observed and simulated LULC data
+#' @param id_run_reference Integer, run holding the initial and observed LULC data
 #' @param ensembles Named list of integer vectors, the runs of each ensemble, each listed once;
 #'   or an integer vector for a single ensemble. Unnamed ensembles are numbered.
 #' @param by_anterior Logical; if `TRUE`, report per anterior class instead of overall.
@@ -261,9 +261,9 @@ figure_of_merit_v <- function(
 #' the correlation coefficient. Monthly Weather Review, 116(12), 2417-2424.
 #' https://doi.org/10.1175/1520-0493(1988)116<2417:SSBOTM>2.0.CO;2
 #'
-#' @keywords internal
+#' @export
 brier_score_v <- function(
-  self,
+  db,
   id_period_anterior,
   id_period_post,
   id_run_reference,
@@ -294,16 +294,16 @@ brier_score_v <- function(
   )
 
   query <- function(result) {
-    self$get_query(
+    db$get_query(
       read_sql("brier_score.sql"),
       ensemble = rep(names(ensembles), lengths(ensembles)),
       ensemble_position = rep(seq_along(ensembles), lengths(ensembles)),
       id_run = unlist(ensembles, use.names = FALSE),
       # the reference run's maps may be inherited; the members' are read from their own rows
-      reference_read_expr = self$get_read_expr("lulc_data_t", id_run = id_run_reference),
-      lulc_data_read_expr = self$get_read_expr("lulc_data_t"),
+      reference_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run_reference),
+      lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
       # the scored cells are those of the comparison, so the reference run's viability applies
-      trans_meta_read_expr = trans_meta_read_expr(self, id_run_reference),
+      trans_meta_read_expr = trans_meta_read_expr(db, id_run_reference),
       result = result
     )
   }
@@ -332,43 +332,42 @@ brier_score_v <- function(
   query(if (by_anterior) "per_anterior" else "overall")
 }
 
-#' Compute fuzzy similarity of differences for transition validation
+#' Fuzzy similarity of simulated and observed transitions
 #'
 #' @description
 #' Implements the "similarity of differences" approach from Dinamica EGO (Soares-Filho et al.
-#' 2009), after the fuzzy set comparison of Hagen (2003). Compares the spatial pattern of a
-#' specific transition in observed vs simulated maps, allowing for spatial tolerance.
+#' 2009), after the fuzzy set comparison of Hagen (2003): for each transition, how closely the
+#' cells a simulated run changed match the cells observed to change, tolerating change placed
+#' near, rather than exactly on, the observed change.
 #'
 #' @details
-#' Both maps are reduced to where the transition happened. For each cell that changed in one
-#' map, its membership in the other map's change is the distance decay to the nearest cell that
-#' changed there, within the window: 1 for a change in the same cell, `exp(-d / decay_divisor)`
-#' for one `d` cells away (or 1 anywhere in the window without decay), 0 if there is none. The
-#' directional similarity is the mean of these memberships over the changed cells of the first
-#' map only; cells that changed in neither map do not enter it. The overall similarity is the
-#' minimum of the two directions, so a simulation cannot score well by placing much more (or
-#' much less) change than was observed.
+#' Land use is laid out on the grid of [coords_t], and each period reduced to the cells where
+#' the transition happened. For each cell that changed in one period, its membership in the
+#' other's change is the distance decay to the nearest cell that changed there, within the
+#' window: 1 for a change in the same cell, `exp(-d / decay_divisor)` for one `d` cells away (or
+#' 1 anywhere in the window without decay), 0 if there is none. The directional similarity is
+#' the mean of these memberships over the changed cells of the first only; cells that changed
+#' in neither do not enter it. The overall similarity is the minimum of the two directions, so
+#' a simulation cannot score well by placing much more (or much less) change than was
+#' observed.
 #'
-#' @param initial_map SpatRaster, initial LULC state
-#' @param observed_map SpatRaster, observed final LULC state
-#' @param simulated_map SpatRaster, simulated final LULC state
-#' @param from_class Integer, initial class of transition
-#' @param to_class Integer, final class of transition
-#' @param window_size Integer, size of moving window (must be odd). Default 11.
+#' @param db An [evoland_db] instance
+#' @param id_period_anterior Integer, the period the change starts from
+#' @param id_period_post Integer, the period of the observed and simulated land use
+#' @param id_run_reference Integer, run holding the observed land use of both periods; its
+#'   viable transitions are compared
+#' @param id_run_simulated Integer vector, runs holding the simulated land use of
+#'   `id_period_post`; defaults to the root run, 0
+#' @param window_size Integer, size of the moving window in cells (must be odd). Default 11.
 #' @param use_exp_decay Logical, use exponential decay? Default TRUE.
 #' @param decay_divisor Numeric, attenuation factor. Default 2.
 #'
-#' @return List with:
-#'   - observed_change: Logical SpatRaster, `TRUE` where the transition was observed
-#'   - simulated_change: Logical SpatRaster, `TRUE` where the transition was simulated
-#'   - similarity: Minimum of the two directional similarities; `NA` if the transition
-#'     happened in neither map
-#'   - similarity_observed_to_simulated: Mean membership of observed changes in the simulated change
-#'   - similarity_simulated_to_observed: Mean membership of simulated changes in the observed change
-#'   - similarity_map: SpatRaster of the observed-to-simulated membership at each observed
-#'     change (`NA` elsewhere)
-#'   - n_observed: Number of cells with observed transition
-#'   - n_simulated: Number of cells with simulated transition
+#' @return A [data.table::data.table()] with one row per simulated `id_run` and viable
+#'   transition: `id_trans`, `id_lulc_anterior`, `id_lulc_posterior`, `n_observed` and
+#'   `n_simulated` (the cells that changed), `similarity` (the minimum of the two directions;
+#'   `NA` if the transition happened in neither), `similarity_observed_to_simulated` and
+#'   `similarity_simulated_to_observed` (the mean membership of the changed cells of one in the
+#'   change of the other).
 #'
 #' @references
 #' Hagen, A. (2003). Fuzzy set approach to assessing similarity of categorical maps.
@@ -379,13 +378,83 @@ brier_score_v <- function(
 #' Dynamics with Dinamica EGO. Centro de Sensoriamento Remoto, UFMG.
 #'
 #' @export
-calc_transition_similarity <- function(
-  initial_map,
-  observed_map,
-  simulated_map,
+trans_similarity_v <- function(
+  db,
+  id_period_anterior,
+  id_period_post,
+  id_run_reference,
+  id_run_simulated = 0L,
+  window_size = 11L, # TODO insert warning if domain is too small for window
+  use_exp_decay = TRUE,
+  decay_divisor = 2.0
+) {
+  stopifnot(
+    "id_period_anterior must be a single integer" = is_scalar_integerish(id_period_anterior),
+    "id_period_post must be a single integer" = is_scalar_integerish(id_period_post),
+    "id_run_reference must be a single integer" = is_scalar_integerish(id_run_reference),
+    "id_run_simulated must be a non-empty vector of integers" = {
+      length(id_run_simulated) >= 1L && is_integerish(id_run_simulated)
+    }
+  )
+  coords <- db$coords_minimal
+  lulc_rast <- function(id_run, id_period) {
+    db$fetch(
+      "lulc_data_t",
+      where = db$interpolate_sql("id_period = {id_period}"),
+      id_run = id_run
+    ) |>
+      as_lulc_data_t() |>
+      terra::rast(coords = coords)
+  }
+  initial <- lulc_rast(id_run_reference, id_period_anterior)
+  observed <- lulc_rast(id_run_reference, id_period_post)
+  trans <- trans_meta_v(db, id_run = id_run_reference)[
+    is_viable == TRUE,
+    .(id_trans, id_lulc_anterior, id_lulc_posterior)
+  ]
+
+  lapply(id_run_simulated, function(run) {
+    simulated <- lulc_rast(run, id_period_post)
+    lapply(seq_len(nrow(trans)), function(i) {
+      data.table::data.table(
+        id_run = run,
+        trans[i],
+        trans_similarity(
+          initial,
+          observed,
+          simulated,
+          trans[["id_lulc_anterior"]][i],
+          trans[["id_lulc_posterior"]][i],
+          window_size,
+          use_exp_decay,
+          decay_divisor
+        ) |>
+          data.table::as.data.table()
+      )
+    }) |>
+      data.table::rbindlist()
+  }) |>
+    data.table::rbindlist()
+}
+
+#' Fuzzy similarity of one transition, on rasters
+#'
+#' @param initial,observed,simulated SpatRasters of land use on the same grid: the initial,
+#'   observed and simulated states
+#' @param from_class,to_class Integer, the classes before and after the transition
+#' @inheritParams trans_similarity_v
+#'
+#' @return A list with `n_observed`, `n_simulated`, `similarity`,
+#'   `similarity_observed_to_simulated` and `similarity_simulated_to_observed`, see
+#'   [trans_similarity_v()].
+#' @keywords internal
+trans_similarity <- function(
+  initial,
+  observed,
+  simulated,
   from_class,
   to_class,
-  window_size = 11L, # TODO insert warning if domain is too small for window
+  window_size = 11L,
   use_exp_decay = TRUE,
   decay_divisor = 2.0
 ) {
@@ -395,22 +464,19 @@ calc_transition_similarity <- function(
     "decay_divisor must be positive" = decay_divisor > 0
   )
 
-  obs_change <- create_change_map(initial_map, observed_map, from_class, to_class)
-  sim_change <- create_change_map(initial_map, simulated_map, from_class, to_class)
+  obs_change <- changed_cells(initial, observed, from_class, to_class)
+  sim_change <- changed_cells(initial, simulated, from_class, to_class)
 
   n_obs <- terra::global(obs_change, "sum", na.rm = TRUE)[1, 1]
   n_sim <- terra::global(sim_change, "sum", na.rm = TRUE)[1, 1]
 
   if (n_obs == 0 && n_sim == 0) {
     return(list(
-      observed_change = obs_change,
-      simulated_change = sim_change,
+      n_observed = 0,
+      n_simulated = 0,
       similarity = NA_real_,
       similarity_observed_to_simulated = NA_real_,
-      similarity_simulated_to_observed = NA_real_,
-      similarity_map = NULL,
-      n_observed = 0,
-      n_simulated = 0
+      similarity_simulated_to_observed = NA_real_
     ))
   }
 
@@ -418,45 +484,41 @@ calc_transition_similarity <- function(
   obs_membership <- .change_membership(obs_change, weights)
   sim_membership <- .change_membership(sim_change, weights)
 
-  obs_to_sim_map <- terra::mask(sim_membership, obs_change, maskvalues = c(NA, FALSE))
-  sim_to_obs_map <- terra::mask(obs_membership, sim_change, maskvalues = c(NA, FALSE))
-
-  mean_over_changes <- function(membership_map, n_changed) {
+  # the membership of each changed cell in the other's change
+  mean_over_changes <- function(membership, change, n_changed) {
     if (n_changed == 0) {
       return(NA_real_)
     }
-    terra::global(membership_map, "mean", na.rm = TRUE)[1, 1]
+    terra::mask(membership, change, maskvalues = c(NA, FALSE)) |>
+      terra::global("mean", na.rm = TRUE) |>
+      _[1, 1]
   }
-  similarity_observed_to_simulated <- mean_over_changes(obs_to_sim_map, n_obs)
-  similarity_simulated_to_observed <- mean_over_changes(sim_to_obs_map, n_sim)
+  similarity_observed_to_simulated <- mean_over_changes(sim_membership, obs_change, n_obs)
+  similarity_simulated_to_observed <- mean_over_changes(obs_membership, sim_change, n_sim)
 
   list(
-    observed_change = obs_change,
-    simulated_change = sim_change,
+    n_observed = n_obs,
+    n_simulated = n_sim,
     similarity = min(
       similarity_observed_to_simulated,
       similarity_simulated_to_observed,
       na.rm = TRUE
     ),
     similarity_observed_to_simulated = similarity_observed_to_simulated,
-    similarity_simulated_to_observed = similarity_simulated_to_observed,
-    similarity_map = obs_to_sim_map,
-    n_observed = n_obs,
-    n_simulated = n_sim
+    similarity_simulated_to_observed = similarity_simulated_to_observed
   )
 }
 
-#' Distance-decayed membership in a change map
+#' Distance-decayed membership in a change
 #'
-#' @param change_map Logical SpatRaster, `TRUE` where the change happened, see
-#'   [create_change_map()]
+#' @param change Logical SpatRaster, `TRUE` where the change happened, see [changed_cells()]
 #' @param weight_matrix Matrix of distance weights, see [.build_weight_matrix()]
 #'
 #' @return SpatRaster with, for every cell, the weight of the nearest change within the window
 #'   (0 if there is none)
 #' @keywords internal
-.change_membership <- function(change_map, weight_matrix) {
-  changed <- terra::ifel(change_map, 1, 0)
+.change_membership <- function(change, weight_matrix) {
+  changed <- terra::ifel(change, 1, 0)
   changed <- terra::classify(changed, cbind(NA, 0))
   terra::focal(changed, w = weight_matrix, fun = "max", na.rm = TRUE, fillvalue = 0)
 }

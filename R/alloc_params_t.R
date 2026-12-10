@@ -115,7 +115,7 @@ isometry_from_elongation <- function(
 
 #' @describeIn alloc_params_t
 #' Compute allocation parameters for a single transition and period pair.
-#' This is an internal function used by `create_alloc_params_t`.
+#' This is an internal function used by `derive_alloc_params_t`.
 #'
 #' @param lulc_ant SpatRast with LULC data for the anterior (earlier) period
 #' @param lulc_post SpatRast with LULC data for the posterior (later) period
@@ -130,7 +130,7 @@ isometry_from_elongation <- function(
 #'   - frac_expander: Fraction of transition cells adjacent to old patches in \[0, 1\]
 #'   - frac_patcher: Fraction of transition cells forming new patches in \[0, 1\]
 #'
-#' @keywords internal
+#' @noRd
 compute_alloc_params_single <- function(
   lulc_ant,
   lulc_post,
@@ -224,13 +224,14 @@ compute_alloc_params_single <- function(
 #' Only the best estimate is returned: how to perturb it, e.g. to probe the sensitivity of an
 #' allocation to patch geometry, is left to the caller, who writes the perturbed sets onto
 #' runs of their own.
-#' @param self [evoland_db] instance to query
+#' @param db An [evoland_db] instance
 #' @param id_period_post Optional integer vector of posterior period IDs; only the period
 #'   pairs ending in these periods are estimated from, e.g. to hold out the last observed
 #'   transition for a backcast. `NULL` (default) uses every observed pair.
 #' @param id_run Integer; the run whose land use the parameters are estimated from, through
 #'   its lineage, and whose `id_run` they carry.
-create_alloc_params_t <- function(self, id_period_post = NULL, id_run = 0L) {
+#' @export
+derive_alloc_params_t <- function(db, id_period_post = NULL, id_run = 0L) {
   stopifnot(
     "id_run must be a single integer" = is_scalar_integerish(id_run),
     "id_period_post must be integerish or NULL" = {
@@ -240,11 +241,11 @@ create_alloc_params_t <- function(self, id_period_post = NULL, id_run = 0L) {
 
   # Get observed periods (not extrapolated, and > 1 since we need period - 1)
   periods <- if (is.null(id_period_post)) {
-    self$periods_t[is_extrapolated == FALSE & id_period > 1]
+    db$periods_t[is_extrapolated == FALSE & id_period > 1]
   } else {
-    self$periods_t[is_extrapolated == FALSE & id_period > 1 & id_period %in% id_period_post]
+    db$periods_t[is_extrapolated == FALSE & id_period > 1 & id_period %in% id_period_post]
   }
-  viable_trans <- viable_trans_meta(self, id_run = id_run)
+  viable_trans <- viable_trans_meta(db, id_run = id_run)
 
   # validate DB inputs
   stopifnot(
@@ -267,7 +268,14 @@ create_alloc_params_t <- function(self, id_period_post = NULL, id_run = 0L) {
     message(glue::glue("  Processing period {period_ant} -> {period_post}"))
 
     # Get LULC data as rasters for both periods
-    lulc_rast <- self$lulc_data_as_rast(id_period = c(period_ant, period_post), id_run = id_run)
+    lulc_rast <-
+      db$fetch(
+        "lulc_data_t",
+        where = db$interpolate_sql("id_period in ({c(period_ant, period_post)*})"),
+        id_run = id_run
+      ) |>
+      as_lulc_data_t() |>
+      terra::rast(coords = db$coords_minimal)
 
     # Loop over transitions
     for (j in seq_len(nrow(viable_trans))) {

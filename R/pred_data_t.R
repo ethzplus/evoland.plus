@@ -27,6 +27,7 @@ PRED_DATA_T <- table_spec(
 #' (pred_data_t_float, ...). Neighbor predictors are not stored, see [neighbor_predictors].
 #'
 #' @name pred_data_t
+#' @aliases pred_data_t-class
 #' @include ducklake_db_utils.R
 #'
 #' @param x Coercible to data.table
@@ -38,7 +39,8 @@ as_pred_data_t <- function(x) {
 }
 
 #' @export
-#' @describeIn pred_data_t Print a pred_data_t object, passing params to data.table print
+#' @rdname pred_data_t
+#' @details `print()`: Print a pred_data_t object, passing params to data.table print
 #' @param nrow see [data.table::print.data.table]
 #' @param ... passed to [data.table::print.data.table]
 print.pred_data_t <- function(x, nrow = 10, ...) {
@@ -61,22 +63,24 @@ print.pred_data_t <- function(x, nrow = 10, ...) {
   invisible(x)
 }
 
-#' @describeIn pred_data_t Check if predictor data is complete, i.e. each entry in
-#' [pred_meta_t] is either present in period 0 or for all other periods for a given run.
-#' Neighbor predictors are left out, see [neighbor_predictors].
-pred_data_available_v <- function(self) {
-  self$get_query(
+#' @rdname pred_data_t
+#' @details `pred_data_available_v()`: Check if predictor data is complete, i.e. each entry in
+#'   [pred_meta_t] is either present in period 0 or for all other periods for a given run. Neighbor
+#'   predictors are left out, see [neighbor_predictors].
+pred_data_available_v <- function(db) {
+  db$get_query(
     read_sql("pred_data_present.sql"),
-    pred_data_read_expr = self$get_read_expr("pred_data_t"),
-    periods_read_expr = self$get_read_expr("periods_t"),
-    pred_meta_read_expr = self$get_read_expr("pred_meta_t"),
-    runs_read_expr = self$get_read_expr("runs_t")
+    pred_data_read_expr = db$get_read_expr("pred_data_t"),
+    periods_read_expr = db$get_read_expr("periods_t"),
+    pred_meta_read_expr = db$get_read_expr("pred_meta_t"),
+    runs_read_expr = db$get_read_expr("runs_t")
   )
 }
 
-#' @describeIn pred_data_t Get transitions along with their predictor data in a wide data.table
-#' @param self, [evoland_db] instance to query
-#' @param private The private fields of `self`
+#' @rdname pred_data_t
+#' @details `pred_wide_train_v()`: Get transitions along with their predictor data in a wide
+#'   data.table
+#' @param db An [evoland_db] instance
 #' @param id_trans Integer transition ID, see [trans_meta_t]
 #' @param id_pred Optional integer vector of predictor IDs to include; if
 #'        missing, use all predictor IDs from [pred_meta_t]
@@ -87,9 +91,9 @@ pred_data_available_v <- function(self) {
 #' @return data.table with columns id_coord, id_period, did_transition (bool),
 #'         and one column per predictor (`id_pred_{n}`), ordered by id_coord and
 #'         id_period_anterior so that subsampling and order-sensitive learners replay
+#' @export
 pred_wide_train_v <- function(
-  self,
-  private,
+  db,
   id_trans,
   id_pred,
   id_period_anterior = NULL,
@@ -107,7 +111,7 @@ pred_wide_train_v <- function(
     "id_pred must be missing or a vector of integers" = missing(id_pred) || is_integerish(id_pred)
   )
 
-  pred_meta_t <- self$pred_meta_t
+  pred_meta_t <- db$pred_meta_t
   if (missing(id_pred)) {
     id_pred <- pred_meta_t[["id_pred"]]
   } else {
@@ -124,18 +128,18 @@ pred_wide_train_v <- function(
   # as much memory as the stored predictors
   stored <- setdiff(id_pred, neighbors[["id_pred"]])
   result <-
-    self$get_query(
+    db$get_query(
       read_sql("pred_wide_train.sql"),
-      lulc_data_read_expr = self$get_read_expr("lulc_data_t", id_run = id_run),
-      period_read_expr = self$get_read_expr("periods_t"),
-      pred_data_read_expr = self$get_read_expr("pred_data_t", id_run = id_run),
-      trans_meta_read_expr = self$get_read_expr("trans_meta_t"),
+      lulc_data_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run),
+      period_read_expr = db$get_read_expr("periods_t"),
+      pred_data_read_expr = db$get_read_expr("pred_data_t", id_run = id_run),
+      trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
       id_trans = id_trans,
       id_pred = stored,
       id_period_anterior_filter = if (is.null(id_period_anterior)) {
         DBI::SQL("true")
       } else {
-        self$interpolate_sql("id_period in ({as.integer(id_period_anterior)*})")
+        db$interpolate_sql("id_period in ({as.integer(id_period_anterior)*})")
       },
       pred_cols = paste0("id_pred_", stored, recycle0 = TRUE)
     )
@@ -144,7 +148,7 @@ pred_wide_train_v <- function(
     cols <- paste0("id_pred_", neighbors[["id_pred"]])
     for (period in unique(result[["id_period_anterior"]])) {
       result[
-        cached_neighbor_counts(self, private, period, id_run),
+        cached_neighbor_counts(db, period, id_run),
         on = c("id_coord", id_period_anterior = "id_period"),
         (cols) := mget(paste0("i.", cols))
       ]
@@ -154,13 +158,15 @@ pred_wide_train_v <- function(
   result
 }
 
-#' @describeIn pred_data_t Get predictor data in a wide data.table for transition potential
-#' prediction (cols `id_coord, id_pred_{n}`)
+#' @rdname pred_data_t
+#' @details `pred_wide_predict_v()`: Get predictor data in a wide data.table for transition
+#'   potential prediction (cols `id_coord, id_pred_{n}`)
 #' @param id_period_anterior Scalar integerish of anterior period ID, i.e. we
 #' get the predictors that explain the processes over the next N years
-#' @param id_run Integer, the run whose predictors and anterior map are read
+#' @param id_run Integer, the run whose predictors and anterior land use are read
+#' @export
 pred_wide_predict_v <- function(
-  self,
+  db,
   id_trans,
   id_period_anterior,
   id_run = 0L
@@ -177,32 +183,32 @@ pred_wide_predict_v <- function(
     trans_filter <- DBI::SQL("")
   } else {
     # only fetch data for single transition
-    trans_condition <- self$interpolate_sql("id_trans = {id_trans}")
-    trans_filter <- self$interpolate_sql("and {trans_condition}")
+    trans_condition <- db$interpolate_sql("id_trans = {id_trans}")
+    trans_filter <- db$interpolate_sql("and {trans_condition}")
   }
 
   # the read expression resolves the lineage before the filter, so a run's deselection wins
   # over an inherited selection. The pivot needs its columns spelled out, so the selected
   # predictors are passed to inst/pred_wide_predict.sql as a list
-  id_pred <- self$get_query(
-    "select distinct id_pred from {self$get_read_expr('trans_preds_t', id_run = id_run)}
+  id_pred <- db$get_query(
+    "select distinct id_pred from {db$get_read_expr('trans_preds_t', id_run = id_run)}
      where is_selected {trans_filter}
      order by id_pred",
     as_atomic = TRUE
   )
   stopifnot("no predictors in trans_preds_t for the transition(s)" = length(id_pred) > 0L)
 
-  pred_meta_t <- self$pred_meta_t
+  pred_meta_t <- db$pred_meta_t
   neighbors <- neighbor_pred_meta(pred_meta_t, id_pred)
   # neighbor predictors are counted below, see pred_wide_train_v()
   stored <- setdiff(id_pred, neighbors[["id_pred"]])
   result <-
-    self$get_query(
+    db$get_query(
       read_sql("pred_wide_predict.sql"),
       # with is_viable resolved for the run, which the prefetch (id_trans = NA) filters on
-      trans_meta_read_expr = trans_meta_read_expr(self, id_run),
-      lulc_data_read_expr = self$get_read_expr("lulc_data_t", id_run = id_run),
-      pred_data_read_expr = self$get_read_expr("pred_data_t", id_run = id_run),
+      trans_meta_read_expr = trans_meta_read_expr(db, id_run),
+      lulc_data_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run),
+      pred_data_read_expr = db$get_read_expr("pred_data_t", id_run = id_run),
       trans_condition = trans_condition,
       id_period_anterior = id_period_anterior,
       id_pred = stored,
@@ -212,7 +218,7 @@ pred_wide_predict_v <- function(
   if (nrow(neighbors) > 0L) {
     cols <- paste0("id_pred_", neighbors[["id_pred"]])
     result[
-      count_neighbors(self, neighbors, id_period_anterior, id_run, result[["id_coord"]]),
+      count_neighbors(db, neighbors, id_period_anterior, id_run, result[["id_coord"]]),
       on = "id_coord",
       (cols) := mget(paste0("i.", cols))
     ]
@@ -233,12 +239,12 @@ finish_pred_wide <- function(result, pred_meta_t, id_pred, stored) {
   data.table::setcolorder(result, c(setdiff(names(result), pred_cols), pred_cols))
 }
 
-#' @describeIn pred_data_t In-place casting of predictor columns to their
-#' correct data types based on pred_meta_t; also fills NA values with fill_value
-#' from pred_meta_t if specified
+#' @rdname pred_data_t
+#' @details `set_pred_coltypes()`: In-place casting of predictor columns to their correct data types
+#'   based on pred_meta_t; also fills NA values with fill_value from pred_meta_t if specified
 #' @param result data.table with predictor columns named `id_pred_{n}`
 #' @param pred_meta_t see [pred_meta_t]
-#' @keywords internal
+#' @noRd
 set_pred_coltypes <- function(result, pred_meta_t) {
   # look up data type for each predictor and cast accordingly; also convert factors to R
   # factors with correct levels
@@ -278,8 +284,9 @@ set_pred_coltypes <- function(result, pred_meta_t) {
   }
 }
 
-#' @describeIn pred_data_t Add a predictor to the database, given a data.table with
-#' columns `id_coord`, `id_period`, and `value` (predictor value), under `id_run`.
+#' @rdname pred_data_t
+#' @details `add_predictor()`: Add a predictor to the database, given a data.table with columns
+#'   `id_coord`, `id_period`, and `value` (predictor value), under `id_run`.
 #' @param pred_data_raw data.table with columns id_coord, id_period, and value
 #' (predictor value); the data type of the value is stored in [pred_meta_t]
 #' @param name Character scalar, unique name of predictor. If already present in
@@ -293,13 +300,13 @@ set_pred_coltypes <- function(result, pred_meta_t) {
 #' @param description opt. Character scalar. Long description / operationalisation
 #' @param orig_format opt. Character scalar. Original format description
 #' @param sources opt. list of lists: each list containing one `url` and a
-#' `md5sum` field, see [create_pred_meta_t()] and [download_and_verify()]
+#' `md5sum` field, see [as_pred_meta_t()] and [download_and_verify()]
 #' @param unit opt. Character scalar. SI unit for physical properties, or more complex
 #' descriptors like "bed nights/year" as a proxy for touristic activity
 #' @param id_run Integer; the run the predictor data are written under
+#' @export
 add_predictor <- function(
-  self,
-  private,
+  db,
   pred_data_raw,
   name,
   fill_value,
@@ -313,17 +320,17 @@ add_predictor <- function(
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
   # one transaction: the id_pred is looked up or allocated against what pred_meta_t holds,
   # and a failure between the two upserts would leave a predictor with no data
-  self$transaction({
+  invisible(db$transaction({
     # a predictor that already exists keeps its id_pred: pred_meta_t is upserted on name,
     # which leaves the id unchanged, so the data must go under that same id
-    id_pred <- if ("pred_meta_t" %in% self$list_tables()) {
-      self$get_query(
+    id_pred <- if ("pred_meta_t" %in% db$list_tables()) {
+      db$get_query(
         "select id_pred from dl_db.pred_meta_t where name = {name}",
         as_atomic = TRUE
       )
     }
     if (length(id_pred) == 0L) {
-      id_pred <- self$next_id("pred_meta_t", "id_pred")
+      id_pred <- db$next_id("pred_meta_t", "id_pred")
     }
 
     new_meta_row <- data.table::data.table(
@@ -354,12 +361,12 @@ add_predictor <- function(
     )
 
     # upsert
-    self$pred_meta_t <- as_pred_meta_t(new_meta_row)
+    db$pred_meta_t <- as_pred_meta_t(new_meta_row)
 
     # copy, so that the caller's table does not gain the id columns
     pred_data_to_add <- data.table::copy(pred_data_raw)
     pred_data_to_add[, id_run := as.integer(id_run)]
     pred_data_to_add[, id_pred := id_pred]
-    self$pred_data_t <- as_pred_data_t(pred_data_to_add)
-  })
+    db$pred_data_t <- as_pred_data_t(pred_data_to_add)
+  }))
 }

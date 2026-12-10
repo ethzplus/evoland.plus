@@ -43,13 +43,13 @@ layer named \code{value_col}. \code{rast_to_grid()}: a data.table with \code{id_
 }
 \description{
 Internal helpers for the code that works on rasters (the CLUMPY and Dinamica allocators,
-\code{\link[=tabular_to_raster]{tabular_to_raster()}}): a raster covering the coordinate points, and the raster cell of each
+\link{terra_methods}): a raster covering the coordinate points, and the raster cell of each
 point, to move values between rows keyed by \code{id_coord} and raster cells.
 \itemize{
 \item \code{coords_grid()} builds the grid.
 \item \code{coords_cells()} finds the cell of every coordinate point in any raster \code{x}, projecting
 the points to the CRS of \code{x} if it differs; points outside it get \code{NA}.
-\code{\link[=extract_using_coords_t]{extract_using_coords_t()}} reads rasters through it.
+\code{extract()} reads rasters through it, see \link{terra_methods}.
 \item \code{grid_values()} lays values given per coordinate point out over every cell of the grid,
 in terra's cell order; cells without a coordinate point, or without a value, are \code{NA}.
 \item \code{grid_to_rast()} does the same, but returns a single-layer raster.

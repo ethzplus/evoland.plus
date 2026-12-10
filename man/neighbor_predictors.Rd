@@ -6,12 +6,12 @@
 \alias{neighbor_counts_v}
 \title{Neighbor Predictors}
 \usage{
-add_predictor_neighbors(self, distance_breaks = c(0, 100, 500, 1000))
+add_predictor_neighbors(db, distance_breaks = c(0, 100, 500, 1000))
 
-neighbor_counts_v(self, id_period, id_run = 0L)
+neighbor_counts_v(db, id_period, id_run = 0L)
 }
 \arguments{
-\item{self}{An \link{evoland_db} object}
+\item{db}{An \link{evoland_db} instance}
 
 \item{distance_breaks}{Increasing, non-negative numeric vector of at least two distances,
 in the unit of the coordinates}

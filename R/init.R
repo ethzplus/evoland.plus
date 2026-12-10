@@ -24,6 +24,10 @@
 #' @useDynLib evoland.plus, .registration = TRUE
 NULL
 
+# terra's S4 generics, for the methods in R/util_terra.R
+#' @importMethodsFrom terra rast extract
+NULL
+
 # silence R CMD check complaints - it doesn't see :: namespace imports inside/around R6 constructors
 #' @importFrom DBI dbConnect
 #' @importFrom duckdb duckdb
