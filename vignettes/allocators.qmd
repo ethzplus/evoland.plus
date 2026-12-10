@@ -8,55 +8,230 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-*Note: this how-to guide assumes that you know the `evoland.plus` workflow from the [getting-started tutorial](evoland.plus.html), up to and including the allocation parameters.*
+```{r}
+#| label: tutorial-state
+#| include: false
+#| fig-keep: none
+unlink("allocators.evolanddb", recursive = TRUE)
 
-*Allocation* places the projected quantity of change in space: for each period, it turns the land use at the start of the period (the *anterior* land use) into the land use at its end (the *posterior* land use), given the transition potentials and the demanded transition rates.
-`allocate(db, id_periods, allocator)` does this with one of three allocators.
-All three receive the same inputs, so a model calibrated once can be allocated with each of them; they differ in how they place the change.
+# Rebuild the getting-started tutorial's database up to its allocation, from the tutorial's
+# own code, so that this guide cannot drift from it. purl() drops the chunk options, so its
+# `seed` options become set.seed() calls. Its plots are dropped (fig-keep: none).
+tutorial <- knitr::purl("evoland.plus.qmd", output = tempfile(fileext = ".R"), quiet = TRUE) |>
+  readLines()
+tutorial[seq(
+  grep("#| label: setup", tutorial, fixed = TRUE),
+  grep("#| label: allocation", tutorial, fixed = TRUE) - 1L
+)] |>
+  sub(pattern = "^#\\| seed: ([0-9]+)$", replacement = "set.seed(\\1)") |>
+  gsub(pattern = "firstmodel.evolanddb", replacement = "allocators.evolanddb", fixed = TRUE) |>
+  textConnection() |>
+  source(local = knitr::knit_global())
 
-| | `alloc_clumpy_spec()` | `alloc_greedy_spec()` | `alloc_dinamica_spec()` |
+set.seed(42)
+```
+
+*Note: this how-to guide continues the [getting-started tutorial](evoland.plus.html): it starts from the tutorial's database with the transition rates and allocation parameters in place, and allocates the extrapolated period with each allocator.*
+
+*Allocation* places the demanded quantity of change in space: for each period, it turns the land use at the start of the period (the *anterior* land use) into the land use at its end (the *posterior* land use), following the transition potentials.
+`allocate()` does this with one of three allocators, which read the same potentials and rates; they differ in how they place the change.
+Which one to use depends on the question:
+
+- **CLUMPY** (`alloc_clumpy_spec()`, the default) draws one random realization per call, without bias: over many realizations, every cell changes as often as its transition potential prescribes (Mazy 2022, [sec. 3.4](https://doi.org/10.70675/57bd7118z5620z4b3bz9540z3498f40c4ce3); Mazy & Longaretti 2023, [sec. 4.2](https://doi.org/10.1016/j.envsoft.2023.105706)).
+  Use it for ensembles, i.e. for questions about where change is likely and how uncertain the projection is; the [stochastic allocation sensitivity](stochastic-allocation-sensitivity.html) tutorial shows how to summarize them.
+- **Greedy** (`alloc_greedy_spec()`) gives each transition the cells of highest potential, the same on every call.
+  Use it as a deterministic baseline, e.g. for single-run scores such as the figure of merit, which reward concentrating change on the most probable cells.
+- **Dinamica EGO** (`alloc_dinamica_spec()`) runs the expander and patcher of [Dinamica EGO](https://dinamicaego.com/) as an external program.
+  Use it to compare with studies done in Dinamica EGO.
+
+|  | CLUMPY | Greedy | Dinamica EGO |
 |---|---|---|---|
-| Method | stochastic, unbiased, after [CLUMPY](https://github.com/mmyrte/clumpy) | deterministic rank-and-fill | Dinamica EGO's expander and patcher |
-| Patches, from `alloc_params_t` | `mean_patch_size`, `patch_size_variance`, `patch_elongation` | none, single cells | `frac_expander`, `mean_patch_size`, `patch_size_variance`, `patch_isometry` |
-| Demanded quantity of change | met on average (single cells) or to within a patch | met exactly where enough candidate cells exist | see Dinamica's `AllocateTransitions` documentation |
-| Reproducible with a seed | yes | always the same land use | no |
-| Requirements | none, C++ in the package | none | [Dinamica EGO](install-dinamica.html), Linux x86 / amd64 |
+| Quantity of change | met on average where every transition changes single cells, otherwise to within one patch | met exactly, unless a transition runs out of cells with a positive potential | computed by Dinamica EGO from the rates |
+| Patch parameters read from `alloc_params_t` | `mean_patch_size`, `patch_size_variance`, `patch_elongation` | none | `frac_expander`, `mean_patch_size`, `patch_size_variance`, `patch_isometry` |
+| Replay | from the run's `rng_seed` | not needed | not possible, Dinamica EGO draws its own seed |
+| Needs | nothing beyond the package | nothing beyond the package | [Dinamica EGO](install-dinamica.html) on Linux x86-64 |
 
-**CLUMPY** (`alloc_clumpy_spec()`, the default) draws one random realization per call.
-Over many realizations, e.g. runs that differ only in their `rng_seed`, every cell changes as often as its transition potential prescribes; a single realization is one plausible land use, not the most likely one.
-Use it for ensembles and for anything that summarizes where change occurs; see the [stochastic allocation sensitivity](stochastic-allocation-sensitivity.html) tutorial.
+# One run per allocation
 
-**Greedy** (`alloc_greedy_spec()`) gives each transition the cells of highest potential until its quantity of change is met.
-It is the allocator behind lulcc's Ordered model ([Fuchs et al. 2013](https://doi.org/10.5194/bg-10-1543-2013)) and a baseline for comparison: concentrating change on the most probable cells is what a single-run score such as the figure of merit rewards.
-Ties in potential are broken by `id_trans` and `id_coord`, which is arbitrary; see `?alloc_greedy_spec`.
-
-**Dinamica EGO** (`alloc_dinamica_spec()`) runs Dinamica's `AllocateTransitions` as an external program.
-Dinamica draws its own random seed, so its realizations cannot be replayed.
-It only runs on Linux x86 / amd64; the Windows installer exists but is untested with `evoland.plus`.
-On other platforms, use the [Docker container](https://github.com/ethzplus/rocker-geospatial-dinamica/).
-
-To compare allocators, register one run per allocator in `runs_t` and allocate each into its own run with `id_run`.
-`evoland.plus` does not record which allocator made a run; note it in the run's `description` in `runs_t`.
-The chunk below is not run, because it needs the calibrated database built in the getting-started tutorial, with runs 1 to 3 registered as children of the base run 0.
+Each allocation goes into a run of its own, which branches off the base run 0 in the extrapolated period and inherits its potentials, rates and allocation parameters.
+`evoland.plus` does not record the allocator, so the run's `description` does.
+CLUMPY gets two runs with different seeds; Dinamica EGO gets one only where `check_dinamica()` finds it.
 
 ```{r}
-#| label: allocate-each
-#| eval: false
-id_periods <- db$periods_t[is_extrapolated == TRUE, id_period]
-allocators <- list(
-  `1` = alloc_clumpy_spec(),
-  `2` = alloc_greedy_spec(arbitration = "joint"),
-  `3` = alloc_dinamica_spec()
-)
+#| label: register-runs
+has_dinamica <- length(check_dinamica(quiet = TRUE)$required) == 0L
+id_period_post <- db$periods_t[is_extrapolated == TRUE, min(id_period)]
+id_period_ant <- id_period_post - 1L
 
-for (run in names(allocators)) {
+runs <- data.table(
+  id_run = 1:4,
+  parent_id_run = 0L,
+  description = c("CLUMPY, seed 1", "CLUMPY, seed 2", "Greedy", "Dinamica EGO"),
+  rng_seed = c(1L, 2L, NA, NA),
+  id_period_eval_start = id_period_post
+)[has_dinamica | id_run != 4L]
+db$runs_t <- as_runs_t(rbind(db$runs_t, runs))
+db$runs_t
+```
+
+```{r}
+#| label: allocate-clumpy-greedy
+#| output: false
+allocate_into <- function(id_run, allocator) {
   allocate(
     db,
-    id_periods,
-    allocator = allocators[[run]],
+    id_periods = id_period_post,
+    allocator = allocator,
     select_score = "classif.auc",
     select_maximize = TRUE,
-    id_run = as.integer(run)
+    id_run = id_run
   )
 }
+allocate_into(1:2, alloc_clumpy_spec())
+allocate_into(3L, alloc_greedy_spec())
 ```
+
+```{r}
+#| label: allocate-dinamica
+#| output: false
+#| eval: !expr has_dinamica
+allocate_into(4L, alloc_dinamica_spec())
+```
+
+Dinamica EGO was `r if (has_dinamica) "available" else "not available"` where this page was rendered, so it `r if (has_dinamica) "is" else "is not"` part of the comparison below.
+
+# Where the change goes
+
+The last observed land use, and the land use each run allocated for the extrapolated period:
+
+```{r}
+#| label: plot-land-use
+#| fig-asp: 0.35
+lulc <- rbind(
+  db$fetch("lulc_data_t", where = glue::glue("id_period = {id_period_ant}")),
+  db$fetch(
+    "lulc_data_t",
+    id_run = NULL, # each run's own rows, without its lineage
+    where = glue::glue("id_period = {id_period_post} and id_run > 0")
+  )
+) |>
+  as_lulc_data_t()
+lulc_rast <- rast(lulc, coords = db$coords_t) |>
+  setNames(c("Observed", runs$description))
+
+plot_with_legend <- function(x) {
+  plot(
+    x,
+    col = lulc_colors, # from the tutorial
+    nc = nlyr(x),
+    legend = FALSE,
+    axes = FALSE,
+    mar = c(2.5, 0.5, 1.5, 0.5)
+  )
+  # one legend for all panels, below them
+  par(fig = c(0, 1, 0, 1), new = TRUE, mar = c(0, 0, 0, 0))
+  plot.new()
+  legend(
+    "bottom",
+    legend = db$lulc_meta_t[order(id_lulc), pretty_name],
+    fill = lulc_colors$color,
+    horiz = TRUE,
+    bty = "n"
+  )
+}
+plot_with_legend(lulc_rast)
+```
+
+Only the changed cells show the differences:
+
+```{r}
+#| label: plot-changes
+#| fig-asp: 0.4
+changes <- ifel(lulc_rast[[-1]] != lulc_rast[[1]], lulc_rast[[-1]], NA)
+plot_with_legend(changes)
+```
+
+CLUMPY scatters the change, and the two seeds place it on different cells.
+Greedy puts it into compact fronts, and the strip along the upper edge comes from ties: the tutorial's models give each transition only a few distinct potentials, greedy breaks ties by `id_coord`, and `id_coord` runs row by row from the top.
+Run again, greedy gives the same land use, and CLUMPY with the same seed does too.
+
+# How much changes
+
+The demanded quantity of each transition is `round(rate * n_anterior)` cells, see `?allocate`.
+Against it, the cells each allocation changed, from `lulc_crosstab_v()`:
+
+```{r}
+#| label: quantities
+demanded <-
+  db$trans_rates_t[id_period == id_period_post][
+    trans_meta_v(db),
+    on = "id_trans",
+    nomatch = NULL
+  ][
+    db$fetch("lulc_data_t", where = glue::glue("id_period = {id_period_ant}"))[,
+      .(n_anterior = .N),
+      by = .(id_lulc_anterior = id_lulc)
+    ],
+    on = "id_lulc_anterior",
+    nomatch = NULL
+  ][, .(id_lulc_anterior, id_lulc_posterior, demanded = round(rate * n_anterior))]
+
+runs$id_run |>
+  lapply(\(run) {
+    lulc_crosstab_v(db, id_period_ant, id_period_post, id_run_anterior = run)[,
+      description := runs[id_run == run, description]
+    ]
+  }) |>
+  rbindlist() |>
+  dcast(id_lulc_anterior + id_lulc_posterior ~ description, value.var = "n_cells") |>
+  merge(demanded, by = c("id_lulc_anterior", "id_lulc_posterior"))
+```
+
+Here every allocation meets the demand exactly.
+In general, the allocators differ as the table above says; `?alloc_clumpy_spec` lists the warnings CLUMPY gives where it cannot.
+
+# Patches
+
+The patches of changed cells, counted with `terra::patches()` by edge adjacency, the adjacency CLUMPY grows patches by:
+
+```{r}
+#| label: patches
+as.list(changes) |>
+  setNames(names(changes)) |>
+  lapply(\(x) {
+    patch_sizes <- patches(x, directions = 4, values = TRUE) |> freq()
+    data.table(n_patches = nrow(patch_sizes), mean_cells = mean(patch_sizes$count))
+  }) |>
+  rbindlist(idcol = "description")
+```
+
+CLUMPY grows patches of the size estimated in `alloc_params_t`, about one cell from the tutorial's data, and keeps the patches of one transition apart (`avoid_aggregation`).
+Greedy has no patch geometry; its change clumps where cells of high or tied potential lie next to each other.
+
+# Agreement between allocations
+
+Without observed land use for the extrapolated period, the evaluation views can still compare allocations with each other.
+`figure_of_merit_v()` takes the first CLUMPY run as reference: `hits` counts the changed cells that another run changed to the same class, and `figure_of_merit_null` is the figure of merit expected if the same quantities were placed at random.
+
+```{r}
+#| label: figure-of-merit
+figure_of_merit_v(
+  db,
+  id_period_ant,
+  id_period_post,
+  id_run_reference = 1L,
+  id_run_simulated = runs$id_run[-1]
+)[, .(id_run, hits, figure_of_merit, figure_of_merit_null)]
+```
+
+Two CLUMPY realizations share more change than random placement would, but little of it: a single realization is one plausible land use, and only an ensemble shows where change is likely.
+Greedy shares more with the first realization than the second realization does, as CLUMPY changes cells of high potential most often, and greedy takes these first.
+
+# Further options
+
+- `alloc_clumpy_spec()` sets the distribution of patch areas, whether patches of one transition may touch, and how often the probabilities are updated; see its help page.
+- `alloc_greedy_spec(arbitration = "ordered", order = )` lets the transitions take their cells one after the other, in the given priority, instead of in one joint ranking.
+  This is the Ordered procedure of Fuchs et al. ([2013](https://doi.org/10.5194/bg-10-1543-2013)), as in lulcc, with transitions in place of land use classes.
+  Either way, ties in potential are broken by `id_trans` and `id_coord`, which is arbitrary.
+- Dinamica EGO's realizations cannot be replayed: it draws its own seed, and DinamicaConsole takes no seed value (see `?alloc_dinamica_spec`).
+  Where it is not installed, the [Docker container](https://github.com/ethzplus/rocker-geospatial-dinamica/) provides it.
