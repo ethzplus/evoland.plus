@@ -88,7 +88,7 @@ simple_lulc_data <-
   as_lulc_data_t()
 
 expect_equal(
-  evoland.plus:::trans_rate_lp$new(
+  trans_rate_lp$new(
     lulc_data = simple_lulc_data,
     bounds = simple_bounds,
     periods = periods
@@ -115,7 +115,7 @@ lulc_data <-
 
 # The program behind derive_trans_rates_t(method = "demand"), on tables
 solve_lp <- function(targets, shapes = NULL, ...) {
-  evoland.plus:::trans_rate_lp$new(
+  trans_rate_lp$new(
     lulc_data = lulc_data,
     bounds = bounds,
     periods = periods,
@@ -233,7 +233,7 @@ front_loaded <- bent[["areas"]][id_lulc == 1][order(id_period), diff(area)]
 expect_true(abs(front_loaded[1]) > abs(front_loaded[length(front_loaded)]) + 1e-6)
 
 # Without targets the program still answers what is reachable, but refuses to solve.
-precheck <- evoland.plus:::trans_rate_lp$new(
+precheck <- trans_rate_lp$new(
   lulc_data = lulc_data,
   bounds = bounds,
   periods = periods
@@ -247,6 +247,6 @@ expect_error(precheck$solve(), "no targets")
 expect_true(
   all(
     paste0("add_", area_solution[["blocks"]][["block"]]) %in%
-      names(evoland.plus:::trans_rate_lp[["public_methods"]])
+      names(trans_rate_lp[["public_methods"]])
   )
 )

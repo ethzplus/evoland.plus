@@ -39,7 +39,8 @@ The model works in three unit layers: scenario targets may be given as a share o
 diagnostics), and the result is written to \link{trans_rates_t} as both a \code{rate} (what \link{evoland_db}
 \code{trans_pot_v} and the allocators consume) and a \code{count} of cells.
 
-The program is built and solved by the \link{trans_rate_lp} class. Decision variables are the
+The program is built and solved by the \link{trans_rate_lp} class; build one directly to inspect
+the program, or to solve from inputs that are not in a database. Decision variables are the
 per-period flows between classes and the per-period class areas. Constraints are the
 initial condition, row and column closure, total-area conservation, softly penalised
 per-transition rate bounds derived from observed history, an optional hard monotonic

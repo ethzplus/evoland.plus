@@ -63,7 +63,7 @@ bounds <- data.table::data.table(
   is_viable = TRUE
 )
 
-solver <- evoland.plus:::trans_rate_lp$new(
+solver <- trans_rate_lp$new(
   lulc_data = lulc_data,
   bounds = bounds,
   periods = periods,
@@ -76,7 +76,6 @@ solver$areas
 \seealso{
 \link{trans_rates_solver}, \link{lp_problem}, \link{trans_rates_t}
 }
-\keyword{internal}
 \section{Super class}{
 \code{\link[evoland.plus:lp_problem]{lp_problem}} -> \code{trans_rate_lp}
 }

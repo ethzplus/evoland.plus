@@ -62,7 +62,7 @@
 #'   is_viable = TRUE
 #' )
 #'
-#' solver <- evoland.plus:::trans_rate_lp$new(
+#' solver <- trans_rate_lp$new(
 #'   lulc_data = lulc_data,
 #'   bounds = bounds,
 #'   periods = periods,
@@ -72,7 +72,7 @@
 #' solver$areas
 #'
 #' @seealso [trans_rates_solver], [lp_problem], [trans_rates_t]
-#' @keywords internal
+#' @export
 trans_rate_lp <- R6::R6Class(
   classname = "trans_rate_lp",
   inherit = lp_problem,
