@@ -8,7 +8,7 @@
 ## Overview
 
 The `evoland.plus` R package (`evoland` for evolving land use, `plus` for [plus.ethz.ch](https://plus.ethz.ch/)) simulates land use / land cover change (LULCC).
-It implements a statistically calibrated, constrained model that predicts where land use will change: models of past transitions give each location a *transition potential*, and an *allocation* places a given quantity of change on the map according to these potentials.
+It implements a statistically calibrated, constrained model that predicts where land use will change: models of past transitions give each location a *transition potential*, and an *allocation* places a given quantity of change in space according to these potentials.
 
 ```mermaid
 ---
@@ -20,7 +20,7 @@ flowchart LR
     data["<b>ii. Data</b><br>LULC observations<br>Predictors<br>Quantization"]
     calibration["<b>iii. Calibration</b><br>Feature selection<br>Transition potential models"]
     allocation["<b>iv. Allocation</b><br>Demand<br>Allocation parameters<br>Stochastic allocation"]
-    projection@{shape: doc, label: "LULC map @ t+1"}
+    projection@{shape: doc, label: "LULC data @ t+1"}
     evaluation["<b>v. Evaluation</b><br>Backcast<br>Forecast skill<br>Ensemble summaries"]
 
     setup --> data --> calibration --> allocation --> projection
@@ -29,10 +29,10 @@ flowchart LR
 ```
 
 - **Setup**: define the land use classes, the grid of locations and the periods to observe and to simulate.
-- **Data**: ingest observed land use maps and predictors (e.g. elevation, distance to roads, neighboring land use) into a database.
+- **Data**: ingest observed LULC data and predictors (e.g. elevation, distance to roads, neighboring land use) into a database.
 - **Calibration**: select predictors and fit one statistical model of transition potential per transition.
-- **Allocation**: for each future period, predict the transition potentials and allocate the demanded change; each allocated map is the starting point for the next period.
-- **Evaluation**: compare allocated maps with observations withheld from calibration, and summarize ensembles of runs.
+- **Allocation**: for each future period, predict the transition potentials and allocate the demanded change; the allocated land use of each period is the starting point for the next.
+- **Evaluation**: compare allocated LULC data with observations withheld from calibration, and summarize ensembles of runs.
 
 Every step reads its inputs from and writes its results to one database, so that each step can be rerun, inspected or replaced independently.
 Scenario and sensitivity runs override only the inputs they change, such as data, models, transition rates or allocation parameters, and inherit the rest.

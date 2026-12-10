@@ -2,15 +2,29 @@
 % Please edit documentation in R/trans_rates_solver.R
 \name{trans_rate_inputs}
 \alias{trans_rate_inputs}
+\alias{rate_bounds}
 \alias{rescale_trans_rate}
 \alias{canonical_shapes}
 \title{Preparing the inputs of the transition rate solver}
 \usage{
+rate_bounds(obs_rates, periods, trans_meta, include_persistence = TRUE)
+
 rescale_trans_rate(rate, from_years, to_years, is_persistence = FALSE)
 
 canonical_shapes(shapes)
 }
 \arguments{
+\item{obs_rates}{A \link{trans_rates_t} table of observed rates for a single \code{id_run}.}
+
+\item{periods}{A \link{periods_t} table, used for the true period lengths.}
+
+\item{trans_meta}{A \link{trans_meta_t} table with \code{is_viable}, defining the full set of
+transitions and their viability.}
+
+\item{include_persistence}{Whether to reconstruct the \code{i -> i} diagonal as
+\code{1 - sum(rate)} over all transitions out of \code{i}. The diagonal is not part of
+\link{trans_meta_t} but the LP needs it; without it, persistence is left unbounded.}
+
 \item{rate}{Numeric vector of rates in \verb{[0, 1]}.}
 
 \item{from_years, to_years}{Period lengths in years.}
@@ -30,6 +44,8 @@ program itself is in \link{trans_rate_lp}.
 }
 \section{Functions}{
 \itemize{
+\item \code{rate_bounds()}: The rate bounds of \code{\link[=trans_rate_bounds]{trans_rate_bounds()}}, from tables.
+
 \item \code{rescale_trans_rate()}: Rescale a transition rate between period lengths.
 Transition rates are survival-style quantities: the complement \code{1 - rate} compounds
 multiplicatively, so a rate observed over 12 years is not comparable to one over 10.

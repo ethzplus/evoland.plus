@@ -91,6 +91,7 @@ struct UnionFind {
 //'   patch grower uses (Mazy 2022, App. 3.I.2).
 //'
 //' @return DataFrame containing class-level statistics.
+//' @keywords internal
 // [[Rcpp::export]]
 DataFrame calculate_class_stats_cpp(IntegerMatrix mat, double cellsize,
                                     int directions = 8) {

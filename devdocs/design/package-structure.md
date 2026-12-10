@@ -23,15 +23,16 @@ Keeping this layer generic means it can be tested on its own (`test_db_ducklake.
 `evoland_db` (`R/evoland_db.R`) inherits from `ducklake_db` and adds the land use domain:
 
 - an active binding per table (`db$periods_t`), which reads the table on get and validates and commits on assignment; tables that define the model's frame (`coords_t`, `periods_t`) can be written only once, the others are upserted;
-- views (`db$trans_v`, `db$pred_wide_predict_v(...)`), see [database.md](database.md#views);
-- the active run (`db$id_run`) and its lineage, through which every read of a run-dependent table is resolved: `$get_read_expr()` returns, for each slice of data, the closest ancestor run that has it;
-- the workflow steps: ingesting predictors, fitting models, predicting transition potentials, allocating.
+- the views without parameters, as active bindings (`db$lulc_meta_long_v`), see [database.md](database.md#views);
+- the run lineage, through which every read of a run-dependent table is resolved: `$get_read_expr(table_name, id_run)` returns, for each slice of data, the closest ancestor run that has it.
 
-The aim is for all methods to be declared in the class body in `R/evoland_db.R`, because roxygen documents an R6 class only from a single file.
-Their implementations live as ordinary named functions next to the table they work on (`set_full_trans_preds()` in `R/trans_preds_t.R`) and are bound with `create_method_binding()`.
-This keeps the class definition readable as an index of what the database can do, while the logic stays close to its data.
-Because the implementations are named functions that take `self` explicitly, linters see no undefined symbols and language servers can jump to them.
-Not all methods follow this yet: the views in `R/evoland_db_views.R` are still added with `$set()`; see ethzplus/evoland.plus#28.
+The class holds what belongs to the database object itself: its storage, its tables and the views that read like tables.
+Everything else is an exported function taking the database as its first argument, defined next to the table it works on: the views with parameters (`pred_wide_predict_v(db, ...)`) and the workflow steps, from ingesting predictors (`add_predictor(db, ...)`) through fitting models (`fit_full_models(db, ...)`) and predicting transition potentials (`predict_trans_pot(db, ...)`) to allocating (`allocate(db, ...)`).
+Each has one signature and one help page, documented like any R function.
+The class body declares all of its members in `R/evoland_db.R`, none with `$set()`, because roxygen documents an R6 class only from a single file.
+
+A function that derives a value it reads again, such as the neighbor counts `pred_wide_train_v()` needs for every transition, keeps it with `db$cached()`.
+The database stores it on the connection and drops it when a new snapshot changes one of the tables it was read from.
 
 ### Table classes
 
@@ -39,8 +40,8 @@ Each table has an S3 class inheriting from `ducklake_db_t`, which inherits from 
 The class is defined in `R/<table>_t.R`, which holds:
 
 - `<TABLE>_T`, a `table_spec()` declaring the table once, as data: its columns with their types and descriptions, its keys, partitioning and map columns, and, for a run-scoped table, `inherit_by`, the columns that form one slice of inheritance through the run lineage;
-- `as_<table>_t()`, which coerces any list or data.frame to the table its spec declares (`as_table_t()`): it casts the columns and declares the table's keys, partitioning and map columns as attributes;
-- optionally `create_<table>_t()`, which derives the table from a specification (`create_periods_t(period_length_str = "P10Y", ...)`);
+- `as_<table>_t()`, an S3 generic whose default method coerces any data.frame to the table its spec declares (`as_table_t()`): it casts the columns and declares the table's keys, partitioning and map columns as attributes. Further methods build the table from other objects: a specification list (`as_lulc_meta_t()`, `as_pred_meta_t()`) or a raster (`as_coords_t()`);
+- optionally a constructor named after the table, which builds it from parameters (`periods_t(period_length_str = "P10Y", ...)`);
 - `validate.<table>_t()`, which checks the declared columns and the invariants of the table (non-overlapping periods, a base run), called by every constructor;
 - `print.<table>_t()`, which prints a summary before the data.
 
@@ -52,7 +53,7 @@ This also leaves room for ad-hoc adaptations in a specific analysis: a table can
 ## Allocation backends
 
 Allocation (placing the projected quantity of change on the map) runs through one entry point, `allocate()` (`R/allocate.R`).
-For each period it predicts the transition potentials if needed, gathers everything an allocator reads into an allocation context (anterior map, adjusted potentials, viable transitions, quantity of change, allocation parameters, and on demand a raster grid), hands the context to the allocator, and commits the posterior map together with the neighbor predictors derived from it.
+For each period it predicts the transition potentials if needed, gathers everything an allocator reads into an allocation context (anterior map, adjusted potentials, viable transitions, quantity of change, allocation parameters, and on demand a raster grid), hands the context to the allocator, and commits the posterior map, from which the neighbor predictors of the next period are counted.
 An allocator is a specification (`alloc_*_spec()`) holding its arguments and a function from context to posterior map; it does not touch the database.
 There are three interchangeable allocators:
 

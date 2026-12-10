@@ -1,29 +1,30 @@
 #' Demand-driven transition rate solver
 #'
-#' A coupled linear program that derives per-transition flows from per-class area targets,
-#' as an alternative to [extrapolate_trans_rates()], which fits one independent univariate
-#' regression per transition and has no input for a scenario target.
+#' A coupled linear program that derives per-transition flows from per-class area targets:
+#' `derive_trans_rates_t(method = "demand")`, see [trans_rates_t] for when to choose it. The
+#' functions here are its diagnostics, which take their inputs from a run in the same way.
 #'
 #' The model works in three unit layers: scenario targets may be given as a share of the landscape
 #' (grid-independent), the LP itself is solved in shares and reported in cells (readable
 #' diagnostics), and the result is written to [trans_rates_t] as both a `rate` (what [evoland_db]
-#' `adjusted_trans_pot_v` and the allocators consume) and a `count` of cells.
+#' `trans_pot_v` and the allocators consume) and a `count` of cells.
 #'
-#' The program is built and solved by the [trans_rate_lp] class; these functions are the
-#' one-call form of it. Decision variables are the per-period flows between classes and the
-#' per-period class areas. Constraints are the initial condition, row and column closure,
-#' total-area conservation, softly penalised per-transition rate bounds derived from
-#' observed history, an optional hard monotonic direction per class, and optional soft
-#' trajectory-shape and smoothness terms. The objective is a weighted sum of slack
-#' penalties, normalised per class so that small classes are not ignored.
+#' The program is built and solved by the [trans_rate_lp] class; build one directly to inspect
+#' the program, or to solve from inputs that are not in a database. Decision variables are the
+#' per-period flows between classes and the per-period class areas. Constraints are the
+#' initial condition, row and column closure, total-area conservation, softly penalised
+#' per-transition rate bounds derived from observed history, an optional hard monotonic
+#' direction per class, and optional soft trajectory-shape and smoothness terms. The
+#' objective is a weighted sum of slack penalties, normalised per class so that small classes
+#' are not ignored.
 #'
 #' @section Reachability:
 #' Elicited scenario targets are normative and routinely lie outside the envelope of
 #' observed transition rates. [trans_rate_reachability()] quantifies this without needing a
-#' target, and [solve_trans_rates()] runs it as a precheck: it *reports* how far outside
+#' target, and `method = "demand"` runs it as a precheck: it *reports* how far outside
 #' history each target is and only fails on gross violations (see `max_reachability_ratio`).
 #' A solver that does not report how far outside history it went is actively misleading, so
-#' the returned diagnostics are part of the result, not debug output.
+#' the diagnostics are attached to the rates it returns, not printed as debug output.
 #'
 #' @section Solver dependency:
 #' The formulation is deliberately kept inside what [lpSolve::lp()] can express. Terms that
@@ -33,25 +34,23 @@
 #'
 #' `lpSolve` is a *suggested* dependency, because most of evoland.plus never solves a linear
 #' program: [trans_rate_bounds()] and [trans_rate_areas()] work without it, while
-#' [trans_rate_reachability()] and [solve_trans_rates()] need it installed and say so if it
-#' is missing.
+#' [trans_rate_reachability()] and `method = "demand"` need it installed and say so if it is
+#' missing.
 #'
 #' @name trans_rates_solver
 #' @seealso [trans_rate_lp], [trans_rates_t], [trans_meta_t], [periods_t]
 NULL
 
 #' @describeIn trans_rates_solver Derive per-transition minimum and maximum rate bounds
-#' from observed history. Rates are annualised before the minimum and maximum are taken and
-#' then re-inflated to the length of an extrapolated period, because observed periods are
-#' typically irregular. Transitions absent from `obs_rates` in a given period count as a
-#' rate of 0 for that period, not as missing -- otherwise `min_rate` is biased upward.
+#' from the observed rates of a run, for the transitions of [trans_meta_v()] with the run's
+#' viability. Rates are annualised before the minimum and maximum are taken and then
+#' re-inflated to the length of an extrapolated period, because observed periods are
+#' typically irregular. Transitions without a rate in a given period count as a rate of 0
+#' for that period, not as missing -- otherwise `min_rate` is biased upward.
 #'
-#' @param obs_rates A [trans_rates_t] table of observed rates for a single `id_run`, as
-#' returned by `evoland_db$get_obs_trans_rates()`.
-#' @param periods A [periods_t] table, used for the true period lengths.
-#' @param trans_meta A [trans_meta_t] table, defining the full set of transitions and their
-#' viability; `db$trans_meta_v(id_run)` gives it with the viability of a run, see
-#' [trans_viability_t].
+#' @param db An [evoland_db] instance
+#' @param id_run Integer; the run whose land use, rates and viability are read, through its
+#'   lineage
 #' @param include_persistence Whether to reconstruct the `i -> i` diagonal as
 #' `1 - sum(rate)` over all transitions out of `i`. The diagonal is not part of
 #' [trans_meta_t] but the LP needs it; without it, persistence is left unbounded.
@@ -59,17 +58,72 @@ NULL
 #' diagonal), `id_lulc_anterior`, `id_lulc_posterior`, `min_rate`, `max_rate`, `ref_rate`
 #' (the historic mean, for the optional historic-preference term) and `is_viable`.
 #' @export
-trans_rate_bounds <- function(
-  obs_rates,
-  periods,
-  trans_meta,
-  include_persistence = TRUE
-) {
+trans_rate_bounds <- function(db, id_run = 0L, include_persistence = TRUE) {
+  rate_bounds(
+    derive_trans_rates_t(db, id_run),
+    db$periods_t,
+    trans_meta_v(db, id_run),
+    include_persistence
+  )
+}
+
+#' @describeIn trans_rates_solver Reachability precheck: the areas each class can attain at
+#' each extrapolated period under mass balance and *hard* historic maximum rates, ignoring
+#' targets. Persistence is left free and minimum rates are not imposed, which makes this
+#' the loosest honest question -- "can this class get there at all, given that no
+#' transition has ever moved faster than it historically did?".
+#'
+#' @return `trans_rate_reachability()` returns a data.table with `id_lulc`, `id_period`,
+#' `area_init`, `area_min` and `area_max`, in cells.
+#' @export
+trans_rate_reachability <- function(db, id_run = 0L) {
+  periods <- db$periods_t
+  trans_rate_program(db, id_run, periods, derive_trans_rates_t(db, id_run))$reachability
+}
+
+# The demand program of a run: from its land use in the last observed period, bounded by its
+# observed rates
+trans_rate_program <- function(db, id_run, periods, observed, ...) {
+  trans_rate_lp$new(
+    lulc_data = anchor_lulc_data(db, id_run, periods),
+    bounds = rate_bounds(observed, periods, trans_meta_v(db, id_run)),
+    periods = periods,
+    ...
+  )
+}
+
+# The land use of a run's lineage in the last observed period, which the extrapolated
+# periods start from
+anchor_lulc_data <- function(db, id_run, periods) {
+  anchor <- periods[id_period > 0L & is_extrapolated == FALSE, max(id_period)]
+  db$get_query(
+    "from {db$get_read_expr('lulc_data_t', id_run = id_run)} where id_period = {anchor}"
+  ) |>
+    as_lulc_data_t()
+}
+
+#' Preparing the inputs of the transition rate solver
+#'
+#' Unit conversion and label normalisation that happen before any program is built. The
+#' program itself is in [trans_rate_lp].
+#'
+#' @name trans_rate_inputs
+#' @keywords internal
+NULL
+
+#' @describeIn trans_rate_inputs The rate bounds of [trans_rate_bounds()], from tables.
+#'
+#' @param obs_rates A [trans_rates_t] table of observed rates for a single `id_run`.
+#' @param periods A [periods_t] table, used for the true period lengths.
+#' @param trans_meta A [trans_meta_t] table with `is_viable`, defining the full set of
+#' transitions and their viability.
+#' @inheritParams trans_rate_bounds
+rate_bounds <- function(obs_rates, periods, trans_meta, include_persistence = TRUE) {
   stopifnot(
     inherits(obs_rates, "trans_rates_t"),
     inherits(periods, "periods_t"),
     inherits(trans_meta, "trans_meta_t"),
-    "trans_meta needs an is_viable column, e.g. from db$trans_meta_v()" = {
+    "trans_meta needs an is_viable column, e.g. from trans_meta_v(db)" = {
       "is_viable" %in% names(trans_meta)
     },
     "must have at least 2 non-0 periods" = nrow(periods) > 2,
@@ -156,56 +210,6 @@ trans_rate_bounds <- function(
 
   bounds
 }
-
-#' @describeIn trans_rates_solver Reachability precheck: the areas each class can attain at
-#' each extrapolated period under mass balance and *hard* historic maximum rates, ignoring
-#' targets. Persistence is left free and minimum rates are not imposed, which makes this
-#' the loosest honest question -- "can this class get there at all, given that no
-#' transition has ever moved faster than it historically did?".
-#'
-#' @param lulc_data A [lulc_data_t] for a single `id_run`; the areas of its last observed
-#' period are the initial state.
-#' @param bounds Per-transition rate bounds, as returned by [trans_rate_bounds()].
-#' @return `trans_rate_reachability()` returns a data.table with `id_lulc`, `id_period`,
-#' `area_init`, `area_min` and `area_max`, in cells.
-#' @export
-trans_rate_reachability <- function(lulc_data, bounds, periods) {
-  trans_rate_lp$new(lulc_data = lulc_data, bounds = bounds, periods = periods)$reachability
-}
-
-#' @describeIn trans_rates_solver Solve for the per-transition flows that take the
-#' landscape from its observed state to `targets` over the extrapolated periods. Builds and
-#' solves a [trans_rate_lp]; use the returned object to inspect the program or to write the
-#' same solution to several runs.
-#'
-#' @param targets A data.table with `id_lulc` and either `area` (cells on the same grid as
-#' `lulc_data`) or `share` (of the landscape, rehydrated against `lulc_data`).
-#' @param shapes A data.table with `id_lulc` and `shape`, or `NULL` for no shape
-#' preference. See [trans_rate_lp].
-#' @param ... Further arguments to [trans_rate_lp$new()](trans_rates_lp), such as the penalty weights.
-#' @return `solve_trans_rates()` returns the solved [trans_rate_lp] object.
-#' @export
-solve_trans_rates <- function(lulc_data, targets, shapes, bounds, periods, ...) {
-  solver <- trans_rate_lp$new(
-    lulc_data = lulc_data,
-    bounds = bounds,
-    periods = periods,
-    targets = targets,
-    shapes = shapes,
-    ...
-  )
-  solver$solve()
-  solver
-}
-
-#' Preparing the inputs of the transition rate solver
-#'
-#' Unit conversion and label normalisation that happen before any program is built. The
-#' program itself is in [trans_rate_lp].
-#'
-#' @name trans_rate_inputs
-#' @keywords internal
-NULL
 
 #' @describeIn trans_rate_inputs Rescale a transition rate between period lengths.
 #' Transition rates are survival-style quantities: the complement `1 - rate` compounds

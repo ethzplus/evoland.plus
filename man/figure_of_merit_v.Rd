@@ -5,7 +5,7 @@
 \title{Figure of merit of simulated land use change}
 \usage{
 figure_of_merit_v(
-  self,
+  db,
   id_period_anterior,
   id_period_post,
   id_run_reference,
@@ -15,15 +15,15 @@ figure_of_merit_v(
 )
 }
 \arguments{
-\item{self}{An \link{evoland_db} instance}
+\item{db}{An \link{evoland_db} instance}
 
-\item{id_period_anterior}{Integer, period of the initial map}
+\item{id_period_anterior}{Integer, period of the initial LULC data}
 
-\item{id_period_post}{Integer, period of the observed and simulated maps}
+\item{id_period_post}{Integer, period of the observed and simulated LULC data}
 
-\item{id_run_reference}{Integer, run holding the initial and observed maps}
+\item{id_run_reference}{Integer, run holding the initial and observed LULC data}
 
-\item{id_run_simulated}{Integer vector, runs holding the simulated maps; defaults to the
+\item{id_run_simulated}{Integer vector, runs holding the simulated LULC data; defaults to the
 root run, 0}
 
 \item{by_transition}{Logical; if \code{TRUE}, report per transition instead of overall.}
@@ -38,13 +38,13 @@ Overall (\code{by_transition = FALSE}): \code{hits}, \code{wrong_hits}, \code{mi
 (\code{hits} over simulated change) and \code{figure_of_merit_null}. Per transition:
 \code{id_lulc_anterior}, \code{id_lulc_posterior}, the \code{observed} and \code{simulated} cell counts,
 \code{hits}, \code{figure_of_merit} (\code{hits} over the union of observed and simulated change) and
-\code{figure_of_merit_null}. Cells missing from any of the three maps are ignored.
+\code{figure_of_merit_null}. Cells missing from any of the three are ignored.
 }
 \description{
 Compares simulated against observed change with Pontius' figure of merit (Pontius et al.
-2008). The initial and observed maps are read from a reference run, the simulated maps from
-one or more other runs, each through its own run lineage. Every cell that changed in either
-the observed or a simulated map is one of:
+2008). The initial and observed land use is read from a reference run, the simulated land
+use from one or more other runs, each through its own run lineage. Every cell that changed in
+either the observed or a simulated run is one of:
 \itemize{
 \item \strong{hit}: observed change, simulated as change to the observed class;
 \item \strong{wrong hit}: observed change, simulated as change to another class;
@@ -54,7 +54,7 @@ the observed or a simulated map is one of:
 
 The figure of merit is \verb{hits / (misses + hits + wrong hits + false alarms)}, the share of the
 union of observed and simulated change that the simulation got right. Cells that persisted in
-both maps do not enter it, so, unlike overall agreement, it is not inflated by a mostly
+both do not enter it, so, unlike overall agreement, it is not inflated by a mostly
 unchanging landscape. Its value scales with how much change there is to get right, so compare
 it against \code{figure_of_merit_null}, the value expected when the simulated quantity of each
 transition is placed at random among the cells of its initial class.
@@ -62,7 +62,7 @@ transition is placed at random among the cells of its initial class.
 Cells whose change is not the model's to get right, such as a class whose transitions are
 imposed deterministically, can be left out with \code{exclude_id_lulc}. Which cells are left out
 is decided on the reference run alone: a cell is ignored, in every simulated run, if its class
-in the reference run's initial or observed map is one of them. Its simulated class does not
+in the reference run's initial or observed land use is one of them. Its simulated class does not
 matter.
 
 For an ensemble of runs, the expected counts are the means of the per-run counts; recompute
@@ -73,4 +73,3 @@ Pontius, R. G., Boersma, W., Castella, J.-C., et al. (2008). Comparing the input
 validation maps for several models of land change. The Annals of Regional Science, 42(1),
 11-37. https://doi.org/10.1007/s00168-007-0138-2
 }
-\keyword{internal}

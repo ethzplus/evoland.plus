@@ -10,7 +10,7 @@ vignette: >
 
 *Note: this how-to guide assumes that you know the `evoland.plus` workflow from the [getting-started tutorial](evoland.plus.html), up to and including the allocation parameters.*
 
-*Allocation* places the projected quantity of change on the map: for each period, it turns the land use at the start of the period (the *anterior* map) into the land use at its end (the *posterior* map), given the transition potentials and the demanded transition rates.
+*Allocation* places the projected quantity of change in space: for each period, it turns the land use at the start of the period (the *anterior* land use) into the land use at its end (the *posterior* land use), given the transition potentials and the demanded transition rates.
 `allocate(db, id_periods, allocator)` does this with one of three allocators.
 All three receive the same inputs, so a model calibrated once can be allocated with each of them; they differ in how they place the change.
 
@@ -19,15 +19,15 @@ All three receive the same inputs, so a model calibrated once can be allocated w
 | Method | stochastic, unbiased, after [CLUMPY](https://github.com/mmyrte/clumpy) | deterministic rank-and-fill | Dinamica EGO's expander and patcher |
 | Patches, from `alloc_params_t` | `mean_patch_size`, `patch_size_variance`, `patch_elongation` | none, single cells | `frac_expander`, `mean_patch_size`, `patch_size_variance`, `patch_isometry` |
 | Demanded quantity of change | met on average (single cells) or to within a patch | met exactly where enough candidate cells exist | see Dinamica's `AllocateTransitions` documentation |
-| Reproducible with a seed | yes | always the same map | no |
+| Reproducible with a seed | yes | always the same land use | no |
 | Requirements | none, C++ in the package | none | [Dinamica EGO](install-dinamica.html), Linux x86 / amd64 |
 
 **CLUMPY** (`alloc_clumpy_spec()`, the default) draws one random realization per call.
-Over many realizations, e.g. runs that differ only in their `rng_seed`, every cell changes as often as its transition potential prescribes; a single realization is one plausible map, not the most likely one.
+Over many realizations, e.g. runs that differ only in their `rng_seed`, every cell changes as often as its transition potential prescribes; a single realization is one plausible land use, not the most likely one.
 Use it for ensembles and for anything that summarizes where change occurs; see the [stochastic allocation sensitivity](stochastic-allocation-sensitivity.html) tutorial.
 
 **Greedy** (`alloc_greedy_spec()`) gives each transition the cells of highest potential until its quantity of change is met.
-It is the allocator behind lulcc's Ordered model ([Fuchs et al. 2013](https://doi.org/10.5194/bg-10-1543-2013)) and a baseline for comparison: concentrating change on the most probable cells is what a single-map score such as the figure of merit rewards.
+It is the allocator behind lulcc's Ordered model ([Fuchs et al. 2013](https://doi.org/10.5194/bg-10-1543-2013)) and a baseline for comparison: concentrating change on the most probable cells is what a single-run score such as the figure of merit rewards.
 Ties in potential are broken by `id_trans` and `id_coord`, which is arbitrary; see `?alloc_greedy_spec`.
 
 **Dinamica EGO** (`alloc_dinamica_spec()`) runs Dinamica's `AllocateTransitions` as an external program.

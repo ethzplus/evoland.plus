@@ -20,11 +20,7 @@ library(data.table)
 # a database whose coordinates lie on the grid of a synthetic landscape
 landscape <- synthetic_landscape(n_periods = 1, n_cells = 40)
 db <- evoland_db$new(path = "ingest-predictors.evolanddb")
-db$coords_t <- create_coords_t_square(
-  epsg = 3857L,
-  extent = terra::ext(landscape$drivers),
-  resolution = 100
-)
+db$coords_t <- as_coords_t(landscape$drivers)
 
 # one driver of the landscape, written out as the GeoTIFF we pretend to download
 source_dir <- file.path(tempdir(), "predictor-sources")
@@ -68,29 +64,30 @@ Files already in the cache are not downloaded again.
 
 # Read the raster and extract its values
 
-We read the cached file with `terra` and extract one value per coordinate point with `extract_using_coords_t()`.
+We read the cached file with `terra` and extract one value per coordinate point with terra's `extract()`, which takes our `coords_t` as the locations.
 
 ```{r}
 #| label: extract
 accessibility_at_coords <-
   terra::rast(fetched$local_path) |>
-  extract_using_coords_t(db$coords_t)
+  terra::extract(db$coords_t)
 accessibility_at_coords
 ```
 
 Each of the 1600 coordinate points received a value.
-`extract_using_coords_t()` reads the raster cell that contains each point, without resampling; a raster on another grid should first be brought onto the grid of the coordinates, e.g. with `terra::project()` or `terra::resample()`.
-It also accepts a `SpatVector`, see `?extract_using_coords_t`.
+`extract()` reads the raster cell that contains each point, without resampling; a raster on another grid should first be brought onto the grid of the coordinates, e.g. with `terra::project()` or `terra::resample()`.
+It also accepts a `SpatVector`, see `?terra_methods`.
 
 # Add the predictor
 
-`$add_predictor()` stores the values together with their metadata.
+`add_predictor()` stores the values together with their metadata.
 Accessibility does not change over time, so we store it under the static period `0`.
 The `sources` table goes into the predictor metadata, so that the file can be fetched and verified again later.
 
 ```{r}
 #| label: add-predictor
-db$add_predictor(
+add_predictor(
+  db,
   pred_data_raw = accessibility_at_coords[, .(id_coord, id_period = 0L, value)],
   name = "accessibility",
   fill_value = NA,

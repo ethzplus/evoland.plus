@@ -2,31 +2,25 @@
 % Please edit documentation in R/coords_t.R
 \name{coords_t}
 \alias{coords_t}
+\alias{coords_t-class}
 \alias{as_coords_t}
+\alias{as_coords_t.SpatRaster}
 \alias{print.coords_t}
-\alias{create_coords_t_square}
 \title{Coordinate Tables}
 \usage{
-as_coords_t(x)
+as_coords_t(x, ...)
+
+\method{as_coords_t}{SpatRaster}(x, ...)
 
 \method{print}{coords_t}(x, nrow = 10, ...)
-
-create_coords_t_square(epsg, extent, resolution, ...)
 }
 \arguments{
-\item{x}{A table that can be coerced to a valid \code{coords_t} object.}
-
-\item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
+\item{x}{A table that can be coerced to a valid \code{coords_t} object, or a
+\link[terra:SpatRaster]{terra::SpatRaster} whose cell centres become the coordinate points.}
 
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
 
-\item{epsg}{An integerish scalar representing an EPSG CRS code}
-
-\item{extent}{A \link[terra:SpatExtent]{terra::SpatExtent} object describing the extent of a desired
-\code{coords_t}}
-
-\item{resolution}{A numeric scalar, describing the required resolution of your
-\code{coords_t} object. The unit is that of the epsg.}
+\item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
 }
 \value{
 A data.table of class "coords_t" with columns:
@@ -43,15 +37,17 @@ declared as points, you can describe sparse domains (e.g. following polity
 boundaries) or with arbitrary distribution (e.g. square, hexagonal, voronoi, polygon
 tesselations).
 }
-\section{Methods (by generic)}{
-\itemize{
-\item \code{print(coords_t)}: Print a coords_t object, passing params to data.table print
-
-}}
-\section{Functions}{
-\itemize{
-\item \code{as_coords_t()}: Cast and validate as coords_t
-
-\item \code{create_coords_t_square()}: Create a set of square coordinates
-
-}}
+\details{
+\code{as_coords_t()} casts and validates a table. For a \link[terra:SpatRaster]{terra::SpatRaster} with an EPSG CRS,
+it returns one coordinate point per cell, numbered row by row from the top left; the
+raster's values are ignored.
+}
+\examples{
+# a square grid of 100 m cells
+terra::rast(
+  terra::ext(2697000, 2698000, 1252000, 1253000),
+  resolution = 100,
+  crs = "EPSG:2056"
+) |>
+  as_coords_t()
+}

@@ -1,27 +1,63 @@
-#' evoland.plus utility functions to work with terra objects
+#' Convert between tables and terra objects
 #'
-#' Useful to coax terra raster and vector data into evoland.plus tabular form.
+#' @description
+#' Methods for terra's generics that move values between rasters or vectors and the tables of
+#' evoland.plus, whose rows refer to coordinate points by `id_coord`:
 #'
-#' @name util_terra
+#' - `extract(x, y)` reads the values of a raster or vector `x` at the coordinate points of a
+#'   [coords_t] `y`, without resampling: from the raster cell, or the geometry, that contains
+#'   each point. It returns a long data.table with `id_coord`, `layer` (for a raster) or
+#'   `attribute` (for a vector), and `value`.
+#' - `rast(x, coords)` lays a table of values per coordinate point out on the grid of `coords`,
+#'   one layer per combination of the other key columns, named after them
+#'   (`id_run_0_id_period_1`) and ordered by them:
+#'   - [lulc_data_t]: one layer of `id_lulc` per run and period;
+#'   - [pred_data_t]: one layer of `value` per run, period and predictor;
+#'   - [trans_pot_t]: one layer of `value` per run, posterior period and transition.
+#'
+#' Other tables keyed by `id_coord` become rasters through terra's own method for data.frames:
+#' join them to the coordinates and keep `lon`, `lat` and one column per layer, then call
+#' `terra::rast(type = "xyz", crs = ...)`.
+#'
+#' @param x A [terra::SpatRaster] or [terra::SpatVector] to extract from; for `rast()`, an
+#'   [lulc_data_t], [pred_data_t] or [trans_pot_t].
+#' @param y,coords A [coords_t] with its `epsg` attribute, such as `db$coords_t`. A plain
+#'   data.table of coordinates goes to terra's own method; convert it with [as_coords_t()].
+#'   Selecting rows with `[` keeps both class and attribute; selecting columns keeps the class
+#'   but drops the attribute.
+#' @param na_omit Logical, whether to omit rows with `NA` values from the output.
+#' @param ... Not used.
+#'
+#' @return `extract()`: a data.table, see above. `rast()`: a [terra::SpatRaster].
+#'
+#' @examples
+#' grid <- terra::rast(terra::ext(0, 300, 0, 300), resolution = 100, crs = "EPSG:2056")
+#' coords <- as_coords_t(grid)
+#' terra::values(grid) <- 1:9
+#' terra::extract(grid, coords)
+#'
+#' lulc <- as_lulc_data_t(coords[, .(id_run = 0L, id_coord, id_lulc = 1L, id_period = 1L)])
+#' terra::rast(lulc, coords = coords)
+#'
+#' @name terra_methods
+#' @include ducklake_db_utils.R coords_t.R lulc_data_t.R pred_data_t.R trans_pot_t.R
 NULL
 
-#' @describeIn util_terra Extract values from a SpatRaster or SpatVector object using a
-#' (minimal) `coords_t` object. Returns a long data.table with `id_coord`,
-#' `layer`/`attribute`, and `value`.
-#' @param x The object to extract from; use "simple" extraction for rasters, i.e. no
-#' resampling is done.
-#' @param coords A coords object containing coordinate points with an "epsg" attribute
-#' @param na_omit Logical, whether to omit rows with NA values in the output
-#' @export
-extract_using_coords_t <- function(x, coords, na_omit = TRUE) {
-  UseMethod("extract_using_coords_t")
-}
+# terra's generics dispatch with S4; registering the table classes makes a method for a table
+# win over terra's method for data.frames, which a table inherits from
+methods::setOldClass(c("ducklake_db_t", "data.table", "data.frame"))
+methods::setOldClass(c("coords_t", "ducklake_db_t"))
+methods::setOldClass(c("lulc_data_t", "ducklake_db_t"))
+methods::setOldClass(c("pred_data_t", "ducklake_db_t"))
+methods::setOldClass(c("trans_pot_t", "ducklake_db_t"))
 
-#' @exportS3Method
-extract_using_coords_t.SpatRaster <- function(x, coords, na_omit = TRUE) {
+#' @rdname terra_methods
+#' @export
+methods::setMethod("extract", c("SpatRaster", "coords_t"), function(x, y, ..., na_omit = TRUE) {
+  stopifnot("y must have the epsg attribute of a coords_t" = !is.null(attr(y, "epsg")))
   # read by cell index rather than through point geometries, which cost several times the
   # memory (ethzplus/evoland.plus#86)
-  cells <- coords_cells(coords, x)
+  cells <- coords_cells(y, x)
   out <-
     data.table::data.table(id_coord = cells[["id_coord"]], terra::extract(x, cells[["cell"]])) |>
     data.table::melt(
@@ -35,17 +71,19 @@ extract_using_coords_t.SpatRaster <- function(x, coords, na_omit = TRUE) {
   }
 
   out
-}
+})
 
-#' @exportS3Method
-extract_using_coords_t.SpatVector <- function(x, coords, na_omit = TRUE) {
+#' @rdname terra_methods
+#' @export
+methods::setMethod("extract", c("SpatVector", "coords_t"), function(x, y, ..., na_omit = TRUE) {
+  stopifnot("y must have the epsg attribute of a coords_t" = !is.null(attr(y, "epsg")))
   if ("id_coord" %in% names(x)) {
     stop("x cannot have an id_coord attribute")
   }
   pts <-
-    coords[, .(lon, lat)] |>
+    y[, .(lon, lat)] |>
     as.matrix() |>
-    terra::vect(crs = paste0("epsg:", attr(coords, "epsg")))
+    terra::vect(crs = paste0("epsg:", attr(y, "epsg")))
 
   tmp <-
     terra::extract(
@@ -54,7 +92,7 @@ extract_using_coords_t.SpatVector <- function(x, coords, na_omit = TRUE) {
     ) |>
     data.table::as.data.table() |>
     merge(
-      coords[, .(id.y = .I, id_coord)],
+      y[, .(id.y = .I, id_coord)],
       by = "id.y"
     )
 
@@ -80,73 +118,55 @@ extract_using_coords_t.SpatVector <- function(x, coords, na_omit = TRUE) {
   }
 
   out
-}
+})
 
-#' @describeIn util_terra Converts a table with id_coord information to a SpatRaster.
-#' Useful for spatial analysis and validation that requires raster format.
-#'
-#' @param data A data.table with column id_coord and value_col
-#' @param coords A [coords_t] object with coordinate information. Must have
-#'   `epsg` and optionally `resolution` attributes.
-#' @param value_col Character, name of column in data to use as raster values. Default
-#' "id_lulc".
-#' @param resolution Numeric, raster resolution in CRS units. If `NULL`,
-#'   use "resolution" attribute on coords, or estimate from coord spacing.
-#'
-#' @return [terra::SpatRaster] with LULC values. If multiple periods present in data,
-#'   returns a multi-layer raster with one layer per period.
-#'
+#' @rdname terra_methods
 #' @export
-tabular_to_raster <- function(data, coords, value_col = "id_lulc", resolution = NULL) {
-  # Validate input
-  stopifnot(
-    "data must inherit from data.table" = inherits(data, "data.table"),
-    "data must have id_coord column" = "id_coord" %in% names(data),
-    "data must have value column" = value_col %in% names(data),
-    "coords must have epsg attribute" = !is.null(attr(coords, "epsg"))
-  )
+methods::setMethod("rast", "lulc_data_t", function(x, coords, ...) {
+  rast_by_layer(x, coords, c("id_run", "id_period"), "id_lulc")
+})
 
-  grid <- coords_grid(coords, resolution)
+#' @rdname terra_methods
+#' @export
+methods::setMethod("rast", "pred_data_t", function(x, coords, ...) {
+  rast_by_layer(x, coords, c("id_run", "id_period", "id_pred"), "value")
+})
 
-  # if more than 2 columns, we have columns that are not id_coord or value
-  is_multilayer <- length(names(data)) > 2L
+#' @rdname terra_methods
+#' @export
+methods::setMethod("rast", "trans_pot_t", function(x, coords, ...) {
+  rast_by_layer(x, coords, c("id_run", "id_period_post", "id_trans"), "value")
+})
 
-  if (is_multilayer) {
-    # we dcast (pivot wider) to obtain n layers:
-    # n cols for each tuple of grouping_cols
-    # m rows along all id_coord
-    grouping_cols <- setdiff(names(data), c("id_coord", value_col))
-    formula_str <- paste("id_coord ~", paste(grouping_cols, collapse = " + "))
-    data <- data.table::dcast(
-      data = data,
-      formula = stats::as.formula(formula_str),
-      value.var = value_col
-    )
-    # splice in grouping cols into names - will become layer names
-    layernames <-
-      names(data)[-1] |>
-      strsplit(split = "_") |>
-      vapply(\(x) paste0(grouping_cols, "_", x, collapse = "_"), character(1))
-    names(data) <- c("id_coord", layernames)
-  } else {
-    layernames <- value_col
-  }
-
-  lapply(layernames, \(layername) grid_to_rast(grid, data, layername)) |>
-    terra::rast()
+# one layer of value_col per combination of layer_cols, on the grid of all coordinate points,
+# so that every layer covers it whatever its values
+rast_by_layer <- function(x, coords, layer_cols, value_col) {
+  stopifnot("coords must have an epsg attribute" = !is.null(attr(coords, "epsg")))
+  grid <- coords_grid(coords)
+  layers <-
+    data.table::copy(x) |>
+    data.table::setorderv(layer_cols) |>
+    split(by = layer_cols)
+  lapply(layers, \(layer) grid_to_rast(grid, layer, value_col)) |>
+    terra::rast() |>
+    stats::setNames(vapply(
+      layers,
+      \(layer) paste0(layer_cols, "_", layer[1L, layer_cols, with = FALSE], collapse = "_"),
+      character(1)
+    ))
 }
 
 #' Raster grid of a coordinate table
 #'
 #' @description
 #' Internal helpers for the code that works on rasters (the CLUMPY and Dinamica allocators,
-#' [tabular_to_raster()]): a raster covering the coordinate points, and the raster cell of each
+#' [terra_methods]): a raster covering the coordinate points, and the raster cell of each
 #' point, to move values between rows keyed by `id_coord` and raster cells.
 #'
 #' - `coords_grid()` builds the grid.
 #' - `coords_cells()` finds the cell of every coordinate point in any raster `x`, projecting
 #'   the points to the CRS of `x` if it differs; points outside it get `NA`.
-#'   [extract_using_coords_t()] reads rasters through it.
+#'   `extract()` reads rasters through it, see [terra_methods].
 #' - `grid_values()` lays values given per coordinate point out over every cell of the grid,
 #'   in terra's cell order; cells without a coordinate point, or without a value, are `NA`.
 #' - `grid_to_rast()` does the same, but returns a single-layer raster.

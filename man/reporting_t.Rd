@@ -3,15 +3,12 @@
 \name{reporting_t}
 \alias{reporting_t}
 \alias{as_reporting_t}
-\alias{db_set_report}
 \title{Create Reporting Table}
 \usage{
 as_reporting_t(x)
-
-db_set_report(self, ...)
 }
 \arguments{
-\item{...}{Each named argument is entered into the table with the argument name as its key.}
+\item{x}{A list or data.frame coercible to a data.table}
 }
 \value{
 A data.table of class "reporting_t" with columns:
@@ -22,11 +19,7 @@ A data.table of class "reporting_t" with columns:
 }
 \description{
 The reporting table holds information handy for writing out reports (tables,
-graphs...)
+graphs...). \link{evoland_db}\verb{$new()} fills it when a database is opened: the named
+arguments given to it, defaults for a report's name and creator on first opening,
+and when and by whom the database was last opened.
 }
-\section{Functions}{
-\itemize{
-\item \code{db_set_report()}: Set or update reporting metadata in the database.
-
-}}
-\keyword{internal}

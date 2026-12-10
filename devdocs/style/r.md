@@ -11,15 +11,12 @@ This file covers what those don't decide, and where this package deliberately di
 
 ## Naming
 
-| Thing                            | Pattern                                     | Example                                  |
-| -------------------------------- | ------------------------------------------- | ---------------------------------------- |
-| Table class                      | `<entity>_t`                                | `periods_t`, `trans_meta_t`              |
-| Coercing constructor             | `as_<entity>_t(x)`                          | `as_periods_t()`                         |
-| Constructor from a specification | `create_<entity>_t(...)`                    | `create_periods_t(period_length_str =)`  |
-| View (computed, not stored)      | `<name>_v`                                  | `trans_v`, `adjusted_trans_pot_v`        |
-| Rcpp export                      | `<name>_cpp`                                | `distance_neighbors_cpp()`               |
-| Function bound as an R6 method   | takes `self` (and `private`, `super`) first | `set_full_trans_preds(self, reset)`      |
-| Constant                         | `SCREAMING_SNAKE_CASE`                      | `TRANSIENT_CATALOG_ERRORS`               |
+| Thing               | Pattern                     | Example                                    |
+| ------------------- | --------------------------- | ------------------------------------------ |
+| Table class         | `<entity>_t`                | `periods_t`, `trans_meta_t`                |
+| Function on a table | see [Functions](#functions) | `as_periods_t()`, `derive_trans_meta_t()`  |
+| Rcpp export         | `<name>_cpp`                | `neighbor_counts_cpp()`                    |
+| Constant            | `SCREAMING_SNAKE_CASE`      | `TRANSIENT_CATALOG_ERRORS`                 |
 
 Column names are part of the database schema and therefore of the API; see [Schema names](#schema-names).
 
@@ -92,28 +89,38 @@ These use R's own `message()`, `warning()` and `stop()` for now; a logging tool 
 Every table follows the shape of `R/periods_t.R`:
 
 1. `<ENTITY>_T <- table_spec(...)`: the table declared once, as data: its columns with their types and descriptions, in the canonical column order, its keys, partitions, and, for a run-scoped table, `inherit_by`, the columns that form one slice of inheritance through the run lineage. Add the spec to `EVOLAND_SCHEMA` (`R/evoland_db.R`); the ER diagram, the column tables in `devdocs/design/database.md` and the reads through the lineage are derived from the registry.
-2. `as_<entity>_t(x)`: `as_table_t(x, <ENTITY>_T)`, which builds an empty table if `x` is missing, casts every column, adds missing ones, sets the column order and finishes with `as_ducklake_db_t()`, which calls `validate()`. Derived columns are computed in its `derive` function.
-3. Optionally `create_<entity>_t(...)`, building the table from a specification and ending with `as_<entity>_t()`.
+2. `as_<entity>_t(x)`: an S3 generic whose default method is `as_table_t(x, <ENTITY>_T)`, which builds an empty table if `x` is missing, casts every column, adds missing ones, sets the column order and finishes with `as_ducklake_db_t()`, which calls `validate()`. Derived columns are computed in its `derive` function.
+3. Optionally further `as_<entity>_t()` methods, building the table from another kind of object, such as a specification list or a raster, and ending with the default method; or a constructor named after the table that builds it from parameters, such as `periods_t()`.
 4. `validate.<entity>_t(x, ...)`: only for a table with invariants of its own: `NextMethod()`, the invariants in one named `stopifnot()`, return `x`. Columns, types and keys are already guaranteed by `as_table_t()`.
 5. `print.<entity>_t(x, nrow = 10, ...)`: `cat()` a short summary, then `NextMethod(nrow = nrow, ...)`, then `invisible(x)`.
 
-## R6 classes and database methods
+## Functions
 
-- The class body in `R/evoland_db.R` (or `R/ducklake_db.R`) holds only the method signature, its roxygen documentation and a one-line delegation:
+A function's name says what it does, and so whether it touches the database:
 
-  ```r
-  set_full_trans_preds = function(overwrite = FALSE) {
-    create_method_binding(set_full_trans_preds)
-  },
-  ```
+| What it does                                               | Form                                                         |
+| ---------------------------------------------------------- | ------------------------------------------------------------ |
+| Build a table from R objects, without a database           | `as_<entity>_t(x)`, an S3 generic dispatching on `x`         |
+| Build a table from parameters, without a database          | `<entity>_t(...)`                                            |
+| Derive a table from the database, for the caller to commit | `derive_<entity>_t(db, ...)`                                 |
+| Fit models, for the caller to commit                       | `fit_*_models(db, ...)`                                      |
+| Read derived data that is never stored                     | `<name>_v(db, ...)`, or an active binding without parameters |
+| Run a workflow step that writes to the database            | `add_*()`, `predict_*()`, `allocate()`                       |
+| Convert to or from another package's type                  | that package's generic                                       |
 
-  The implementation is a plain function in the domain file, taking `self` (plus `private` or `super` via `with_private = TRUE` / `with_super = TRUE`) as its first arguments. This is the canonical way to bind methods (ethzplus/evoland.plus#28):
-  - all R6 documentation stays in one file, which roxygen requires;
-  - the logic sits next to the table it works on;
-  - the implementation is a named function that receives `self` explicitly, so linters see no undefined symbols and language servers can jump to it.
-- Don't add methods with `$set()`. `R/evoland_db_views.R` still does; it predates this rule and is to be migrated (ethzplus/evoland.plus#28).
-- Group methods with section comments (`## Public Methods ----`), which editors show in their outline.
-- Parameterless views are active bindings; views with parameters are methods. A view longer than a few lines of SQL keeps its query in `inst/<name>.sql`, see [sql.md](sql.md).
+- `derive_*`, `fit_*` and `*_v` leave the database as it is; the caller commits what they return: `db$trans_meta_t <- derive_trans_meta_t(db)`.
+- `add_*`, `predict_*` and `allocate()` commit and return invisibly.
+- Conversions are methods for the other package's generic, not functions of our own: `as_coords_t()` for a `SpatRaster`, a `terra::rast()` method for a table. Don't write a generic for a workflow step that has one method.
+- terra's generics are S4: a method for a table class needs the class registered with `methods::setOldClass()` first, so that it wins over terra's method for data.frames (`R/util_terra.R`).
+
+## R6 classes and functions on the database
+
+- `evoland_db` keeps what belongs to the database object itself: the table bindings (`db$lulc_data_t`), the storage methods of `ducklake_db` (`$commit()`, `$fetch()`, `$get_query()`, `$execute()`, `$transaction()`, `$checkpoint()`, ...), `$get_read_expr()`, and the views without parameters, as active bindings (`db$lulc_meta_long_v`).
+- Everything else is an exported function taking the database first, named `db`, and defined next to the table it works on: the workflow steps (`fit_full_models(db, ...)`) and the views with parameters (`trans_v(db, id_run)`). Don't add a method to the class for them, and don't guard them with `inherits(db, ...)`; each has one signature and one help page.
+- A function that caches a value derived from the database keeps it with `db$cached(key, compute, tables)`, listing every table `compute` reads. Don't reach into the object's private fields.
+- Declare every member of an R6 class in its class body, never with `$set()`: roxygen documents an R6 class only from the file that defines it.
+- Group members with section comments (`## Public Methods ----`), which editors show in their outline.
+- A view longer than a few lines of SQL keeps its query in `inst/<name>.sql`, see [sql.md](sql.md).
 
 ## Schema names
 
