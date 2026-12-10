@@ -64,9 +64,9 @@ print.pred_data_t <- function(x, nrow = 10, ...) {
 }
 
 #' @rdname pred_data_t
-#' @details `pred_data_available_v()`: Check if predictor data is complete, i.e. each entry in
-#'   [pred_meta_t] is either present in period 0 or for all other periods for a given run. Neighbor
-#'   predictors are left out, see [neighbor_predictors].
+#' @details `pred_data_available_v()`: A diagnostic: check if predictor data is complete, i.e.
+#'   each entry in [pred_meta_t] is either present in period 0 or for all other periods for a
+#'   given run. Neighbor predictors are left out, see [neighbor_predictors].
 pred_data_available_v <- function(db) {
   db$get_query(
     read_sql("pred_data_present.sql"),

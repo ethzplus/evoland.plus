@@ -25,6 +25,19 @@ expect_identical(
 )
 expect_equal(db$reporting_t["report_name", value], "evoland_scenario")
 
+# pred_data_available_v() has a row per stored predictor, period and run in each run's lineage
+# (4 x 5 x 7; neighbor predictors are counted, not stored). Static elevation (1) covers every
+# period; population (2) has no data in the extrapolated period 4
+available <- evoland.plus:::pred_data_available_v(db)
+expect_equal(nrow(available), 4L * 5L * 7L)
+expect_equal(
+  available[
+    id_run_origin == 0L & id_pred %in% 1:2 & id_period %in% 3:4,
+    origin_runperiod_has_data
+  ],
+  c(TRUE, TRUE, TRUE, FALSE)
+)
+
 # derive_alloc_params_t() returns one best estimate per viable transition, for run 1
 expect_equal(
   sort(db$fetch("alloc_params_t", id_run = 1L)[["id_trans"]]),
