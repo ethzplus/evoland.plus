@@ -374,6 +374,15 @@ expect_message(
   db$trans_models_t <- fit_full_models(db, learner = mlr3::lrn("classif.rpart")),
   "Fitting full"
 )
+# interrupted at the last transition, a prediction writes none of the others
+expect_error(
+  withCallingHandlers(
+    predict_trans_pot(db, id_period_post = 4, select_score = "no.crossval", select_maximize = TRUE),
+    message = function(m) if (grepl("4/4", conditionMessage(m))) stop("interrupted")
+  ),
+  "interrupted"
+)
+expect_equal(db$row_count("trans_pot_t"), 0L)
 expect_message(
   predict_trans_pot(db, id_period_post = 4, select_score = "no.crossval", select_maximize = TRUE),
   "Predicting transition 4/4 (id_trans=4)",
