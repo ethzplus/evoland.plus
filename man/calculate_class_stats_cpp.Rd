@@ -27,3 +27,4 @@ This function identifies connected components (patches) and calculates:
 NA values in the input matrix are treated as background and ignored.
 }
 }
+\keyword{internal}

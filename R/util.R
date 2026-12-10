@@ -3,13 +3,13 @@
 #' These are mostly used to validate evoland.plus S3 objects.
 #'
 #' @name util
+#' @keywords internal
 NULL
 
 #' @describeIn util Provides an S3 validation generic
 #'
 #' @param x Object to validate.
 #' @param ... Optional.
-#' @export
 validate <- function(x, ...) {
   UseMethod("validate")
 }

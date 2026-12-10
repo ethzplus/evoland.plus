@@ -26,16 +26,12 @@ LULC_META_T <- table_spec(
 #' @name lulc_meta_t
 #' @include ducklake_db_utils.R
 #'
-#' @param x List-like coercible to `lulc_meta_t` via [data.table::as.data.table()]
+#' @param x A table of land use classes, or anything [data.table::as.data.table()] turns
+#'   into one; or a named list of land use class specifications, each a list, numbered in
+#'   their order, see examples.
+#' @param ... Passed on to methods.
 #' @eval table_spec_rd(LULC_META_T)
-#' @export
-as_lulc_meta_t <- function(x) {
-  as_table_t(x, LULC_META_T)
-}
-
-#' @describeIn lulc_meta_t Creates a lulc_meta_t table from land use class specifications
-#' @param lulc_class_spec A named list of land use class specifications, see examples
-#' @examples create_lulc_meta_t(list(
+#' @examples as_lulc_meta_t(list(
 #'   forest = list(
 #'     pretty_name = "Dense Forest",
 #'     description = "Mature, dense forest cover",
@@ -48,40 +44,46 @@ as_lulc_meta_t <- function(x) {
 #'   )
 #' ))
 #' @export
-create_lulc_meta_t <- function(lulc_class_spec) {
-  if (!is.list(lulc_class_spec) || length(lulc_class_spec) == 0) {
-    stop("lulc_classes must be a non-empty list")
-  }
+as_lulc_meta_t <- function(x, ...) {
+  UseMethod("as_lulc_meta_t")
+}
 
-  # Extract class names
-  class_names <- names(lulc_class_spec)
-  if (is.null(class_names) || any(class_names == "")) {
-    stop("All lulc_classes must have names")
-  }
+#' @export
+as_lulc_meta_t.default <- function(x, ...) {
+  as_table_t(x, LULC_META_T)
+}
 
-  # Create the data.table
-  x <- data.table::data.table(
+#' @export
+as_lulc_meta_t.list <- function(x, ...) {
+  # a list of columns rather than of specifications, one list per element
+  if (!all(vapply(x, is.list, logical(1)))) {
+    return(NextMethod())
+  }
+  class_names <- names(x)
+  stopifnot(
+    "the class specification must be a non-empty list" = length(x) > 0L,
+    "every class specification must be named" = !is.null(class_names) && all(class_names != "")
+  )
+
+  data.table::data.table(
     id_lulc = seq_along(class_names),
     name = class_names,
     pretty_name = vapply(
-      lulc_class_spec,
+      x,
       function(cls) cls[["pretty_name"]] %||% cls[["name"]] %||% NA_character_,
       character(1)
     ),
     description = vapply(
-      lulc_class_spec,
+      x,
       function(cls) cls[["description"]] %||% NA_character_,
       character(1)
     ),
     src_classes = lapply(
-      pluck_wildcard(lulc_class_spec, NA, "src_classes"),
+      pluck_wildcard(x, NA, "src_classes"),
       \(y) if (is.null(y)) integer(0) else as.integer(y)
     )
-  )
-
-  data.table::setkey(x, "id_lulc")
-
-  as_lulc_meta_t(x)
+  ) |>
+    as_lulc_meta_t()
 }
 
 #' @export

@@ -955,6 +955,38 @@ expect_equal(
 )
 expect_error(ducklake_db$new(test_dir, read_only = TRUE)$transaction(1L), "read-only")
 
+# cached ####
+# cached() keeps a value until a snapshot changes one of the tables it was read from,
+# and inside a transaction, whose writes the snapshot does not show, it always computes
+n_computed <- 0L
+cached_tx_a <- function() {
+  db$cached(
+    "tx_a rows",
+    {
+      n_computed <<- n_computed + 1L
+      db$get_query("select count(*) from dl_db.tx_a", as_atomic = TRUE)
+    },
+    tables = "tx_a"
+  )
+}
+expect_equal(c(cached_tx_a(), cached_tx_a()), c(6, 6))
+db$commit(data.table::data.table(id = 8L, value = 80L), "tx_b", method = "append")
+expect_equal(cached_tx_a(), 6)
+expect_equal(n_computed, 1L)
+db$commit(data.table::data.table(id = 8L, value = 80L), "tx_a", method = "append")
+expect_equal(cached_tx_a(), 7)
+expect_equal(n_computed, 2L)
+expect_error(
+  db$transaction({
+    db$commit(data.table::data.table(id = 9L, value = 90L), "tx_a", method = "append")
+    expect_equal(cached_tx_a(), 8)
+    stop("rolled back")
+  }),
+  "rolled back"
+)
+expect_equal(cached_tx_a(), 7)
+expect_equal(n_computed, 3L)
+
 # concurrent table creation ####
 # only an explicit "overwrite" may replace a table. An append or
 # upsert that merely found the table missing must not, because with several

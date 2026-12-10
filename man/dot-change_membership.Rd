@@ -2,13 +2,12 @@
 % Please edit documentation in R/validation.R
 \name{.change_membership}
 \alias{.change_membership}
-\title{Distance-decayed membership in a change map}
+\title{Distance-decayed membership in a change}
 \usage{
-.change_membership(change_map, weight_matrix)
+.change_membership(change, weight_matrix)
 }
 \arguments{
-\item{change_map}{Logical SpatRaster, \code{TRUE} where the change happened, see
-\code{\link[=create_change_map]{create_change_map()}}}
+\item{change}{Logical SpatRaster, \code{TRUE} where the change happened, see \code{\link[=changed_cells]{changed_cells()}}}
 
 \item{weight_matrix}{Matrix of distance weights, see \code{\link[=.build_weight_matrix]{.build_weight_matrix()}}}
 }
@@ -17,6 +16,6 @@ SpatRaster with, for every cell, the weight of the nearest change within the win
 (0 if there is none)
 }
 \description{
-Distance-decayed membership in a change map
+Distance-decayed membership in a change
 }
 \keyword{internal}

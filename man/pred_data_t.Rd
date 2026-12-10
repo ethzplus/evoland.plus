@@ -3,11 +3,11 @@
 \name{pred_data_t}
 \alias{pred_data_t}
 \alias{as_pred_data_t}
+\alias{pred_data_t-class}
 \alias{print.pred_data_t}
 \alias{pred_data_available_v}
 \alias{pred_wide_train_v}
 \alias{pred_wide_predict_v}
-\alias{set_pred_coltypes}
 \alias{add_predictor}
 \title{Create Predictor Data Table}
 \usage{
@@ -15,23 +15,20 @@ as_pred_data_t(x)
 
 \method{print}{pred_data_t}(x, nrow = 10, ...)
 
-pred_data_available_v(self)
+pred_data_available_v(db)
 
 pred_wide_train_v(
-  self,
+  db,
   id_trans,
   id_pred,
   id_period_anterior = NULL,
   id_run = 0L
 )
 
-pred_wide_predict_v(self, id_trans, id_period_anterior, id_run = 0L)
-
-set_pred_coltypes(result, pred_meta_t)
+pred_wide_predict_v(db, id_trans, id_period_anterior, id_run = 0L)
 
 add_predictor(
-  self,
-  private,
+  db,
   pred_data_raw,
   name,
   fill_value,
@@ -50,7 +47,7 @@ add_predictor(
 
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
 
-\item{self, }{\link{evoland_db} instance to query}
+\item{db}{An \link{evoland_db} instance}
 
 \item{id_trans}{Integer transition ID, see \link{trans_meta_t}}
 
@@ -61,10 +58,6 @@ missing, use all predictor IDs from \link{pred_meta_t}}
 get the predictors that explain the processes over the next N years}
 
 \item{id_run}{Integer; the run the predictor data are written under}
-
-\item{result}{data.table with predictor columns named \verb{id_pred_\{n\}}}
-
-\item{pred_meta_t}{see \link{pred_meta_t}}
 
 \item{pred_data_raw}{data.table with columns id_coord, id_period, and value
 (predictor value); the data type of the value is stored in \link{pred_meta_t}}
@@ -85,7 +78,7 @@ different nature reserve types, this could be the "not in a reserve" type.}
 \item{orig_format}{opt. Character scalar. Original format description}
 
 \item{sources}{opt. list of lists: each list containing one \code{url} and a
-\code{md5sum} field, see \code{\link[=create_pred_meta_t]{create_pred_meta_t()}} and \code{\link[=download_and_verify]{download_and_verify()}}}
+\code{md5sum} field, see \code{\link[=as_pred_meta_t]{as_pred_meta_t()}} and \code{\link[=download_and_verify]{download_and_verify()}}}
 
 \item{unit}{opt. Character scalar. SI unit for physical properties, or more complex
 descriptors like "bed nights/year" as a proxy for touristic activity}
@@ -107,29 +100,21 @@ id_period_anterior so that subsampling and order-sensitive learners replay
 \description{
 Construct and validate a \code{pred_data_t} objects, which are used to store predictor
 data. Different data types (float, int, bool) have different subclasses
-(pred_data_t_float, ...)
+(pred_data_t_float, ...). Neighbor predictors are not stored, see \link{neighbor_predictors}.
 }
-\section{Methods (by generic)}{
-\itemize{
-\item \code{print(pred_data_t)}: Print a pred_data_t object, passing params to data.table print
+\details{
+\code{print()}: Print a pred_data_t object, passing params to data.table print
 
-}}
-\section{Functions}{
-\itemize{
-\item \code{pred_data_available_v()}: Check if predictor data is complete, i.e. each entry in
-\link{pred_meta_t} is either present in period 0 or for all other periods for a given run.
+\code{pred_data_available_v()}: Check if predictor data is complete, i.e. each entry in
+\link{pred_meta_t} is either present in period 0 or for all other periods for a given run. Neighbor
+predictors are left out, see \link{neighbor_predictors}.
 
-\item \code{pred_wide_train_v()}: Get transitions along with their predictor data in a wide data.table
+\code{pred_wide_train_v()}: Get transitions along with their predictor data in a wide
+data.table
 
-\item \code{pred_wide_predict_v()}: Get predictor data in a wide data.table for transition potential
-prediction (cols \verb{id_coord, id_pred_\{n\}})
+\code{pred_wide_predict_v()}: Get predictor data in a wide data.table for transition
+potential prediction (cols \verb{id_coord, id_pred_\{n\}})
 
-\item \code{set_pred_coltypes()}: In-place casting of predictor columns to their
-correct data types based on pred_meta_t; also fills NA values with fill_value
-from pred_meta_t if specified
-
-\item \code{add_predictor()}: Add a predictor to the database, given a data.table with
-columns \code{id_coord}, \code{id_period}, and \code{value} (predictor value), under \code{id_run}.
-
-}}
-\keyword{internal}
+\code{add_predictor()}: Add a predictor to the database, given a data.table with columns
+\code{id_coord}, \code{id_period}, and \code{value} (predictor value), under \code{id_run}.
+}

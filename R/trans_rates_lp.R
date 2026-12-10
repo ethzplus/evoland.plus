@@ -45,7 +45,7 @@
 #' which enter a solve and which enter the reachability precheck.
 #'
 #' @examples
-#' periods <- create_periods_t("P10Y", "1990-01-01", "2020-01-01", "2040-01-01")
+#' periods <- periods_t("P10Y", "1990-01-01", "2020-01-01", "2040-01-01")
 #' lulc_data <- as_lulc_data_t(data.table::data.table(
 #'   id_run = 0L,
 #'   id_coord = 1:10000,
@@ -62,17 +62,17 @@
 #'   is_viable = TRUE
 #' )
 #'
-#' solver <- solve_trans_rates(
+#' solver <- trans_rate_lp$new(
 #'   lulc_data = lulc_data,
 #'   bounds = bounds,
 #'   periods = periods,
-#'   targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5)),
-#'   shapes = NULL
+#'   targets = data.table::data.table(id_lulc = 1:2, share = c(0.5, 0.5))
 #' )
+#' solver$solve()
 #' solver$areas
 #'
 #' @seealso [trans_rates_solver], [lp_problem], [trans_rates_t]
-#' @keywords internal
+#' @export
 trans_rate_lp <- R6::R6Class(
   classname = "trans_rate_lp",
   inherit = lp_problem,
@@ -657,7 +657,7 @@ trans_rate_lp <- R6::R6Class(
     },
 
     #' @field rates The solved flows as rates of their anterior class, which is what
-    #' [adjusted_trans_pot_v()] and the allocators consume.
+    #' [trans_pot_v()] and the allocators consume.
     rates = function() {
       private$solved_flows()[,
         .(

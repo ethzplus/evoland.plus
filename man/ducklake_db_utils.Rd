@@ -2,7 +2,6 @@
 % Please edit documentation in R/ducklake_db_utils.R
 \name{ducklake_db_utils}
 \alias{ducklake_db_utils}
-\alias{as_ducklake_db_t}
 \alias{read_sql}
 \alias{serialize_metadata}
 \alias{deserialize_metadata}
@@ -10,21 +9,11 @@
 \alias{list_to_kv_df}
 \alias{kv_df_to_list}
 \alias{create_table_binding}
-\alias{create_method_binding}
 \alias{table_spec}
 \alias{as_table_t}
 \alias{table_spec_rd}
 \title{DuckLake database utility functions}
 \usage{
-as_ducklake_db_t(
-  x,
-  class_name = character(),
-  key_cols = NULL,
-  alternate_key_cols = NULL,
-  map_cols = NULL,
-  partition_cols = NULL
-)
-
 read_sql(file)
 
 serialize_metadata(metadata)
@@ -41,8 +30,6 @@ create_table_binding(
   table_name,
   mode = c("write_once", "upsert", "append", "overwrite")
 )
-
-create_method_binding(fun, with_private = FALSE, with_super = FALSE)
 
 table_spec(
   name,
@@ -62,27 +49,6 @@ as_table_t(x, spec, derive = NULL)
 table_spec_rd(spec)
 }
 \arguments{
-\item{class_name}{Optional class name to prepend before "ducklake_db_t". Used
-to create more specific subclasses.}
-
-\item{key_cols}{Optional character vector. Used for data.table's \link[data.table:setkey]{data.table::setkey}
-and used by \link{ducklake_db} to determine which columns to use for upsert
-operations. Together with \code{alternate_key_cols}, these are used to define
-uniqueness constraints.}
-
-\item{alternate_key_cols}{Optional character vector. These are used in
-conjunction with \code{key_cols} to define uniqueness constraints, but are
-not used for upsert operations. Example: numeric primary key whose
-distinctness is identical to a character primary key column, but
-upsert operations should be based on the character key, leaving the
-character<->numeric mapping intact.}
-
-\item{map_cols}{Optional character vector. Used to coerce columns to DuckDB's
-MAP type, used to store named unnested lists from R.}
-
-\item{partition_cols}{Optional character vector. Used to specify columns for
-hive style partitioning of the data files.}
-
 \item{file}{Name of a SQL file in the installed package.}
 
 \item{metadata}{Named list of atomic vectors; keys match \verb{\\w+}, values hold no newline.}
@@ -98,12 +64,6 @@ hive style partitioning of the data files.}
 \item{mode}{The mode of the binding, which determines the behavior when
 committing data. Options are: "write_once" (default, only allows writing if
 table doesn't exist), "upsert", "append", and "overwrite".}
-
-\item{fun}{The underlying function to bind as an R6 method, which must have a \code{self} argument}
-
-\item{with_private}{Whether to also pass the R6 reference to \code{private} as an argument}
-
-\item{with_super}{Whether to also pass the R6 reference to \code{super} as an argument}
 
 \item{name}{The table name, which is also the class of its objects.}
 
@@ -132,10 +92,6 @@ A set of utility functions for working with \link{ducklake_db}.
 }
 \section{Functions}{
 \itemize{
-\item \code{as_ducklake_db_t()}: Coerce to ducklake_db_t subclass. It coerces an object to a
-data.table and adds attributes that \link{ducklake_db} relies on for database-like
-operations. See the paramaters for details.
-
 \item \code{read_sql()}: Read one of the package's \verb{inst/*.sql} files, for
 passing to \verb{$get_query()} -- which interpolates it, so the placeholders in the
 file are filled from the named arguments given alongside it.
@@ -159,10 +115,6 @@ named list.
 \item \code{create_table_binding()}: Create a binding function for a table, which can be used
 to fetch or commit data to that table. The active binding either returns the table
 (missing argument), or upserts to it (assignment operation)
-
-\item \code{create_method_binding()}: Helper function to bind a function as a method to an R6
-generator. Simply passes the R6 method's arguments as-is to the underlying "pure"
-function, passing the R6 reference to \code{self}, but not to \code{private}.
 
 \item \code{table_spec()}: Declare a table once, as data. Its constructor
 (\code{as_table_t()}), its help page's column list (\code{table_spec_rd()}) and, for the tables of
