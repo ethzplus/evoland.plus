@@ -164,6 +164,32 @@ n_scored <- function(models) length(qs2::qs_deserialize(models$crossval_predicti
 expect_equal(n_scored(partial_t1), 210L)
 expect_equal(n_scored(partial_t1_held_out), 113L)
 
+# a sample of the training rows leaves the held-out rows as they are
+scored_rows <- function(models) qs2::qs_deserialize(models$crossval_predictions[[1L]])$row_ids
+partial_t1_sampled <- suppressMessages(fit_partial_models(
+  db,
+  learner = test_learner,
+  measures = test_measures,
+  max_train_rows = 100L,
+  seed = 123,
+  id_trans = 1L
+))
+expect_identical(scored_rows(partial_t1_sampled), scored_rows(partial_t1))
+expect_equal(partial_t1_sampled$learner_params[[1L]][["max_train_rows"]], 100L)
+
+# fit_full_models (direct mode) with a holdout stores the holdout's scores, here those of the
+# same split as partial_t1, along with the model refitted on every row
+full_t1_scored <- suppressMessages(fit_full_models(
+  db,
+  learner = test_learner,
+  measures = test_measures,
+  holdout = "random",
+  seed = 123,
+  id_trans = 1L
+))
+expect_equal(full_t1_scored$crossval_score, partial_t1$crossval_score)
+expect_true(is.raw(full_t1_scored$learner_full[[1L]]))
+
 # a temporal holdout scores the 326 rows from the latest anterior period, 2, and needs two
 partial_t1_temporal <- suppressMessages(fit_partial_models(
   db,

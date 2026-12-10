@@ -21,7 +21,7 @@ Imports:
     data.table (>= 1.15.0),
     duckdb (>= 2.0.0),
     glue,
-    mlr3 (>= 0.23.0),
+    mlr3 (>= 1.7.0),
     methods,
     mirai (>= 2.3.0),
     mlr3filters,
