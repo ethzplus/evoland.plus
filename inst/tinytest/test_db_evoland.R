@@ -28,7 +28,7 @@ expect_equal(db$reporting_t["report_name", value], "evoland_scenario")
 # pred_data_available_v() has a row per stored predictor, period and run in each run's lineage
 # (4 x 5 x 7; neighbor predictors are counted, not stored). Static elevation (1) covers every
 # period; population (2) has no data in the extrapolated period 4
-available <- evoland.plus:::pred_data_available_v(db)
+available <- pred_data_available_v(db)
 expect_equal(nrow(available), 4L * 5L * 7L)
 expect_equal(
   available[
