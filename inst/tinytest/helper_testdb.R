@@ -57,7 +57,9 @@ make_test_db <- function(
 
   if (include_alloc_params) {
     best_estimate <- suppressMessages(derive_alloc_params_t(db, id_run = 1L))
-    # runs 2 and 3 jitter frac_expander around the best estimate on run 1
+    # runs 2 and 3 jitter frac_expander around the best estimate on run 1; seeded, so that the
+    # fixture does not depend on what the test files run before drew
+    set.seed(1L)
     perturbed <- lapply(2:3, function(perturbed_run) {
       jittered <- best_estimate[["frac_expander"]] + stats::rnorm(nrow(best_estimate), sd = 0.1)
       jittered <- pmax(0, pmin(1, jittered))

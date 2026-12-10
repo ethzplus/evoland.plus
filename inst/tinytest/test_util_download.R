@@ -99,7 +99,7 @@ expect_null(
 )
 
 # test actual transfer
-dir <- tempdir()
+dir <- tempfile("download_")
 df_in <- data.frame(
   url = file.path(
     "file:/",
