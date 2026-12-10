@@ -39,7 +39,7 @@ predict_trans_pot(
 \item{force}{logical, predict even if \code{trans_pot_t} already holds potentials for \code{id_run}
 and the period (potentials inherited from an ancestor run do not count)}
 
-\item{id_run}{integer, the run to predict for: its models, predictors and anterior map are
+\item{id_run}{integer, the run to predict for: its models, predictors and anterior land use are
 read through its lineage, and the potentials are written under it}
 }
 \value{

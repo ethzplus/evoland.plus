@@ -1,15 +1,15 @@
 #' Validation of simulated land use change
 #'
 #' @description
-#' Compare a simulated map against the observed one, both starting from the same initial map:
+#' Compare simulated land use against the observed one, both starting from the same land use:
 #'
 #' - [lulc_crosstab_v()]: cross-tabulation of land use between two periods, of one run or of
 #'   two;
 #' - [figure_of_merit_v()]: Pontius' figure of merit and its components, cell by cell, with the
 #'   value expected from random allocation for comparison;
-#' - [brier_score_v()]: ensembles of simulated maps scored as probabilistic forecasts of the
-#'   observed map, with the Brier score, its fair variant for finite ensembles, and the skill
-#'   against random allocation of the observed quantities;
+#' - [brier_score_v()]: ensembles of simulated land use scored as probabilistic forecasts of
+#'   the observed land use, with the Brier score, its fair variant for finite ensembles, and
+#'   the skill against random allocation of the observed quantities;
 #' - [trans_similarity_v()]: fuzzy similarity of differences per transition, which tolerates
 #'   change placed near, rather than exactly on, the observed change.
 #'
@@ -43,8 +43,8 @@ changed_cells <- function(initial, final, from_class = NULL, to_class = NULL) {
 #' Counts the cells by their land use class in one period and in another: the transition
 #' matrix, in long form. Each period is read from its own run, through that run's lineage, so
 #' the same call gives observed change (both periods from one run), simulated change (a
-#' simulated run from its initial period), or agreement between an observed and a simulated
-#' map of the same period (two runs, one period).
+#' simulated run from its initial period), or agreement between observed and simulated land
+#' use of the same period (two runs, one period).
 #'
 #' @param db An [evoland_db] instance
 #' @param id_period_anterior,id_period_post Integer, the two periods to compare
@@ -53,7 +53,7 @@ changed_cells <- function(initial, final, from_class = NULL, to_class = NULL) {
 #' @param id_run_post Integer, run to read `id_period_post` from; defaults to `id_run_anterior`
 #'
 #' @return A [data.table::data.table()] with `id_lulc_anterior`, `id_lulc_posterior` and
-#'   `n_cells`, one row per pair of classes that occurs. Cells missing from either map are
+#'   `n_cells`, one row per pair of classes that occurs. Cells missing from either period are
 #'   ignored. Use [data.table::dcast()] for the matrix form.
 #'
 #' @export
@@ -101,9 +101,9 @@ lulc_crosstab_v <- function(
 #'
 #' @description
 #' Compares simulated against observed change with Pontius' figure of merit (Pontius et al.
-#' 2008). The initial and observed maps are read from a reference run, the simulated maps from
-#' one or more other runs, each through its own run lineage. Every cell that changed in either
-#' the observed or a simulated map is one of:
+#' 2008). The initial and observed land use is read from a reference run, the simulated land
+#' use from one or more other runs, each through its own run lineage. Every cell that changed in
+#' either the observed or a simulated run is one of:
 #'
 #' - **hit**: observed change, simulated as change to the observed class;
 #' - **wrong hit**: observed change, simulated as change to another class;
@@ -112,7 +112,7 @@ lulc_crosstab_v <- function(
 #'
 #' The figure of merit is `hits / (misses + hits + wrong hits + false alarms)`, the share of the
 #' union of observed and simulated change that the simulation got right. Cells that persisted in
-#' both maps do not enter it, so, unlike overall agreement, it is not inflated by a mostly
+#' both do not enter it, so, unlike overall agreement, it is not inflated by a mostly
 #' unchanging landscape. Its value scales with how much change there is to get right, so compare
 #' it against `figure_of_merit_null`, the value expected when the simulated quantity of each
 #' transition is placed at random among the cells of its initial class.
@@ -120,17 +120,17 @@ lulc_crosstab_v <- function(
 #' Cells whose change is not the model's to get right, such as a class whose transitions are
 #' imposed deterministically, can be left out with `exclude_id_lulc`. Which cells are left out
 #' is decided on the reference run alone: a cell is ignored, in every simulated run, if its class
-#' in the reference run's initial or observed map is one of them. Its simulated class does not
+#' in the reference run's initial or observed land use is one of them. Its simulated class does not
 #' matter.
 #'
 #' For an ensemble of runs, the expected counts are the means of the per-run counts; recompute
 #' the ratios from those means rather than averaging the per-run ratios.
 #'
 #' @param db An [evoland_db] instance
-#' @param id_period_anterior Integer, period of the initial map
-#' @param id_period_post Integer, period of the observed and simulated maps
-#' @param id_run_reference Integer, run holding the initial and observed maps
-#' @param id_run_simulated Integer vector, runs holding the simulated maps; defaults to the
+#' @param id_period_anterior Integer, period of the initial LULC data
+#' @param id_period_post Integer, period of the observed and simulated LULC data
+#' @param id_run_reference Integer, run holding the initial and observed LULC data
+#' @param id_run_simulated Integer vector, runs holding the simulated LULC data; defaults to the
 #'   root run, 0
 #' @param by_transition Logical; if `TRUE`, report per transition instead of overall.
 #' @param exclude_id_lulc Integer vector of classes; cells whose class in the reference run, at
@@ -142,7 +142,7 @@ lulc_crosstab_v <- function(
 #'   (`hits` over simulated change) and `figure_of_merit_null`. Per transition:
 #'   `id_lulc_anterior`, `id_lulc_posterior`, the `observed` and `simulated` cell counts,
 #'   `hits`, `figure_of_merit` (`hits` over the union of observed and simulated change) and
-#'   `figure_of_merit_null`. Cells missing from any of the three maps are ignored.
+#'   `figure_of_merit_null`. Cells missing from any of the three are ignored.
 #'
 #' @references
 #' Pontius, R. G., Boersma, W., Castella, J.-C., et al. (2008). Comparing the input, output, and
@@ -195,12 +195,12 @@ figure_of_merit_v <- function(
   )
 }
 
-#' Brier score of ensembles of simulated maps
+#' Brier score of ensembles of simulated land use
 #'
 #' @description
-#' Scores ensembles of simulated maps as probabilistic forecasts of the observed map. The
-#' figure of merit ([figure_of_merit_v()]) scores one map at a time and rewards allocators that
-#' concentrate change on the most probable cells; an ensemble of realisations of a stochastic
+#' Scores ensembles of simulated land use as probabilistic forecasts of the observed land use.
+#' The figure of merit ([figure_of_merit_v()]) scores one run at a time and rewards allocators
+#' that concentrate change on the most probable cells; an ensemble of realisations of a stochastic
 #' allocator is better judged by how well the share of its realisations that put a cell in a
 #' class forecasts where change happens.
 #'
@@ -208,7 +208,7 @@ figure_of_merit_v <- function(
 #' the share of the runs that put the cell in `k`. The multi-category **Brier score** (Brier
 #' 1950) is the squared distance between that forecast and the observed class as a one-hot
 #' vector, summed over the classes and averaged over the cells. It ranges from 0 to 2; a single
-#' map scores 0 on a correct cell and 2 on any miss, false alarm or wrong hit.
+#' run scores 0 on a correct cell and 2 on any miss, false alarm or wrong hit.
 #'
 #' With few members, the forecast probabilities are coarse, which costs an ensemble for its
 #' size rather than its skill. The **fair Brier score** (Ferro 2014) subtracts that expected
@@ -223,16 +223,16 @@ figure_of_merit_v <- function(
 #' of that class's transitions, the cell-wise expectation of placing the observed quantity of
 #' each transition at random within its class, as `figure_of_merit_null` does.
 #'
-#' Every run of an ensemble must hold a map of its own for `id_period_post`, covering every
+#' Every run of an ensemble must hold LULC data of its own for `id_period_post`, covering every
 #' scored cell; a run that does not is an error. The members are read from their own rows of
 #' [lulc_data_t] and not through their lineage, through which a run that was never allocated
-#' would read the observed map and score as perfect. The reference run's maps are read through
-#' its lineage.
+#' would read the observed land use and score as perfect. The reference run's land use is read
+#' through its lineage.
 #'
 #' @param db An [evoland_db] instance
-#' @param id_period_anterior Integer, period of the initial map
-#' @param id_period_post Integer, period of the observed and simulated maps
-#' @param id_run_reference Integer, run holding the initial and observed maps
+#' @param id_period_anterior Integer, period of the initial LULC data
+#' @param id_period_post Integer, period of the observed and simulated LULC data
+#' @param id_run_reference Integer, run holding the initial and observed LULC data
 #' @param ensembles Named list of integer vectors, the runs of each ensemble, each listed once;
 #'   or an integer vector for a single ensemble. Unnamed ensembles are numbered.
 #' @param by_anterior Logical; if `TRUE`, report per anterior class instead of overall.

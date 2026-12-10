@@ -53,12 +53,12 @@ local({
 
 The default tutorial walks through a single calibration-and-allocation workflow, ending with one extrapolated realization. That is a good first contact, but it hides an important property of patch-based allocators: **once transition demand and transition potentials are fixed, the final pattern can still vary from run to run because allocation is stochastic**.
 
-For sensitivity analysis, a single map is therefore not enough. In this vignette we will:
+For sensitivity analysis, a single realization is therefore not enough. In this vignette we will:
 
 1. establish a simple synthetic model,
 2. register 30 allocation realizations in `runs_t`,
 3. allocate exactly one extrapolated period 30 times,
-4. compare each extrapolated realization to the last observed map, and
+4. compare each extrapolated realization to the last observed land use, and
 5. summarize the results as a **change-frequency heatmap** showing where change happens consistently.
 
 This is useful whenever you want to distinguish **structurally robust change**, i.e. cells that nearly always switch class.
@@ -283,10 +283,10 @@ Note that we do **not** copy the allocation parameters into each run. Every stoc
 
 We only allocate the first extrapolated period. This makes the comparison easier to interpret: every realization starts from the same observed state.
 We pass all runs to `allocate()` at once: for each run it allocates the single extrapolated period (`id_period = 4`) under that run's `id_run` -- which controls both the lineage that allocation reads from and the `id_run` stamped on the results it writes -- with R's random number generator seeded from that run's `rng_seed` and the period.
-Each realization can therefore be replayed from the database alone, and allocating a run again, alone or with others, gives the same map.
+Each realization can therefore be replayed from the database alone, and allocating a run again, alone or with others, gives the same land use.
 Since every run branches off the base run in period 4 and holds no inputs of its own, all runs share their parent's transition potentials and allocation context: both are prepared once, and each run is allocated on them in turn.
 With mirai daemons set (e.g. `mirai::daemons(4)`), the runs are spread over them.
-Because only the seed changes between iterations, the resulting maps differ purely through allocation stochasticity.
+Because only the seed changes between iterations, the resulting land use differs purely through allocation stochasticity.
 
 ```{r}
 #| label: allocate-realizations
@@ -447,7 +447,7 @@ A natural next step would be to combine **between-run stochasticity** (shown her
 
 Repeated allocation changes the interpretation of the model output:
 
-- one extrapolated map is a **draw**,
+- one extrapolated land use is a **draw**,
 - the stack of 30 realizations is an **ensemble**, and
 - the heatmap of change frequency is a compact way to communicate **where the ensemble is robust and where it is uncertain**.
 

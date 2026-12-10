@@ -3,8 +3,8 @@
 #' @description
 #' Allocation with [Dinamica EGO](https://dinamicaego.com/)'s expander and patcher
 #' (`AllocateTransitions`), run as an external program, see the `install-dinamica` vignette.
-#' Each period's inputs are written to a working directory: the anterior map, one probability
-#' map per viable transition (the adjusted potentials), the transition rates, and the
+#' Each period's inputs are written to a working directory: the anterior land use, one
+#' probability raster per viable transition (the adjusted potentials), the transition rates, and the
 #' expansion and patcher tables from `alloc_params_t` (`frac_expander`, `mean_patch_size`,
 #' `patch_size_variance`, `patch_isometry`).
 #'

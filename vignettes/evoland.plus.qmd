@@ -247,7 +247,7 @@ db$periods_t <- periods_t(
 
 The synthetic landscape changes through a known process, so that the model has a signal to learn:
 urban land grows next to existing urban land where accessibility is high, forest turns into arable land on good sites next to arable land, and arable land returns to forest on poor, remote sites next to forest.
-`?synthetic_landscape` states the process exactly; the model below does not get to see it, only the maps and the drivers.
+`?synthetic_landscape` states the process exactly; the model below does not get to see it, only the land use and the drivers.
 
 ```{r}
 #| label: synthetic-lulc-data

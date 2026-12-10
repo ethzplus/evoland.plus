@@ -163,7 +163,7 @@ pred_wide_train_v <- function(
 #'   potential prediction (cols `id_coord, id_pred_{n}`)
 #' @param id_period_anterior Scalar integerish of anterior period ID, i.e. we
 #' get the predictors that explain the processes over the next N years
-#' @param id_run Integer, the run whose predictors and anterior map are read
+#' @param id_run Integer, the run whose predictors and anterior land use are read
 #' @export
 pred_wide_predict_v <- function(
   db,

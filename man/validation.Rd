@@ -4,15 +4,15 @@
 \alias{validation}
 \title{Validation of simulated land use change}
 \description{
-Compare a simulated map against the observed one, both starting from the same initial map:
+Compare simulated land use against the observed one, both starting from the same land use:
 \itemize{
 \item \code{\link[=lulc_crosstab_v]{lulc_crosstab_v()}}: cross-tabulation of land use between two periods, of one run or of
 two;
 \item \code{\link[=figure_of_merit_v]{figure_of_merit_v()}}: Pontius' figure of merit and its components, cell by cell, with the
 value expected from random allocation for comparison;
-\item \code{\link[=brier_score_v]{brier_score_v()}}: ensembles of simulated maps scored as probabilistic forecasts of the
-observed map, with the Brier score, its fair variant for finite ensembles, and the skill
-against random allocation of the observed quantities;
+\item \code{\link[=brier_score_v]{brier_score_v()}}: ensembles of simulated land use scored as probabilistic forecasts of
+the observed land use, with the Brier score, its fair variant for finite ensembles, and
+the skill against random allocation of the observed quantities;
 \item \code{\link[=trans_similarity_v]{trans_similarity_v()}}: fuzzy similarity of differences per transition, which tolerates
 change placed near, rather than exactly on, the observed change.
 }

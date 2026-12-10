@@ -93,7 +93,7 @@ print.trans_pot_t <- function(x, nrow = 10, ...) {
 #' @param select_maximize logical scalar, whether to maximize or minimize `select_score`
 #' @param force logical, predict even if `trans_pot_t` already holds potentials for `id_run`
 #' and the period (potentials inherited from an ancestor run do not count)
-#' @param id_run integer, the run to predict for: its models, predictors and anterior map are
+#' @param id_run integer, the run to predict for: its models, predictors and anterior land use are
 #' read through its lineage, and the potentials are written under it
 #' @return `predict_trans_pot()`: called for side effect; commit `trans_pot_t` to database
 #' @export

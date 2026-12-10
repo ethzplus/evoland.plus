@@ -24,13 +24,13 @@ run, 0}
 }
 \value{
 A \code{\link[data.table:data.table]{data.table::data.table()}} with \code{id_lulc_anterior}, \code{id_lulc_posterior} and
-\code{n_cells}, one row per pair of classes that occurs. Cells missing from either map are
+\code{n_cells}, one row per pair of classes that occurs. Cells missing from either period are
 ignored. Use \code{\link[data.table:dcast]{data.table::dcast()}} for the matrix form.
 }
 \description{
 Counts the cells by their land use class in one period and in another: the transition
 matrix, in long form. Each period is read from its own run, through that run's lineage, so
 the same call gives observed change (both periods from one run), simulated change (a
-simulated run from its initial period), or agreement between an observed and a simulated
-map of the same period (two runs, one period).
+simulated run from its initial period), or agreement between observed and simulated land
+use of the same period (two runs, one period).
 }

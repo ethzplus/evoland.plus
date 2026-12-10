@@ -14,8 +14,8 @@ synthetic_landscape(
 )
 }
 \arguments{
-\item{n_periods}{Integer, the number of maps: the initial map and \code{n_periods - 1} steps of
-the process.}
+\item{n_periods}{Integer, the number of periods: the initial land use and \code{n_periods - 1}
+steps of the process.}
 
 \item{n_cells}{Integer, cells per side of the square grid.}
 
@@ -41,13 +41,13 @@ noise, the change has a signal a model can learn, and the process that generated
 known.
 
 There are four classes: 1 forest, 2 arable land, 3 urban areas, 4 a lake that never
-changes. Two latent drivers shape both the initial map and its change:
+changes. Two latent drivers shape both the initial land use and its change:
 \itemize{
 \item \code{accessibility}, high towards the west and south, plus a smooth random field;
 \item \code{site_quality}, high towards the north and east, plus a smooth random field.
 }
 
-In the initial map, urban land clusters where accessibility is high, the lake sits in a
+In the initial land use, urban land clusters where accessibility is high, the lake sits in a
 random patch, arable land takes the better sites and forest the rest. Each later
 period applies four transitions, whose per-period probabilities depend on the drivers and
 on the share of each class in the 5 x 5 cell neighbourhood:\tabular{ll}{

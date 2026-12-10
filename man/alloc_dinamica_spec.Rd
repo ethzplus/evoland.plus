@@ -20,8 +20,8 @@ An allocator specification for \code{\link[=allocate]{allocate()}}.
 \description{
 Allocation with \href{https://dinamicaego.com/}{Dinamica EGO}'s expander and patcher
 (\code{AllocateTransitions}), run as an external program, see the \code{install-dinamica} vignette.
-Each period's inputs are written to a working directory: the anterior map, one probability
-map per viable transition (the adjusted potentials), the transition rates, and the
+Each period's inputs are written to a working directory: the anterior land use, one
+probability raster per viable transition (the adjusted potentials), the transition rates, and the
 expansion and patcher tables from \code{alloc_params_t} (\code{frac_expander}, \code{mean_patch_size},
 \code{patch_size_variance}, \code{patch_isometry}).
 
