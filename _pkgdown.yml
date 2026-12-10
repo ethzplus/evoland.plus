@@ -63,6 +63,7 @@ reference:
     contents:
       - trans_rates_t
       - trans_rates_solver
+      - trans_rate_lp
       - alloc_params_t
       - trans_pot_v
       - allocate
@@ -84,5 +85,6 @@ reference:
     contents:
       - evoland_db
       - ducklake_db
+      - as_ducklake_db_t
       - runs_t
       - reporting_t

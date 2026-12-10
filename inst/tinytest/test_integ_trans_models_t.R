@@ -406,7 +406,7 @@ demand_rates <- derive_trans_rates_t(
   targets = data.table::data.table(id_lulc = 1:4, area = c(270, 447, 165, 18))
 )
 expect_true(is.list(attr(demand_rates, "diagnostics")))
-expect_silent(db$trans_rates_t <- demand_rates)
+expect_message(db$trans_rates_t <- demand_rates, "'diagnostics' is not atomic")
 committed_rates <- db$trans_rates_t
 expect_null(attr(committed_rates, "diagnostics"))
 expect_equal(committed_rates, demand_rates, check.attributes = FALSE)

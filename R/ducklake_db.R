@@ -440,9 +440,8 @@ ducklake_db <- R6::R6Class(
     #' purpose is read from `x`'s attributes, and otherwise from the metadata the
     #' target table carries -- so a character `x` inherits the target's specs,
     #' and a table first created from one has none.
-    #' @param x If data.table, the data to commit; its attributes, as set by the `as_*_t()`
-    #' constructors, define the key, partition and map columns. If character,
-    #' treated as an in-DuckDB-memory table or view name.
+    #' @param x If data.table, the data to commit; use [as_ducklake_db_t] for setting
+    #' constraints. If character, treated as an in-DuckDB-memory table or view name.
     #' @param table_name Target table name to commit to.
     #' @param method Character, one of "overwrite", "append", "upsert" (upsert being an
     #' update for existing rows, and insert for new rows). "overwrite" replaces the table's
@@ -1094,8 +1093,8 @@ ducklake_db <- R6::R6Class(
 
     # Merge the atomic attributes of `x` into the metadata a table already
     # carries. Existing metadata wins, because it cannot be safely overwritten
-    # by a partial commit. Non-atomic attributes are results that travel with the
-    # data, such as solver diagnostics, not metadata, and are dropped.
+    # by a partial commit. Non-atomic attributes, such as solver diagnostics, travel
+    # with the data but cannot be stored as metadata, so they are dropped with a message.
     resolve_metadata = function(x, existing = list()) {
       new_metadata <- attributes(x)
 
@@ -1113,7 +1112,12 @@ ducklake_db <- R6::R6Class(
         )
       )
 
-      out <- c(existing, new_metadata[names_to_add]) |> Filter(f = is.atomic)
+      out <- c(existing, new_metadata[names_to_add])
+
+      for (key in names(out)[!vapply(out, is.atomic, logical(1))]) {
+        message("Attribute '", key, "' is not atomic and is not stored")
+      }
+      out <- Filter(is.atomic, out)
 
       if (inherits(x, "ducklake_db_t")) {
         out[["ducklake_db_t_class"]] <- class(x)[1L]

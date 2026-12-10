@@ -6,9 +6,13 @@
 #' @name ducklake_db_utils
 NULL
 
-#' @describeIn ducklake_db_utils Coerce to ducklake_db_t subclass. It coerces an object to a
-#' data.table and adds attributes that [ducklake_db] relies on for database-like
-#' operations. See the paramaters for details.
+#' Coerce to a table that ducklake_db can commit
+#'
+#' Coerces an object to a data.table, by reference, and adds the attributes that
+#' [ducklake_db] reads when committing it: which columns are keys, map columns and partition
+#' columns. Use it to commit a table that has no `as_*_t()` constructor.
+#'
+#' @param x A data.frame or list coercible to a data.table
 #' @param class_name Optional class name to prepend before "ducklake_db_t". Used
 #'        to create more specific subclasses.
 #' @param key_cols Optional character vector. Used for data.table's [data.table::setkey]
@@ -25,6 +29,8 @@ NULL
 #'        MAP type, used to store named unnested lists from R.
 #' @param partition_cols Optional character vector. Used to specify columns for
 #'        hive style partitioning of the data files.
+#' @return `x` as a data.table of class `c(class_name, "ducklake_db_t")`
+#' @export
 as_ducklake_db_t <- function(
   x,
   class_name = character(),
@@ -55,27 +61,8 @@ as_ducklake_db_t <- function(
 
 #' @export
 validate.ducklake_db_t <- function(x, ...) {
-  attrs_to_check <- setdiff(
-    names(attributes(x)),
-    c(
-      # data.table internal attrs, not committed to the table metadata
-      "names",
-      "row.names",
-      "class",
-      ".internal.selfref",
-      "index"
-    )
-  )
-
   stopifnot(
     "needs to be a data.table" = inherits(x, "data.table"),
-    "all attributes need to be atomic" = all(
-      vapply(
-        attrs_to_check,
-        function(y) is.atomic(attr(x, y)),
-        logical(1)
-      )
-    ),
     "key_cols, alternate_key_cols, map_cols, and partition_cols must be present" = all(
       c(
         attr(x, "key_cols"),
