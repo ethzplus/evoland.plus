@@ -223,7 +223,6 @@ The CRS and grid geometry are stored as table metadata: `epsg`, the bounding box
 
 Every other spatial table refers to `id_coord` instead of carrying coordinates, so data are stored in long format, one row per coordinate point.
 To turn a slice of `lulc_data_t`, `pred_data_t` or `trans_pot_t` back into a raster, `terra::rast(x, coords = db$coords_t)` lays it out on a template built from the grid metadata.
-Other tables join the coordinates and use terra's `rast(type = "xyz")`, which needs a regular grid.
 
 ### `periods_t`
 
@@ -379,15 +378,13 @@ Including or excluding a transition is relevant for the path along which a certa
 
 ### `trans_preds_t`
 
-An m to n relation listing the predictors each transition's model may use.
-`derive_trans_preds_t()` without a filter derives its initial state, the cartesian product of predictors and viable transitions, all selected.
-Feature selection then prunes it: with a `filter`, `derive_trans_preds_t()` scores the selected transition-predictor pairs with an [mlr3filters](https://mlr3filters.mlr-org.com) filter, the caller sets `is_selected` from the score, and the scored table is upserted.
-Repeating this with different filters prunes the selection step by step, e.g. a cheap correlation filter first and an importance-based one on what remains.
+An m to n relation listing the predictors each transition's model may use, aka the feature selection.
+`derive_trans_preds_t()` without a filter returns the cartesian product of predictors and viable transitions marked as selected.
+When calling `derive_trans_preds_t()` with a `filter` argument (see [mlr3filters](https://mlr3filters.mlr-org.com)), each previously selected predictor is scored.
+The caller can then determine an elimination threshold based on the obtained filter scores, setting `is_selected=FALSE` for predictors below the cutoff.
+By repeating this scoring/elimination step, different filters can be applied in series to prunes the selection step by step, e.g. a cheap correlation filter first and an importance-based one on what remains.
+By making the selection an explicit field instead of simply dropping the `id_trans x id_pred` relation from the table, we i) handle run inheritance cleanly, and ii) retain the filter scores for later reporting purposes.
 
-Pruning flips `is_selected` rather than deleting rows, for two reasons.
-A run inherits each pair from its closest ancestor that holds it, so a child run can only drop an inherited predictor by holding the pair with `is_selected = FALSE`; a missing row would let the ancestor's show through.
-And the scores each filter writes, in a column named after the filter, stay next to the decision they informed.
-These score columns are added to the table as they are first written and are not part of the schema readers rely on; readers use only the selected pairs.
 
 <!-- BEGIN GENERATED COLUMNS trans_preds_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
 | uniqueness | colname     | type | description                                            |
