@@ -3,32 +3,30 @@
 \name{trans_meta_t}
 \alias{trans_meta_t}
 \alias{as_trans_meta_t}
-\alias{create_trans_meta_t}
+\alias{derive_trans_meta_t}
 \alias{print.trans_meta_t}
 \alias{trans_meta_v}
 \title{Create Transition Metadata Table}
 \usage{
 as_trans_meta_t(x)
 
-create_trans_meta_t(db, id_run = 0L)
+derive_trans_meta_t(db, id_run = 0L)
 
 \method{print}{trans_meta_t}(x, nrow = 10, ...)
 
-trans_meta_v(self, id_run = 0L)
+trans_meta_v(db, id_run = 0L)
 }
 \arguments{
 \item{x}{A list or data.frame coercible to a trans_meta_t object.}
 
 \item{db}{An \link{evoland_db} instance}
 
-\item{id_run}{Integer, the run whose land use data (\code{create_trans_meta_t()}) or viability
+\item{id_run}{Integer, the run whose land use data (\code{derive_trans_meta_t()}) or viability
 overrides (\code{trans_meta_v()}) are read, through its lineage}
 
 \item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
-
-\item{self}{An \link{evoland_db} instance}
 }
 \value{
 A data.table of class "trans_meta_t" with columns:
@@ -46,14 +44,14 @@ Creates a trans_meta_t table based on observed land use transitions in the
 LULC data: one row per observed transition type, with how often it was observed.
 The table is the same for all runs: \code{id_trans} identifies a pair of anterior and
 posterior classes in every run. Whether a transition is viable for modelling is
-stored per run in \link{trans_viability_t}; \code{db$trans_meta_v(id_run)} returns this table
+stored per run in \link{trans_viability_t}; \code{trans_meta_v(db, id_run)} returns this table
 with the viability resolved for a run, in a column \code{is_viable}.
 }
 \details{
 The usual workflow derives both tables from the observed transitions:
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{db$trans_meta_t <- create_trans_meta_t(db)
-db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{db$trans_meta_t <- derive_trans_meta_t(db)
+db$trans_viability_t <- derive_trans_viability_t(db, min_cardinality_abs = 5L)
 }\if{html}{\out{</div>}}
 }
 \section{Methods (by generic)}{
@@ -63,8 +61,8 @@ db$trans_viability_t <- create_trans_viability_t(db, min_cardinality_abs = 5L)
 }}
 \section{Functions}{
 \itemize{
-\item \code{create_trans_meta_t()}: Calculate the transition metadata from the transitions observed
-in the land use data of a run (\code{db$trans_v(id_run)}). \code{id_trans} numbers the transitions in
+\item \code{derive_trans_meta_t()}: Calculate the transition metadata from the transitions observed
+in the land use data of a run (\code{trans_v(db, id_run)}). \code{id_trans} numbers the transitions in
 the order of their classes.
 
 \item \code{trans_meta_v()}: The transition metadata with \code{is_viable} resolved for a run,

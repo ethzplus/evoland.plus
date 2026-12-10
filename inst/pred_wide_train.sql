@@ -6,7 +6,7 @@ Assumes that the read expressions return a single run.
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
 - {id_trans}
-- {id_pred*}
+- {id_pred*}: the predictors stored in pred_data_t, not the neighbor predictors
 - {id_period_anterior_filter}: SQL condition on id_period, `true` to train on all periods
 Columns:
 - {pred_cols*}: the pivoted column names, `id_pred_<n>` for each of `id_pred`

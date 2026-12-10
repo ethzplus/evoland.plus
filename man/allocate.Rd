@@ -13,7 +13,6 @@ allocate(
   select_maximize,
   id_run = 0L,
   force_predict = FALSE,
-  update_neighbors = TRUE,
   checkpoint = FALSE,
   compute = "default"
 )
@@ -41,19 +40,14 @@ model for prediction, see \code{\link[=predict_trans_pot]{predict_trans_pot()}}.
 
 \item{select_maximize}{Logical; maximize (\code{TRUE}) or minimize (\code{FALSE}) \code{select_score}.}
 
-\item{id_run}{Integer vector of distinct runs to allocate. Each reads its anterior map,
-demand and allocation parameters through its lineage, and its allocated maps are written
-under it. For \code{allocate_one_period()}, several runs must share their ancestor
+\item{id_run}{Integer vector of distinct runs to allocate. Each reads its anterior land
+use, demand and allocation parameters through its lineage, and its allocated land use is
+written under it. For \code{allocate_one_period()}, several runs must share their ancestor
 \code{potentials_ancestor} generations up, and are all allocated on the context read under that
 ancestor: their own rates and allocation parameters are not read.}
 
 \item{force_predict}{Logical; if \code{TRUE}, predict the transition potentials even if
 \code{trans_pot_t} already holds them for that run and the period.}
-
-\item{update_neighbors}{Logical; whether to recompute the neighbor predictors after the last
-period (default \code{TRUE}). Intermediate periods are always updated, since the next period's
-prediction reads them. Set \code{FALSE} when nothing is allocated onwards from the last period,
-e.g. for single-period ensembles.}
 
 \item{checkpoint}{Logical; if \code{TRUE}, run the database's \verb{$checkpoint()} once, after the
 last period (default \code{FALSE}). Every allocated period adds a snapshot to the catalog,
@@ -77,33 +71,33 @@ makes sense if the parent's siblings share the same transition potentials too. \
 takes the parent's potentials where a run branches off, see Description.}
 }
 \value{
-\code{allocate()}: called for its side effects on \code{lulc_data_t} and \code{pred_data_t};
+\code{allocate()}: called for its side effects on \code{lulc_data_t} and \code{trans_pot_t};
 returns \code{NULL} invisibly. \code{allocate_one_period()}: an \link{lulc_data_t} with the posterior
-map of each run.
+land use of each run.
 }
 \description{
-\emph{Allocation} places the projected quantity of change on the map: for each period, it turns
-the land use at the start of the period (the \emph{anterior} map) into the land use at its end
-(the \emph{posterior} map), given the transition potentials and the demanded transition rates.
+\emph{Allocation} places the projected quantity of change in space: for each period, it turns
+the land use at the start of the period (the \emph{anterior} land use) into the land use at its
+end (the \emph{posterior} land use), given the transition potentials and the demanded transition
+rates.
 
 \code{allocate()} runs a contiguous sequence of periods for one or more runs. For each period it
 \enumerate{
 \item predicts the transition potentials if \code{trans_pot_t} does not hold them yet, see
 \code{\link[=predict_trans_pot]{predict_trans_pot()}};
-\item builds the allocation context: the anterior map, the allocation-ready potentials
-(\code{\link[=adjusted_trans_pot_v]{adjusted_trans_pot_v()}}), the viable transitions, the quantity of change per
+\item builds the allocation context: the anterior land use, the allocation-ready potentials
+(\code{\link[=trans_pot_v]{trans_pot_v()}}), the viable transitions, the quantity of change per
 transition and the allocation parameters;
-\item hands the context to the allocator, once per run, which returns the posterior map;
-\item commits the maps of all runs to \code{lulc_data_t}, together with the neighbor predictors the
-next period is predicted from, in one transaction.
+\item hands the context to the allocator, once per run, which returns the posterior land use;
+\item commits the land use of all runs to \code{lulc_data_t}, in which the neighbor predictors of the
+next period are counted, see \link{neighbor_predictors}.
 }
 
-\code{allocate_one_period()} runs steps 1-3 for one period and returns the maps without
-committing them. Use it to write your own loop: edit \code{trans_pot_t} between prediction and
+\code{allocate_one_period()} runs steps 1-3 for one period and returns the land use without
+committing it. Use it to write your own loop: edit \code{trans_pot_t} between prediction and
 allocation (e.g. theory-driven shifts in potential due to policy interventions), edit the
-allocated map afterwards, or draw an ensemble of single-period realisations. Commit the map
-with \code{db$commit(x, "lulc_data_t", method = "upsert")} and, if a later period follows, run
-\code{db$upsert_new_neighbors(id_period_post)}.
+allocated land use afterwards, or draw an ensemble of single-period realisations. Commit it
+with \code{db$commit(x, "lulc_data_t", method = "upsert")}.
 
 The allocator is one of \code{\link[=alloc_clumpy_spec]{alloc_clumpy_spec()}} (stochastic, unbiased; the default),
 \code{\link[=alloc_greedy_spec]{alloc_greedy_spec()}} (deterministic rank-and-fill) or \code{\link[=alloc_dinamica_spec]{alloc_dinamica_spec()}} (Dinamica
@@ -118,28 +112,28 @@ that branch off one another. It reads two columns of \link{runs_t}:
 periods of \code{id_periods} from this one on, and reads the earlier ones from its lineage.
 Without it, the run allocates every period of \code{id_periods}.
 \item \code{rng_seed}: before allocating a period, R's default random number generator is seeded
-with \code{rng_seed + id_period}, so that a run's maps replay whichever runs it is allocated
+with \code{rng_seed + id_period}, so that a run's land use replays whichever runs it is allocated
 with, and on whichever process.
 Runs without a seed draw from the caller's generator. Seeding does not change the state
 of the caller's generator.
 }
 
 Periods are allocated one after the other, and each for all runs that have reached it, so
-that a branch finds the maps of the run it branches off. In the period it branches off, a
+that a branch finds the land use of the run it branches off. In the period it branches off, a
 run allocates on its parent's transition potentials, unless it holds its own: predictors
-before that period, the anterior map, potentials or overrides of which transitions are
+before that period, the anterior land use, potentials or overrides of which transitions are
 viable (\link{trans_viability_t}). Branches that also hold no
 rates or allocation parameters of their own share their parent's allocation context: it is
 built once, and each of them allocated on it in turn. The runs of a period are spread over
-the mirai daemons of \code{compute}, see \code{\link[=map_evoland]{map_evoland()}}, and their maps committed once all are
+the mirai daemons of \code{compute}, see \code{\link[=map_evoland]{map_evoland()}}, and their land use committed once all are
 done; transition potentials are predicted beforehand, on the calling process.
 
 The demanded quantity of change is the same for every allocator: for each transition viable
 in the run (see \link{trans_viability_t}), \code{round(rate * n_anterior)} cells, where \code{rate} is the
 transition's rate in \code{trans_rates_t} for the posterior period and \code{n_anterior} the number of
-cells of its anterior class in the anterior map. Transitions without a rate change no cells. How closely the allocated map meets
-the demand depends on the allocator: the greedy allocator meets it exactly where enough
-candidate cells exist, CLUMPY's uSAM on average and its uPAM to within a patch, see
-\code{\link[=alloc_clumpy_spec]{alloc_clumpy_spec()}}.
+cells of its anterior class in the anterior land use. Transitions without a rate change no
+cells. How closely the allocated land use meets the demand depends on the allocator: the
+greedy allocator meets it exactly where enough candidate cells exist, CLUMPY's uSAM on
+average and its uPAM to within a patch, see \code{\link[=alloc_clumpy_spec]{alloc_clumpy_spec()}}.
 }
 

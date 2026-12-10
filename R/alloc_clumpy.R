@@ -5,7 +5,7 @@
 #' Mazy & Longaretti (2023), reimplemented in C++ from [CLUMPY](https://github.com/mmyrte/clumpy).
 #' Each allocation is one random realisation: over many realisations, e.g. runs that differ only
 #' in their seed, every cell changes as often as its transition potential prescribes. A single
-#' realisation is one plausible map, not the most likely one; [alloc_greedy_spec()] puts change
+#' realisation is one plausible land use, not the most likely one; [alloc_greedy_spec()] puts change
 #' on the highest potentials instead.
 #'
 #' @details
@@ -43,7 +43,7 @@
 #' - "the transition probabilities of N cell draws summed above 1" (uSAM): for these cells, the
 #'   potentials of the transitions from their class sum to more than 1. They were scaled to sum
 #'   to 1, so these transitions change fewer cells than their potentials prescribe. Check the
-#'   rates and the potentials, see [adjusted_trans_pot_v()].
+#'   rates and the potentials, see [trans_pot_v()].
 #' - "uPAM: up to N cells of expected change moved to cells of other potentials": the cells
 #'   where this change was expected had all changed already or were blocked by patches that
 #'   failed, so it was placed on the other cells of the transition, in proportion to their
@@ -77,8 +77,8 @@
 #'   the cells left. All values are unbiased; the fewer patches share an update, the closer a
 #'   single realisation comes to the potentials in every range of potential, at the cost of more
 #'   passes over the cells. `0` (default) grows as many patches per update as 1 % of the cells of
-#'   the anterior class, so that large maps take few passes; `1` updates after every patch, the
-#'   slowest; a negative value grows all patches drawn in one pass, the fastest. Ignored for
+#'   the anterior class, so that large landscapes take few passes; `1` updates after every patch,
+#'   the slowest; a negative value grows all patches drawn in one pass, the fastest. Ignored for
 #'   uSAM.
 #' @param default_elongation Numeric in \[0, 1\]; the elongation of the patches of transitions
 #'   whose `patch_elongation` is missing (0 compact, 1 linear). Ignored for uSAM.

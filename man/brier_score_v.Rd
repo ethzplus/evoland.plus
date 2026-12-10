@@ -2,10 +2,10 @@
 % Please edit documentation in R/validation.R
 \name{brier_score_v}
 \alias{brier_score_v}
-\title{Brier score of ensembles of simulated maps}
+\title{Brier score of ensembles of simulated land use}
 \usage{
 brier_score_v(
-  self,
+  db,
   id_period_anterior,
   id_period_post,
   id_run_reference,
@@ -16,13 +16,13 @@ brier_score_v(
 )
 }
 \arguments{
-\item{self}{An \link{evoland_db} instance}
+\item{db}{An \link{evoland_db} instance}
 
-\item{id_period_anterior}{Integer, period of the initial map}
+\item{id_period_anterior}{Integer, period of the initial LULC data}
 
-\item{id_period_post}{Integer, period of the observed and simulated maps}
+\item{id_period_post}{Integer, period of the observed and simulated LULC data}
 
-\item{id_run_reference}{Integer, run holding the initial and observed maps}
+\item{id_run_reference}{Integer, run holding the initial and observed LULC data}
 
 \item{ensembles}{Named list of integer vectors, the runs of each ensemble, each listed once;
 or an integer vector for a single ensemble. Unnamed ensembles are numbered.}
@@ -46,9 +46,9 @@ A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per
 forecast is perfect and no forecast can improve on it.
 }
 \description{
-Scores ensembles of simulated maps as probabilistic forecasts of the observed map. The
-figure of merit (\code{\link[=figure_of_merit_v]{figure_of_merit_v()}}) scores one map at a time and rewards allocators that
-concentrate change on the most probable cells; an ensemble of realisations of a stochastic
+Scores ensembles of simulated land use as probabilistic forecasts of the observed land use.
+The figure of merit (\code{\link[=figure_of_merit_v]{figure_of_merit_v()}}) scores one run at a time and rewards allocators
+that concentrate change on the most probable cells; an ensemble of realisations of a stochastic
 allocator is better judged by how well the share of its realisations that put a cell in a
 class forecasts where change happens.
 
@@ -56,7 +56,7 @@ For each ensemble of \code{m} runs and each scored cell, the forecast probabilit
 the share of the runs that put the cell in \code{k}. The multi-category \strong{Brier score} (Brier
 1950) is the squared distance between that forecast and the observed class as a one-hot
 vector, summed over the classes and averaged over the cells. It ranges from 0 to 2; a single
-map scores 0 on a correct cell and 2 on any miss, false alarm or wrong hit.
+run scores 0 on a correct cell and 2 on any miss, false alarm or wrong hit.
 
 With few members, the forecast probabilities are coarse, which costs an ensemble for its
 size rather than its skill. The \strong{fair Brier score} (Ferro 2014) subtracts that expected
@@ -71,11 +71,11 @@ uniform forecast (Murphy 1988): each cell of an anterior class forecasts the obs
 of that class's transitions, the cell-wise expectation of placing the observed quantity of
 each transition at random within its class, as \code{figure_of_merit_null} does.
 
-Every run of an ensemble must hold a map of its own for \code{id_period_post}, covering every
+Every run of an ensemble must hold LULC data of its own for \code{id_period_post}, covering every
 scored cell; a run that does not is an error. The members are read from their own rows of
 \link{lulc_data_t} and not through their lineage, through which a run that was never allocated
-would read the observed map and score as perfect. The reference run's maps are read through
-its lineage.
+would read the observed land use and score as perfect. The reference run's land use is read
+through its lineage.
 }
 \references{
 Brier, G. W. (1950). Verification of forecasts expressed in terms of probability. Monthly
@@ -88,4 +88,3 @@ Murphy, A. H. (1988). Skill scores based on the mean square error and their rela
 the correlation coefficient. Monthly Weather Review, 116(12), 2417-2424.
 https://doi.org/10.1175/1520-0493(1988)116<2417:SSBOTM>2.0.CO;2
 }
-\keyword{internal}

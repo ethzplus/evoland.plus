@@ -3,24 +3,21 @@
 \name{lulc_meta_t}
 \alias{lulc_meta_t}
 \alias{as_lulc_meta_t}
-\alias{create_lulc_meta_t}
 \alias{print.lulc_meta_t}
 \title{Create LULC Metadata Table}
 \usage{
-as_lulc_meta_t(x)
-
-create_lulc_meta_t(lulc_class_spec)
+as_lulc_meta_t(x, ...)
 
 \method{print}{lulc_meta_t}(x, nrow = 10, ...)
 }
 \arguments{
-\item{x}{List-like coercible to \code{lulc_meta_t} via \code{\link[data.table:as.data.table]{data.table::as.data.table()}}}
-
-\item{lulc_class_spec}{A named list of land use class specifications, see examples}
-
-\item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
+\item{x}{A table of land use classes, or anything \code{\link[data.table:as.data.table]{data.table::as.data.table()}} turns
+into one; or a named list of land use class specifications, each a list, numbered in
+their order, see examples.}
 
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
+
+\item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
 }
 \value{
 A data.table of class "lulc_meta_t" with columns:
@@ -41,13 +38,8 @@ metadata describe the characteristics of land use classes.
 \item \code{print(lulc_meta_t)}: Print an lulc_meta_t object, passing params to data.table print
 
 }}
-\section{Functions}{
-\itemize{
-\item \code{create_lulc_meta_t()}: Creates a lulc_meta_t table from land use class specifications
-
-}}
 \examples{
-create_lulc_meta_t(list(
+as_lulc_meta_t(list(
   forest = list(
     pretty_name = "Dense Forest",
     description = "Mature, dense forest cover",

@@ -8,10 +8,10 @@ Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
 - {trans_condition}
 - {id_period_anterior}
-- {id_pred*}: the selected predictors of the transition(s)
+- {id_pred*}: the selected predictors of the transition(s) stored in pred_data_t, not the
+  neighbor predictors
 Columns:
-- {pred_cols*}: the pivoted column names, `id_pred_<n>` for every predictor of the
-  transition(s).
+- {pred_cols*}: the pivoted column names, `id_pred_<n>` for each of `id_pred`
 Data sources:
 - {trans_meta_read_expr}
 - {lulc_data_read_expr}

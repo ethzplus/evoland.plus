@@ -5,8 +5,7 @@
 \alias{as_alloc_params_t}
 \alias{print.alloc_params_t}
 \alias{isometry_from_elongation}
-\alias{compute_alloc_params_single}
-\alias{create_alloc_params_t}
+\alias{derive_alloc_params_t}
 \title{Create Allocation Parameters Table}
 \usage{
 as_alloc_params_t(x)
@@ -20,9 +19,7 @@ isometry_from_elongation(
   clamp = TRUE
 )
 
-compute_alloc_params_single(lulc_ant, lulc_post, id_lulc_ant, id_lulc_post)
-
-create_alloc_params_t(self, id_period_post = NULL, id_run = 0L)
+derive_alloc_params_t(db, id_period_post = NULL, id_run = 0L)
 }
 \arguments{
 \item{x}{A list or data.frame coercible to a data.table}
@@ -37,15 +34,7 @@ create_alloc_params_t(self, id_period_post = NULL, id_run = 0L)
 
 \item{clamp}{Logical, whether to clamp values outside the curve range to min/max or to return NA}
 
-\item{lulc_ant}{SpatRast with LULC data for the anterior (earlier) period}
-
-\item{lulc_post}{SpatRast with LULC data for the posterior (later) period}
-
-\item{id_lulc_ant}{Integer ID of the anterior LULC class}
-
-\item{id_lulc_post}{Integer ID of the posterior LULC class}
-
-\item{self}{\link{evoland_db} instance to query}
+\item{db}{An \link{evoland_db} instance}
 
 \item{id_period_post}{Optional integer vector of posterior period IDs; only the period
 pairs ending in these periods are estimated from, e.g. to hold out the last observed
@@ -66,16 +55,6 @@ A data.table of class "alloc_params_t" with columns:
 \item \code{frac_expander}: Fraction of transition cells adjacent to existing patches, in [0, 1]
 \item \code{frac_patcher}: Fraction of transition cells forming new patches, in [0, 1]
 }
-
-A named list with allocation parameters:
-\itemize{
-\item mean_patch_size: Mean area of patches (cell units)
-\item patch_size_variance: Variance of patch area (cell units)
-\item patch_elongation: Mean patch elongation (raw, range 0–1)
-\item patch_isometry: Dinamica isometry derived from elongation
-\item frac_expander: Fraction of transition cells adjacent to old patches in [0, 1]
-\item frac_patcher: Fraction of transition cells forming new patches in [0, 1]
-}
 }
 \description{
 Creates an alloc_params_t table for storing allocation parameters for each
@@ -92,14 +71,10 @@ structure for storing allocation parameters.
 \item \code{isometry_from_elongation()}: Map patch elongation to Dinamica "isometry" patcher
 parameter, c.f. fig. 3.10 in Mazy, 2022 https://theses.hal.science/tel-04382012v1
 
-\item \code{compute_alloc_params_single()}: Compute allocation parameters for a single transition and period pair.
-This is an internal function used by \code{create_alloc_params_t}.
-
-\item \code{create_alloc_params_t()}: Estimate allocation parameters for each viable transition from
+\item \code{derive_alloc_params_t()}: Estimate allocation parameters for each viable transition from
 the observed periods, averaged across period pairs, and return them for \code{id_run}.
 Only the best estimate is returned: how to perturb it, e.g. to probe the sensitivity of an
 allocation to patch geometry, is left to the caller, who writes the perturbed sets onto
 runs of their own.
 
 }}
-\keyword{internal}

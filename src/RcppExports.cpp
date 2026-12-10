@@ -122,19 +122,16 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// distance_neighbors_chunked_cpp
-double distance_neighbors_chunked_cpp(DataFrame coords_t, double max_distance, NumericVector breaks, double chunk_rows, Function callback, bool quiet);
-RcppExport SEXP _evoland_plus_distance_neighbors_chunked_cpp(SEXP coords_tSEXP, SEXP max_distanceSEXP, SEXP breaksSEXP, SEXP chunk_rowsSEXP, SEXP callbackSEXP, SEXP quietSEXP) {
+// neighbor_counts_cpp
+List neighbor_counts_cpp(DataFrame points, DataFrame origins, DataFrame relations);
+RcppExport SEXP _evoland_plus_neighbor_counts_cpp(SEXP pointsSEXP, SEXP originsSEXP, SEXP relationsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< DataFrame >::type coords_t(coords_tSEXP);
-    Rcpp::traits::input_parameter< double >::type max_distance(max_distanceSEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type breaks(breaksSEXP);
-    Rcpp::traits::input_parameter< double >::type chunk_rows(chunk_rowsSEXP);
-    Rcpp::traits::input_parameter< Function >::type callback(callbackSEXP);
-    Rcpp::traits::input_parameter< bool >::type quiet(quietSEXP);
-    rcpp_result_gen = Rcpp::wrap(distance_neighbors_chunked_cpp(coords_t, max_distance, breaks, chunk_rows, callback, quiet));
+    Rcpp::traits::input_parameter< DataFrame >::type points(pointsSEXP);
+    Rcpp::traits::input_parameter< DataFrame >::type origins(originsSEXP);
+    Rcpp::traits::input_parameter< DataFrame >::type relations(relationsSEXP);
+    rcpp_result_gen = Rcpp::wrap(neighbor_counts_cpp(points, origins, relations));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -160,7 +157,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_evoland_plus_grow_patch_cpp", (DL_FUNC) &_evoland_plus_grow_patch_cpp, 12},
     {"_evoland_plus_urn_bins_cpp", (DL_FUNC) &_evoland_plus_urn_bins_cpp, 10},
     {"_evoland_plus_greedy_fill_cpp", (DL_FUNC) &_evoland_plus_greedy_fill_cpp, 4},
-    {"_evoland_plus_distance_neighbors_chunked_cpp", (DL_FUNC) &_evoland_plus_distance_neighbors_chunked_cpp, 6},
+    {"_evoland_plus_neighbor_counts_cpp", (DL_FUNC) &_evoland_plus_neighbor_counts_cpp, 3},
     {"_evoland_plus_calculate_class_stats_cpp", (DL_FUNC) &_evoland_plus_calculate_class_stats_cpp, 3},
     {NULL, NULL, 0}
 };

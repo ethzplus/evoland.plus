@@ -18,26 +18,64 @@ COORDS_T <- table_spec(
 #' boundaries) or with arbitrary distribution (e.g. square, hexagonal, voronoi, polygon
 #' tesselations).
 #'
-#' @param x A table that can be coerced to a valid `coords_t` object.
-#' @param epsg An integerish scalar representing an EPSG CRS code
-#' @param extent A [terra::SpatExtent] object describing the extent of a desired
-#'               `coords_t`
-#' @param resolution A numeric scalar, describing the required resolution of your
-#' `coords_t` object. The unit is that of the epsg.
+#' `as_coords_t()` casts and validates a table. For a [terra::SpatRaster] with an EPSG CRS,
+#' it returns one coordinate point per cell, numbered row by row from the top left; the
+#' raster's values are ignored.
+#'
+#' @param x A table that can be coerced to a valid `coords_t` object, or a
+#'   [terra::SpatRaster] whose cell centres become the coordinate points.
+#' @param ... Passed on to methods.
 #'
 #' @name coords_t
+#' @aliases coords_t-class
 #' @include ducklake_db_utils.R
 NULL
 
-#' @describeIn coords_t Cast and validate as coords_t
+#' @rdname coords_t
 #' @eval table_spec_rd(COORDS_T)
+#' @examples
+#' # a square grid of 100 m cells
+#' terra::rast(
+#'   terra::ext(2697000, 2698000, 1252000, 1253000),
+#'   resolution = 100,
+#'   crs = "EPSG:2056"
+#' ) |>
+#'   as_coords_t()
 #' @export
-as_coords_t <- function(x) {
-  as_table_t(x, COORDS_T)
+as_coords_t <- function(x, ...) {
+  UseMethod("as_coords_t")
 }
 
 #' @export
-#' @describeIn coords_t Print a coords_t object, passing params to data.table print
+as_coords_t.default <- function(x, ...) {
+  as_table_t(x, COORDS_T)
+}
+
+#' @rdname coords_t
+#' @export
+as_coords_t.SpatRaster <- function(x, ...) {
+  epsg <- as.integer(terra::crs(x, describe = TRUE)[["code"]])
+  stopifnot("the raster's CRS must have an EPSG code" = !is.na(epsg))
+  extent <- terra::ext(x)
+  cell_centres <- terra::crds(x, na.rm = FALSE)
+
+  data.table::data.table(
+    id_coord = seq_len(nrow(cell_centres)),
+    lon = cell_centres[, "x"],
+    lat = cell_centres[, "y"]
+  ) |>
+    # the grid's description, read by the conversions to and from terra
+    data.table::setattr("epsg", epsg) |>
+    data.table::setattr("xmin", extent$xmin[[1]]) |>
+    data.table::setattr("xmax", extent$xmax[[1]]) |>
+    data.table::setattr("ymin", extent$ymin[[1]]) |>
+    data.table::setattr("ymax", extent$ymax[[1]]) |>
+    data.table::setattr("resolution", terra::res(x)[1]) |>
+    as_coords_t()
+}
+
+#' @export
+#' @rdname coords_t
 #' @param nrow see [data.table::print.data.table]
 #' @param ... passed to [data.table::print.data.table]
 print.coords_t <- function(x, nrow = 10, ...) {
@@ -52,43 +90,4 @@ print.coords_t <- function(x, nrow = 10, ...) {
   }
   NextMethod(nrow = nrow, ...)
   invisible(x)
-}
-
-#' @describeIn coords_t Create a set of square coordinates
-#' @export
-create_coords_t_square <- function(epsg, extent, resolution, ...) {
-  stopifnot(
-    "epsg must be scalar integerish" = is_scalar_integerish(epsg),
-    "resolution must be a single number" = is_scalar_numeric(resolution)
-  )
-  if (!inherits(extent, "SpatExtent")) {
-    stop("extent must be a terra SpatExtent object")
-  }
-  if (length(list(...)) > 0) {
-    stop("Cannot handle additional arguments")
-  }
-
-  base_grid_rast <- terra::rast(
-    x = extent,
-    crs = paste0("epsg:", epsg),
-    resolution = resolution
-  )
-
-  base_grid_dt <-
-    base_grid_rast |>
-    terra::crds(na.rm = FALSE) |>
-    data.table::as.data.table()
-  names(base_grid_dt) <- c("lon", "lat")
-
-  data.table::set(base_grid_dt, j = "id_coord", value = seq_len(nrow(base_grid_dt)))
-
-  # TODO make this part of constructor
-  data.table::setattr(base_grid_dt, "epsg", epsg)
-  data.table::setattr(base_grid_dt, "xmin", as.numeric(extent$xmin))
-  data.table::setattr(base_grid_dt, "xmax", as.numeric(extent$xmax))
-  data.table::setattr(base_grid_dt, "ymin", as.numeric(extent$ymin))
-  data.table::setattr(base_grid_dt, "ymax", as.numeric(extent$ymax))
-  data.table::setattr(base_grid_dt, "resolution", resolution)
-
-  as_coords_t(base_grid_dt)
 }

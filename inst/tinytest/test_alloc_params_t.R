@@ -1,6 +1,6 @@
 library(tinytest)
 
-# Test create_alloc_params_t with simple synthetic rasters
+# Test derive_alloc_params_t with simple synthetic rasters
 # Create simple test rasters
 # 5x5 grid with a simple transition pattern
 lulc_ant <- terra::rast(

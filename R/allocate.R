@@ -1,27 +1,27 @@
 #' Allocate land use change
 #'
 #' @description
-#' *Allocation* places the projected quantity of change on the map: for each period, it turns
-#' the land use at the start of the period (the *anterior* map) into the land use at its end
-#' (the *posterior* map), given the transition potentials and the demanded transition rates.
+#' *Allocation* places the projected quantity of change in space: for each period, it turns
+#' the land use at the start of the period (the *anterior* land use) into the land use at its
+#' end (the *posterior* land use), given the transition potentials and the demanded transition
+#' rates.
 #'
 #' `allocate()` runs a contiguous sequence of periods for one or more runs. For each period it
 #'
 #' 1. predicts the transition potentials if `trans_pot_t` does not hold them yet, see
 #'    [predict_trans_pot()];
-#' 2. builds the allocation context: the anterior map, the allocation-ready potentials
-#'    ([adjusted_trans_pot_v()]), the viable transitions, the quantity of change per
+#' 2. builds the allocation context: the anterior land use, the allocation-ready potentials
+#'    ([trans_pot_v()]), the viable transitions, the quantity of change per
 #'    transition and the allocation parameters;
-#' 3. hands the context to the allocator, once per run, which returns the posterior map;
-#' 4. commits the maps of all runs to `lulc_data_t`, together with the neighbor predictors the
-#'    next period is predicted from, in one transaction.
+#' 3. hands the context to the allocator, once per run, which returns the posterior land use;
+#' 4. commits the land use of all runs to `lulc_data_t`, in which the neighbor predictors of the
+#'    next period are counted, see [neighbor_predictors].
 #'
-#' `allocate_one_period()` runs steps 1-3 for one period and returns the maps without
-#' committing them. Use it to write your own loop: edit `trans_pot_t` between prediction and
+#' `allocate_one_period()` runs steps 1-3 for one period and returns the land use without
+#' committing it. Use it to write your own loop: edit `trans_pot_t` between prediction and
 #' allocation (e.g. theory-driven shifts in potential due to policy interventions), edit the
-#' allocated map afterwards, or draw an ensemble of single-period realisations. Commit the map
-#' with `db$commit(x, "lulc_data_t", method = "upsert")` and, if a later period follows, run
-#' `db$upsert_new_neighbors(id_period_post)`.
+#' allocated land use afterwards, or draw an ensemble of single-period realisations. Commit it
+#' with `db$commit(x, "lulc_data_t", method = "upsert")`.
 #'
 #' The allocator is one of [alloc_clumpy_spec()] (stochastic, unbiased; the default),
 #' [alloc_greedy_spec()] (deterministic rank-and-fill) or [alloc_dinamica_spec()] (Dinamica
@@ -37,28 +37,28 @@
 #'   periods of `id_periods` from this one on, and reads the earlier ones from its lineage.
 #'   Without it, the run allocates every period of `id_periods`.
 #' - `rng_seed`: before allocating a period, R's default random number generator is seeded
-#'   with `rng_seed + id_period`, so that a run's maps replay whichever runs it is allocated
+#'   with `rng_seed + id_period`, so that a run's land use replays whichever runs it is allocated
 #'   with, and on whichever process.
 #'   Runs without a seed draw from the caller's generator. Seeding does not change the state
 #'   of the caller's generator.
 #'
 #' Periods are allocated one after the other, and each for all runs that have reached it, so
-#' that a branch finds the maps of the run it branches off. In the period it branches off, a
+#' that a branch finds the land use of the run it branches off. In the period it branches off, a
 #' run allocates on its parent's transition potentials, unless it holds its own: predictors
-#' before that period, the anterior map, potentials or overrides of which transitions are
+#' before that period, the anterior land use, potentials or overrides of which transitions are
 #' viable ([trans_viability_t]). Branches that also hold no
 #' rates or allocation parameters of their own share their parent's allocation context: it is
 #' built once, and each of them allocated on it in turn. The runs of a period are spread over
-#' the mirai daemons of `compute`, see [map_evoland()], and their maps committed once all are
+#' the mirai daemons of `compute`, see [map_evoland()], and their land use committed once all are
 #' done; transition potentials are predicted beforehand, on the calling process.
 #'
 #' The demanded quantity of change is the same for every allocator: for each transition viable
 #' in the run (see [trans_viability_t]), `round(rate * n_anterior)` cells, where `rate` is the
 #' transition's rate in `trans_rates_t` for the posterior period and `n_anterior` the number of
-#' cells of its anterior class in the anterior map. Transitions without a rate change no cells. How closely the allocated map meets
-#' the demand depends on the allocator: the greedy allocator meets it exactly where enough
-#' candidate cells exist, CLUMPY's uSAM on average and its uPAM to within a patch, see
-#' [alloc_clumpy_spec()].
+#' cells of its anterior class in the anterior land use. Transitions without a rate change no
+#' cells. How closely the allocated land use meets the demand depends on the allocator: the
+#' greedy allocator meets it exactly where enough candidate cells exist, CLUMPY's uSAM on
+#' average and its uPAM to within a patch, see [alloc_clumpy_spec()].
 #'
 #' @param db An [evoland_db] instance.
 #' @param id_periods Integer vector of contiguous posterior period IDs to simulate.
@@ -67,9 +67,9 @@
 #' @param select_score Character; mlr3 measure ID (e.g. `"classif.auc"`) used to select the
 #'   model for prediction, see [predict_trans_pot()].
 #' @param select_maximize Logical; maximize (`TRUE`) or minimize (`FALSE`) `select_score`.
-#' @param id_run Integer vector of distinct runs to allocate. Each reads its anterior map,
-#'   demand and allocation parameters through its lineage, and its allocated maps are written
-#'   under it. For `allocate_one_period()`, several runs must share their ancestor
+#' @param id_run Integer vector of distinct runs to allocate. Each reads its anterior land
+#'   use, demand and allocation parameters through its lineage, and its allocated land use is
+#'   written under it. For `allocate_one_period()`, several runs must share their ancestor
 #'   `potentials_ancestor` generations up, and are all allocated on the context read under that
 #'   ancestor: their own rates and allocation parameters are not read.
 #' @param potentials_ancestor Integer; how many generations up the lineage of `id_run` to
@@ -80,10 +80,6 @@
 #'   takes the parent's potentials where a run branches off, see Description.
 #' @param force_predict Logical; if `TRUE`, predict the transition potentials even if
 #'   `trans_pot_t` already holds them for that run and the period.
-#' @param update_neighbors Logical; whether to recompute the neighbor predictors after the last
-#'   period (default `TRUE`). Intermediate periods are always updated, since the next period's
-#'   prediction reads them. Set `FALSE` when nothing is allocated onwards from the last period,
-#'   e.g. for single-period ensembles.
 #' @param checkpoint Logical; if `TRUE`, run the database's `$checkpoint()` once, after the
 #'   last period (default `FALSE`). Every allocated period adds a snapshot to the catalog,
 #'   and DuckLake neither expires snapshots nor merges small files on its own, so a study
@@ -95,9 +91,9 @@
 #' @param compute Name of the mirai compute profile to allocate the runs of a period on, see
 #'   [map_evoland()].
 #'
-#' @return `allocate()`: called for its side effects on `lulc_data_t` and `pred_data_t`;
+#' @return `allocate()`: called for its side effects on `lulc_data_t` and `trans_pot_t`;
 #'   returns `NULL` invisibly. `allocate_one_period()`: an [lulc_data_t] with the posterior
-#'   map of each run.
+#'   land use of each run.
 #'
 #' @name allocate
 #' @include evoland_db.R
@@ -113,7 +109,6 @@ allocate <- function(
   select_maximize,
   id_run = 0L,
   force_predict = FALSE,
-  update_neighbors = TRUE,
   checkpoint = FALSE,
   compute = "default"
 ) {
@@ -147,7 +142,8 @@ allocate <- function(
 
     # on the calling process, so that runs sharing potentials do not predict them twice
     for (potentials_run in unique(todo[["potentials_run"]])) {
-      db$predict_trans_pot(
+      predict_trans_pot(
+        db,
         id_period_post = id_period_post,
         select_score = select_score,
         select_maximize = select_maximize,
@@ -176,15 +172,7 @@ allocate <- function(
       data.table::rbindlist() |>
       as_lulc_data_t()
 
-    # the maps and the neighbor counts derived from them land together or not at all
-    db$transaction({
-      db$commit(posterior, "lulc_data_t", method = "upsert")
-      if (update_neighbors || id_period_post != max(id_periods)) {
-        for (run in todo[["id_run"]]) {
-          db$upsert_new_neighbors(id_period_post, id_run = run)
-        }
-      }
-    })
+    db$commit(posterior, "lulc_data_t", method = "upsert")
   }
 
   if (checkpoint) {
@@ -244,7 +232,8 @@ allocate_one_period <- function(
     }
   )
 
-  db$predict_trans_pot(
+  predict_trans_pot(
+    db,
     id_period_post = id_period_post,
     select_score = select_score,
     select_maximize = select_maximize,
@@ -405,7 +394,8 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
       n_anterior = data.table::fcoalesce(n_anterior, 0L)
     )][, .(id_trans, rate, n_anterior, quota = as.integer(round(rate * n_anterior)))]
 
-  potentials <- db$adjusted_trans_pot_v(
+  potentials <- trans_pot_v(
+    db,
     id_period_post,
     id_run = id_run,
     id_run_trans_pot = potentials_run
@@ -441,7 +431,7 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
 #' - `check()`: called by [allocate()] before anything else, e.g. to check that an external
 #'   program is installed;
 #' - `one_period(ctx)`: takes the allocation context [allocate()] builds and returns the
-#'   posterior map as a data.table with `id_coord` and `id_lulc`, one row per row of
+#'   posterior land use as a data.table with `id_coord` and `id_lulc`, one row per row of
 #'   `ctx$anterior`.
 #'
 #' @param name Character, label for messages.

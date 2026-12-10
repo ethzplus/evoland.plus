@@ -168,27 +168,27 @@ greedy_fill_cpp <- function(cell, trans, quota, n_cells) {
     .Call(`_evoland_plus_greedy_fill_cpp`, cell, trans, quota, n_cells)
 }
 
-#' Neighbours within a distance, handed out in chunks of complete neighbourhoods
+#' Count neighbors by land use class and distance interval
 #'
-#' Points are indexed in a spatial hash map with cells of size max_distance, so the
-#' candidates of a point are in its own and the eight adjacent cells. Instead of returning
-#' the whole edge list, it calls `callback` with a chunk (a data.table compatible List) as
-#' soon as at least `chunk_rows` pairs have accumulated, and only after an origin's
-#' neighbourhood is complete. To get the whole table in memory, pass an accumulating callback.
-#' Every chunk therefore holds all neighbours of its origins, in both directions, and chunks
-#' are disjoint in id_coord_origin. Memory is bounded by the chunk, not by the table.
+#' For each origin and relation, counts the points of the relation's class
+#' `id_lulc` at a euclidean distance `d` with `distance_min < d <=
+#' distance_max`. Since `distance_min >= 0`, no point counts as its own
+#' neighbor, nor do distinct points with the same coordinates. The points are
+#' sorted into a grid of cells a quarter of the largest `distance_max` wide, so
+#' the cost grows with the number of points within reach of the origins, and
+#' the points need not lie on a regular grid.
 #'
-#' @param coords_t DataFrame with id_coord, lon, lat
-#' @param max_distance Maximum distance (coordinate units)
-#' @param breaks Distance class breaks; with at least two, chunks get an integer
-#'   distance_class column (codes of cut(right = FALSE, include.lowest = TRUE)).
-#' @param chunk_rows Pairs per chunk (at least; a chunk ends with a complete neighbourhood)
-#' @param callback R function called with each chunk
-#' @param quiet Suppress progress output
-#'
-#' @return Total number of pairs, as a double: the count can exceed R's 32-bit integers
-distance_neighbors_chunked_cpp <- function(coords_t, max_distance, breaks, chunk_rows, callback, quiet = FALSE) {
-    .Call(`_evoland_plus_distance_neighbors_chunked_cpp`, coords_t, max_distance, breaks, chunk_rows, callback, quiet)
+#' @param points Data frame with `lon`, `lat` and `id_lulc` (`NA` for no class)
+#'   of every point that may be counted
+#' @param origins Data frame with `lon` and `lat` of the points to count around
+#' @param relations Data frame with `id_lulc`, `distance_min` and
+#'   `distance_max` (in the unit of the coordinates, `0 <= distance_min <
+#'   distance_max`)
+#' @return List of integer vectors, one per relation, with the count around
+#'   each origin
+#' @keywords internal
+neighbor_counts_cpp <- function(points, origins, relations) {
+    .Call(`_evoland_plus_neighbor_counts_cpp`, points, origins, relations)
 }
 
 #' Calculate class statistics (patch metrics) for a raster matrix.
@@ -206,6 +206,7 @@ distance_neighbors_chunked_cpp <- function(coords_t, max_distance, breaks, chunk
 #'   patch grower uses (Mazy 2022, App. 3.I.2).
 #'
 #' @return DataFrame containing class-level statistics.
+#' @keywords internal
 calculate_class_stats_cpp <- function(mat, cellsize, directions = 8L) {
     .Call(`_evoland_plus_calculate_class_stats_cpp`, mat, cellsize, directions)
 }

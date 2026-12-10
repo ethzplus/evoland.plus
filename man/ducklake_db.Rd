@@ -65,6 +65,7 @@ binding may take before it is interrupted with an error; \code{NULL} never inter
     \item \href{#method-ducklake_db-delete_from}{\code{ducklake_db$delete_from()}}
     \item \href{#method-ducklake_db-commit}{\code{ducklake_db$commit()}}
     \item \href{#method-ducklake_db-transaction}{\code{ducklake_db$transaction()}}
+    \item \href{#method-ducklake_db-cached}{\code{ducklake_db$cached()}}
     \item \href{#method-ducklake_db-checkpoint}{\code{ducklake_db$checkpoint()}}
     \item \href{#method-ducklake_db-print}{\code{ducklake_db$print()}}
     \item \href{#method-ducklake_db-next_id}{\code{ducklake_db$next_id()}}
@@ -411,6 +412,39 @@ writes from.
   }
   \subsection{Returns}{
     The value of \code{expr}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ducklake_db-cached"></a>}}
+\if{latex}{\out{\hypertarget{method-ducklake_db-cached}{}}}
+\subsection{\code{ducklake_db$cached()}}{
+  Keep a value derived from the database for as long as the catalog has not changed
+under it. The value is stored on this connection under \code{key}, together with the
+snapshot it was computed at. A later call returns it unless a newer snapshot changed one
+of \code{tables}, or, with \code{tables = NULL}, unless there is any newer snapshot. A change the
+snapshot record does not attribute to a table, such as a new schema or view, counts as
+changing every table, as does a gap left by expired snapshots. Checking costs one
+catalog query per call.
+
+Inside \verb{$transaction()}, the snapshot does not show the transaction's own writes, so
+\code{compute} is always evaluated and nothing is stored.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ducklake_db$cached(key, compute, tables = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{key}}{Character, the name the value is stored under}
+      \item{\code{compute}}{An expression giving the value; it is lazily evaluated, so only on a miss}
+      \item{\code{tables}}{Character vector of the tables \code{compute} reads, or \code{NULL} for any table}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The stored or computed value
   }
 }
 

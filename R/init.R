@@ -24,6 +24,10 @@
 #' @useDynLib evoland.plus, .registration = TRUE
 NULL
 
+# terra's S4 generics, for the methods in R/util_terra.R
+#' @importMethodsFrom terra rast extract
+NULL
+
 # silence R CMD check complaints - it doesn't see :: namespace imports inside/around R6 constructors
 #' @importFrom DBI dbConnect
 #' @importFrom duckdb duckdb
@@ -49,12 +53,13 @@ utils::globalVariables(c(
   "cell",
   "cells",
   "chunk",
+  "class_name",
   "context_run",
   "data_path", # set on mirai daemons by map_evoland()
   "description",
   "did_transition",
-  "distance",
-  "distance_class",
+  "distance_max",
+  "distance_min",
   "end_date",
   "error_message",
   "found_files",
@@ -84,6 +89,7 @@ utils::globalVariables(c(
   "is_persistence",
   "is_selected",
   "is_viable",
+  "label",
   "lat",
   "local_filename",
   "local_path",
@@ -98,6 +104,7 @@ utils::globalVariables(c(
   "n_cells_covered",
   "n_daemons", # set on mirai daemons by map_evoland()
   "n_rows",
+  "neighbor_relation",
   "no_found_files",
   "parent_id_run",
   "patch_elongation",
@@ -107,6 +114,7 @@ utils::globalVariables(c(
   "period_length_y",
   "periods",
   "potentials_run",
+  "pretty_name",
   "quota",
   "rank_trans",
   "rate",
