@@ -12,13 +12,13 @@ BugReports: https://github.com/ethzplus/evoland.plus/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends:
-    R (>= 4.2)
+    R (>= 4.3)
 Imports:
     DBI,
     R6,
     Rcpp,
     curl,
-    data.table (>= 1.15.0),
+    data.table (>= 1.16.0),
     duckdb (>= 2.0.0),
     glue,
     mlr3,
