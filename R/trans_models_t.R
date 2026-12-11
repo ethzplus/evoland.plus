@@ -109,18 +109,26 @@ trans_task <- function(
   id_run = 0L,
   block_size = NULL
 ) {
-  data <- pred_wide_train_v(
-    db,
-    id_trans = id_trans,
-    id_pred = id_pred,
-    id_period_anterior = id_period_anterior,
-    id_run = id_run
-  )
-  if (nrow(data) == 0L) {
+  # the observed periods followed by an observed one; id_period_anterior only narrows them, e.g.
+  # to hold out the last observed transition
+  observed <- db$periods_t[is_extrapolated == FALSE & id_period > 0L, id_period]
+  periods <- intersect(observed[observed < max(observed)], id_period_anterior %||% observed)
+  data <- if (length(periods) > 0L) {
+    # a point without land use in the following period has no outcome
+    pred_wide_v(db, periods, id_trans, id_pred, id_run)[!is.na(id_lulc_posterior)]
+  }
+  if (NROW(data) == 0L) {
     stop(glue::glue("No data for transition {id_trans}"), call. = FALSE)
   }
+  posterior <- db$trans_meta_t[
+    .(ids),
+    on = "id_trans",
+    id_lulc_posterior,
+    env = list(ids = I(id_trans))
+  ]
   # mlr3 uses factors internally also for twoclass classification
-  data[, did_transition := factor(did_transition, levels = c("FALSE", "TRUE"))]
+  data[, did_transition := factor(id_lulc_posterior == posterior, levels = c("FALSE", "TRUE"))]
+  data[, c("id_lulc_anterior", "id_lulc_posterior") := NULL]
   if (!is.null(block_size)) {
     blocks <- db$get_query(
       "select
@@ -201,7 +209,7 @@ train_trans_learner <- function(learner, task, row_ids, max_train_rows) {
     ) |>
     data.table::rbindlist() |>
     data.table::setnames(c(task$backend$primary_key, "weight")) |>
-    # in the order of pred_wide_train_v(), for learners that depend on it
+    # in the order of pred_wide_v(), for learners that depend on it
     data.table::setorderv(task$backend$primary_key)
 
   # a copy that shares the task's data, so that the weights stay off the held-out rows

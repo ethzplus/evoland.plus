@@ -154,14 +154,8 @@ db$trans_viability_t <- as_trans_viability_t(data.table::data.table(
   id_trans = 3:4,
   is_viable = FALSE
 ))
-expect_equal(
-  unique(pred_wide_predict_v(db, id_trans = NA, id_period_anterior = 1L, id_run = 1L)[["id_lulc"]]),
-  1L
-)
-expect_equal(
-  sort(unique(pred_wide_predict_v(db, id_trans = NA, id_period_anterior = 1L)[["id_lulc"]])),
-  1:2
-)
+expect_equal(unique(pred_wide_v(db, 1L, id_run = 1L)[["id_lulc_anterior"]]), 1L)
+expect_equal(sort(unique(pred_wide_v(db, 1L)[["id_lulc_anterior"]])), 1:2)
 db$delete_from("trans_viability_t", where = "id_run <> 0")
 
 # a transition without a row anywhere in the lineage is viable
@@ -254,25 +248,42 @@ expect_equal(
   expected_counts,
   check.attributes = FALSE
 )
-predicted <- pred_wide_predict_v(db, id_trans = 1L, id_period_anterior = 1L)
+predicted <- pred_wide_v(db, 1L)
 expect_equal(
   predicted[[paste0("id_pred_", neighbor_pred)]],
   # coordinates without such a neighbor have no count, and take the fill value 0
   expected_counts[predicted, on = "id_coord", data.table::fcoalesce(as.integer(value), 0L)]
 )
-# training counts in each anterior period too; later transitions read what earlier ones cached
+# also per transition and over several periods; later transitions read what earlier ones cached
 for (id_trans in rep(trans_meta_v(db)[is_viable == TRUE, id_trans], 2L)) {
-  trained <- pred_wide_train_v(db, id_trans = id_trans)[id_period_anterior == 1L]
+  trained <- pred_wide_v(db, 1:2, id_trans)[id_period_anterior == 1L]
   expect_equal(
     trained[[paste0("id_pred_", neighbor_pred)]],
     expected_counts[trained, on = "id_coord", data.table::fcoalesce(as.integer(value), 0L)]
   )
 }
-# a design matrix of neighbor predictors only
+# the points of the anterior class with their class in the following period, which is missing
+# after the last period; here with neighbor predictors only
+neighbors_only <- pred_wide_v(db, 2:3, 1L, neighbor_pred)
 expect_equal(
-  names(pred_wide_train_v(db, id_trans = 1L, id_pred = neighbor_pred)),
-  c("id_coord", "id_period_anterior", "did_transition", paste0("id_pred_", neighbor_pred))
+  names(neighbors_only),
+  c(
+    "id_coord",
+    "id_period_anterior",
+    "id_lulc_anterior",
+    "id_lulc_posterior",
+    paste0("id_pred_", neighbor_pred)
+  )
 )
+expect_equal(
+  neighbors_only[id_period_anterior == 2L, .(id_coord, id_lulc_anterior, id_lulc_posterior)],
+  trans_v(db)[
+    id_period == 3L & id_lulc_anterior == 1L,
+    .(id_coord, id_lulc_anterior, id_lulc_posterior)
+  ][order(id_coord)],
+  check.attributes = FALSE
+)
+expect_true(all(is.na(neighbors_only[id_period_anterior == 3L, id_lulc_posterior])))
 # adding the same neighbor predictors again keeps their id_pred
 suppressMessages(add_predictor_neighbors(db, distance_breaks = c(100, 500, 1000)))
 expect_equal(db$pred_meta_t[name == "id_lulc_1_dist_100_500", id_pred], neighbor_pred)
@@ -296,49 +307,17 @@ expect_equivalent(
   )])
 )
 
-# pred_wide_predict_v and pred_wide_train_v both should return timed (selected
-# id_period) data, if it is available for that id_pred id_period slice.
-# otherwise, fall back to static (id_period=0)
-
+# a predictor is read from its slice for the anterior period if it has one, and otherwise from
+# its static slice (id_period = 0)
 precedence_db <- make_test_db(include_neighbors = FALSE, include_trans_preds = TRUE)
-
-expect_equal(
-  nrow(pred_wide_predict_v(
-    precedence_db,
-    id_trans = 1L,
-    id_period_anterior = 1L
-  )[is.na(id_pred_1)]),
-  0L # there should not be any rows with missing id_pred_1 in fixture
-)
-expect_equal(
-  nrow(pred_wide_train_v(
-    precedence_db,
-    id_trans = 1L,
-    id_pred = 1:2
-  )[is.na(id_pred_1)]),
-  0L # there should not be any rows with missing id_pred_1 in fixture
-)
-# pred_wide_train_v always returns rows in a fixed order, so that subsampling replays
-trans_pred_order <- pred_wide_train_v(precedence_db, id_trans = 1L, id_pred = 1:2)[,
-  .(id_coord, id_period_anterior)
-]
+trans_pred_order <- pred_wide_v(precedence_db, 1:2, 1L, 1:2)
+# there should not be any rows with missing id_pred_1 in fixture
+expect_equal(nrow(trans_pred_order[is.na(id_pred_1)]), 0L)
+# rows come in a fixed order, so that subsampling replays
 expect_identical(
-  trans_pred_order,
-  trans_pred_order[order(id_coord, id_period_anterior)]
+  trans_pred_order[, .(id_coord, id_period_anterior)],
+  trans_pred_order[order(id_coord, id_period_anterior), .(id_coord, id_period_anterior)]
 )
-# id_period_anterior restricts the training rows to the given anterior periods
-trans_pred_periods <- unique(trans_pred_order[["id_period_anterior"]])
-expect_true(length(trans_pred_periods) > 1L)
-expect_identical(
-  unique(pred_wide_train_v(
-    precedence_db,
-    id_trans = 1L,
-    id_pred = 1:2,
-    id_period_anterior = trans_pred_periods[-length(trans_pred_periods)]
-  )[["id_period_anterior"]]),
-  trans_pred_periods[-length(trans_pred_periods)]
-)
-
 
 n_lulc_ant <-
   precedence_db$lulc_data_t[
@@ -354,9 +333,9 @@ n_lulc_ant <-
     by = "id_trans"
   ]
 
-
 # elevation (id_pred=1) is static-only in the fixture; we only overwrite it for
-# one coordinate point in period 1. all other locations should come back NA.
+# one coordinate point in period 1. all other locations should come back NA in period 1, and
+# period 2 still falls back to the static slice.
 precedence_db$pred_data_t <- as_pred_data_t(data.table::data.table(
   id_run = 0L,
   id_period = 1L,
@@ -367,49 +346,12 @@ precedence_db$pred_data_t <- as_pred_data_t(data.table::data.table(
 
 # get predictor data for the transition starting at id_lulc=1
 expect_equal(
-  pred_wide_predict_v(
-    precedence_db,
-    id_trans = 1L,
-    id_period_anterior = 1L
-  )[
-    is.na(id_pred_1),
-    .N
-  ],
-  n_lulc_ant[id_trans == 1L, N] - 1L # all rows but 1 should be NA
+  pred_wide_v(precedence_db, 1:2, 1L, 1L)[is.na(id_pred_1), .N, by = "id_period_anterior"],
+  data.table::data.table(id_period_anterior = 1L, N = n_lulc_ant[id_trans == 1L, N] - 1L)
 )
-expect_equal(
-  pred_wide_train_v(
-    precedence_db,
-    id_trans = 1L,
-    id_pred = 1L
-  )[
-    is.na(id_pred_1),
-    .N
-  ],
-  n_lulc_ant[id_trans == 1L, N] - 1L # all rows but 1 should be NA
-)
-
 # get predictor data for a transition starting at id_lulc=2 (3: arable -> forest)
 expect_equal(
-  pred_wide_predict_v(
-    precedence_db,
-    id_trans = 3L,
-    id_period_anterior = 1L
-  )[
-    is.na(id_pred_1),
-    .N
-  ],
-  n_lulc_ant[id_trans == 3L, N] # all rows should be NA
-)
-expect_equal(
-  pred_wide_train_v(
-    precedence_db,
-    id_trans = 3L,
-    id_pred = 1L
-  )[
-    is.na(id_pred_1),
-    .N
-  ],
+  pred_wide_v(precedence_db, 1L, 3L, 1L)[is.na(id_pred_1), .N],
   n_lulc_ant[id_trans == 3L, N] # all rows should be NA
 )
 
@@ -732,7 +674,7 @@ expect_equal(
   base_preds[id_trans != child_trans, .(id_run, id_pred, id_trans, is_selected)]
 )
 expect_equal(
-  grep("^id_pred_", names(pred_wide_predict_v(db, child_trans, 1L, id_run = 13L)), value = TRUE),
+  grep("^id_pred_", names(pred_wide_v(db, 1L, child_trans, id_run = 13L)), value = TRUE),
   paste0("id_pred_", base_preds[id_trans == child_trans][1:2, id_pred])
 )
 
