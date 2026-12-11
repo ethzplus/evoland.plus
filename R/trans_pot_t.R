@@ -88,7 +88,7 @@ print.trans_pot_t <- function(x, nrow = 10, ...) {
 #'   enabled, see [mlr3::Learner]: the prediction task is automatically chunked out to any
 #'   [future](https://future.futureverse.org/) workers available.
 #' @param db An [evoland_db] instance
-#' @param id_period_post scalar integerish, passed to [pred_wide_predict_v()]
+#' @param id_period_post scalar integerish, the period to predict for, see [pred_wide_v()]
 #' @param select_score character scalar, name of score/measure to identify best fitting model
 #' @param select_maximize logical scalar, whether to maximize or minimize `select_score`
 #' @param force logical, predict even if `trans_pot_t` already holds potentials for `id_run`
@@ -121,12 +121,7 @@ predict_trans_pot <- function(
   .check_viable_trans_models(db, select_score, id_run) # error on missing models
   message(glue::glue("Predicting transition potential for {length(to_predict)} transitions"))
 
-  pred_data_all <- pred_wide_predict_v(
-    db,
-    id_trans = NA,
-    id_period_anterior = id_period_post - 1,
-    id_run = id_run
-  )
+  pred_data_all <- pred_wide_v(db, id_period_post - 1L, id_run = id_run)
 
   for (id_trans in to_predict) {
     message(glue::glue(
@@ -139,7 +134,10 @@ predict_trans_pot <- function(
       id_lulc_anterior,
       env = list(id_sel = id_trans)
     ]
-    pred_data_post <- pred_data_all[id_lulc == id_lulc_anterior, !"id_lulc"]
+    pred_data_post <- pred_data_all[
+      id_lulc_anterior == id_sel,
+      env = list(id_sel = I(id_lulc_anterior))
+    ]
 
     # Get model for this transition
     model_blob <- db$get_query(

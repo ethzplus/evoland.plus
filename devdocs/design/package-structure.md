@@ -27,11 +27,11 @@ Keeping this layer generic means it can be tested on its own (`test_db_ducklake.
 - the run lineage, through which every read of a run-dependent table is resolved: `$get_read_expr(table_name, id_run)` returns, for each slice of data, the closest ancestor run that has it.
 
 The class holds what belongs to the database object itself: its storage, its tables and the views that read like tables.
-Everything else is an exported function taking the database as its first argument, defined next to the table it works on: the views with parameters (`pred_wide_predict_v(db, ...)`) and the workflow steps, from ingesting predictors (`add_predictor(db, ...)`) through fitting models (`fit_full_models(db, ...)`) and predicting transition potentials (`predict_trans_pot(db, ...)`) to allocating (`allocate(db, ...)`).
+Everything else is an exported function taking the database as its first argument, defined next to the table it works on: the views with parameters (`pred_wide_v(db, ...)`) and the workflow steps, from ingesting predictors (`add_predictor(db, ...)`) through fitting models (`fit_full_models(db, ...)`) and predicting transition potentials (`predict_trans_pot(db, ...)`) to allocating (`allocate(db, ...)`).
 Each has one signature and one help page, documented like any R function.
 The class body declares all of its members in `R/evoland_db.R`, none with `$set()`, because roxygen documents an R6 class only from a single file.
 
-A function that derives a value it reads again, such as the neighbor counts `pred_wide_train_v()` needs for every transition, keeps it with `db$cached()`.
+A function that derives a value it reads again, such as the neighbor counts `pred_wide_v()` reads for every transition from one class, keeps it with `db$cached()`.
 The database stores it on the connection and drops it when a new snapshot changes one of the tables it was read from.
 
 ### Table classes

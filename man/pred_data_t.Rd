@@ -6,8 +6,6 @@
 \alias{pred_data_t-class}
 \alias{print.pred_data_t}
 \alias{pred_data_available_v}
-\alias{pred_wide_train_v}
-\alias{pred_wide_predict_v}
 \alias{add_predictor}
 \title{Create Predictor Data Table}
 \usage{
@@ -16,16 +14,6 @@ as_pred_data_t(x)
 \method{print}{pred_data_t}(x, nrow = 10, ...)
 
 pred_data_available_v(db)
-
-pred_wide_train_v(
-  db,
-  id_trans,
-  id_pred,
-  id_period_anterior = NULL,
-  id_run = 0L
-)
-
-pred_wide_predict_v(db, id_trans, id_period_anterior, id_run = 0L)
 
 add_predictor(
   db,
@@ -48,16 +36,6 @@ add_predictor(
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{db}{An \link{evoland_db} instance}
-
-\item{id_trans}{Integer transition ID, see \link{trans_meta_t}}
-
-\item{id_pred}{Optional integer vector of predictor IDs to include; if
-missing, use all predictor IDs from \link{pred_meta_t}}
-
-\item{id_period_anterior}{Scalar integerish of anterior period ID, i.e. we
-get the predictors that explain the processes over the next N years}
-
-\item{id_run}{Integer; the run the predictor data are written under}
 
 \item{pred_data_raw}{data.table with columns id_coord, id_period, and value
 (predictor value); the data type of the value is stored in \link{pred_meta_t}}
@@ -82,6 +60,8 @@ different nature reserve types, this could be the "not in a reserve" type.}
 
 \item{unit}{opt. Character scalar. SI unit for physical properties, or more complex
 descriptors like "bed nights/year" as a proxy for touristic activity}
+
+\item{id_run}{Integer; the run the predictor data are written under}
 }
 \value{
 A data.table of class "pred_data_t" with columns:
@@ -92,10 +72,6 @@ A data.table of class "pred_data_t" with columns:
 \item \code{id_coord}: Foreign key to \link{coords_t}
 \item \code{value}: Predictor value, stored as double and cast back through \link{pred_meta_t}
 }
-
-data.table with columns id_coord, id_period, did_transition (bool),
-and one column per predictor (\verb{id_pred_\{n\}}), ordered by id_coord and
-id_period_anterior so that subsampling and order-sensitive learners replay
 }
 \description{
 Construct and validate a \code{pred_data_t} objects, which are used to store predictor
@@ -108,12 +84,6 @@ data. Different data types (float, int, bool) have different subclasses
 \code{pred_data_available_v()}: Check if predictor data is complete, i.e. each entry in
 \link{pred_meta_t} is either present in period 0 or for all other periods for a given run. Neighbor
 predictors are left out, see \link{neighbor_predictors}.
-
-\code{pred_wide_train_v()}: Get transitions along with their predictor data in a wide
-data.table
-
-\code{pred_wide_predict_v()}: Get predictor data in a wide data.table for transition
-potential prediction (cols \verb{id_coord, id_pred_\{n\}})
 
 \code{add_predictor()}: Add a predictor to the database, given a data.table with columns
 \code{id_coord}, \code{id_period}, and \code{value} (predictor value), under \code{id_run}.
