@@ -392,6 +392,8 @@ Now we fit partial models using training/validation splits, allowing for a goodn
 We fit a first series of models using a featureless learner, i.e. only estimating the response from the target variable (did a transition occur?) probability distribution.
 We then fit an [rpart](https://mlr3.mlr-org.com/reference/mlr_learners_classif.rpart.html) recursive partitioning and regression learner.
 Next, `fit_full_models()` reads the partial models stored in `db$trans_models_t`, chooses the best model for each transition based on goodness of fit, and refits each chosen model on all available predictor data. Assigning the result back to db$trans_models_t stores these full models for the extrapolation step.
+The held-out rows are drawn at random here; since land use change is clustered in space and time, holding out the transitions of the latest anterior period (`holdout` set to its `id_period`) or spatial blocks (`holdout = "spatial"`) gives less optimistic scores.
+On large domains, `max_train_rows` bounds the rows each learner is trained on.
 
 ```{r}
 #| seed: 666
