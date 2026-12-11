@@ -9,7 +9,21 @@ id_lulc at a euclidean distance d with distance_min &amp;lt; d &amp;lt;= distanc
 neighbor, nor do distinct points with the same coordinates. The points are
 sorted into a grid of cells a quarter of the largest distance_max wide, so
 the cost grows with the number of points within reach of the origins, and
-the points need not lie on a regular grid."><meta name="robots" content="noindex"></head><body>
+the points need not lie on a regular grid."><meta name="robots" content="noindex"><script type="module">
+  const blocks = document.querySelectorAll("pre.mermaid > code");
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import(
+      "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+    );
+    const nodes = [...blocks].map((code) => {
+      const pre = code.parentElement;
+      pre.textContent = code.textContent;
+      return pre;
+    });
+    mermaid.initialize({ startOnLoad: false });
+    await mermaid.run({ nodes });
+  }
+</script></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -28,7 +42,8 @@ the points need not lie on a regular grid."><meta name="robots" content="noindex
       <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/evoland.plus.html">`evoland.plus` tutorial</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/allocators.html">Choosing an allocator</a></li>
+    <li><a class="dropdown-item" href="../articles/evoland.plus.html">`evoland.plus` tutorial</a></li>
     <li><a class="dropdown-item" href="../articles/ingest-predictors.html">Ingest a raster predictor</a></li>
     <li><a class="dropdown-item" href="../articles/install-dinamica.html">Installing Dinamica EGO</a></li>
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>

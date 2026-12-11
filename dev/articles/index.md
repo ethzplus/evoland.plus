@@ -2,6 +2,8 @@
 
 ### All vignettes
 
+- [Choosing an
+  allocator](https://ethzplus.github.io/evoland.plus/dev/articles/allocators.md):
 - [\`evoland.plus\`
   tutorial](https://ethzplus.github.io/evoland.plus/dev/articles/evoland.plus.md):
 - [Ingest a raster

@@ -7,7 +7,21 @@ use of the same period (two runs, one period)."><meta property="og:description" 
 matrix, in long form. Each period is read from its own run, through that run's lineage, so
 the same call gives observed change (both periods from one run), simulated change (a
 simulated run from its initial period), or agreement between observed and simulated land
-use of the same period (two runs, one period)."><meta name="robots" content="noindex"></head><body>
+use of the same period (two runs, one period)."><meta name="robots" content="noindex"><script type="module">
+  const blocks = document.querySelectorAll("pre.mermaid > code");
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import(
+      "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+    );
+    const nodes = [...blocks].map((code) => {
+      const pre = code.parentElement;
+      pre.textContent = code.textContent;
+      return pre;
+    });
+    mermaid.initialize({ startOnLoad: false });
+    await mermaid.run({ nodes });
+  }
+</script></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -26,7 +40,8 @@ use of the same period (two runs, one period)."><meta name="robots" content="noi
       <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/evoland.plus.html">`evoland.plus` tutorial</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/allocators.html">Choosing an allocator</a></li>
+    <li><a class="dropdown-item" href="../articles/evoland.plus.html">`evoland.plus` tutorial</a></li>
     <li><a class="dropdown-item" href="../articles/ingest-predictors.html">Ingest a raster predictor</a></li>
     <li><a class="dropdown-item" href="../articles/install-dinamica.html">Installing Dinamica EGO</a></li>
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>

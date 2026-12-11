@@ -13,6 +13,21 @@
 <link href="ingest-predictors_files/libs/quarto-html/light-border.css" rel="stylesheet">
 <!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Ingest a raster predictor">
 <meta name="robots" content="noindex">
+<script type="module">
+  const blocks = document.querySelectorAll("pre.mermaid > code");
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import(
+      "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+    );
+    const nodes = [...blocks].map((code) => {
+      const pre = code.parentElement;
+      pre.textContent = code.textContent;
+      return pre;
+    });
+    mermaid.initialize({ startOnLoad: false });
+    await mermaid.run({ nodes });
+  }
+</script>
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -35,7 +50,8 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/evoland.plus.html">`evoland.plus` tutorial</a></li>
+<li><a class="dropdown-item" href="../articles/allocators.html">Choosing an allocator</a></li>
+    <li><a class="dropdown-item" href="../articles/evoland.plus.html">`evoland.plus` tutorial</a></li>
     <li><a class="dropdown-item" href="../articles/ingest-predictors.html">Ingest a raster predictor</a></li>
     <li><a class="dropdown-item" href="../articles/install-dinamica.html">Installing Dinamica EGO</a></li>
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>
@@ -76,7 +92,7 @@
       <h1>Ingest a raster predictor</h1>
 
       <p class="author">Jan Hartman</p>
-      <p class="date">2026-12-10</p>
+      <p class="date">2026-12-11</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ethzplus/evoland.plus/blob/develop/vignettes/ingest-predictors.qmd" class="external-link"><code>vignettes/ingest-predictors.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -107,7 +123,7 @@
 <span>  target_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"evoland-cache"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output cell-output-stderr">
-<pre><code>Downloading: file:///tmp/RtmpWJLvae/predictor-sources/accessibility.tif</code></pre>
+<pre><code>Downloading: file:///tmp/RtmpffhDfM/predictor-sources/accessibility.tif</code></pre>
 </div>
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fetched</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">local_filename</span>, checksum_matches <span class="op">=</span> <span class="va">md5sum</span> <span class="op">==</span> <span class="va">md5sum_actual</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
@@ -165,7 +181,7 @@
 <div class="cell-output cell-output-stdout">
 <pre><code>                                                          url
                                                        &lt;char&gt;
-1: file:///tmp/RtmpWJLvae/predictor-sources/accessibility.tif
+1: file:///tmp/RtmpffhDfM/predictor-sources/accessibility.tif
                              md5sum
                              &lt;char&gt;
 1: d7a4d6358dc7aa3e1c26ecaa6ef8fe86</code></pre>

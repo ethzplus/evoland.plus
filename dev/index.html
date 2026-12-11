@@ -13,6 +13,21 @@
 <meta name="description" content="Gathers land use data and extrapolates likely future land use patterns with statistically calibrated, constrained models of land use change.">
 <meta property="og:description" content="Gathers land use data and extrapolates likely future land use patterns with statistically calibrated, constrained models of land use change.">
 <meta name="robots" content="noindex">
+<script type="module">
+  const blocks = document.querySelectorAll("pre.mermaid > code");
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import(
+      "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+    );
+    const nodes = [...blocks].map((code) => {
+      const pre = code.parentElement;
+      pre.textContent = code.textContent;
+      return pre;
+    });
+    mermaid.initialize({ startOnLoad: false });
+    await mermaid.run({ nodes });
+  }
+</script>
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -35,7 +50,8 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/evoland.plus.html">`evoland.plus` tutorial</a></li>
+<li><a class="dropdown-item" href="articles/allocators.html">Choosing an allocator</a></li>
+    <li><a class="dropdown-item" href="articles/evoland.plus.html">`evoland.plus` tutorial</a></li>
     <li><a class="dropdown-item" href="articles/ingest-predictors.html">Ingest a raster predictor</a></li>
     <li><a class="dropdown-item" href="articles/install-dinamica.html">Installing Dinamica EGO</a></li>
     <li><a class="dropdown-item" href="articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>
@@ -76,80 +92,69 @@
 </h1></div>
 <!-- badges: start -->
 
-<p>Documentation: <a href="https://ethzplus.github.io/evoland.plus/">release</a> (from <code>main</code>), <a href="https://ethzplus.github.io/evoland.plus/dev/">development</a> (from <code>develop</code>).</p>
 <div class="section level2">
 <h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
-<p>The <code>evoland.plus</code> R package (<code>evoland</code> for evolving land use, <code>plus</code> for <a href="https://plus.ethz.ch/" class="external-link">plus.ethz.ch</a>) provides tools for land use change simulations. The package implements a statistically calibrated, constrained model for predicting locations of future land use / land cover change (LULCC). The scope of <code>evoland.plus</code> is to:</p>
+<p>The <code>evoland.plus</code> R package (<code>evoland</code> for evolving land use, <code>plus</code> for <a href="https://plus.ethz.ch/" class="external-link">plus.ethz.ch</a>) simulates land use / land cover change (LULCC). It implements a statistically calibrated, constrained model that predicts where land use will change: models of past transitions give each location a <em>transition potential</em>, and an <em>allocation</em> places a given quantity of change in space according to these potentials.</p>
+<pre class="mermaid"><code>---
+config:
+  theme: neutral
+---
+flowchart LR
+    setup["&lt;b&gt;i. Setup&lt;/b&gt;&lt;br&gt;LULC categorization&lt;br&gt;Spatial domain&lt;br&gt;Temporal domain"]
+    data["&lt;b&gt;ii. Data&lt;/b&gt;&lt;br&gt;LULC observations&lt;br&gt;Predictors&lt;br&gt;Quantization"]
+    calibration["&lt;b&gt;iii. Calibration&lt;/b&gt;&lt;br&gt;Feature selection&lt;br&gt;Transition potential models"]
+    allocation["&lt;b&gt;iv. Allocation&lt;/b&gt;&lt;br&gt;Demand&lt;br&gt;Allocation parameters&lt;br&gt;Stochastic allocation"]
+    projection@{shape: doc, label: "LULC data @ t+1"}
+    evaluation["&lt;b&gt;v. Evaluation&lt;/b&gt;&lt;br&gt;Backcast&lt;br&gt;Forecast skill&lt;br&gt;Ensemble summaries"]
+
+    setup --&gt; data --&gt; calibration --&gt; allocation --&gt; projection
+    projection --&gt;|"t+1 becomes t"| allocation
+    projection --&gt; evaluation</code></pre>
 <ul>
 <li>
-<strong>Gather and process</strong> LULCC and predictor data from multiple sources into a clearly defined database structure.</li>
+<strong>Setup</strong>: define the land use classes, the grid of locations and the periods to observe and to simulate.</li>
 <li>
-<strong>Calibrate statistical models</strong> to understand historical land use transitions</li>
+<strong>Data</strong>: ingest observed LULC data and predictors (e.g. elevation, distance to roads, neighboring land use) into a database.</li>
 <li>
-<strong>Project future land use patterns</strong> using predictive models and allocation algorithms</li>
+<strong>Calibration</strong>: select predictors and fit one statistical model of transition potential per transition.</li>
 <li>
-<strong>Support scenario analysis</strong> through scenario-specific runs, transition rates, allocation parameters and transition potentials</li>
+<strong>Allocation</strong>: for each future period, predict the transition potentials and allocate the demanded change; the allocated land use of each period is the starting point for the next.</li>
+<li>
+<strong>Evaluation</strong>: compare allocated LULC data with observations withheld from calibration, and summarize ensembles of runs.</li>
 </ul>
+<p>Every step reads its inputs from and writes its results to one database, so that each step can be rerun, inspected or replaced independently. Scenario and sensitivity runs override only the inputs they change, such as data, models, transition rates or allocation parameters, and inherit the rest.</p>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>Install the development version from GitHub:</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"ethzplus/evoland.plus"</span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ethzplus.github.io/evoland.plus">evoland.plus</a></span><span class="op">)</span></span></code></pre></div>
-<p>The package compiles C++ code, so you need a working build toolchain (Rtools on Windows, Xcode command line tools on macOS), and <a href="https://rspatial.github.io/terra/" class="external-link">terra</a> needs GDAL and PROJ.</p>
-<p>If you manage project libraries with <a href="https://a2-ai.github.io/rv-docs/" class="external-link">rv</a>, add the package to your <code>rproject.toml</code> instead:</p>
+<p>With <a href="https://a2-ai.github.io/rv-docs/" class="external-link">rv</a>, add the package to your project’s <code>rproject.toml</code> and run <code>rv sync</code>:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode toml"><code class="sourceCode toml"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="dt">dependencies</span> <span class="op">=</span> <span class="op">[</span></span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>    <span class="op">{ </span><span class="dt">name</span><span class="op"> =</span> <span class="st">"evoland.plus"</span><span class="op">, </span><span class="dt">git</span><span class="op"> =</span> <span class="st">"https://github.com/ethzplus/evoland.plus/"</span><span class="op">, </span><span class="dt">branch</span><span class="op"> =</span> <span class="st">"main"</span><span class="op"> },</span></span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="op">]</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="contributing">Contributing<a class="anchor" aria-label="anchor" href="#contributing"></a>
-</h2>
-<p>PRs are very welcome! It’s probably best to first discuss the underlying issue; @mmyrte is very happy to help figure out a solution. Conventions for R, C++, SQL and prose are collected in the <a href="devdocs/style/README.html">style guide</a>; <a href="AGENTS.html">AGENTS.md</a> has the project layout and development commands. Code should be formatted with <a href="https://posit-dev.github.io/air/" class="external-link">air</a> before committing. Tests are written as <code>tinytest</code>s that can be run after package installation, ensuring that your system is set up correctly.</p>
-<p>To work on the package itself with rv, install only its dependencies and load the package from your checkout:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode toml"><code class="sourceCode toml"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="dt">dependencies</span> <span class="op">=</span> <span class="op">[</span></span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>    <span class="co"># only install dependencies declared in DESCRIPTION</span></span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>    <span class="op">{ </span><span class="dt">name</span><span class="op"> =</span> <span class="st">"evoland.plus"</span><span class="op">, </span><span class="dt">path</span><span class="op"> =</span> <span class="st">"~/path/to/local/repo"</span><span class="op">, </span><span class="dt">dependencies_only</span><span class="op"> =</span> <span class="cn">true</span><span class="op">, </span><span class="dt">install_suggestions</span><span class="op"> =</span> <span class="cn">true</span><span class="op"> },</span></span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>    <span class="st">"devtools"</span><span class="op">,</span> <span class="co"># sundry development tasks</span></span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>    <span class="st">"mirai"</span><span class="op">,</span> <span class="co"># modern multiprocessing</span></span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>    <span class="st">"httpgd"</span><span class="op">,</span> <span class="co"># webview plotting</span></span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>    <span class="st">"languageserver"</span><span class="op">,</span> <span class="co"># assuming your IDE loads the rv library instead of system</span></span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="op">]</span></span></code></pre></div>
-<p><code>devtools::load_all()</code> then acts as though you were calling <code><a href="https://ethzplus.github.io/evoland.plus">library(evoland.plus)</a></code> on an installed package, which makes it easy to reload code after a change.</p>
-</div>
-<div class="section level2">
-<h2 id="allocation">Allocation<a class="anchor" aria-label="anchor" href="#allocation"></a>
-</h2>
-<p><code>evoland.plus</code> places projected land use change on the map with <code>allocate(db, id_periods, allocator)</code>, using one of three allocators:</p>
-<ul>
-<li>
-<code><a href="reference/alloc_clumpy_spec.html">alloc_clumpy_spec()</a></code>: stochastic patch-based allocation after <a href="https://github.com/mmyrte/clumpy" class="external-link">CLUMPY</a>, implemented in C++ and available wherever the package installs.</li>
-<li>
-<code><a href="reference/alloc_greedy_spec.html">alloc_greedy_spec()</a></code>: deterministic rank-and-fill allocation, a baseline for comparison.</li>
-<li>
-<code><a href="reference/alloc_dinamica_spec.html">alloc_dinamica_spec()</a></code>: allocation with <a href="https://dinamicaego.com/" class="external-link">Dinamica EGO</a>, which is optional. Dinamica only runs on <strong>Linux x86 / amd64</strong> (the Windows installer exists but is untested with <code>evoland.plus</code>); see the <a href="https://ethzplus.github.io/evoland.plus/articles/install-dinamica.html">Installing Dinamica EGO</a> vignette, or use the <a href="https://github.com/ethzplus/rocker-geospatial-dinamica/" class="external-link">Docker container</a> on other platforms.</li>
-</ul>
+<p>If you prefer, you can also install it with <code>remotes::install_github("ethzplus/evoland.plus")</code>.</p>
+<p>The package compiles C++ code via Rcpp and therefore needs a compiler available on your system. See <a href="https://www.rcpp.org/pdf/Rcpp-FAQ.pdf#%5B%7B%22num%22%3A6%2C%22gen%22%3A0%7D%2C%7B%22name%22%3A%22XYZ%22%7D%2C56.343%2C478.66%2Cnull%5D" class="external-link">Rcpp-FAQ.pdf</a> for installation instructions. <a href="https://rspatial.github.io/terra/" class="external-link">terra</a> also needs GDAL and PROJ. The optional Dinamica EGO allocator needs an external program, see <a href="https://ethzplus.github.io/evoland.plus/articles/install-dinamica.html">Installing Dinamica EGO</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
 </h2>
-<p>This package uses pkgdown, see <a href="http://ethzplus.github.io/evoland.plus" class="external-link uri">http://ethzplus.github.io/evoland.plus</a>.</p>
+<p>The documentation is published for the <a href="https://ethzplus.github.io/evoland.plus/">release</a> (from <code>main</code>) and the <a href="https://ethzplus.github.io/evoland.plus/dev/">development version</a> (from <code>develop</code>).</p>
 <ul>
 <li>
-<strong>Tutorials &amp; How-to Guides</strong>: Package vignettes and examples in R man pages</li>
+<a href="https://ethzplus.github.io/evoland.plus/articles/evoland.plus.html">Get started</a>: a tutorial that walks through the workflow above on synthetic data.</li>
 <li>
-<strong>Reference Documentation</strong>: R man pages using the standard <code>?function_name</code>
-</li>
+<a href="https://ethzplus.github.io/evoland.plus/articles/">Articles</a>: how-to guides, e.g. ingesting predictors, <a href="https://ethzplus.github.io/evoland.plus/articles/allocators.html">choosing an allocator</a> or running stochastic ensembles.</li>
 <li>
-<strong>Explanation &amp; Design Rationale</strong>: See <a href="devdocs/design/"><code>devdocs/design/</code></a> for the modelling workflow, the database schema and architecture decisions</li>
+<a href="https://ethzplus.github.io/evoland.plus/reference/">Reference</a>: every exported function and table, also available in R as <code>?function_name</code>.</li>
 <li>
-<strong>Development guidelines and coding standards</strong>: See the <a href="devdocs/style/README.html">style guide</a>
-</li>
+<a href="https://github.com/ethzplus/evoland.plus/tree/main/devdocs/design" class="external-link">Design rationale</a>: the modelling workflow, the database schema and the package structure.</li>
 </ul>
+</div>
+<div class="section level2">
+<h2 id="contributing">Contributing<a class="anchor" aria-label="anchor" href="#contributing"></a>
+</h2>
+<p>PRs are very welcome! It’s probably best to first discuss the underlying issue; @mmyrte is very happy to help figure out a solution. Conventions for R, C++, SQL and prose are collected in the <a href="https://github.com/ethzplus/evoland.plus/blob/main/devdocs/style/README.md" class="external-link">style guide</a>; <a href="https://github.com/ethzplus/evoland.plus/blob/main/AGENTS.md" class="external-link">AGENTS.md</a> has the project layout and development commands.</p>
+<p>The repository’s <a href="https://github.com/ethzplus/evoland.plus/blob/main/rproject.toml" class="external-link"><code>rproject.toml</code></a> sets up a development library: run <code>rv sync</code> in your checkout, then <code>devtools::load_all()</code> to load the package from source. Tests are written as <code>tinytest</code>s that can be run after package installation, ensuring that your system is set up correctly.</p>
 </div>
 <div class="section level2">
 <h2 id="license">License<a class="anchor" aria-label="anchor" href="#license"></a>
@@ -159,7 +164,7 @@
 <div class="section level2">
 <h2 id="acknowledgments">Acknowledgments<a class="anchor" aria-label="anchor" href="#acknowledgments"></a>
 </h2>
-<p>This work represents a re-implementation and enhancement of <a href="/blenback">Benjamin Black’s</a> land use model published at <a href="https://github.com/ethzplus/evoland-plus-legacy" class="external-link uri">https://github.com/ethzplus/evoland-plus-legacy</a>, building on substantial prior experience while modernizing the technical implementation.</p>
+<p>The development of this package was funded through Horizon Europe’s <a href="https://doi.org/10.3030/101081238" class="external-link">MOSAIC grant</a>. It is the spiritual successor of <a href="https://github.com/blenback" class="external-link">Benjamin Black’s</a> land use model for Switzerland, published at <a href="https://github.com/ethzplus/evoland-plus-legacy" class="external-link uri">https://github.com/ethzplus/evoland-plus-legacy</a>, building on that modelling effort’s learnings over the years. The <a href="https://ethzplus.github.io/evoland-plus-HPC/">evoland-plus HPC</a> pipeline couples the land use model for Switzerland with species distribution modelling and indicators of nature’s contributions to people for use on high performance computing clusters.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

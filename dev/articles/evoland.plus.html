@@ -14,6 +14,21 @@
 <script src="evoland.plus_files/libs/quarto-diagram/mermaid.min.js"></script><script src="evoland.plus_files/libs/quarto-diagram/mermaid-init.js"></script><link href="evoland.plus_files/libs/quarto-diagram/mermaid.css" rel="stylesheet">
 <!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="evoland.plus tutorial">
 <meta name="robots" content="noindex">
+<script type="module">
+  const blocks = document.querySelectorAll("pre.mermaid > code");
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import(
+      "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+    );
+    const nodes = [...blocks].map((code) => {
+      const pre = code.parentElement;
+      pre.textContent = code.textContent;
+      return pre;
+    });
+    mermaid.initialize({ startOnLoad: false });
+    await mermaid.run({ nodes });
+  }
+</script>
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -36,7 +51,8 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/evoland.plus.html">`evoland.plus` tutorial</a></li>
+<li><a class="dropdown-item" href="../articles/allocators.html">Choosing an allocator</a></li>
+    <li><a class="dropdown-item" href="../articles/evoland.plus.html">`evoland.plus` tutorial</a></li>
     <li><a class="dropdown-item" href="../articles/ingest-predictors.html">Ingest a raster predictor</a></li>
     <li><a class="dropdown-item" href="../articles/install-dinamica.html">Installing Dinamica EGO</a></li>
     <li><a class="dropdown-item" href="../articles/stochastic-allocation-sensitivity.html">Stochastic allocation sensitivity with `runs_t`</a></li>
@@ -78,7 +94,7 @@
 <code>evoland.plus</code> tutorial</h1>
 
       <p class="author">Jan Hartman</p>
-      <p class="date">2026-12-10</p>
+      <p class="date">2026-12-11</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ethzplus/evoland.plus/blob/develop/vignettes/evoland.plus.qmd" class="external-link"><code>vignettes/evoland.plus.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -588,7 +604,7 @@ Predicting transition 4/4 (id_trans=4)
 <span>  <span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="va">db</span><span class="op">$</span><span class="va">lulc_data_t</span>, coords <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">categories</a></span><span class="op">(</span></span>
 <span>    layer <span class="op">=</span> <span class="fl">0</span>, <span class="co"># set for all layers</span></span>
-<span>    value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>id <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, name <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">lulc_meta_t</span><span class="op">$</span><span class="va">pretty_name</span><span class="op">)</span></span>
+<span>    value <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">lulc_meta_t</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">id_lulc</span><span class="op">)</span>, <span class="fu">.</span><span class="op">(</span>id <span class="op">=</span> <span class="va">id_lulc</span>, name <span class="op">=</span> <span class="va">pretty_name</span><span class="op">)</span><span class="op">]</span></span>
 <span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">labels</span><span class="op">)</span></span>
 <span></span>
@@ -611,7 +627,7 @@ Predicting transition 4/4 (id_trans=4)
 <span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rspatial.github.io/terra/reference/factors.html" class="external-link">categories</a></span><span class="op">(</span></span>
 <span>    layer <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>    value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>id <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Posterior:"</span>, <span class="va">db</span><span class="op">$</span><span class="va">lulc_meta_t</span><span class="op">$</span><span class="va">pretty_name</span><span class="op">)</span><span class="op">)</span></span>
+<span>    value <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">lulc_meta_t</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">id_lulc</span><span class="op">)</span>, <span class="fu">.</span><span class="op">(</span>id <span class="op">=</span> <span class="va">id_lulc</span>, name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Posterior:"</span>, <span class="va">pretty_name</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
 <span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Period 1 to"</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>

@@ -654,7 +654,7 @@ plot_maps <-
   rast(db$lulc_data_t, coords = db$coords_t) |>
   categories(
     layer = 0, # set for all layers
-    value = data.frame(id = 1:4, name = db$lulc_meta_t$pretty_name)
+    value = db$lulc_meta_t[order(id_lulc), .(id = id_lulc, name = pretty_name)]
   ) |>
   setNames(labels)
 
@@ -677,7 +677,7 @@ changes <-
   ) |>
   categories(
     layer = 0,
-    value = data.frame(id = 1:4, name = paste("Posterior:", db$lulc_meta_t$pretty_name))
+    value = db$lulc_meta_t[order(id_lulc), .(id = id_lulc, name = paste("Posterior:", pretty_name))]
   ) |>
   setNames(paste("Period 1 to", 2:4))
 

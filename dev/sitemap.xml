@@ -1,6 +1,7 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/AGENTS.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/LICENSE.html</loc></url>
+<url><loc>https://ethzplus.github.io/evoland.plus/dev/articles/allocators.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/articles/evoland.plus.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/articles/index.html</loc></url>
 <url><loc>https://ethzplus.github.io/evoland.plus/dev/articles/ingest-predictors.html</loc></url>
