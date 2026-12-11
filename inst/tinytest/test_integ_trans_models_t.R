@@ -1,32 +1,5 @@
 library(tinytest)
 
-# vanilla R functions
-expect_stdout(print(as_trans_models_t()), "Transition Models Table")
-
-# Test creation with data
-trans_models_t <- as_trans_models_t(data.table::data.table(
-  id_run = 1000L,
-  id_trans = 1L,
-  learner_id = "classif.featureless",
-  learner_params = list(
-    list(method = "mode")
-  ),
-  learner_spec = list(
-    charToRaw("learner spec blob")
-  ),
-  crossval_score = list(
-    list(classif.auc = 0.8)
-  ),
-  crossval_predictions = list(
-    charToRaw("predictions blob")
-  ),
-  learner_full = list(
-    charToRaw("full learner blob")
-  )
-))
-expect_equal(nrow(trans_models_t), 1L)
-expect_stdout(print(trans_models_t), "With full models")
-
 # Gate: skip during R CMD check; run with build_install_test()
 if (!at_home()) {
   exit_file("Integration tests skipped (not at_home)")
@@ -415,6 +388,13 @@ expect_equal(
   attr(demand_rates, "diagnostics")[["target_error"]][["area_final"]],
   tolerance = 1e-6
 )
+# the reachability precheck and the rate bounds behind it are what the demand program used
+expect_equal(
+  trans_rate_reachability(db)[id_period == max(id_period), .(id_lulc, area_min, area_max)],
+  attr(demand_rates, "diagnostics")[["reachability"]][, .(id_lulc, area_min, area_max)],
+  tolerance = 1e-6
+)
+expect_true(trans_rate_bounds(db)[, all(min_rate <= ref_rate & ref_rate <= max_rate)])
 # one potential per viable transition and cell of its anterior class in period 3
 expect_equal(
   db$row_count("trans_pot_t"),
@@ -469,5 +449,10 @@ child_full <- suppressMessages(fit_full_models(
 ))
 expect_equal(unique(child_full[["id_run"]]), 2L)
 expect_true(all(!vapply(child_full[["learner_full"]], is.null, logical(1L))))
-child_scores <- suppressMessages(derive_trans_preds_t(db, filter = "correlation", id_run = 2L))
+child_scores <- suppressMessages(derive_trans_preds_t(
+  db,
+  filter = "importance",
+  learner = mlr3::lrn("classif.rpart"),
+  id_run = 2L
+))
 expect_equal(unique(child_scores[["id_run"]]), 2L)

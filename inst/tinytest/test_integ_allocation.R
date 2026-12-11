@@ -455,7 +455,12 @@ expect_equal(
   c(1L, 3L, 4L)
 )
 # run 20 still inherits run 0's predictor set of transition 2, which scoring skips
-run_20_scores <- suppressMessages(derive_trans_preds_t(db, id_run = 20L, filter = "correlation"))
+run_20_scores <- suppressMessages(derive_trans_preds_t(
+  db,
+  id_run = 20L,
+  filter = "importance",
+  learner = mlr3::lrn("classif.rpart")
+))
 expect_equal(sort(unique(run_20_scores[["id_trans"]])), c(1L, 3L, 4L))
 expect_message(
   db$trans_models_t <- fit_partial_models(
@@ -501,7 +506,7 @@ expect_equal(
   ]
 )
 ctx_21 <- evoland.plus:::allocation_context(db, 4L, 21L, 21L)
-expect_true(ctx_21$quota[id_trans == 2L, quota] > 0L)
+expect_equal(ctx_21$quota[id_trans == 2L, quota], 2L)
 expect_equal(changes_by_trans(lulc_of(21L, 4L)), ctx_21$quota[, .(id_trans, N = quota)])
 
 # a branch with its own overrides predicts its own potentials, where run 4 takes run 3's

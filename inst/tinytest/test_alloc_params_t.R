@@ -50,15 +50,13 @@ params <- evoland.plus:::compute_alloc_params_single(
   id_lulc_post = 2L
 )
 
-# Result now includes patch_elongation (raw) alongside patch_isometry (Dinamica)
-expect_true("patch_elongation" %in% names(params))
-expect_true("patch_isometry" %in% names(params))
-# Patch isometry is derived from elongation via isometry_from_elongation()
-expect_true(is.numeric(params$patch_isometry))
+# Result includes patch_elongation (raw) alongside patch_isometry (Dinamica), which is derived
+# from elongation via isometry_from_elongation()
 expect_equal(
   params[c(
     "mean_patch_size",
     "patch_size_variance",
+    "patch_elongation",
     "patch_isometry",
     "frac_expander",
     "frac_patcher"
@@ -66,15 +64,13 @@ expect_equal(
   list(
     mean_patch_size = 3,
     patch_size_variance = NA_real_,
+    patch_elongation = 1,
     patch_isometry = 0,
     frac_expander = 0.72727272,
     frac_patcher = 0.27272727
   ),
   tolerance = 1e-06
 )
-
-# Fractions should sum to 1 (or close to it due to rounding)
-expect_equal(params$frac_expander + params$frac_patcher, 1, tolerance = 0.01)
 
 # Test with no transitions
 params_empty <- evoland.plus:::compute_alloc_params_single(

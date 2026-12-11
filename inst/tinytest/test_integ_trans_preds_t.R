@@ -16,9 +16,6 @@ db <- make_test_db(
   include_alloc_params = FALSE
 )
 
-# Test empty table
-expect_stdout(print(as_trans_preds_t()), "Transition-Predictor Relationships")
-
 # suppress info logs from mlr3 during testing
 lgr::get_logger("mlr3")$set_threshold("warn")
 
@@ -124,3 +121,11 @@ expect_message(
 )
 expect_equal(perf_refined[id_trans == 1L, id_pred], 1:2)
 expect_equal(perf_refined[id_trans == 2L, id_pred], 1:4)
+
+# a filter incompatible with the task (correlation: regression only) warns and
+# leaves the transition unscored
+expect_warning(
+  unscored <- suppressMessages(derive_trans_preds_t(db, filter = "correlation", id_trans = 1L)),
+  "Error processing id_trans=1"
+)
+expect_equal(unscored[["correlation"]], c(NA_real_, NA_real_))
