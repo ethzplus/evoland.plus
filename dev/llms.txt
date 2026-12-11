@@ -198,7 +198,7 @@ their potential.
   [`fit_full_models()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_t.md)
   [`print(`*`<trans_models_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_t.md)
   [`crossval_plots()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_t.md)
-  : Create Transition Models Table
+  : Transition Models Table
 - [`as_trans_pot_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)
   [`print(`*`<trans_pot_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)
   [`predict_trans_pot()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)

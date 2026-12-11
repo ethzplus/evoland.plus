@@ -531,7 +531,11 @@ reads the partial models stored in `db$trans_models_t`, chooses the best
 model for each transition based on goodness of fit, and refits each
 chosen model on all available predictor data. Assigning the result back
 to db\$trans_models_t stores these full models for the extrapolation
-step.
+step. The held-out rows are drawn at random here; since land use change
+is clustered in space and time, holding out the transitions of the
+latest anterior period (`holdout` set to its `id_period`) or spatial
+blocks (`holdout = "spatial"`) gives less optimistic scores. On large
+domains, `max_train_rows` bounds the rows each learner is trained on.
 
 ``` r
 
