@@ -135,7 +135,9 @@ never interrupts.}
 \if{latex}{\out{\hypertarget{method-ducklake_db-execute}{}}}
 \subsection{\code{ducklake_db$execute()}}{
   Execute a SQL statement. Retried on catalog lock contention, except inside a
-\verb{$transaction()}, which is retried as a whole instead.
+transaction, which \verb{$transaction()} retries as a whole instead. Statements that open
+or close a transaction are refused, since only \verb{$transaction()} keeps track of one;
+\code{DBI::dbExecute(db$connection, ...)} bypasses this check at the caller's own risk.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ducklake_db$execute(statement, ..., .open = "{", .close = "}")}
@@ -357,7 +359,9 @@ metadata, and one that does not exist, both return an empty list
 \if{html}{\out{<a id="method-ducklake_db-commit"></a>}}
 \if{latex}{\out{\hypertarget{method-ducklake_db-commit}{}}}
 \subsection{\code{ducklake_db$commit()}}{
-  Commit data using overwrite, append, or upsert modes. Handles partitioning,
+  Commit data using overwrite, append, or upsert modes, in one transaction: new
+columns, data and the table's metadata land together or not at all, and the
+uniqueness checks see the snapshot they land on. Handles partitioning,
 key identity columns, and list-to-MAP conversion. Which columns serve which
 purpose is read from \code{x}'s attributes, and otherwise from the metadata the
 target table carries -- so a character \code{x} inherits the target's specs,

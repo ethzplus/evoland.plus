@@ -84,7 +84,8 @@ print.trans_pot_t <- function(x, nrow = 10, ...) {
 #'   potentials are per-transition MLR3 model probabilities; they are **not** yet allocation-ready
 #'   (not column-scaled to target rates, not row-closed to max probability of 1). Use
 #'   [trans_pot_v()] to obtain allocation-ready values. The predictors of all viable transitions are
-#'   read at once, so the neighbor predictors are counted once. The learners have `parallel_predict`
+#'   read at once, so the neighbor predictors are counted once. Their potentials are committed
+#'   together, so an interrupted prediction writes none. The learners have `parallel_predict`
 #'   enabled, see [mlr3::Learner]: the prediction task is automatically chunked out to any
 #'   [future](https://future.futureverse.org/) workers available.
 #' @param db An [evoland_db] instance
@@ -128,6 +129,9 @@ predict_trans_pot <- function(
     id_run = id_run
   )
 
+  # potentials are collected and committed together, so that an interrupted prediction leaves no
+  # partial period behind, and a commit retried on contention does not predict again
+  potentials <- list()
   for (id_trans in to_predict) {
     message(glue::glue(
       "Predicting transition {which(to_predict == id_trans)}/",
@@ -175,15 +179,17 @@ predict_trans_pot <- function(
     # Predict probabilities; probs keeps the pred_data_post ordering
     probs <- learner_obj$predict_newdata(pred_data_post)$prob[, "TRUE"]
 
-    db$trans_pot_t <- as_trans_pot_t(
-      data.table::data.table(
-        id_run = id_run,
-        id_trans = id_trans,
-        id_period_post = id_period_post,
-        id_coord = pred_data_post$id_coord,
-        value = probs
-      )
+    potentials[[length(potentials) + 1L]] <- data.table::data.table(
+      id_run = id_run,
+      id_trans = id_trans,
+      id_period_post = id_period_post,
+      id_coord = pred_data_post$id_coord,
+      value = probs
     )
+  }
+
+  if (length(potentials)) {
+    db$trans_pot_t <- as_trans_pot_t(data.table::rbindlist(potentials))
   }
 }
 
