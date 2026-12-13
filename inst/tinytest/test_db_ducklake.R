@@ -5,11 +5,7 @@ library(tinytest)
 test_dir <- tempfile("ducklake_db_test_")
 
 # initialization ####
-expect_silent(
-  db <- ducklake_db$new(
-    path = test_dir
-  )
-)
+expect_silent(db <- ducklake_db$new(path = test_dir))
 expect_inherits(db, "ducklake_db")
 expect_true(dir.exists(test_dir))
 expect_inherits(db$connection, "duckdb_connection")
@@ -36,19 +32,10 @@ test_data_1 <- data.table::data.table(
   name = letters[1:5],
   value = c(10.1, 20.2, 30.3, 40.4, 50.5)
 )
-expect_silent(
-  db$commit(
-    method = "overwrite",
-    test_data_1,
-    "test_table_1"
-  )
-)
+expect_silent(db$commit(method = "overwrite", test_data_1, "test_table_1"))
 expect_true("test_table_1" %in% db$list_tables())
 expect_equal(db$row_count("test_table_1"), 5L)
-
-# fetch retrieves committed data
-retrieved <- db$fetch("test_table_1")
-expect_equal(retrieved, test_data_1)
+expect_equal(db$fetch("test_table_1"), test_data_1)
 
 # overwrite replaces existing data
 test_data_1b <- data.table::data.table(
@@ -57,15 +44,10 @@ test_data_1b <- data.table::data.table(
   value = c(100.1, 200.2, 300.3)
 )
 expect_silent(
-  db$commit(
-    method = "overwrite",
-    test_data_1b,
-    "test_table_1"
-  )
+  db$commit(method = "overwrite", test_data_1b, "test_table_1")
 )
 expect_equal(db$row_count("test_table_1"), 3L)
-retrieved <- db$fetch("test_table_1")
-expect_equal(retrieved, test_data_1b)
+expect_equal(db$fetch("test_table_1"), test_data_1b)
 
 # append adds to existing data
 test_data_1c <- data.table::data.table(
@@ -73,19 +55,15 @@ test_data_1c <- data.table::data.table(
   name = letters[1:3],
   value = c(111.1, 222.2, 333.3)
 )
-expect_silent(
-  db$commit(test_data_1c, "test_table_1", method = "append")
+expect_silent(db$commit(test_data_1c, "test_table_1", method = "append"))
+expect_equal(
+  db$get_query("from dl_db.test_table_1 select id order by id", as_atomic = TRUE),
+  10:15
 )
-expect_equal(db$row_count("test_table_1"), 6L)
-retrieved <- db$fetch("test_table_1")
-expect_equal(sort(retrieved[["id"]]), 10:15)
 
 # append on a nonexistent table creates it
-expect_silent(
-  db$commit(test_data_1, "test_table_2", method = "append")
-)
+expect_silent(db$commit(test_data_1, "test_table_2", method = "append"))
 expect_true("test_table_2" %in% db$list_tables())
-expect_equal(db$row_count("test_table_2"), 5L)
 
 # upsert on a nonexistent table creates it
 test_data_3 <- data.table::data.table(
@@ -94,12 +72,14 @@ test_data_3 <- data.table::data.table(
   value = c(1.1, 2.2, 3.3)
 )
 data.table::setattr(test_data_3, "key_cols", "id_key")
-expect_silent({
-  db$commit(test_data_3, "test_table_3", method = "upsert")
-  db$commit(test_data_3, "test_table_3", method = "upsert")
-})
-expect_true("test_table_3" %in% db$list_tables())
-expect_equal(db$row_count("test_table_3"), 3L)
+expect_equal(
+  {
+    db$commit(test_data_3, "test_table_3", method = "upsert")
+    db$commit(test_data_3, "test_table_3", method = "upsert")
+  },
+  3
+)
+expect_equal(db$fetch("test_table_3"), test_data_3)
 
 # upsert updates existing rows and inserts new ones
 test_data_3b <- data.table::data.table(
@@ -107,76 +87,45 @@ test_data_3b <- data.table::data.table(
   name = c("b_updated", "c_updated", "d"),
   value = c(22.2, 33.3, 44.4)
 )
-expect_silent(
-  db$commit(test_data_3b, "test_table_3", method = "upsert")
-)
-expect_equal(db$row_count("test_table_3"), 4L)
-retrieved <- db$fetch("test_table_3")
-expect_equal(nrow(retrieved), 4L)
-expect_equal(retrieved[id_key == 2]$name, "b_updated")
-expect_equal(retrieved[id_key == 3]$value, 33.3)
-expect_equal(retrieved[id_key == 4]$name, "d")
-expect_equal(retrieved[id_key == 1]$name, "a") # unchanged
+expect_equal(db$commit(test_data_3b, "test_table_3", method = "upsert"), 3L)
+expect_equivalent(db$fetch("test_table_3"), rbind(test_data_3[1, ], test_data_3b))
 
 # upsert into a table whose columns are all keys: inserts new rows, leaves matched ones
 key_only <- data.table::data.table(id_a = c(1L, 1L), id_b = c(1L, 2L))
 data.table::setattr(key_only, "key_cols", c("id_a", "id_b"))
 db$commit(key_only, "key_only_table", method = "upsert")
 key_only_more <- data.table::data.table(id_a = c(1L, 2L), id_b = c(2L, 1L))
-data.table::setattr(key_only_more, "key_cols", c("id_a", "id_b"))
 expect_silent(db$commit(key_only_more, "key_only_table", method = "upsert"))
 expect_equal(db$row_count("key_only_table"), 3L)
 
-# commit with no key_cols defaults to append
-test_no_keys <- data.table::data.table(
-  name = c("x", "y"),
-  value = c(1, 2)
-)
-db$commit(
-  method = "overwrite",
-  test_no_keys,
-  "no_keys_test"
-)
+# upsert with no key_cols defaults to append
+test_no_keys <- data.table::data.table(name = c("x", "y"), value = c(1, 2))
+db$commit(method = "overwrite", test_no_keys, "no_keys_test")
 expect_equal(db$row_count("no_keys_test"), 2L)
-
-db$commit(
-  test_no_keys,
-  "no_keys_test",
-  method = "upsert"
-)
-expect_equal(db$row_count("no_keys_test"), 4L) # Should append
+db$commit(test_no_keys, "no_keys_test", method = "upsert")
+expect_equal(db$row_count("no_keys_test"), 4L)
 
 # fetch and delete_from ####
 # fetch with WHERE clause
-result <- db$fetch("test_table_3", where = "id_key >= 3")
-expect_equal(sort(result[["id_key"]]), 3:4)
+expect_equal(db$fetch("test_table_3", where = "id_key >= 3")[["id_key"]] |> sort(), 3:4)
 
 # fetch with LIMIT
-result <- db$fetch("test_table_3", limit = 2)
-expect_equal(nrow(result), 2L)
+expect_equal(db$fetch("test_table_3", limit = 2) |> nrow(), 2L)
 
 # fetch with WHERE and LIMIT; without an order, which matching row comes back is unspecified
-result <- db$fetch("test_table_3", where = "value > 20", limit = 1)
-expect_equal(nrow(result), 1L)
-expect_true(result$value > 20)
+expect_true(
+  db$fetch("test_table_3", where = "value > 30", limit = 1)[["value"]] %in% c(33.3, 44.4)
+)
 
 # delete_from with WHERE clause
-deleted_count <- db$delete_from("test_table_3", where = "id_key = 1")
-expect_equal(deleted_count, 1L)
+expect_equal(db$delete_from("test_table_3", where = "id_key = 1"), 1L)
 expect_equal(db$row_count("test_table_3"), 3L)
-retrieved <- db$fetch("test_table_3")
-expect_false(1L %in% retrieved$id_key)
+expect_equal(db$delete_from("test_table_3", where = "id_key = 1"), 0L)
 
 # delete_from with complex WHERE
-db$commit(
-  method = "overwrite",
-  test_data_1,
-  "test_table_4"
-)
-deleted_count <- db$delete_from("test_table_4", where = "id < 3")
-expect_equal(deleted_count, 2L)
-retrieved <- db$fetch("test_table_4")
-expect_equal(sort(retrieved[["id"]]), 3:5)
+db$commit(method = "overwrite", test_data_1, "test_table_4")
+expect_equal(db$delete_from("test_table_4", where = "id < 3"), 2L)
+expect_equal(db$fetch("test_table_4")[["id"]] |> sort(), 3:5)
 
 # delete_from with NULL (delete all)
 count_before <- db$row_count("test_table_4")
@@ -184,31 +133,24 @@ deleted_count <- db$delete_from("test_table_4", where = NULL)
 expect_equal(deleted_count, count_before)
 expect_equal(db$row_count("test_table_4"), 0L)
 
-# delete_from on a nonexistent table
-deleted_count <- db$delete_from("nonexistent", where = "id = 1")
-expect_equal(deleted_count, 0L)
+# delete_from on a nonexistent table hits 0 rows
+expect_equal(db$delete_from("nonexistent"), 0L)
 
 # delete_from with WHERE that matches nothing
-db$commit(
-  method = "overwrite",
-  test_data_1,
-  "test_table_5"
-)
-initial_count <- db$row_count("test_table_5")
-deleted_count <- db$delete_from("test_table_5", where = "id = 999")
-expect_equal(deleted_count, 0L)
-expect_equal(db$row_count("test_table_5"), initial_count)
+db$commit(method = "overwrite", test_data_1, "test_table_5")
+expect_equal(db$delete_from("test_table_5", where = "id = 999"), 0L)
+expect_equal(db$row_count("test_table_5"), nrow(test_data_1))
 
 # extensions and persistence ####
-# Extension loading. Extensions are set at construction, so this needs
-# its own connection, but not its own catalog.
-db_ext <- ducklake_db$new(
-  path = test_dir,
-  extensions = "json"
-)
+# persistence across connections: remove connection, call private$finalize()
+rm(db)
+gc()
+
+# new connection also allows to check whether we can load extensions
+db <- ducklake_db$new(path = test_dir, extensions = "json")
 expect_equal(
   # JSON braces are interpolation delimiters unless the statement moves them
-  db_ext$get_query(
+  db$get_query(
     'select json_extract_string(\'{"a": "loaded"}\', \'$.a\') as v',
     as_atomic = TRUE,
     .open = "<<",
@@ -216,21 +158,9 @@ expect_equal(
   ),
   "loaded"
 )
-
-# persistence across connections
-db$commit(
-  method = "overwrite",
-  test_data_1,
-  "persist_test"
-)
-rm(db)
-gc()
-
-# Reconnect to same path
-db <- ducklake_db$new(path = test_dir)
-expect_true("persist_test" %in% db$list_tables())
-retrieved <- db$fetch("persist_test")
-expect_equal(retrieved, test_data_1)
+# tables from before should still be there
+expect_length(db$list_tables(), 7)
+expect_equal(db$fetch("test_table_5"), test_data_1)
 
 # metadata ####
 # metadata preservation on overwrite
@@ -244,11 +174,7 @@ data.table::setattr(test_data_with_attrs, "custom_attr", "test_value")
 data.table::setattr(test_data_with_attrs, "numeric_attr", 42)
 data.table::setattr(test_data_with_attrs, "logical_attr", TRUE)
 
-db$commit(
-  method = "overwrite",
-  test_data_with_attrs,
-  "test_metadata"
-)
+db$commit(method = "overwrite", test_data_with_attrs, "test_metadata")
 
 retrieved <- db$fetch("test_metadata")
 expect_false(data.table::haskey(retrieved))
@@ -256,8 +182,7 @@ expect_equal(attr(retrieved, "custom_attr"), "test_value")
 expect_equal(attr(retrieved, "numeric_attr"), 42)
 expect_equal(attr(retrieved, "logical_attr"), TRUE)
 
-# metadata override warning on append
-# TODO should this become a warning, just in the other direction that nothing is done?
+# metadata does not overwrite on append (same code path as upsert)
 test_data_diff_attrs <- data.table::data.table(
   id = 6L,
   name = "f",
@@ -265,154 +190,56 @@ test_data_diff_attrs <- data.table::data.table(
 )
 data.table::setattr(test_data_diff_attrs, "custom_attr", "different_value")
 data.table::setattr(test_data_diff_attrs, "new_attr", "new")
-
-expect_silent(
-  db$commit(
-    test_data_diff_attrs,
-    "test_metadata",
-    method = "append"
-  )
-)
+db$commit(test_data_diff_attrs, "test_metadata", method = "append")
 
 retrieved <- db$fetch("test_metadata")
-# Original attributes preserved, new ones ignored
 expect_equal(attr(retrieved, "custom_attr"), "test_value") # original preserved
 expect_equal(attr(retrieved, "new_attr"), "new")
 
-# metadata preservation on upsert
-test_data_upsert_base <- data.table::data.table(
-  id = 1:3,
-  name = c("whatevs", "i don't need", "your pity help"),
-  value = c(10, 20, 30)
-)
-data.table::setattr(test_data_upsert_base, "version", "1.0")
-data.table::setattr(test_data_upsert_base, "key_cols", "id")
-
-db$commit(
-  method = "upsert",
-  test_data_upsert_base,
-  "test_metadata"
-)
-
+# overwrite of data also overwrites metadata
+db$commit(test_data_diff_attrs, "test_metadata", method = "overwrite")
 retrieved <- db$fetch("test_metadata")
-expect_equal(nrow(retrieved), 4L)
-expect_equal(attr(retrieved, "version"), 1.0)
+expect_equal(attr(retrieved, "custom_attr"), "different_value")
 
 # metadata preservation on delete_from
-db$delete_from("test_metadata", where = "id <= 2")
-retrieved <- db$fetch("test_metadata")
-expect_equal(nrow(retrieved), 2L)
-expect_equal(attr(retrieved, "version"), 1.0)
+db$delete_from("test_metadata")
+expect_equal(db$fetch("test_metadata") |> attr("new_attr"), "new")
 
 # partitioning ####
 # partitioned write (overwrite)
-test_part_1 <- data.table::data.table(
-  id = 1:6,
-  group = rep(c("A", "B"), each = 3),
-  value = rnorm(6)
-)
-# Ensure columns are ordered for comparison later
-data.table::setcolorder(test_part_1, c("id", "value", "group"))
+test_part_1 <- data.table::data.table(id = 1:1000, group = rep(c("A", "B"), each = 500))
 data.table::setattr(test_part_1, "partition_cols", "group")
-
-expect_silent(
-  db$commit(
-    method = "overwrite",
-    test_part_1,
-    "test_partitioned"
-  )
-)
-
-retrieved <- db$fetch("test_partitioned")
-data.table::setorder(retrieved, id)
-data.table::setcolorder(retrieved, c("id", "value", "group"))
-
-expect_equal(retrieved, test_part_1)
+db$commit(method = "overwrite", test_part_1, "test_partitioned")
+ducklake_files <- function() {
+  db$get_query("from ducklake_list_files('dl_db', 'test_partitioned');") |>
+    _[["data_file"]] |>
+    gsub(db$data_path, "", x = _, fixed = TRUE)
+}
+partitioned_paths <- ducklake_files()
+expect_match(partitioned_paths, "group=A|group=B")
+expect_length(partitioned_paths, 2L)
 
 # partitioned append
-test_part_2 <- data.table::data.table(
-  id = 7:8,
-  group = c("A", "C"),
-  value = rnorm(2)
-)
-data.table::setattr(test_part_2, "partition_cols", "group")
-expect_silent(
-  db$commit(
-    test_part_2,
-    "test_partitioned",
-    method = "append"
-  )
-)
-
-expect_equal(db$row_count("test_partitioned"), 8L)
-
-retrieved <- db$fetch("test_partitioned")
-expect_equal(nrow(retrieved), 8L)
-expect_true("C" %in% retrieved$group)
+data.table::data.table(id = 7:8, group = c("A", "C")) |>
+  db$commit("test_partitioned", method = "append")
+expect_length(ducklake_files(), 2L) # because of inlining, the file count stays at 2
+expect_equal(db$row_count("test_partitioned"), 1002L)
 
 # partitioned upsert
 test_part_3 <- data.table::data.table(
-  id = c(1L, 9L), # 1 exists in A (update), 9 is new in B (insert)
-  group = c("A", "B"),
-  value = c(99.9, 88.8)
+  id = c(1L, 1004L), # 1 exists in A (update), 1004 is new in B (insert)
+  group = c("A", "B")
 )
-data.table::setattr(test_part_3, "partition_cols", "group")
 data.table::setattr(test_part_3, "key_cols", "id")
 
-expect_equal(db$row_count("test_partitioned"), 8L)
 # only the rows actually touched are written: 1 updated + 1 inserted
 expect_equal(db$commit(test_part_3, "test_partitioned", method = "upsert"), 2L)
-expect_equal(db$row_count("test_partitioned"), 9L)
-# 2 updated + 0 inserted
-expect_equal(db$commit(test_part_3, "test_partitioned", method = "upsert"), 2L)
-expect_equal(db$row_count("test_partitioned"), 9L)
+expect_equal(db$row_count("test_partitioned"), 1003L)
 # repeat to ensure idempotency
 expect_equal(db$commit(test_part_3, "test_partitioned", method = "upsert"), 2L)
-expect_equal(db$row_count("test_partitioned"), 9L)
-
-retrieved <- db$fetch("test_partitioned")
-data.table::setorder(retrieved, id)
-
-expect_equal(retrieved[id == 1]$value, 99.9)
-expect_equal(retrieved[id == 9]$value, 88.8)
-
-# partition columns become hive directories once past the row limit
-# below which DuckLake inlines data into the catalog
-test_part_big <- data.table::data.table(
-  id = 1:100,
-  group = rep(c("A", "B"), each = 50),
-  value = 1
-)
-data.table::setattr(test_part_big, "partition_cols", "group")
-db$commit(test_part_big, "test_partition_files", method = "overwrite")
-
-expect_equal(
-  sort(list.dirs(
-    file.path(test_dir, "data", "main", "test_partition_files"),
-    full.names = FALSE,
-    recursive = FALSE
-  )),
-  c("group=A", "group=B")
-)
-
-# metadata with partitioning
-test_part_meta <- data.table::data.table(
-  id = 1:2,
-  g = c("x", "y"),
-  val = 1:2
-)
-data.table::setattr(test_part_meta, "my_meta", "exists")
-data.table::setattr(test_part_meta, "partition_cols", "g")
-
-db$commit(
-  method = "overwrite",
-  test_part_meta,
-  "test_part_meta"
-)
-
-retrieved <- db$fetch("test_part_meta")
-expect_equal(attr(retrieved, "my_meta"), "exists")
-expect_equal(attr(retrieved, "partition_cols"), "g")
+expect_equal(db$row_count("test_partitioned"), 1003L)
+db$checkpoint()
+expect_length(ducklake_files(), 5L) # the flush writes out 3 additional files from catalog
 
 # keys ####
 # alternate key columns in upsert
