@@ -30,6 +30,7 @@ NULL
 #' @param partition_cols Optional character vector. Used to specify columns for
 #'        hive style partitioning of the data files.
 #' @return `x` as a data.table of class `c(class_name, "ducklake_db_t")`
+#' @aliases ducklake_db_t
 #' @export
 as_ducklake_db_t <- function(
   x,

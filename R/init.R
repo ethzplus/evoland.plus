@@ -48,6 +48,7 @@ utils::globalVariables(c(
   ".SD",
   ".stop", # mirai_map() collection option
   "area",
+  "block",
   "cardinality",
   "catalog", # set on mirai daemons by map_evoland()
   "cell",
@@ -67,7 +68,10 @@ utils::globalVariables(c(
   "frac_patcher",
   "frequency_rel",
   "i.area",
+  "i.block",
   "i.cell",
+  "i.crossval_predictions",
+  "i.crossval_score",
   "i.gain",
   "i.id_lulc",
   "i.id_lulc_posterior",
@@ -91,6 +95,7 @@ utils::globalVariables(c(
   "is_viable",
   "label",
   "lat",
+  "learner_spec",
   "local_filename",
   "local_path",
   "lon",

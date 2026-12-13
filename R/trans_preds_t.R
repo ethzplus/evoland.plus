@@ -122,28 +122,7 @@ pred_filter_worker <- function(item, db, filter) {
 
   tryCatch(
     {
-      # Get wide transition-predictor data
-      pred_wide_train <- pred_wide_train_v(
-        db,
-        id_trans = id_trans,
-        id_pred = id_pred,
-        id_run = id_run
-      )[, -c("id_coord", "id_period_anterior")]
-
-      if (nrow(pred_wide_train) == 0L) {
-        stop(glue::glue(
-          "No data for transition {id_trans}; not pruning"
-        ))
-      }
-
-      # Coerce target; mlr3 uses factors internally also for twoclass classification
-      pred_wide_train[, did_transition := factor(did_transition, levels = c("FALSE", "TRUE"))]
-
-      filter_task <- mlr3::as_task_classif(
-        pred_wide_train,
-        target = "did_transition",
-        positive = "TRUE"
-      )
+      filter_task <- trans_task(db, id_trans = id_trans, id_pred = id_pred, id_run = id_run)
 
       # this _will_ error if the filter is incompatible with the data. should we
       # hard error?

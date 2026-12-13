@@ -20,9 +20,10 @@ TRANS_MODELS_T <- table_spec(
     ),
     learner_params = paste(
       "MAP of atomic scalar learner hyperparameters for querying; complete hyperparameters",
-      "are captured by `learner_spec`. A fit that failed is recorded as a sentinel row whose",
-      "`learner_params` holds a single `error_message` entry, and whose `learner_full` is",
-      "`NULL`"
+      "are captured by `learner_spec`. A model trained on a sample of its rows also holds",
+      "`max_train_rows` and, if seeded, `train_seed`, see `fit_full_models()`. A fit that",
+      "failed is recorded as a sentinel row whose `learner_params` holds a single",
+      "`error_message` entry, and whose `learner_full` is `NULL`"
     ),
     learner_spec = paste(
       "BLOB of serialized untrained mlr3 `Learner`; for AutoTuners, this is the optimal inner",
@@ -44,11 +45,23 @@ TRANS_MODELS_T <- table_spec(
   inherit_by = "id_trans"
 )
 
-#' Create Transition Models Table
+#' Transition Models Table
 #'
-#' Creates a trans_models_t table for storing transition model metadata and
-#' serialized model objects. This function creates an empty table with proper
-#' structure for storing fitted models via the mlr3 interface.
+#' @description
+#' `trans_models_t` holds the models that estimate, for each transition, how likely a cell is
+#' to change: per transition and learner, the learner's settings, its scores on held-out rows,
+#' and the model trained on every row (`learner_full`) that [predict_trans_pot()] uses.
+#'
+#' Two functions fit the models, for the caller to assign to `db$trans_models_t`:
+#' - `fit_partial_models()` trains a candidate learner for each transition on part of its
+#'   rows and scores it on the rows held out (the *holdout*). Call it once per candidate.
+#' - `fit_full_models()` trains the models used for prediction, on every row. With
+#'   `select_score`, it refits the best-scoring candidate of each transition and keeps its
+#'   scores. With `learner`, it fits that learner directly, scoring it first on a `holdout`
+#'   if one is given; without, `crossval_score` holds `no.crossval = 1`, so that
+#'   [predict_trans_pot()] can still select the model by that score.
+#'
+#' `as_trans_models_t()` coerces a table to `trans_models_t`.
 #'
 #' @name trans_models_t
 #' @include ducklake_db_utils.R
@@ -83,91 +96,192 @@ coerce_learner_for_classif <- function(learner) {
   invisible(learner)
 }
 
-# Worker function for partial model fitting
-# Not exported; used internally by fit_partial_models
-fit_partial_model_worker <- function(
+# The mlr3 task of one transition, shared by the fitting and filtering workers: the selected
+# predictors are the features and did_transition the target. id_coord and id_period_anterior
+# stay in the task without a role, so that its rows can be split by place and time. With
+# `block_size`, each row's cell in a square grid of that size (in the unit of the CRS) is
+# added as `block`, for a spatial holdout.
+trans_task <- function(
+  db,
+  id_trans,
+  id_pred,
+  id_period_anterior = NULL,
+  id_run = 0L,
+  block_size = NULL
+) {
+  data <- pred_wide_train_v(
+    db,
+    id_trans = id_trans,
+    id_pred = id_pred,
+    id_period_anterior = id_period_anterior,
+    id_run = id_run
+  )
+  if (nrow(data) == 0L) {
+    stop(glue::glue("No data for transition {id_trans}"), call. = FALSE)
+  }
+  # mlr3 uses factors internally also for twoclass classification
+  data[, did_transition := factor(did_transition, levels = c("FALSE", "TRUE"))]
+  if (!is.null(block_size)) {
+    blocks <- db$get_query(
+      "select
+         id_coord,
+         dense_rank() over (
+           order by floor(lon / {block_size}), floor(lat / {block_size})
+         )::integer as block
+       from {db$get_read_expr('coords_t')}"
+    )
+    data[blocks, on = "id_coord", block := i.block]
+  }
+
+  task <- mlr3::as_task_classif(data, target = "did_transition", positive = "TRUE")
+  task$set_col_roles(
+    intersect(c("id_coord", "id_period_anterior", "block"), names(data)),
+    roles = character()
+  )
+  task
+}
+
+# The held-out split of a transition's task as an instantiated mlr3 Resampling, see the
+# `holdout` argument of fit_partial_models(). A random holdout is stratified by
+# did_transition; a spatial one groups the rows by block instead, as mlr3 cannot stratify
+# grouped rows.
+holdout_resampling <- function(task, holdout, sample_frac) {
+  if (is.numeric(holdout)) {
+    periods <- task$backend$data(
+      task$row_ids,
+      c(task$backend$primary_key, "id_period_anterior")
+    )
+    is_test <- periods[["id_period_anterior"]] %in% holdout
+    if (!any(is_test) || all(is_test)) {
+      stop("The holdout periods must split the transitions into training and test rows")
+    }
+    return(mlr3::rsmp("custom")$instantiate(
+      task,
+      train_sets = list(periods[[1L]][!is_test]),
+      test_sets = list(periods[[1L]][is_test])
+    ))
+  }
+  if (holdout == "random") {
+    task$set_col_roles("did_transition", add_to = "stratum")
+  } else {
+    task$set_col_roles("block", roles = "group")
+  }
+  mlr3::rsmp("holdout", ratio = sample_frac)$instantiate(task)
+}
+
+# Train a fresh clone of `learner` on `row_ids` of `task`. If there are more of them than
+# `max_train_rows`, train on a sample instead: every row of the rarer outcome of
+# did_transition, up to half of max_train_rows, and a random draw of the other outcome.
+# Thinning out one outcome makes a learner predict it as less likely than it is, while
+# trans_pot_v() compares the probabilities across transitions. So each sampled row is
+# weighted by the number of rows of its outcome it stands for, scaled to a mean weight of 1.
+train_trans_learner <- function(learner, task, row_ids, max_train_rows) {
+  learner <- learner$clone(deep = TRUE)
+  if (is.null(max_train_rows) || length(row_ids) <= max_train_rows) {
+    return(learner$train(task, row_ids = row_ids))
+  }
+  stopifnot("the learner must use weights to train on a sample" = learner$use_weights == "use")
+
+  truth <- task$truth(row_ids)
+  n_class <- table(truth)
+  rare <- which.min(n_class)
+  n_keep <- n_class
+  n_keep[rare] <- min(
+    n_class[rare],
+    max(max_train_rows %/% 2L, max_train_rows - sum(n_class[-rare]))
+  )
+  n_keep[-rare] <- max_train_rows - n_keep[rare]
+
+  sample <-
+    Map(
+      \(ids, n, w) data.table::data.table(ids[sample.int(length(ids), n)], rep(w, n)),
+      split(row_ids, truth),
+      n_keep,
+      n_class / n_keep * max_train_rows / length(row_ids)
+    ) |>
+    data.table::rbindlist() |>
+    data.table::setnames(c(task$backend$primary_key, "weight")) |>
+    # in the order of pred_wide_train_v(), for learners that depend on it
+    data.table::setorderv(task$backend$primary_key)
+
+  # a copy that shares the task's data, so that the weights stay off the held-out rows
+  task <- task$clone(deep = TRUE)$filter(sample[[1L]])
+  task$cbind(sample)
+  task$set_col_roles("weight", roles = "weights_learner")
+  learner$train(task)
+}
+
+# Fit one transition's model for fit_partial_models() and fit_full_models(): with a holdout,
+# train on the training rows and score on the held-out rows; with `refit`, also train on
+# every row for learner_full. Refitting stored partial models, each item carries its learner.
+fit_trans_model_worker <- function(
   item,
   db,
-  learner,
-  measures,
-  seed = NULL,
+  learner = NULL,
+  measures = NULL,
+  holdout = "none",
   sample_frac = 0.7,
+  block_size = NULL,
+  max_train_rows = NULL,
+  seed = NULL,
+  refit = FALSE,
   id_period_anterior = NULL
 ) {
+  learner <- learner %||% item[["learner"]][[1L]]
   tryCatch(
     {
-      # Fetch ALL data into memory
-      pred_wide_train <- pred_wide_train_v(
+      task <- trans_task(
         db,
         id_trans = item[["id_trans"]],
         id_pred = item[["id_pred"]][[1L]],
         id_period_anterior = id_period_anterior,
-        id_run = item[["id_run"]]
-      )[, -c("id_coord", "id_period_anterior")]
-
-      if (nrow(pred_wide_train) == 0L) {
-        stop(glue::glue(
-          "No data for transition {item[['id_trans']]}, skipping"
-        ))
-      }
-
-      pred_cols <- grep("^id_pred_", names(pred_wide_train), value = TRUE)
-      if (length(pred_cols) == 0L) {
-        stop(glue::glue(
-          "No predictor columns for transition {item[['id_trans']]}, skipping"
-        ))
-      }
-
-      # Build mlr3 task and train a fresh clone of the learner
-      full_task <- mlr3::as_task_classif(
-        pred_wide_train,
-        target = "did_transition",
-        positive = "TRUE"
+        id_run = item[["id_run"]],
+        block_size = if (identical(holdout, "spatial")) block_size
       )
-      full_task$set_col_roles("did_transition", add_to = "stratum")
       if (!is.null(seed)) {
         caller_rng <- get_rng_state()
         on.exit(set_rng_state(caller_rng), add = TRUE)
         set.seed(seed)
       }
-      split <- mlr3::partition(full_task, ratio = sample_frac)
 
-      # Clone learner to train
-      trained_learner <- learner$clone(deep = TRUE)
-      trained_learner$train(full_task, row_ids = split$train)
+      trained <- prediction <- NULL
+      # predict_trans_pot() selects models by a score, so an unscored one needs a key
+      score <- list(no.crossval = 1)
+      if (!identical(holdout, "none")) {
+        resampling <- holdout_resampling(task, holdout, sample_frac)
+        trained <- train_trans_learner(
+          learner,
+          task,
+          resampling$train_set(1L),
+          max_train_rows
+        )
+        # every held-out row is scored, also when the training rows were sampled
+        prediction <- trained$predict(task, row_ids = resampling$test_set(1L))
+        score <- as.list(prediction$score(measures))
+      }
+      refitted <- if (refit) train_trans_learner(learner, task, task$row_ids, max_train_rows)
 
-      # Predict on test data; test_data includes did_transition as truth
-      prediction <- trained_learner$predict(full_task, row_ids = split$test)
-
-      # Score with supplied measures
-      scores <- as.list(prediction$score(measures))
-
-      # For AutoTuner: extract optimal inner learner; otherwise use trained learner
-      # TODO do we want to throw out any indication that this was from an autotuner?
-      extract_from <-
-        if (inherits(trained_learner, "AutoTuner") && !is.null(trained_learner$learner$model)) {
-          trained_learner$learner
-        } else {
-          trained_learner
-        }
-
-      learner_id_val <- extract_from$id
-      learner_params_val <- Filter(
-        function(v) is.atomic(v) && length(v) == 1L,
-        extract_from$param_set$values
+      # for an AutoTuner, the optimal inner learner
+      fitted <- trained %||% refitted
+      if (inherits(fitted, "AutoTuner")) {
+        fitted <- fitted$learner
+      }
+      params <- c(
+        Filter(\(v) is.atomic(v) && length(v) == 1L, fitted$param_set$values),
+        # so that a fit on a sample can be told apart, and replayed
+        if (!is.null(max_train_rows)) list(max_train_rows = max_train_rows),
+        if (!is.null(max_train_rows) && !is.null(seed)) list(train_seed = seed)
       )
-      learner_params_val <- if (length(learner_params_val) == 0L) NULL else learner_params_val
-      learner_spec_blob <- qs2::qs_serialize(extract_from$clone(deep = TRUE)$reset())
 
       data.table::data.table(
         id_run = item[["id_run"]],
         id_trans = item[["id_trans"]],
-        learner_id = learner_id_val,
-        learner_params = list(learner_params_val),
-        learner_spec = list(learner_spec_blob),
-        crossval_score = list(scores),
-        crossval_predictions = list(qs2::qs_serialize(prediction)),
-        learner_full = list(NULL)
+        learner_id = fitted$id,
+        learner_params = list(if (length(params) > 0L) params),
+        learner_spec = list(qs2::qs_serialize(fitted$clone(deep = TRUE)$reset())),
+        crossval_score = list(score),
+        crossval_predictions = list(if (!is.null(prediction)) qs2::qs_serialize(prediction)),
+        learner_full = list(if (refit) qs2::qs_serialize(refitted))
       )
     },
     error = function(e) {
@@ -177,7 +291,8 @@ fit_partial_model_worker <- function(
       data.table::data.table(
         id_run = item[["id_run"]],
         id_trans = item[["id_trans"]],
-        learner_id = learner$id, # retains autotuner id as e.g. classif.rpart.tuned
+        # an AutoTuner's id, e.g. classif.rpart.tuned
+        learner_id = learner$id,
         learner_params = list(list(error_message = conditionMessage(e))),
         learner_spec = list(NULL),
         crossval_score = list(list()),
@@ -188,133 +303,82 @@ fit_partial_model_worker <- function(
   )
 }
 
-# Worker function for full model fitting
-# Not exported; used internally by fit_full_models.
-# Operates in two modes depending on whether `learner` is NULL:
-#  - direct mode (learner != NULL): train the passed learner clone on full data
-#  - score-select mode (learner == NULL): reconstruct from item$learner_spec and retrain
-fit_full_model_worker <- function(item, db, learner = NULL, id_period_anterior = NULL) {
-  tryCatch(
-    {
-      # Fetch full data
-      pred_wide_train <- pred_wide_train_v(
-        db,
-        id_trans = item[["id_trans"]],
-        id_pred = item[["id_pred"]][[1L]],
-        id_period_anterior = id_period_anterior,
-        id_run = item[["id_run"]]
-      )
-
-      if (nrow(pred_wide_train) == 0L) {
-        stop(glue::glue(
-          "No data for transition {item[['id_trans']]}, skipping"
-        ))
-      }
-
-      pred_cols <- grep("^id_pred_", names(pred_wide_train), value = TRUE)
-      task_cols <- c("did_transition", pred_cols)
-      task_data <- pred_wide_train[, .SD, .SDcols = task_cols]
-      task_data[, did_transition := factor(did_transition, levels = c("FALSE", "TRUE"))]
-
-      full_task <- mlr3::as_task_classif(
-        task_data,
-        target = "did_transition",
-        positive = "TRUE"
-      )
-
-      if (!is.null(learner)) {
-        # Direct mode: use the passed learner directly
-        trained_learner <- learner$clone(deep = TRUE)
-        learner_id_val <- trained_learner$id
-        learner_params_val <- Filter(
-          function(v) is.atomic(v) && length(v) == 1L,
-          trained_learner$param_set$values
-        )
-        learner_params_val <- if (length(learner_params_val) == 0L) NULL else learner_params_val
-        learner_spec_blob <- qs2::qs_serialize(trained_learner$clone(deep = TRUE)$reset())
-        # FIXME this never made it to predict_trans_pot
-        crossval_score_val <- list(list(no.crossval = 1))
-        crossval_predictions_val <- list(NULL)
-      } else {
-        # Score-select mode: reconstruct from learner_spec; fall back to do.call
-        learner_spec_raw <- item[["learner_spec"]][[1L]]
-        learner_id_val <- item[["learner_id"]]
-        learner_params_val <- item[["learner_params"]][[1L]]
-        trained_learner <- tryCatch(
-          qs2::qs_deserialize(learner_spec_raw),
-          error = function(e) {
-            fallback <- do.call(mlr3::lrn, c(list(learner_id_val), as.list(learner_params_val)))
-            warning(glue::glue(
-              "learner_spec deserialization failed for {learner_id_val}: {e$message}; ",
-              "falling back to reconstructed learner: {paste(fallback$format(), collapse = ' ')}"
-            ))
-            fallback
-          }
-        )
-        learner_spec_blob <- learner_spec_raw
-        # Pass through cross-validation results from the partial model
-        crossval_score_val <- item[["crossval_score"]]
-        crossval_predictions_val <- item[["crossval_predictions"]]
-      }
-
-      trained_learner$train(full_task)
-
-      list(
-        id_run = item[["id_run"]],
-        id_trans = item[["id_trans"]],
-        learner_id = learner_id_val,
-        learner_params = list(learner_params_val),
-        learner_spec = list(learner_spec_blob),
-        crossval_score = crossval_score_val,
-        crossval_predictions = crossval_predictions_val,
-        learner_full = list(qs2::qs_serialize(trained_learner))
-      )
+# Checks the arguments shared by fit_partial_models() and fit_full_models(); returns the
+# measures as a list of Measure objects
+check_fit_args <- function(
+  measures,
+  holdout,
+  sample_frac,
+  block_size,
+  max_train_rows,
+  id_run
+) {
+  if (is.character(measures)) {
+    measures <- mlr3::msrs(measures)
+  }
+  stopifnot(
+    "id_run must be a single integer" = is_scalar_integerish(id_run),
+    "holdout must be \"none\", \"random\", \"spatial\" or anterior period IDs" = {
+      is_integerish(holdout) || isTRUE(holdout %in% c("none", "random", "spatial"))
     },
-    error = function(e) {
-      warning(glue::glue(
-        "Error fitting full model for transition {item[['id_trans']]}: {e$message}"
-      ))
-      list(
-        id_run = item[["id_run"]],
-        id_trans = item[["id_trans"]],
-        learner_id = if (!is.null(learner)) learner$id else item[["learner_id"]],
-        learner_params = list(list(error_message = conditionMessage(e))),
-        learner_spec = list(NULL),
-        crossval_score = list(list()),
-        crossval_predictions = list(NULL),
-        learner_full = list(NULL)
-      )
-    }
+    "measures must be a non-empty character vector or list of Measure objects" = {
+      identical(holdout, "none") ||
+        (length(measures) > 0L && all(vapply(measures, inherits, logical(1), "Measure")))
+    },
+    "sample_frac must be between 0 and 1" = sample_frac > 0 && sample_frac < 1,
+    "block_size must be a positive number for a spatial holdout" = {
+      !identical(holdout, "spatial") || (is_scalar_numeric(block_size) && block_size > 0)
+    },
+    "max_train_rows must be NULL or a positive integer" = is.null(max_train_rows) ||
+      (is_scalar_integerish(max_train_rows) && max_train_rows > 0)
   )
+  measures
 }
 
-
-#' @describeIn trans_models_t Fit partial (cross-validation) models for each viable
-#' transition; returns a [trans_models_t] object with one row per viable transition,
-#' containing the learner identity, serialized spec, cross-validation scores
-#' (`crossval_score`), and serialized held-out predictions (`crossval_predictions`).
+#' @rdname trans_models_t
 #' @param db [evoland_db] instance to query for transitions and predictor data
 #' @param learner An mlr3 `Learner` or `AutoTuner` object that supports twoclass
 #'   classification. Its `predict_type` is coerced to `"prob"` if not already set.
-#'   A deep clone is trained for each transition. For `AutoTuner`,
-#'   the optimal inner learner is extracted after tuning.
+#'   A deep clone is trained for each transition. For an `AutoTuner`, the optimal inner
+#'   learner is stored in `learner_spec`. In `fit_full_models()`, omit it to refit the
+#'   stored candidates selected by `select_score`.
 #' @param measures Either a character vector of mlr3 measure IDs
-#'   (e.g. `c("classif.auc", "classif.acc")`) or a list of instantiated mlr3
-#'   `Measure` objects (e.g. `list(mlr3::msr("classif.auc"))`). Character IDs are
-#'   converted via `mlr3::msrs()` internally. Results are written to `crossval_score`.
-#' @param sample_frac Numeric between 0 and 1 indicating
-#' the fraction of data to use for training the partial models. The rest is used for
-#' testing and calculating goodness-of-fit metrics. Default is 0.7 (70% training, 30%
-#' testing).
-#' @param seed Optional integer seed for reproducible subsampling.
+#'   (e.g. `c("classif.auc", "classif.acc")`) or a list of mlr3 `Measure` objects
+#'   (e.g. `list(mlr3::msr("classif.auc"))`), to score the held-out rows. The scores are
+#'   stored in `crossval_score`.
+#' @param holdout How the rows held out for scoring are chosen. Land use change is clustered
+#'   in space and time, so rows held out at random have neighbors in space or time among the
+#'   training rows, and their scores tend to be optimistic about predicting other places or
+#'   periods.
+#'   - `"random"`: a random share of the rows, stratified by `did_transition`. The default of
+#'     `fit_partial_models()`.
+#'   - `"spatial"`: random square blocks of side `block_size`; the rows of a block are either
+#'     all trained on or all held out. Not stratified, so the held-out rows may lack
+#'     transitions when they are rare and the blocks few.
+#'   - Integer anterior period IDs: the transitions from these periods are held out, the
+#'     others trained on; e.g. the latest period, to score how well a model predicts a later
+#'     period.
+#'   - `"none"`: no holdout and no scores. The default of `fit_full_models()`.
+#' @param sample_frac Numeric between 0 and 1, the share of the rows, or of the blocks, that a
+#'   random or spatial holdout trains on. Default 0.7.
+#' @param block_size Numeric, the side of the blocks of a spatial holdout, in the unit of the
+#'   CRS of [coords_t].
+#' @param max_train_rows Optional integer, the largest number of rows a learner is trained
+#'   on, to keep fitting fast on large domains. `NULL` (default) trains on every row. A
+#'   transition with more rows is trained on a random sample: it keeps the rows of the rarer
+#'   outcome (usually the cells that changed), up to half of `max_train_rows`, and thins out
+#'   the common one. The sampled rows are weighted so that the predicted probabilities stay
+#'   comparable to those of a fit on every row, which needs a learner that supports weights.
+#'   Rows held out for scoring are never sampled.
+#' @param seed Optional integer seed, set before each transition's fit, so that the holdout,
+#'   the sample of `max_train_rows` and a learner drawing random numbers replay.
 #' @param compute Name of the mirai compute profile to run on, see [map_evoland()]: on its
 #'   daemons when they are set, serially otherwise.
 #' @param id_trans Optional integer vector of transition IDs; only these transitions are
 #'   fitted. `NULL` (default) fits every viable transition.
 #' @param id_period_anterior Optional integer vector of anterior period IDs; only the
-#'   transitions observed from these periods are used for training and scoring, e.g. to
-#'   hold out the last observed transition for a backcast. `NULL` (default) uses every
-#'   observed period.
+#'   transitions from these periods are trained on or held out, e.g. to leave out the latest
+#'   period for a backcast. `NULL` (default) uses every observed period.
 #' @param id_run Integer; the run to fit for. Its predictor selection is read through its
 #'   lineage, and the models are labelled with it.
 #' @export
@@ -322,198 +386,141 @@ fit_partial_models <- function(
   db,
   learner,
   measures,
+  holdout = "random",
   sample_frac = 0.7,
+  block_size = NULL,
+  max_train_rows = NULL,
   seed = NULL,
   compute = "default",
   id_trans = NULL,
   id_period_anterior = NULL,
   id_run = 0L
 ) {
-  stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
-  # Accept either a character vector of measure IDs or a list of Measure objects
-  if (is.character(measures)) {
-    measures <- mlr3::msrs(measures)
-  }
-
+  measures <- check_fit_args(measures, holdout, sample_frac, block_size, max_train_rows, id_run)
   viable_trans <- selected_trans_preds_nested(db, id_trans, id_run)
-
   coerce_learner_for_classif(learner)
   stopifnot(
-    "No viable transitions" = nrow(viable_trans) > 0L,
-    "measures must be a non-empty character vector or list of Measure objects" = ((is.character(
-      measures
-    ) ||
-      (is.list(measures) && all(vapply(measures, inherits, logical(1), "Measure")))) &&
-      length(measures) > 0L),
-    "sample_frac must be between 0 and 1" = sample_frac > 0 && sample_frac < 1
+    "fit_partial_models() needs a holdout" = !identical(holdout, "none"),
+    "No viable transitions" = nrow(viable_trans) > 0L
   )
 
-  n_trans <- data.table::uniqueN(viable_trans, by = c("id_run", "id_trans"))
-  message(glue::glue(
-    "Fitting partial models for {n_trans} transitions..."
-  ))
+  message(glue::glue("Fitting partial models for {nrow(viable_trans)} transitions..."))
 
   viable_trans |>
     split(by = c("id_run", "id_trans")) |>
     map_evoland(
       items = _,
-      worker_fun = fit_partial_model_worker,
+      worker_fun = fit_trans_model_worker,
       parent_db = db,
       compute = compute,
       learner = learner,
       measures = measures,
-      seed = seed,
+      holdout = holdout,
       sample_frac = sample_frac,
+      block_size = block_size,
+      max_train_rows = max_train_rows,
+      seed = seed,
       id_period_anterior = id_period_anterior
     ) |>
     data.table::rbindlist() |>
     as_trans_models_t()
 }
 
-#' @describeIn trans_models_t Fit full models (trained on the complete dataset) for each
-#' viable transition and return a [trans_models_t] object with `learner_full` populated.
-#' Two mutually exclusive modes are supported:
-#' - **Direct-learner mode** (`learner` provided, `select_score` omitted): a fresh clone of
-#'   `learner` is trained on the full data for each transition. `crossval_predictions`
-#'   will be `NULL` in the result, and `crossval_score` holds the sentinel
-#'   `no.crossval = 1` so that the model stays selectable by [predict_trans_pot()].
-#'   Does not require a prior call to [fit_partial_models()].
-#' - **Score-select mode** (`select_score` provided, `learner` omitted): selects the best
-#'   partial model per transition by `select_score`, reconstructs its learner from
-#'   `learner_spec`, and retrains on the full data. Requires [fit_partial_models()] to
-#'   have been run first.
-#' @param db [evoland_db] instance to query for transitions and predictor data
-#' @param learner An mlr3 `Learner` or `AutoTuner` object for direct-learner mode that
-#'   supports twoclass classification. Its `predict_type` is coerced to `"prob"` if not
-#'   already set. Must be `NULL` when `select_score` is provided.
-#' @param select_score Character string; mlr3 measure ID (e.g. `"classif.auc"`) used to
-#'   rank partial models in score-select mode. Must be `NULL` when `learner` is provided.
-#' @param select_maximize Logical; if `TRUE` (default) the model with the highest
-#'   `select_score` is selected; if `FALSE`, the lowest. Only used in score-select mode.
-#' @param compute Name of the mirai compute profile to run on, see [map_evoland()]: on its
-#'   daemons when they are set, serially otherwise.
-#' @param id_trans Optional integer vector of transition IDs; only these transitions are
-#'   fitted. `NULL` (default) fits every viable transition.
-#' @param id_period_anterior Optional integer vector of anterior period IDs; only the
-#'   transitions observed from these periods are used for training. In score-select mode
-#'   this should match what was passed to [fit_partial_models()]. `NULL` (default) uses
-#'   every observed period.
-#' @param id_run Integer; the run to fit for. Its predictor selection is read through its
-#'   lineage, and the models are labelled with it.
+#' @rdname trans_models_t
+#' @param select_score Character string; mlr3 measure ID (e.g. `"classif.auc"`) by which the
+#'   best candidate of each transition is selected for refitting. Only without `learner`.
+#' @param select_maximize Logical; if `TRUE` (default) the candidate with the highest
+#'   `select_score` is selected; if `FALSE`, the lowest.
 #' @export
 fit_full_models <- function(
   db,
   learner = NULL,
   select_score = NULL,
   select_maximize = TRUE,
+  measures = NULL,
+  holdout = "none",
+  sample_frac = 0.7,
+  block_size = NULL,
+  max_train_rows = NULL,
+  seed = NULL,
   compute = "default",
   id_trans = NULL,
   id_period_anterior = NULL,
   id_run = 0L
 ) {
-  stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
-  has_learner <- !is.null(learner)
-  has_score <- !is.null(select_score)
-
+  measures <- check_fit_args(measures, holdout, sample_frac, block_size, max_train_rows, id_run)
   stopifnot(
-    "Provide exactly one of 'learner' or 'select_score'" = xor(has_learner, has_score)
+    "Provide exactly one of 'learner' or 'select_score'" = xor(
+      is.null(learner),
+      is.null(select_score)
+    ),
+    "refitting the selected candidates takes no holdout" = identical(holdout, "none") ||
+      is.null(select_score)
   )
 
-  if (has_learner) {
+  if (!is.null(learner)) {
     coerce_learner_for_classif(learner)
-
-    # Direct mode: get viable transitions with their predictor lists
-    viable_trans <- selected_trans_preds_nested(db, id_trans, id_run)
-
-    message(glue::glue(
-      "Fitting full models for {nrow(viable_trans)} transitions..."
-    ))
-
-    viable_trans |>
-      split(by = c("id_run", "id_trans")) |>
-      map_evoland(
-        items = _,
-        worker_fun = fit_full_model_worker,
-        parent_db = db,
-        compute = compute,
-        learner = learner,
-        id_period_anterior = id_period_anterior
-      ) |>
-      data.table::rbindlist() |>
-      as_trans_models_t()
+    items <- selected_trans_preds_nested(db, id_trans, id_run)
   } else {
-    # Score-select mode
     stopifnot(
       "select_score must be a character string" = is_scalar_character(select_score),
       "select_maximize must be TRUE or FALSE" = is_scalar_logical(select_maximize),
       "trans_models_t is missing" = db$row_count("trans_models_t") > 0L
     )
-
-    # Identify the best partial model per transition (using QUALIFY window function)
-    # and get the predictor ID lists from trans_preds_t in the same query. Both are read
-    # through the lineage of id_run, so they may come from different ancestors; the full
-    # models are labelled with id_run. The partial models may be inherited from an ancestor
-    # that allows transitions this run does not, hence the join to the viable transitions.
-    best_models <-
+    # the best candidate per transition, through the lineage of id_run; learner_id breaks
+    # ties, so that the selection does not depend on scan order
+    candidates <-
       db$get_query(
-        r"[
-      with preds_nested as (
-        select
-          id_trans,
-          list(distinct id_pred order by id_pred) as id_pred
-        from
-          {db$get_read_expr("trans_preds_t", id_run = id_run)}
-        where
-          is_selected
-        group by
-          id_trans
-      )
-      select
-        {id_run}::integer as id_run,
-        tm.id_trans,
-        tm.learner_id,
-        pn.id_pred,
-        tm.learner_spec,
-        tm.learner_params,
-        tm.crossval_score,
-        tm.crossval_predictions,
-      from
-        {db$get_read_expr("trans_models_t", id_run = id_run)} tm
-      inner join preds_nested pn using (id_trans)
-      semi join {viable_trans_read_expr(db, id_trans, id_run)} using (id_trans)
-      where
-        tm.learner_spec is not null
-      qualify row_number() over (
-          partition by tm.id_trans
-          -- learner_id breaks ties (e.g. two learners scoring an identical AUC), so the
-          -- selection does not depend on scan order
-          order by tm.crossval_score[{select_score}] {sort_direction},
-            tm.learner_id
-      ) = 1;
-        ]",
+        "select id_trans, learner_spec, crossval_score, crossval_predictions
+         from {db$get_read_expr('trans_models_t', id_run = id_run)}
+         where learner_spec is not null
+         qualify row_number() over (
+           partition by id_trans
+           order by crossval_score[{select_score}] {sort_direction}, learner_id
+         ) = 1",
         sort_direction = DBI::SQL(if (select_maximize) "desc" else "asc")
       ) |>
-      convert_list_cols(
-        c("learner_params", "crossval_score"),
-        kv_df_to_list
-      )
-
-    message(glue::glue(
-      "Fitting full models for {nrow(best_models)} transitions..."
-    ))
-
-    best_models |>
-      split(by = c("id_run", "id_trans")) |>
-      map_evoland(
-        items = _,
-        worker_fun = fit_full_model_worker,
-        parent_db = db,
-        compute = compute,
-        id_period_anterior = id_period_anterior
-      ) |>
-      data.table::rbindlist() |>
-      as_trans_models_t()
+      convert_list_cols("crossval_score", kv_df_to_list)
+    items <- selected_trans_preds_nested(db, id_trans, id_run)[
+      candidates,
+      on = "id_trans",
+      nomatch = NULL
+    ][,
+      learner := lapply(learner_spec, qs2::qs_deserialize)
+    ]
   }
+
+  message(glue::glue("Fitting full models for {nrow(items)} transitions..."))
+
+  models <-
+    items |>
+    split(by = c("id_run", "id_trans")) |>
+    map_evoland(
+      items = _,
+      worker_fun = fit_trans_model_worker,
+      parent_db = db,
+      compute = compute,
+      learner = learner,
+      measures = measures,
+      holdout = holdout,
+      sample_frac = sample_frac,
+      block_size = block_size,
+      max_train_rows = max_train_rows,
+      seed = seed,
+      refit = TRUE,
+      id_period_anterior = id_period_anterior
+    ) |>
+    data.table::rbindlist()
+
+  if (!is.null(select_score)) {
+    # a refitted candidate keeps its scores
+    models[
+      candidates,
+      on = "id_trans",
+      `:=`(crossval_score = i.crossval_score, crossval_predictions = i.crossval_predictions)
+    ]
+  }
+  as_trans_models_t(models)
 }
 
 
