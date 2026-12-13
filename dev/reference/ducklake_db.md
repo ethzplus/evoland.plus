@@ -174,7 +174,8 @@ A new `ducklake_db` object
 ### `ducklake_db$execute()`
 
 Execute a SQL statement. Retried on catalog lock contention, except
-inside a `$transaction()`, which is retried as a whole instead.
+inside a transaction, which `$transaction()` retries as a whole instead.
+Statements that open or close a transaction are refused.
 
 #### Usage
 
@@ -190,11 +191,11 @@ inside a `$transaction()`, which is retried as a whole instead.
   `` {`name`} `` as an identifier, `` {`names`*} `` as a comma-separated
   list of them, and a
   [`DBI::SQL()`](https://dbi.r-dbi.org/reference/SQL.html) object – such
-  as `$get_read_expr()` returns – inserted as it stands. A statement
-  already built with
+  as `$get_read_expr()` returns – inserted as is. A statement already
+  built with
   [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html) or
   [`glue::glue_sql()`](https://glue.tidyverse.org/reference/glue_sql.html)
-  is passed through as it is.
+  is also passed through as is.
 
 - `...`:
 
@@ -203,8 +204,8 @@ inside a `$transaction()`, which is retried as a whole instead.
 
 - `.open, .close`:
 
-  Interpolation delimiters, for a statement whose own syntax needs the
-  braces.
+  default `{, }`; forwarded to
+  [`glue::glue_sql()`](https://glue.tidyverse.org/reference/glue_sql.html).
 
 #### Returns
 
@@ -436,11 +437,11 @@ Number of rows deleted
 
 ### `ducklake_db$commit()`
 
-Commit data using overwrite, append, or upsert modes. Handles
-partitioning, key identity columns, and list-to-MAP conversion. Which
-columns serve which purpose is read from `x`'s attributes, and otherwise
-from the metadata the target table carries – so a character `x` inherits
-the target's specs, and a table first created from one has none.
+Commit data using overwrite, append, or upsert modes. Handles metadata
+from R attributes. The
+[ducklake_db_t](https://ethzplus.github.io/evoland.plus/dev/reference/as_ducklake_db_t.md)
+class is best for setting partitioning, key columns, map columns, and
+other attributes. Stored metadata takes precedence over new metadata.
 
 #### Usage
 
@@ -450,7 +451,7 @@ the target's specs, and a table first created from one has none.
 
 - `x`:
 
-  If data.table, the data to commit; use
+  Any data.frame; use
   [as_ducklake_db_t](https://ethzplus.github.io/evoland.plus/dev/reference/as_ducklake_db_t.md)
   for setting constraints. If character, treated as an in-DuckDB-memory
   table or view name.

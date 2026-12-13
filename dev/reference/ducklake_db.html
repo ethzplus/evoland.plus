@@ -227,7 +227,8 @@ never interrupts.</p></dd>
 <p></p><hr><a id="method-ducklake_db-execute"></a><div class="section">
 <h3 id="ducklake-db-execute-"><code>ducklake_db$execute()</code><a class="anchor" aria-label="anchor" href="#ducklake-db-execute-"></a></h3>
 <p>Execute a SQL statement. Retried on catalog lock contention, except inside a
-<code>$transaction()</code>, which is retried as a whole instead.</p><div class="section">
+transaction, which <code>$transaction()</code> retries as a whole instead. Statements that open
+or close a transaction are refused.</p><div class="section">
 <h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ducklake_db</span><span class="op">$</span><span class="fu">execute</span><span class="op">(</span><span class="va">statement</span>, <span class="va">...</span>, .open <span class="op">=</span> <span class="st">"{"</span>, .close <span class="op">=</span> <span class="st">"}"</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
@@ -236,16 +237,15 @@ never interrupts.</p></dd>
 <dd><p>A SQL statement, interpolated with <code><a href="https://glue.tidyverse.org/reference/glue_sql.html" class="external-link">glue::glue_sql()</a></code> in the
 caller's environment: <code>{value}</code> is quoted as a value, <code>{`name`}</code> as an
 identifier, <code>{`names`*}</code> as a comma-separated list of them, and a
-<code><a href="https://dbi.r-dbi.org/reference/SQL.html" class="external-link">DBI::SQL()</a></code> object – such as <code>$get_read_expr()</code> returns – inserted as it
-stands. A statement already built with <code><a href="https://glue.tidyverse.org/reference/glue.html" class="external-link">glue::glue()</a></code> or <code><a href="https://glue.tidyverse.org/reference/glue_sql.html" class="external-link">glue::glue_sql()</a></code> is
-passed through as it is.</p></dd>
+<code><a href="https://dbi.r-dbi.org/reference/SQL.html" class="external-link">DBI::SQL()</a></code> object – such as <code>$get_read_expr()</code> returns – inserted as is.
+A statement already built with <code><a href="https://glue.tidyverse.org/reference/glue.html" class="external-link">glue::glue()</a></code> or <code><a href="https://glue.tidyverse.org/reference/glue_sql.html" class="external-link">glue::glue_sql()</a></code> is also
+passed through as is.</p></dd>
 
       <dt><code>...</code></dt>
 <dd><p>Values for the interpolation, as with <code><a href="https://glue.tidyverse.org/reference/glue_sql.html" class="external-link">glue::glue_sql()</a></code>.</p></dd>
 
       <dt><code>.open, .close</code></dt>
-<dd><p>Interpolation delimiters, for a statement whose own
-syntax needs the braces.</p></dd>
+<dd><p>default <code>{, }</code>; forwarded to <code><a href="https://glue.tidyverse.org/reference/glue_sql.html" class="external-link">glue::glue_sql()</a></code>.</p></dd>
 
 
 </dl><p></p></div>
@@ -453,18 +453,17 @@ metadata, and one that does not exist, both return an empty list</p><div class="
 
 <p></p><hr><a id="method-ducklake_db-commit"></a><div class="section">
 <h3 id="ducklake-db-commit-"><code>ducklake_db$commit()</code><a class="anchor" aria-label="anchor" href="#ducklake-db-commit-"></a></h3>
-<p>Commit data using overwrite, append, or upsert modes. Handles partitioning,
-key identity columns, and list-to-MAP conversion. Which columns serve which
-purpose is read from <code>x</code>'s attributes, and otherwise from the metadata the
-target table carries – so a character <code>x</code> inherits the target's specs,
-and a table first created from one has none.</p><div class="section">
+<p>Commit data using overwrite, append, or upsert modes. Handles
+metadata from R attributes. The <a href="as_ducklake_db_t.html">ducklake_db_t</a> class is best for setting
+partitioning, key columns, map columns, and other attributes. Stored metadata
+takes precedence over new metadata.</p><div class="section">
 <h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ducklake_db</span><span class="op">$</span><span class="fu">commit</span><span class="op">(</span><span class="va">x</span>, <span class="va">table_name</span>, method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"overwrite"</span>, <span class="st">"append"</span>, <span class="st">"upsert"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>x</code></dt>
-<dd><p>If data.table, the data to commit; use <a href="as_ducklake_db_t.html">as_ducklake_db_t</a> for setting
-constraints. If character, treated as an in-DuckDB-memory table or view name.</p></dd>
+<dd><p>Any data.frame; use <a href="as_ducklake_db_t.html">as_ducklake_db_t</a> for setting constraints. If
+character, treated as an in-DuckDB-memory table or view name.</p></dd>
 
       <dt><code>table_name</code></dt>
 <dd><p>Target table name to commit to.</p></dd>

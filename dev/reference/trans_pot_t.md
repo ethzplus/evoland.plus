@@ -105,7 +105,8 @@ Use
 [`trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_v.md)
 to obtain allocation-ready values. The predictors of all viable
 transitions are read at once, so the neighbor predictors are counted
-once. The learners have `parallel_predict` enabled, see
-[mlr3::Learner](https://mlr3.mlr-org.com/reference/Learner.html): the
-prediction task is automatically chunked out to any
+once. Their potentials are committed together, so an interrupted
+prediction writes none. The learners have `parallel_predict` enabled,
+see [mlr3::Learner](https://mlr3.mlr-org.com/reference/Learner.html):
+the prediction task is automatically chunked out to any
 [future](https://future.futureverse.org/) workers available.
