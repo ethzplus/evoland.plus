@@ -2,6 +2,7 @@
 % Please edit documentation in R/ducklake_db_utils.R
 \name{as_ducklake_db_t}
 \alias{as_ducklake_db_t}
+\alias{ducklake_db_t}
 \title{Coerce to a table that ducklake_db can commit}
 \usage{
 as_ducklake_db_t(
