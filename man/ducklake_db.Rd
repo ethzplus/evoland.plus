@@ -136,8 +136,7 @@ never interrupts.}
 \subsection{\code{ducklake_db$execute()}}{
   Execute a SQL statement. Retried on catalog lock contention, except inside a
 transaction, which \verb{$transaction()} retries as a whole instead. Statements that open
-or close a transaction are refused, since only \verb{$transaction()} keeps track of one;
-\code{DBI::dbExecute(db$connection, ...)} bypasses this check at the caller's own risk.
+or close a transaction are refused.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ducklake_db$execute(statement, ..., .open = "{", .close = "}")}
@@ -149,12 +148,11 @@ or close a transaction are refused, since only \verb{$transaction()} keeps track
       \item{\code{statement}}{A SQL statement, interpolated with \code{\link[glue:glue_sql]{glue::glue_sql()}} in the
 caller's environment: \code{{value}} is quoted as a value, \code{{`name`}} as an
 identifier, \verb{\{`names`*\}} as a comma-separated list of them, and a
-\code{\link[DBI:SQL]{DBI::SQL()}} object -- such as \verb{$get_read_expr()} returns -- inserted as it
-stands. A statement already built with \code{\link[glue:glue]{glue::glue()}} or \code{\link[glue:glue_sql]{glue::glue_sql()}} is
-passed through as it is.}
+\code{\link[DBI:SQL]{DBI::SQL()}} object -- such as \verb{$get_read_expr()} returns -- inserted as is.
+A statement already built with \code{\link[glue:glue]{glue::glue()}} or \code{\link[glue:glue_sql]{glue::glue_sql()}} is also
+passed through as is.}
       \item{\code{...}}{Values for the interpolation, as with \code{\link[glue:glue_sql]{glue::glue_sql()}}.}
-      \item{\code{.open, .close}}{Interpolation delimiters, for a statement whose own
-syntax needs the braces.}
+      \item{\code{.open, .close}}{default \verb{\{, \}}; forwarded to \code{\link[glue:glue_sql]{glue::glue_sql()}}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -359,13 +357,10 @@ metadata, and one that does not exist, both return an empty list
 \if{html}{\out{<a id="method-ducklake_db-commit"></a>}}
 \if{latex}{\out{\hypertarget{method-ducklake_db-commit}{}}}
 \subsection{\code{ducklake_db$commit()}}{
-  Commit data using overwrite, append, or upsert modes, in one transaction: new
-columns, data and the table's metadata land together or not at all, and the
-uniqueness checks see the snapshot they land on. Handles partitioning,
-key identity columns, and list-to-MAP conversion. Which columns serve which
-purpose is read from \code{x}'s attributes, and otherwise from the metadata the
-target table carries -- so a character \code{x} inherits the target's specs,
-and a table first created from one has none.
+  Commit data using overwrite, append, or upsert modes. Handles
+metadata from R attributes. The \link{ducklake_db_t} class is best for setting
+partitioning, key columns, map columns, and other attributes. Stored metadata
+takes precedence over new metadata.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ducklake_db$commit(x, table_name, method = c("overwrite", "append", "upsert"))}
@@ -374,8 +369,8 @@ and a table first created from one has none.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{x}}{If data.table, the data to commit; use \link{as_ducklake_db_t} for setting
-constraints. If character, treated as an in-DuckDB-memory table or view name.}
+      \item{\code{x}}{Any data.frame; use \link{as_ducklake_db_t} for setting constraints. If
+character, treated as an in-DuckDB-memory table or view name.}
       \item{\code{table_name}}{Target table name to commit to.}
       \item{\code{method}}{Character, one of "overwrite", "append", "upsert" (upsert being an
 update for existing rows, and insert for new rows). "overwrite" replaces the table's

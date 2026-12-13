@@ -226,17 +226,15 @@ ducklake_db <- R6::R6Class(
     #' @description
     #' Execute a SQL statement. Retried on catalog lock contention, except inside a
     #' transaction, which `$transaction()` retries as a whole instead. Statements that open
-    #' or close a transaction are refused, since only `$transaction()` keeps track of one;
-    #' `DBI::dbExecute(db$connection, ...)` bypasses this check at the caller's own risk.
+    #' or close a transaction are refused.
     #' @param statement A SQL statement, interpolated with [glue::glue_sql()] in the
     #' caller's environment: `{value}` is quoted as a value, ``{`name`}`` as an
     #' identifier, ``{`names`*}`` as a comma-separated list of them, and a
-    #' [DBI::SQL()] object -- such as `$get_read_expr()` returns -- inserted as it
-    #' stands. A statement already built with [glue::glue()] or [glue::glue_sql()] is
-    #' passed through as it is.
+    #' [DBI::SQL()] object -- such as `$get_read_expr()` returns -- inserted as is.
+    #' A statement already built with [glue::glue()] or [glue::glue_sql()] is also
+    #' passed through as is.
     #' @param ... Values for the interpolation, as with [glue::glue_sql()].
-    #' @param .open,.close Interpolation delimiters, for a statement whose own
-    #' syntax needs the braces.
+    #' @param .open,.close default `{, }`; forwarded to [glue::glue_sql()].
     #' @return Number of rows affected by statement
     execute = function(statement, ..., .open = "{", .close = "}") {
       statement <- self$interpolate_sql(
@@ -469,15 +467,13 @@ ducklake_db <- R6::R6Class(
     },
 
     #' @description
-    #' Commit data using overwrite, append, or upsert modes, in one transaction: new
-    #' columns, data and the table's metadata land together or not at all, and the
-    #' uniqueness checks see the snapshot they land on. Handles partitioning,
-    #' key identity columns, and list-to-MAP conversion. Which columns serve which
-    #' purpose is read from `x`'s attributes, and otherwise from the metadata the
-    #' target table carries -- so a character `x` inherits the target's specs,
-    #' and a table first created from one has none.
-    #' @param x If data.table, the data to commit; use [as_ducklake_db_t] for setting
-    #' constraints. If character, treated as an in-DuckDB-memory table or view name.
+    #' Commit data using overwrite, append, or upsert modes. Handles
+    #' metadata from R attributes. The [ducklake_db_t] class is best for setting
+    #' partitioning, key columns, map columns, and other attributes. Stored metadata
+    #' takes precedence over new metadata.
+    #'
+    #' @param x Any data.frame; use [as_ducklake_db_t] for setting constraints. If
+    #' character, treated as an in-DuckDB-memory table or view name.
     #' @param table_name Target table name to commit to.
     #' @param method Character, one of "overwrite", "append", "upsert" (upsert being an
     #' update for existing rows, and insert for new rows). "overwrite" replaces the table's
