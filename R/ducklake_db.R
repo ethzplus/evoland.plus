@@ -469,8 +469,9 @@ ducklake_db <- R6::R6Class(
     #' @description
     #' Commit data using overwrite, append, or upsert modes. Handles
     #' metadata from R attributes. The [ducklake_db_t] class is best for setting
-    #' partitioning, key columns, map columns, and other attributes. Stored metadata
-    #' takes precedence over new metadata.
+    #' partitioning, key columns, map columns, and other attributes. "overwrite" replaces
+    #' the table's metadata with that of `x`; "append" and "upsert" only add attributes
+    #' the table does not carry yet, and stored values take precedence.
     #'
     #' @param x Any data.frame; use [as_ducklake_db_t] for setting constraints. If
     #' character, treated as an in-DuckDB-memory table or view name.
@@ -506,7 +507,8 @@ ducklake_db <- R6::R6Class(
       rows <- self$transaction({
         table_exists <- table_name %in% self$list_tables()
 
-        stored <- self$get_table_metadata(table_name)
+        # an overwrite replaces the table, so nothing of its metadata carries over
+        stored <- if (method == "overwrite") list() else self$get_table_metadata(table_name)
         specs <- private$col_specs(x, stored)
         metadata <- private$resolve_metadata(x, stored)
 
@@ -541,13 +543,8 @@ ducklake_db <- R6::R6Class(
           private$commit_upsert(table_name, all_new_cols, specs, validated_cols)
         }
 
-        # `create or replace` drops the comment, so overwrite always passes an empty list
-        # to rewrite it
-        private$write_metadata(
-          table_name,
-          metadata,
-          current = if (method == "overwrite" || !table_exists) list() else stored
-        )
+        # `create or replace` drops the comment, so an overwrite always rewrites it
+        private$write_metadata(table_name, metadata, current = stored)
 
         written
       })
@@ -1198,7 +1195,7 @@ ducklake_db <- R6::R6Class(
 
     # Merge the atomic attributes of `x` into the metadata a table already
     # carries. Existing metadata wins, because it cannot be safely overwritten
-    # by a partial commit. Non-atomic attributes, such as solver diagnostics, travel
+    # by a partial commit; an overwrite passes none. Non-atomic attributes, such as solver diagnostics, travel
     # with the data but cannot be stored as metadata, so they are dropped with a message.
     resolve_metadata = function(x, existing = list()) {
       new_metadata <- attributes(x)
