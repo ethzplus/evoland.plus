@@ -462,7 +462,10 @@ expect_message(
 expect_error(
   withCallingHandlers(
     predict_trans_pot(db, id_period_post = 4, select_score = "no.crossval", select_maximize = TRUE),
-    message = function(m) if (grepl("4/4", conditionMessage(m))) stop("interrupted")
+    message = function(m) {
+      if (grepl("4/4", conditionMessage(m))) stop("interrupted")
+      invokeRestart("muffleMessage")
+    }
   ),
   "interrupted"
 )

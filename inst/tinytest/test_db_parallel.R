@@ -1,5 +1,9 @@
 # Setup temporary DB
 library(tinytest)
+# daemons are new R processes: give them the library this process loaded the package from,
+# which tinytest::build_install_test() leaves off .libPaths()
+libs <- c(dirname(find.package("evoland.plus")), .libPaths())
+Sys.setenv(R_LIBS = paste(libs, collapse = .Platform$path.sep))
 temp_dir <- tempfile()
 db <- evoland_db$new(
   temp_dir,
@@ -94,7 +98,7 @@ if (can_run_parallel) {
   )
   expect_equal(serial_pid, Sys.getpid())
 
-  # 3. Uncoordinated concurrent upserts into a single table.
+  # Uncoordinated concurrent upserts into a single table.
   # Each worker is its own process with its own connection and no knowledge of the
   # others; the DuckLake catalog plus ducklake_db's retry wrapper have to get all of
   # them through without losing rows or duplicating keys. Four writers is enough to

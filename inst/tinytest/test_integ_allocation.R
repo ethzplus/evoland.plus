@@ -401,6 +401,10 @@ expect_error(
 # on mirai daemons, a seeded run gets the same map as on the calling process. The daemons load
 # the installed package, which pkgload::load_all() does not give them, so probe them first, as
 # test_db_parallel.R does
+# daemons are new R processes: give them the library this process loaded the package from,
+# which tinytest::build_install_test() leaves off .libPaths()
+libs <- c(dirname(find.package("evoland.plus")), .libPaths())
+Sys.setenv(R_LIBS = paste(libs, collapse = .Platform$path.sep))
 mirai::daemons(2)
 can_run_parallel <- tryCatch(
   isTRUE(map_evoland(list(1L), function(item, db) TRUE, parent_db = db)[[1L]]),
