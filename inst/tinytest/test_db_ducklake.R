@@ -210,10 +210,9 @@ expect_equal(db$fetch("test_metadata") |> attr("new_attr"), "new")
 test_part_1 <- data.table::data.table(id = 1:1000, group = rep(c("A", "B"), each = 500))
 data.table::setattr(test_part_1, "partition_cols", "group")
 db$commit(method = "overwrite", test_part_1, "test_partitioned")
-ducklake_files <- function() {
-  db$get_query("from ducklake_list_files('dl_db', 'test_partitioned');") |>
-    _[["data_file"]] |>
-    gsub(db$data_path, "", x = _, fixed = TRUE)
+ducklake_files <- function(tbl = 'test_partitioned') {
+  db$get_query("from ducklake_list_files('dl_db', {tbl});") |>
+    _[["data_file"]]
 }
 partitioned_paths <- ducklake_files()
 expect_match(partitioned_paths, "group=A|group=B")
@@ -325,10 +324,10 @@ data.table::setattr(test_types, "key_cols", "id")
 data.table::setattr(test_types, "map_cols", "params")
 db$commit(test_types, "test_types", method = "overwrite")
 
-retrieved <- db$fetch("test_types")
-expect_equal(retrieved[["params"]][[1]], list(alpha = 1L, beta = "two"))
-expect_null(retrieved[["params"]][[2]])
-expect_equal(retrieved[["payload"]], list(as.raw(1:3), as.raw(4:5)))
+expect_equal(
+  db$fetch("test_types")[order(id), .(id, params, payload)],
+  test_types
+)
 
 db$commit(
   data.table::data.table(
@@ -399,18 +398,7 @@ expect_equal(db$fetch("iso_t", where = "id in (1, 3)")[order(id)][["value"]], c(
 
 # storage ####
 # data files are written with zstd compression
-db$commit(
-  # past the row limit below which DuckLake inlines into the catalog
-  data.table::data.table(id = 1:50, value = 1),
-  "zstd_t",
-  method = "overwrite"
-)
-zstd_files <- list.files(
-  file.path(test_dir, "data", "main", "zstd_t"),
-  recursive = TRUE,
-  full.names = TRUE
-)
-expect_true(length(zstd_files) > 0)
+zstd_files <- ducklake_files("test_partitioned")
 expect_equal(
   db$get_query(
     "select distinct compression from parquet_metadata({zstd_files[[1]]})",
@@ -464,43 +452,28 @@ db_split$catalog <- "duckdb:/local/catalog.ddb"
 db_split$data_path <- "/local/lake/"
 expect_null(backend_extensions())
 
+rm(db_split)
+gc()
 unlink(c(split_dir, alt_data), recursive = TRUE)
 unlink(alt_catalog)
 
-# `path` is only needed for the halves derived from it
-split_dir <- tempfile("ducklake_db_split_")
-dir.create(file.path(split_dir, "data"), recursive = TRUE)
-expect_silent(
-  split_db <- ducklake_db$new(
-    catalog = paste0("sqlite:", file.path(split_dir, "catalog.sqlite")),
-    data_path = paste0(file.path(split_dir, "data"), "/")
-  )
-)
-
-split_db$commit(data.table::data.table(id = 1:3), "split_table", method = "overwrite")
-expect_equal(split_db$row_count("split_table"), 3L)
+# `path` is only needed to derive either catalog or data path; explicitly naming
+# each as above doesn't error, but this does:
 expect_error(ducklake_db$new(), "`path` is required")
-expect_error(
-  ducklake_db$new(catalog = "sqlite:nowhere.sqlite"),
-  "`path` is required"
-)
+expect_error(ducklake_db$new(catalog = "sqlite:nowhere.sqlite"), "`path` is required")
 
 # a SQLite catalog is put in WAL mode, because the default rollback
 # journal lets a writer block other processes from *reading* the catalog. The
 # mode lives in bytes 19 and 20 of the SQLite header, 2 meaning WAL.
+# cf. https://www.sqlite.org/fileformat.html
 sqlite_journal_version <- function(catalog_path) {
   readBin(catalog_path, "integer", n = 20L, size = 1L, signed = FALSE)[[19L]]
 }
-wal_dir <- tempfile("ducklake_db_wal_")
-wal_db <- ducklake_db$new(path = wal_dir)
-wal_db$commit(data.table::data.table(id = 1L), "wal_table", method = "overwrite")
-expect_equal(sqlite_journal_version(file.path(wal_dir, "catalog.sqlite")), 2L)
+expect_equal(sqlite_journal_version(file.path(test_dir, "catalog.sqlite")), 2L)
 
-# and `sqlite_journal_mode = NULL` leaves the catalog however it already is, for a
-# filesystem that cannot do WAL
+# creating with `sqlite_journal_mode = NULL` results in legacy format
 plain_dir <- tempfile("ducklake_db_plain_")
 plain_db <- ducklake_db$new(path = plain_dir, sqlite_journal_mode = NULL)
-plain_db$commit(data.table::data.table(id = 1L), "plain_table", method = "overwrite")
 expect_equal(sqlite_journal_version(file.path(plain_dir, "catalog.sqlite")), 1L)
 
 # retry wrapper ####
@@ -512,6 +485,7 @@ retry_defaults <- list(retry_max = db$retry_max, retry_wait = db$retry_wait)
 db$retry_wait <- 0 # no point sleeping in a test
 with_retry <- db$.__enclos_env__$private$with_retry
 
+# when matching a transient catolog error is, the function retried
 attempts <- 0L
 expect_equal(
   with_retry(function() {
@@ -525,7 +499,7 @@ expect_equal(
 )
 expect_equal(attempts, 3L)
 
-# a schema error is not contention and must not be retried 20 times
+# a schema error is not contention and must not be retried but reraised immediately
 attempts <- 0L
 expect_error(
   with_retry(function() {
@@ -558,8 +532,7 @@ exhausted <- tryCatch(
 expect_true(grepl("Gave up after 2 attempts", exhausted))
 expect_true(grepl("database is locked", exhausted)) # original message kept
 
-# a statement of an open transaction is left to the transaction to retry, so
-# that one statement of an aborted one is never replayed on its own
+# a failing statement within an open transaction must fail immediately
 db$retry_max <- 5L
 block_attempts <- 0L
 expect_error(
@@ -572,6 +545,7 @@ expect_error(
 )
 expect_equal(block_attempts, 1L) # not contention, so not replayed
 
+# no nested retries within transaction
 block_attempts <- 0L
 statement_attempts <- 0L
 expect_error(
@@ -587,17 +561,6 @@ expect_error(
 )
 expect_equal(block_attempts, 5L) # the block is what retries
 expect_equal(statement_attempts, 5L) # once per attempt, not 5 times each
-
-# and outside a transaction the same statement retries on its own
-statement_attempts <- 0L
-expect_error(
-  with_retry(function() {
-    statement_attempts <<- statement_attempts + 1L
-    stop("database is locked")
-  }),
-  "database is locked"
-)
-expect_equal(statement_attempts, 5L)
 
 # leave the shared db as the later tests expect to find it
 db$retry_max <- retry_defaults[["retry_max"]]
@@ -621,7 +584,7 @@ expect_equal(
   check.attributes = FALSE
 )
 
-# a write that fails leaves the schema as it was: the column comes with the data or not
+# a write that fails leaves the schema as it was
 duplicated_keys <- data.table::data.table(id_run = c(5L, 5L), other = 1:2)
 data.table::setattr(duplicated_keys, "key_cols", "id_run")
 expect_error(db$commit(duplicated_keys, "schema_t", method = "upsert"), "Duplicate key")
