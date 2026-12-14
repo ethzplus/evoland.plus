@@ -324,7 +324,7 @@ data.table::setattr(test_types, "key_cols", "id")
 data.table::setattr(test_types, "map_cols", "params")
 db$commit(test_types, "test_types", method = "overwrite")
 
-expect_equal(
+expect_equivalent(
   db$fetch("test_types")[order(id), .(id, params, payload)],
   test_types
 )

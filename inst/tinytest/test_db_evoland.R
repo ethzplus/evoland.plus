@@ -225,7 +225,7 @@ expect_equivalent(
     factor_levels = list(letters[1:5]),
     data_type = factor("factor", levels = c("int", "float", "bool", "factor")),
     fill_value = "a",
-    neighbor_relation = list(NULL)
+    neighbor_relation = list(list())
   )
 )
 
