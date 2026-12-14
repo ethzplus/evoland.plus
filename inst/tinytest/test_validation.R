@@ -40,90 +40,49 @@ change_filtered <- evoland.plus:::changed_cells(lulc_mixed1, lulc_mixed2, 1, 2)
 expect_equal(terra::global(change_filtered, "sum")[1, 1], 30)
 expect_error(evoland.plus:::changed_cells(lulc_mixed1, lulc_mixed2, from_class = 1))
 
-# Test trans_similarity with perfect match
-vals_initial <- rep(1, 100)
-lulc_initial <- make_test_raster(values = vals_initial)
+# trans_similarity ####
+# 1 -> 2 similarity on a 30 x 30 landscape that starts as class 1 everywhere and
+# changes to class 2 in the given cells
+similarity_of <- function(observed, simulated, ...) {
+  changed <- function(cells) make_test_raster(30, 30, replace(rep(1, 900), cells, 2))
+  evoland.plus:::trans_similarity(
+    initial = changed(integer()),
+    observed = changed(observed),
+    simulated = changed(simulated),
+    from_class = 1,
+    to_class = 2,
+    window_size = 5L,
+    ...
+  )
+}
+similarity_result <- function(n_observed, n_simulated, similarity, sim_to_obs = similarity) {
+  list(
+    n_observed = n_observed,
+    n_simulated = n_simulated,
+    similarity = similarity,
+    similarity_observed_to_simulated = similarity,
+    similarity_simulated_to_observed = sim_to_obs
+  )
+}
 
-vals_observed <- rep(1, 100)
-vals_observed[1:20] <- 2
-lulc_observed <- make_test_raster(values = vals_observed)
+# a perfect match scores 1
+expect_equal(similarity_of(1:60, 1:60), similarity_result(60, 60, 1))
 
-lulc_simulated <- lulc_observed
+# without any transition there is nothing to score
+expect_equal(similarity_of(integer(), integer()), similarity_result(0, 0, NA_real_))
 
-result_trans <- evoland.plus:::trans_similarity(
-  initial = lulc_initial,
-  observed = lulc_observed,
-  simulated = lulc_simulated,
-  from_class = 1,
-  to_class = 2,
-  window_size = 5L
-)
-
-expect_equal(result_trans$n_observed, 20)
-expect_equal(result_trans$n_simulated, 20)
-expect_equal(result_trans$similarity, 1.0, tolerance = 0.001)
-
-# Test trans_similarity with no transitions
-lulc_static1 <- make_test_raster(values = rep(1, 100))
-lulc_static2 <- make_test_raster(values = rep(1, 100))
-lulc_static3 <- make_test_raster(values = rep(1, 100))
-
-result_no_trans <- evoland.plus:::trans_similarity(
-  initial = lulc_static1,
-  observed = lulc_static2,
-  simulated = lulc_static3,
-  from_class = 1,
-  to_class = 2,
-  window_size = 5L
-)
-
-expect_equal(result_no_trans$n_observed, 0)
-expect_equal(result_no_trans$n_simulated, 0)
-expect_true(is.na(result_no_trans$similarity))
-
-# trans_similarity only averages over changed cells, so the unchanged background
-# does not inflate it: change placed far from the observed change scores 0
-lulc_initial_large <- make_test_raster(nrow = 30, ncol = 30, values = rep(1, 900))
-vals_obs_far <- rep(1, 900)
-vals_obs_far[1:60] <- 2 # top two rows
-vals_sim_far <- rep(1, 900)
-vals_sim_far[841:900] <- 2 # bottom two rows
-result_far <- evoland.plus:::trans_similarity(
-  initial = lulc_initial_large,
-  observed = make_test_raster(nrow = 30, ncol = 30, values = vals_obs_far),
-  simulated = make_test_raster(nrow = 30, ncol = 30, values = vals_sim_far),
-  from_class = 1,
-  to_class = 2,
-  window_size = 5L
-)
-expect_equal(result_far$similarity, 0)
+# only changed cells are averaged, so the unchanged background does not inflate the
+# score: change in the bottom rows scores 0 against observed change in the top rows
+expect_equal(similarity_of(1:60, 841:900), similarity_result(60, 60, 0))
 
 # a change displaced by one cell scores the decay at distance 1, in both directions
-vals_obs_one <- rep(1, 900)
-vals_obs_one[c(315, 615)] <- 2
-vals_sim_one <- rep(1, 900)
-vals_sim_one[c(316, 616)] <- 2
-result_one <- evoland.plus:::trans_similarity(
-  initial = lulc_initial_large,
-  observed = make_test_raster(nrow = 30, ncol = 30, values = vals_obs_one),
-  simulated = make_test_raster(nrow = 30, ncol = 30, values = vals_sim_one),
-  from_class = 1,
-  to_class = 2,
-  window_size = 5L,
-  decay_divisor = 2
+expect_equal(
+  similarity_of(c(315, 615), c(316, 616), decay_divisor = 2),
+  similarity_result(2, 2, exp(-1 / 2))
 )
-expect_equal(result_one$similarity_observed_to_simulated, exp(-1 / 2))
-expect_equal(result_one$similarity_simulated_to_observed, exp(-1 / 2))
-expect_equal(result_one$similarity, exp(-1 / 2))
 
 # observed change with no simulated change scores 0 rather than NA
-result_missing <- evoland.plus:::trans_similarity(
-  initial = lulc_initial_large,
-  observed = make_test_raster(nrow = 30, ncol = 30, values = vals_obs_one),
-  simulated = lulc_initial_large,
-  from_class = 1,
-  to_class = 2,
-  window_size = 5L
+expect_equal(
+  similarity_of(c(315, 615), integer()),
+  similarity_result(2, 0, 0, sim_to_obs = NA_real_)
 )
-expect_equal(result_missing$similarity, 0)
-expect_true(is.na(result_missing$similarity_simulated_to_observed))
