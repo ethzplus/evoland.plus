@@ -229,10 +229,11 @@ expect_equivalent(
   )
 )
 
-somethingelse_data_roundtrip <- db$pred_data_t[id_pred == 13L]
-expect_equal(nrow(somethingelse_data_roundtrip), 900L)
-expect_inherits(somethingelse_data_roundtrip$value, "numeric")
-expect_length(unique(somethingelse_data_roundtrip$value), 5L)
+# factor levels are stored as their integer codes
+expect_equal(
+  db$pred_data_t[id_pred == 13L][order(id_coord), value],
+  as.numeric(somethingelse_data[order(id_coord), value])
+)
 
 # adding a predictor again under the same name keeps its id_pred and updates its data
 add_predictor(
@@ -242,10 +243,14 @@ add_predictor(
   fill_value = "a",
   unit = "letters, updated"
 )
-expect_equal(db$pred_meta_t[name == "somethingelse", id_pred], 13L)
-expect_equal(db$pred_meta_t[name == "somethingelse", unit], "letters, updated")
-expect_equal(db$pred_data_t[id_pred == 13L, unique(value)], 5) # "e", the fifth level
-expect_false(14L %in% db$pred_data_t[["id_pred"]])
+expect_equivalent(
+  as.list(db$pred_meta_t[name == "somethingelse", .(id_pred, unit)]),
+  list(13L, "letters, updated")
+)
+expect_equivalent(
+  unique(db$pred_data_t[id_pred >= 13L, .(id_pred, value)]),
+  data.table::data.table(id_pred = 13L, value = 5) # "e", the fifth level
+)
 
 # neighbor predictors are recognized by their persisted neighbor_relation
 expect_equal(
@@ -530,9 +535,14 @@ similarity <- trans_similarity_v(
   id_run_simulated = 11:12,
   window_size = 3L
 )[id_lulc_anterior == 1L & id_lulc_posterior == 2L]
-expect_equal(similarity[["id_run"]], 11:12)
-expect_equal(similarity[["n_observed"]], c(2, 2))
-expect_equal(similarity[["similarity"]], c((1 + exp(-1 / 2)) / 2, 1))
+expect_equal(
+  similarity[, .(id_run, n_observed, similarity)],
+  data.table::data.table(
+    id_run = 11:12,
+    n_observed = 2,
+    similarity = c((1 + exp(-1 / 2)) / 2, 1)
+  )
+)
 
 # brier_score_v on the same six cells. Run 11 alone is one map with three wrong cells (2, 3,
 # 5), each scoring 2: Brier 1. Run 12 is exact: 0. Together (m = 2), cells 2, 3 and 5 are split
@@ -540,37 +550,50 @@ expect_equal(similarity[["similarity"]], c((1 + exp(-1 / 2)) / 2, 1))
 # 0: Brier 0.25; the fair score removes exactly that split's finite-size penalty, 0.5 each.
 # The uniform reference forecasts 1 -> 2 and 1 -> 1 at 0.5 each (2 of 4 cells each), and
 # 2 -> 1, 2 -> 2 at 0.5 each: 0.5 on every cell.
-brier <- brier_score_v(
-  db,
-  1L,
-  2L,
-  id_run_reference = 10L,
-  ensembles = list(run_11 = 11L, run_12 = 12L, both = 11:12),
-  changeable_only = FALSE
+expect_equal(
+  brier_score_v(
+    db,
+    1L,
+    2L,
+    id_run_reference = 10L,
+    ensembles = list(run_11 = 11L, run_12 = 12L, both = 11:12),
+    changeable_only = FALSE
+  ),
+  data.table::data.table(
+    ensemble = c("run_11", "run_12", "both"),
+    n_members = c(1L, 1L, 2L),
+    n_cells = 6L,
+    brier = c(1, 0, 0.25),
+    brier_fair = c(1, 0, 0),
+    brier_reference = 0.5,
+    skill = c(-1, 1, 0.5),
+    skill_fair = c(-1, 1, 1)
+  )
 )
-expect_equal(brier$ensemble, c("run_11", "run_12", "both"))
-expect_equal(brier$n_members, c(1L, 1L, 2L))
-expect_equal(brier$n_cells, c(6L, 6L, 6L))
-expect_equal(brier$brier, c(1, 0, 0.25))
-expect_equal(brier$brier_fair, c(1, 0, 0))
-expect_equal(brier$brier_reference, rep(0.5, 3L))
-expect_equal(brier$skill, c(-1, 1, 0.5))
-expect_equal(brier$skill_fair, c(-1, 1, 1))
 
 # per anterior class: class 1 (cells 1-4) and class 2 (cells 5, 6) of the joint ensemble
-brier_by_class <- brier_score_v(
-  db,
-  1L,
-  2L,
-  id_run_reference = 10L,
-  ensembles = 11:12,
-  by_anterior = TRUE,
-  changeable_only = FALSE
+expect_equal(
+  brier_score_v(
+    db,
+    1L,
+    2L,
+    id_run_reference = 10L,
+    ensembles = 11:12,
+    by_anterior = TRUE,
+    changeable_only = FALSE
+  ),
+  data.table::data.table(
+    ensemble = "1",
+    n_members = 2L,
+    id_lulc_anterior = 1:2,
+    n_cells = c(4L, 2L),
+    brier = 0.25,
+    brier_fair = 0,
+    brier_reference = 0.5,
+    skill = 0.5,
+    skill_fair = 1
+  )
 )
-expect_equal(brier_by_class$ensemble, c("1", "1"))
-expect_equal(brier_by_class$id_lulc_anterior, 1:2)
-expect_equal(brier_by_class$n_cells, c(4L, 2L))
-expect_equal(brier_by_class$brier, c(0.25, 0.25))
 
 # leaving out class 2, as anterior or observed class, leaves cells 3 and 4: run 11 gets one
 # of the two wrong
