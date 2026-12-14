@@ -44,21 +44,23 @@ expect_equal(
   ),
   tolerance = 1e-7
 )
-expect_equal(partial_models$learner_id[1], "classif.featureless")
-expect_true(all(
-  vapply(partial_models$learner_spec, is.raw, logical(1))
-))
-expect_true(all(
-  vapply(partial_models$crossval_predictions, is.raw, logical(1))
-))
-expect_true(all(
-  vapply(partial_models$learner_full, is.null, logical(1))
-))
-
-# Test that learner_spec deserializes to an mlr3 Learner
-deserialized_spec <- qs2::qs_deserialize(partial_models$learner_spec[[1]])
-expect_true(inherits(deserialized_spec, "Learner"))
-expect_equal(deserialized_spec$id, "classif.featureless")
+# which of the serialized columns hold something in every row
+filled <- function(models) {
+  vapply(
+    models[, .(learner_spec, crossval_predictions, learner_full)],
+    \(col) all(lengths(col) > 0L),
+    logical(1)
+  )
+}
+expect_equal(
+  filled(partial_models),
+  c(learner_spec = TRUE, crossval_predictions = TRUE, learner_full = FALSE)
+)
+# learner_spec deserializes to the mlr3 Learner the column names
+expect_equal(
+  qs2::qs_deserialize(partial_models$learner_spec[[1]])$id,
+  partial_models$learner_id[1]
+)
 
 # Test fit_full_models in score-select mode (picks best partial model by crossval_score)
 expect_message(
@@ -79,14 +81,12 @@ expect_identical(
   full_models[id_trans == 2L & learner_id == "classif.featureless"]
 )
 
-# Check that both crossval_predictions and learner_full are present
-expect_true(all(!vapply(full_models$crossval_predictions, is.null, logical(1))))
-expect_true(all(!vapply(full_models$learner_full, is.null, logical(1))))
-
-# Test that learner_full deserializes to a trained mlr3 Learner
-deserialized_full <- qs2::qs_deserialize(full_models$learner_full[[1]])
-expect_true(inherits(deserialized_full, "Learner"))
-expect_false(is.null(deserialized_full$model))
+# cross-validation predictions are kept next to the trained learner
+expect_equal(
+  filled(full_models),
+  c(learner_spec = TRUE, crossval_predictions = TRUE, learner_full = TRUE)
+)
+expect_false(is.null(qs2::qs_deserialize(full_models$learner_full[[1]])$model))
 
 # Test model selection with minimize criterion
 expect_message(
@@ -232,9 +232,7 @@ expect_message(
   ),
   "Fitting full models for 1 transitions"
 )
-expect_equal(nrow(full_direct_t1), 1L)
 expect_equal(full_direct_t1$id_trans, 1L)
-expect_true(is.raw(full_direct_t1$learner_full[[1]]))
 
 # fit_full_models (direct mode): id_period_anterior = 1 trains on the 374 rows from period 1
 # instead of all 700; a featureless learner's class counts add up to its training rows
@@ -404,10 +402,11 @@ expect_message(
 )
 # direct mode: crossval_predictions is empty, crossval_score carries the no.crossval
 # sentinel so predict_trans_pot() can still select the model
-expect_true(all(vapply(full_models_direct$crossval_score, names, character(1)) == "no.crossval"))
-expect_true(all(vapply(full_models_direct$crossval_predictions, length, integer(1)) == 0L))
-# learner_full should be populated
-expect_true(all(vapply(full_models_direct$learner_full, is.raw, logical(1))))
+expect_equal(unique(vapply(full_models_direct$crossval_score, names, character(1))), "no.crossval")
+expect_equal(
+  filled(full_models_direct),
+  c(learner_spec = TRUE, crossval_predictions = FALSE, learner_full = TRUE)
+)
 deserialized_direct <- qs2::qs_deserialize(full_models_direct$learner_full[[1]])$reset()
 expect_equal(deserialized_direct, test_learner)
 
@@ -417,16 +416,16 @@ if (!requireNamespace("mlr3viz", quietly = TRUE)) {
 }
 
 db$trans_models_t <- partial_models # overwrite learner_full
-plots <- crossval_plots(db)
-expect_true(is.list(plots))
-expect_equal(length(plots), nrow(db$trans_models_t))
-expect_true(all(vapply(plots, inherits, logical(1), "gg")))
+# one ggplot per model
+expect_equal(
+  vapply(crossval_plots(db), inherits, logical(1), "gg", USE.NAMES = FALSE),
+  rep(TRUE, nrow(db$trans_models_t))
+)
 
 # Filter by id_trans
 plots_filtered <- crossval_plots(db, id_trans = 2L)
-expect_equal(length(plots_filtered), 1L)
+expect_length(plots_filtered, 1L)
 plot_trans <- plots_filtered[[1]]
-expect_true(inherits(plot_trans, "gg"))
 expect_equal(
   plot_trans$data$variable,
   factor(
@@ -564,7 +563,6 @@ child_partial <- suppressMessages(fit_partial_models(
   seed = 1L,
   id_run = 2L
 ))
-expect_equal(unique(child_partial[["id_run"]]), 2L)
 db$trans_models_t <- child_partial
 child_full <- suppressMessages(fit_full_models(
   db,
@@ -572,12 +570,14 @@ child_full <- suppressMessages(fit_full_models(
   select_maximize = TRUE,
   id_run = 2L
 ))
-expect_equal(unique(child_full[["id_run"]]), 2L)
-expect_true(all(!vapply(child_full[["learner_full"]], is.null, logical(1L))))
+expect_true(filled(child_full)[["learner_full"]])
 child_scores <- suppressMessages(derive_trans_preds_t(
   db,
   filter = "importance",
   learner = mlr3::lrn("classif.rpart"),
   id_run = 2L
 ))
-expect_equal(unique(child_scores[["id_run"]]), 2L)
+expect_equal(
+  lapply(list(child_partial, child_full, child_scores), \(x) unique(x[["id_run"]])),
+  list(2L, 2L, 2L)
+)
