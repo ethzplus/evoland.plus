@@ -359,9 +359,9 @@ metadata, and one that does not exist, both return an empty list
 \subsection{\code{ducklake_db$commit()}}{
   Commit data using overwrite, append, or upsert modes. Handles
 metadata from R attributes. The \link{ducklake_db_t} class is best for setting
-partitioning, key columns, map columns, and other attributes. "overwrite" replaces
-the table's metadata with that of \code{x}; "append" and "upsert" only add attributes
-the table does not carry yet, and stored values take precedence.
+partitioning, key columns, map columns, and other attributes stored as
+table comments / metadata. "overwrite" replaces the table's metadata with
+that of \code{x}; on "append" and "upsert", stored metadata take precedence.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ducklake_db$commit(x, table_name, method = c("overwrite", "append", "upsert"))}
