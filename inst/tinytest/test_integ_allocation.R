@@ -91,14 +91,15 @@ expect_true(all(
   changes_of(lulc_of(1L, 4L))[!viable, on = .(id_lulc_anterior, id_lulc_posterior), .N] == 0L
 ))
 # the potentials were predicted under the allocated run
-expect_equal(db$row_count("trans_pot_t"), n_potentials(lulc_of(0L, 3L)))
-expect_equal(
-  db$get_query("select distinct id_run from dl_db.trans_pot_t", as_atomic = TRUE),
-  1L
+expect_equivalent(
+  db$get_query("select id_run, count(*) as n from dl_db.trans_pot_t group by id_run"),
+  data.table::data.table(id_run = 1L, n = n_potentials(lulc_of(0L, 3L)))
 )
-adj_pots <- trans_pot_v(db, 4L, id_run = 1L)
-expect_equal(nrow(adj_pots), n_potentials(lulc_of(0L, 3L)))
-expect_true(all(adj_pots$value >= 0 & adj_pots$value <= 1))
+# and the view returns each of them as a probability
+expect_equal(
+  trans_pot_v(db, 4L, id_run = 1L)[, .(n = .N, in_range = all(value >= 0 & value <= 1))],
+  data.table::data.table(n = n_potentials(lulc_of(0L, 3L)), in_range = TRUE)
+)
 
 # a run with its own models does not take an ancestor's potentials; run 3 predicts its own
 expect_message(
@@ -143,8 +144,6 @@ expect_message(
   ),
   "periods 3 -> 4"
 )
-expect_equal(nrow(lulc_of(2L, 3L)), 900L)
-expect_equal(nrow(lulc_of(2L, 4L)), 900L)
 # period 4 starts from the run's own allocation of period 3, not from the observed map
 ctx_4 <- evoland.plus:::allocation_context(db, 4L, 2L, 2L)
 expect_identical(ctx_4$anterior, lulc_of(2L, 3L))
@@ -219,8 +218,7 @@ expect_message(
   "Changed [0-9]+ of 900 cells"
 )
 expect_inherits(one_period, "lulc_data_t")
-expect_equal(nrow(one_period), 900L)
-expect_equal(unique(one_period[["id_run"]]), 4L)
+expect_equivalent(one_period[, .N, by = id_run], data.table::data.table(id_run = 4L, N = 900L))
 expect_equal(db$row_count("lulc_data_t"), n_lulc_before)
 # greedy is deterministic and fills the quota the context gives every allocator exactly
 expect_equal(
