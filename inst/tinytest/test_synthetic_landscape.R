@@ -11,11 +11,10 @@ expect_equal(names(landscape$drivers), c("accessibility", "site_quality", "rando
 expect_true(all(lulc %in% 1:4))
 expect_true(all(drivers >= 0 & drivers <= 1))
 
-# the lake never changes, and every change is one of the four transitions of the process
+# the lake never changes, and the changes are the four transitions of the process
 expect_equal(lulc[, 1] == 4, lulc[, 3] == 4)
 changes <- unique(paste(lulc[, 1:2], lulc[, 2:3])[lulc[, 1:2] != lulc[, 2:3]])
-expect_true(length(changes) > 0L)
-expect_true(all(changes %in% c("2 3", "1 3", "1 2", "2 1")))
+expect_equal(sort(changes), c("1 2", "1 3", "2 1", "2 3"))
 
 # replays from a seed
 set.seed(1)

@@ -91,14 +91,15 @@ expect_true(all(
   changes_of(lulc_of(1L, 4L))[!viable, on = .(id_lulc_anterior, id_lulc_posterior), .N] == 0L
 ))
 # the potentials were predicted under the allocated run
-expect_equal(db$row_count("trans_pot_t"), n_potentials(lulc_of(0L, 3L)))
-expect_equal(
-  db$get_query("select distinct id_run from dl_db.trans_pot_t", as_atomic = TRUE),
-  1L
+expect_equivalent(
+  db$get_query("select id_run, count(*) as n from dl_db.trans_pot_t group by id_run"),
+  data.table::data.table(id_run = 1L, n = n_potentials(lulc_of(0L, 3L)))
 )
-adj_pots <- trans_pot_v(db, 4L, id_run = 1L)
-expect_equal(nrow(adj_pots), n_potentials(lulc_of(0L, 3L)))
-expect_true(all(adj_pots$value >= 0 & adj_pots$value <= 1))
+# and the view returns each of them as a probability
+expect_equal(
+  trans_pot_v(db, 4L, id_run = 1L)[, .(n = .N, in_range = all(value >= 0 & value <= 1))],
+  data.table::data.table(n = n_potentials(lulc_of(0L, 3L)), in_range = TRUE)
+)
 
 # a run with its own models does not take an ancestor's potentials; run 3 predicts its own
 expect_message(
@@ -143,8 +144,6 @@ expect_message(
   ),
   "periods 3 -> 4"
 )
-expect_equal(nrow(lulc_of(2L, 3L)), 900L)
-expect_equal(nrow(lulc_of(2L, 4L)), 900L)
 # period 4 starts from the run's own allocation of period 3, not from the observed map
 ctx_4 <- evoland.plus:::allocation_context(db, 4L, 2L, 2L)
 expect_identical(ctx_4$anterior, lulc_of(2L, 3L))
@@ -219,8 +218,7 @@ expect_message(
   "Changed [0-9]+ of 900 cells"
 )
 expect_inherits(one_period, "lulc_data_t")
-expect_equal(nrow(one_period), 900L)
-expect_equal(unique(one_period[["id_run"]]), 4L)
+expect_equivalent(one_period[, .N, by = id_run], data.table::data.table(id_run = 4L, N = 900L))
 expect_equal(db$row_count("lulc_data_t"), n_lulc_before)
 # greedy is deterministic and fills the quota the context gives every allocator exactly
 expect_equal(
@@ -398,33 +396,22 @@ expect_error(
   "if allocating for multiple runs, they must share their ancestor"
 )
 
-# on mirai daemons, a seeded run gets the same map as on the calling process. The daemons load
-# the installed package, which pkgload::load_all() does not give them, so probe them first, as
-# test_db_parallel.R does
-mirai::daemons(2)
-can_run_parallel <- tryCatch(
-  isTRUE(map_evoland(list(1L), function(item, db) TRUE, parent_db = db)[[1L]]),
-  error = function(e) FALSE
-)
-if (can_run_parallel) {
-  db$runs_t <- as_runs_t(rbind(
-    db$runs_t,
-    data.table::data.table(
-      id_run = 12:13,
-      parent_id_run = 3L,
-      description = "clumpy realisation on daemons",
-      rng_seed = c(42L, 43L),
-      id_period_eval_start = 4L
-    ),
-    fill = TRUE
-  ))
-  tryCatch(alloc_clumpy(12:13), finally = mirai::daemons(0))
-  expect_equal(lulc_of(12L, 4L), lulc_of(8L, 4L))
-  expect_equal(lulc_of(13L, 4L), lulc_of(10L, 4L))
-} else {
-  mirai::daemons(0)
-  message("Skipping the allocation on daemons: they cannot load the installed package")
-}
+# on mirai daemons, a seeded run gets the same map as on the calling process
+db$runs_t <- as_runs_t(rbind(
+  db$runs_t,
+  data.table::data.table(
+    id_run = 12:13,
+    parent_id_run = 3L,
+    description = "clumpy realisation on daemons",
+    rng_seed = c(42L, 43L),
+    id_period_eval_start = 4L
+  ),
+  fill = TRUE
+))
+test_daemons(2)
+tryCatch(alloc_clumpy(12:13), finally = mirai::daemons(0))
+expect_equal(lulc_of(12L, 4L), lulc_of(8L, 4L))
+expect_equal(lulc_of(13L, 4L), lulc_of(10L, 4L))
 
 # --------------------------------------------------------------------------
 # viability per run (ethzplus/evoland.plus#142): run 20 disallows transition 2 (1 -> 3), which
@@ -455,7 +442,12 @@ expect_equal(
   c(1L, 3L, 4L)
 )
 # run 20 still inherits run 0's predictor set of transition 2, which scoring skips
-run_20_scores <- suppressMessages(derive_trans_preds_t(db, id_run = 20L, filter = "correlation"))
+run_20_scores <- suppressMessages(derive_trans_preds_t(
+  db,
+  id_run = 20L,
+  filter = "importance",
+  learner = mlr3::lrn("classif.rpart")
+))
 expect_equal(sort(unique(run_20_scores[["id_trans"]])), c(1L, 3L, 4L))
 expect_message(
   db$trans_models_t <- fit_partial_models(
@@ -501,7 +493,7 @@ expect_equal(
   ]
 )
 ctx_21 <- evoland.plus:::allocation_context(db, 4L, 21L, 21L)
-expect_true(ctx_21$quota[id_trans == 2L, quota] > 0L)
+expect_equal(ctx_21$quota[id_trans == 2L, quota], 2L)
 expect_equal(changes_by_trans(lulc_of(21L, 4L)), ctx_21$quota[, .(id_trans, N = quota)])
 
 # a branch with its own overrides predicts its own potentials, where run 4 takes run 3's

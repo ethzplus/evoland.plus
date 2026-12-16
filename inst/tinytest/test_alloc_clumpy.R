@@ -558,7 +558,7 @@ expect_equal(sum(crowded == 2L), 27L * 6L)
 # no expected change is moved
 set.seed(3L)
 expect_silent(merged <- allocate_square(40L, 0.1, 0.1, area_mean = 6, avoid_aggregation = FALSE))
-expect_true(rook_patches(merged, 40L)[["patch_area_mean"]] > 6)
+expect_equal(rook_patches(merged, 40L)[["patch_area_mean"]], 162 / 19)
 expect_equal(sum(merged == 2L), 162L)
 
 # A 1 x 5 row with every cell demanded, in patches of 2 cells. Without avoidance the patches
@@ -708,8 +708,8 @@ expect_message(
 )
 set.seed(3L)
 expect_identical(zero_rate_posterior, ctx_oracle(zero_rate_ctx))
-# class 1 keeps its 50 cells and gains those that left class 2
-expect_true(sum(zero_rate_posterior[["id_lulc"]] == 1L) > 50L)
+# class 1 keeps its 50 cells and gains those that left class 2: 9 in this realization
+expect_equal(sum(zero_rate_posterior[["id_lulc"]] == 1L), 59L)
 
 # patches larger than a cell select uPAM, which takes its quota from the rate: 20 cells
 patch_ctx <- clumpy_ctx

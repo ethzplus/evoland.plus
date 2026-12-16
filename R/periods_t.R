@@ -156,13 +156,17 @@ validate.periods_t <- function(x, ...) {
 #' @param nrow see [data.table::print.data.table]
 #' @param ... passed to [data.table::print.data.table]
 print.periods_t <- function(x, nrow = 10, ...) {
-  n_observed <- sum(!x[["is_extrapolated"]])
-  n_extrapolated <- sum(x[["is_extrapolated"]])
-  cat(glue::glue(
-    "Periods Table\n",
-    "Date range: [{min(x[['start_date']])}, {max(x[['end_date']])}]\n",
-    "Observed periods: {n_observed}, Extrapolated periods: {n_extrapolated}\n\n"
-  ))
+  if (nrow(x) > 0) {
+    n_observed <- sum(!x[["is_extrapolated"]])
+    n_extrapolated <- sum(x[["is_extrapolated"]])
+    cat(glue::glue(
+      "Periods Table\n",
+      "Date range: [{min(x[['start_date']])}, {max(x[['end_date']])}]\n",
+      "Observed periods: {n_observed}, Extrapolated periods: {n_extrapolated}\n\n"
+    ))
+  } else {
+    cat("Periods Table (empty)\n")
+  }
 
   NextMethod(nrow = nrow, ...)
   invisible(x)

@@ -96,3 +96,22 @@ expect_warning(
 )
 expect_equal(short[id_coord == 5L, id_lulc], 3L)
 expect_error(alloc_greedy_spec("ordered", order = 9L)$one_period(ctx), "viable id_trans")
+
+# ordered arbitration: an earlier transition wins a contested cell, even at a lower potential
+contested <- list(
+  anterior = data.table::data.table(id_coord = 1:2, id_lulc = 1L),
+  viable_trans = data.table::data.table(
+    id_trans = 1:2,
+    id_lulc_anterior = 1L,
+    id_lulc_posterior = 2:3
+  ),
+  quota = data.table::data.table(id_trans = 1:2, rate = 0.5, n_anterior = 2L, quota = 1L),
+  potentials = data.table::data.table(
+    id_trans = c(1L, 1L, 2L, 2L),
+    id_coord = c(1L, 2L, 1L, 2L),
+    value = c(0.6, 0.1, 0.9, 0.2)
+  )
+)
+lulc_by <- function(spec) spec$one_period(contested)[order(id_coord), id_lulc]
+expect_equal(lulc_by(alloc_greedy_spec()), c(3L, 2L))
+expect_equal(lulc_by(alloc_greedy_spec("ordered", order = 1L)), c(2L, 3L))

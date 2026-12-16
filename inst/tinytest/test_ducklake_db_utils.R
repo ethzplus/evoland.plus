@@ -1,13 +1,15 @@
 library(tinytest)
 
+# the attributes $commit() reads column roles from
+SPEC_ATTRS <- c("key_cols", "alternate_key_cols", "map_cols", "partition_cols")
+spec_attrs <- function(x) {
+  lapply(stats::setNames(nm = SPEC_ATTRS), \(role) attr(x, role))
+}
+
 # ---- as_ducklake_db_t: minimal usage (defaults only) ----
 x_min <- as_ducklake_db_t(data.frame(id = 1:3, val = letters[1:3]))
-expect_true(data.table::is.data.table(x_min))
-expect_inherits(x_min, "ducklake_db_t")
-expect_identical(attr(x_min, "key_cols"), NULL)
-expect_identical(attr(x_min, "alternate_key_cols"), NULL)
-expect_identical(attr(x_min, "map_cols"), NULL)
-expect_identical(attr(x_min, "partition_cols"), NULL)
+expect_equal(class(x_min), c("ducklake_db_t", "data.table", "data.frame"))
+expect_null(unlist(spec_attrs(x_min)))
 
 # validator error (false input) for minimal usage: mixed classes in list column
 expect_error(
@@ -42,10 +44,15 @@ x_all <- as_ducklake_db_t(
   partition_cols = "part"
 )
 expect_identical(class(x_all)[1], "full_t")
-expect_identical(attr(x_all, "key_cols"), "id")
-expect_identical(attr(x_all, "alternate_key_cols"), "alt_id")
-expect_identical(attr(x_all, "map_cols"), "map_col")
-expect_identical(attr(x_all, "partition_cols"), "part")
+expect_identical(
+  spec_attrs(x_all),
+  list(
+    key_cols = "id",
+    alternate_key_cols = "alt_id",
+    map_cols = "map_col",
+    partition_cols = "part"
+  )
+)
 expect_identical(data.table::key(x_all), "id")
 
 # validator error (false input) for all-attrs case: invalid map_cols payload
@@ -133,10 +140,12 @@ for (spec in evoland.plus:::EVOLAND_SCHEMA) {
   empty <- as_fn()
   expect_equal(names(empty), names(spec[["columns"]]), info = spec[["name"]])
   expect_equal(class(empty)[1], spec[["name"]])
-  for (attribute in c("key_cols", "alternate_key_cols", "map_cols", "partition_cols")) {
-    expect_equal(attr(empty, attribute), spec[[attribute]], info = spec[["name"]])
-  }
-  expect_equal(attr(empty, "inherit_by"), spec[["inherit_by"]], info = spec[["name"]])
+  roles <- stats::setNames(nm = c(SPEC_ATTRS, "inherit_by"))
+  expect_equal(
+    lapply(roles, \(role) attr(empty, role)),
+    lapply(roles, \(role) spec[[role]]),
+    info = spec[["name"]]
+  )
   expect_stdout(print(empty), info = spec[["name"]])
   # integer columns given as doubles are cast back; a closed table rejects other columns
   doubled <- lapply(empty, \(col) if (is.integer(col)) as.double(col) else col)

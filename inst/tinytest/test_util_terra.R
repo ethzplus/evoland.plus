@@ -162,6 +162,7 @@ expect_equal(
   c("ID", "precipitation")
 )
 
+# terra::rast() from a table ####
 # terra::rast() lays land use out on the grid of the coordinates, one layer per run and period
 # in that order; points without a value are NA
 lulc <- as_lulc_data_t(rbind(

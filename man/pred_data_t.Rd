@@ -81,9 +81,9 @@ data. Different data types (float, int, bool) have different subclasses
 \details{
 \code{print()}: Print a pred_data_t object, passing params to data.table print
 
-\code{pred_data_available_v()}: Check if predictor data is complete, i.e. each entry in
-\link{pred_meta_t} is either present in period 0 or for all other periods for a given run. Neighbor
-predictors are left out, see \link{neighbor_predictors}.
+\code{pred_data_available_v()}: A diagnostic: check if predictor data is complete, i.e.
+each entry in \link{pred_meta_t} is either present in period 0 or for all other periods for a
+given run. Neighbor predictors are left out, see \link{neighbor_predictors}.
 
 \code{add_predictor()}: Add a predictor to the database, given a data.table with columns
 \code{id_coord}, \code{id_period}, and \code{value} (predictor value), under \code{id_run}.
