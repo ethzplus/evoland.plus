@@ -18,7 +18,8 @@ as_coords_t(x, ...)
 \item{x}{A table that can be coerced to a valid \code{coords_t} object, or a
 \link[terra:SpatRaster]{terra::SpatRaster} whose cell centres become the coordinate points.}
 
-\item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
+\item{...}{For \code{as_coords_t()}, passed on to its methods; for \code{print()}, passed to
+\link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
 }
