@@ -92,8 +92,8 @@ pred_data_available_v <- function(db) {
 #'
 #' @param db An [evoland_db] instance
 #' @param id_period_anterior Integer vector of anterior period IDs, see [periods_t].
-#' @param id_trans Integer vector of transition IDs, see [trans_meta_t]. `NA` (default) reads
-#'   every viable transition of `id_run`, see [trans_viability_t].
+#' @param id_trans Integer vector of transition IDs, see [trans_meta_t]. Only those viable for
+#'   `id_run` are read, see [trans_viability_t]; `NULL` (default) reads all of them.
 #' @param id_pred Optional integer vector of predictor IDs, see [pred_meta_t]. `NULL`
 #'   (default) reads the predictors selected for any of the transitions in [trans_preds_t].
 #' @param id_run Integer; the run whose land use, predictors and predictor selection are read,
@@ -110,37 +110,30 @@ pred_data_available_v <- function(db) {
 #'   - `id_pred_<n>`: One column per predictor, in increasing order of `id_pred`, of the type
 #'     given in [pred_meta_t]
 #' @export
-pred_wide_v <- function(db, id_period_anterior, id_trans = NA, id_pred = NULL, id_run = 0L) {
+pred_wide_v <- function(db, id_period_anterior, id_trans = NULL, id_pred = NULL, id_run = 0L) {
+  # an empty or misspelt period list would only surface as a SQL syntax error, and a vector of
+  # runs as an obscure one from the lineage
   stopifnot(
     "id_period_anterior must be a non-empty vector of integers" = {
       is_integerish(id_period_anterior) && length(id_period_anterior) > 0L
     },
-    "id_trans must be NA or a non-empty vector of integers" = {
-      identical(id_trans, NA) || (is_integerish(id_trans) && length(id_trans) > 0L)
-    },
-    "id_pred must be NULL or a vector of integers" = is.null(id_pred) || is_integerish(id_pred),
     "id_run must be a single integer" = is_scalar_integerish(id_run)
   )
-
-  trans_read_expr <- if (identical(id_trans, NA)) {
-    viable_trans_read_expr(db, id_run = id_run)
-  } else {
-    db$interpolate_sql(
-      "(from {db$get_read_expr('trans_meta_t')} where id_trans in ({as.integer(id_trans)*}))"
-    )
-  }
-  # the read expression resolves the lineage before the filter, so a run's deselection wins
-  # over an inherited selection
-  id_pred <- id_pred %||%
-    db$get_query(
-      "select distinct id_pred from {db$get_read_expr('trans_preds_t', id_run = id_run)}
-       semi join {trans_read_expr} using (id_trans)
-       where is_selected",
-      as_atomic = TRUE
-    )
+  id_period_anterior <- sort(unique(as.integer(id_period_anterior)))
+  trans_read_expr <- viable_trans_read_expr(db, id_trans, id_run)
   pred_meta_t <- db$pred_meta_t
-  # a predictor without metadata can be neither cast nor filled
-  id_pred <- intersect(sort(unique(as.integer(id_pred))), pred_meta_t[["id_pred"]])
+  # the read expression resolves the lineage before the filter, so a run's deselection wins over
+  # an inherited selection; a predictor without metadata can be neither cast nor filled
+  id_pred <-
+    (id_pred %||%
+      db$get_query(
+        "select distinct id_pred from {db$get_read_expr('trans_preds_t', id_run = id_run)}
+         semi join {trans_read_expr} using (id_trans)
+         where is_selected",
+        as_atomic = TRUE
+      )) |>
+    intersect(x = pred_meta_t[["id_pred"]]) |>
+    sort()
   if (length(id_pred) == 0L) {
     stop("No predictor columns: none of the requested id_pred is in pred_meta_t", call. = FALSE)
   }
@@ -149,7 +142,6 @@ pred_wide_v <- function(db, id_period_anterior, id_trans = NA, id_pred = NULL, i
   # neighbor predictors are counted below: pivoting their empty columns would cost DuckDB about
   # as much memory as the stored predictors
   stored <- setdiff(id_pred, neighbors[["id_pred"]])
-  id_period_anterior <- sort(unique(as.integer(id_period_anterior)))
   result <-
     db$get_query(
       read_sql("pred_wide.sql"),
@@ -159,26 +151,27 @@ pred_wide_v <- function(db, id_period_anterior, id_trans = NA, id_pred = NULL, i
       id_period_anterior = id_period_anterior,
       id_period_posterior = id_period_anterior + 1L,
       id_pred = stored,
-      pred_cols = paste0("id_pred_", stored, recycle0 = TRUE)
+      # collapsed by hand: {pred_cols*} would render no stored predictor as NULL, which the
+      # pivot turns into a column of that name
+      pred_cols = glue::glue_sql_collapse(
+        DBI::dbQuoteString(db$connection, paste0("id_pred_", stored, recycle0 = TRUE)),
+        ", "
+      )
     )
-  # without a stored predictor, the pivot's column list is NULL, and so is its column's name
-  if (length(stored) == 0L) {
-    result[, "NULL" := NULL]
-  }
 
   if (nrow(neighbors) > 0L) {
-    cols <- paste0("id_pred_", neighbors[["id_pred"]])
     id_lulc <- sort(unique(result[["id_lulc_anterior"]]))
+    count <- if (is.null(id_trans)) {
+      # prediction reads every viable transition at once, so nothing would read the counts
+      # again; a simulated run would only pile them up, one set per period
+      \(period) count_neighbors(db, neighbors, period, id_run, id_lulc)
+    } else {
+      \(period) cached_neighbor_counts(db, period, id_run, id_lulc)
+    }
+    cols <- paste0("id_pred_", neighbors[["id_pred"]])
     for (period in id_period_anterior) {
-      counts <- if (identical(id_trans, NA)) {
-        # prediction reads every viable transition at once, so nothing would read the counts
-        # again; a simulated run would only pile them up, one set per period
-        count_neighbors(db, neighbors, period, id_run, id_lulc)
-      } else {
-        cached_neighbor_counts(db, period, id_run, id_lulc)
-      }
       result[
-        counts,
+        count(period),
         on = c("id_coord", id_period_anterior = "id_period"),
         (cols) := mget(paste0("i.", cols))
       ]
@@ -186,8 +179,8 @@ pred_wide_v <- function(db, id_period_anterior, id_trans = NA, id_pred = NULL, i
   }
 
   set_pred_coltypes(result, pred_meta_t)
-  pred_cols <- paste0("id_pred_", id_pred)
-  data.table::setcolorder(result, c(setdiff(names(result), pred_cols), pred_cols))
+  # the neighbor predictors were appended after the stored ones
+  data.table::setcolorder(result, paste0("id_pred_", id_pred), after = ncol(result))
   result
 }
 

@@ -4,15 +4,21 @@
 \alias{pred_wide_v}
 \title{Predictors in Wide Format}
 \usage{
-pred_wide_v(db, id_period_anterior, id_trans = NA, id_pred = NULL, id_run = 0L)
+pred_wide_v(
+  db,
+  id_period_anterior,
+  id_trans = NULL,
+  id_pred = NULL,
+  id_run = 0L
+)
 }
 \arguments{
 \item{db}{An \link{evoland_db} instance}
 
 \item{id_period_anterior}{Integer vector of anterior period IDs, see \link{periods_t}.}
 
-\item{id_trans}{Integer vector of transition IDs, see \link{trans_meta_t}. \code{NA} (default) reads
-every viable transition of \code{id_run}, see \link{trans_viability_t}.}
+\item{id_trans}{Integer vector of transition IDs, see \link{trans_meta_t}. Only those viable for
+\code{id_run} are read, see \link{trans_viability_t}; \code{NULL} (default) reads all of them.}
 
 \item{id_pred}{Optional integer vector of predictor IDs, see \link{pred_meta_t}. \code{NULL}
 (default) reads the predictors selected for any of the transitions in \link{trans_preds_t}.}
