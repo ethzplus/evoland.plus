@@ -26,7 +26,7 @@ ALLOC_PARAMS_T <- table_spec(
     # TODO remove this from table spec into alloc_dinamica_spec
     patch_isometry = paste(
       "Dinamica-specific isometry parameter derived from `patch_elongation` via",
-      "[isometry_from_elongation()]"
+      "`isometry_from_elongation()`"
     ),
     frac_expander = "Fraction of transition cells adjacent to existing patches, in \\[0, 1\\]",
     frac_patcher = "Fraction of transition cells forming new patches, in \\[0, 1\\]"
@@ -38,8 +38,8 @@ ALLOC_PARAMS_T <- table_spec(
 #' Create Allocation Parameters Table
 #'
 #' Creates an alloc_params_t table for storing allocation parameters for each
-#' transition and run. This function creates an empty table with the proper
-#' structure for storing allocation parameters.
+#' transition and run. `as_alloc_params_t()` coerces `x` to an `alloc_params_t`, or returns an
+#' empty one if `x` is missing.
 #'
 #' @name alloc_params_t
 #' @include ducklake_db_utils.R
@@ -73,11 +73,12 @@ print.alloc_params_t <- function(x, nrow = 10, ...) {
 }
 
 
-#' @describeIn alloc_params_t Map patch elongation to Dinamica "isometry" patcher
-#' parameter, c.f. fig. 3.10 in Mazy, 2022 https://theses.hal.science/tel-04382012v1
+#' Map patch elongation to Dinamica "isometry" patcher parameter, c.f. fig. 3.10 in Mazy,
+#' 2022 https://theses.hal.science/tel-04382012v1
 #' @param elongation Numeric vector of elongation values
 #' @param curve Data frame with columns `isometry` and `elongation` defining the mapping curve
 #' @param clamp Logical, whether to clamp values outside the curve range to min/max or to return NA
+#' @noRd
 isometry_from_elongation <- function(
   elongation,
   curve = data.frame(

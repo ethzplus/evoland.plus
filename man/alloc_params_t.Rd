@@ -4,20 +4,12 @@
 \alias{alloc_params_t}
 \alias{as_alloc_params_t}
 \alias{print.alloc_params_t}
-\alias{isometry_from_elongation}
 \alias{derive_alloc_params_t}
 \title{Create Allocation Parameters Table}
 \usage{
 as_alloc_params_t(x)
 
 \method{print}{alloc_params_t}(x, nrow = 10, ...)
-
-isometry_from_elongation(
-  elongation,
-  curve = data.frame(isometry = c(0, 0.25, 0.5, 0.75, 1, 1.2, 1.5, 2), elongation =
-    c(0.34, 0.334, 0.333, 0.328, 0.32, 0.172, 0.171, 0.17)),
-  clamp = TRUE
-)
 
 derive_alloc_params_t(db, id_period_post = NULL, id_run = 0L)
 }
@@ -27,12 +19,6 @@ derive_alloc_params_t(db, id_period_post = NULL, id_run = 0L)
 \item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
-
-\item{elongation}{Numeric vector of elongation values}
-
-\item{curve}{Data frame with columns \code{isometry} and \code{elongation} defining the mapping curve}
-
-\item{clamp}{Logical, whether to clamp values outside the curve range to min/max or to return NA}
 
 \item{db}{An \link{evoland_db} instance}
 
@@ -51,15 +37,15 @@ A data.table of class "alloc_params_t" with columns:
 \item \code{mean_patch_size}: Mean area of new patches (in cell units); a patch is a set of cells connected by their edges (rook adjacency)
 \item \code{patch_size_variance}: Variance of patch area (in cell units)
 \item \code{patch_elongation}: Mean patch elongation, \code{1 - sqrt(lambda_2 / lambda_1)} from the eigenvalues of the patch's covariance, from 0 (isometric) to 1 (linear); the raw shape summary from \code{calculate_class_stats_cpp()}
-\item \code{patch_isometry}: Dinamica-specific isometry parameter derived from \code{patch_elongation} via \code{\link[=isometry_from_elongation]{isometry_from_elongation()}}
+\item \code{patch_isometry}: Dinamica-specific isometry parameter derived from \code{patch_elongation} via \code{isometry_from_elongation()}
 \item \code{frac_expander}: Fraction of transition cells adjacent to existing patches, in [0, 1]
 \item \code{frac_patcher}: Fraction of transition cells forming new patches, in [0, 1]
 }
 }
 \description{
 Creates an alloc_params_t table for storing allocation parameters for each
-transition and run. This function creates an empty table with the proper
-structure for storing allocation parameters.
+transition and run. \code{as_alloc_params_t()} coerces \code{x} to an \code{alloc_params_t}, or returns an
+empty one if \code{x} is missing.
 }
 \section{Methods (by generic)}{
 \itemize{
@@ -68,9 +54,6 @@ structure for storing allocation parameters.
 }}
 \section{Functions}{
 \itemize{
-\item \code{isometry_from_elongation()}: Map patch elongation to Dinamica "isometry" patcher
-parameter, c.f. fig. 3.10 in Mazy, 2022 https://theses.hal.science/tel-04382012v1
-
 \item \code{derive_alloc_params_t()}: Estimate allocation parameters for each viable transition from
 the observed periods, averaged across period pairs, and return them for \code{id_run}.
 Only the best estimate is returned: how to perturb it, e.g. to probe the sensitivity of an
