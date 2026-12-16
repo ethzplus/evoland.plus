@@ -159,8 +159,8 @@ replay
 [`print()`](https://rdrr.io/r/base/print.html): Print a pred_data_t
 object, passing params to data.table print
 
-`pred_data_available_v()`: Check if predictor data is complete, i.e.
-each entry in
+`pred_data_available_v()`: A diagnostic: check if predictor data is
+complete, i.e. each entry in
 [pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
 is either present in period 0 or for all other periods for a given run.
 Neighbor predictors are left out, see

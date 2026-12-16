@@ -455,8 +455,9 @@ metadata, and one that does not exist, both return an empty list</p><div class="
 <h3 id="ducklake-db-commit-"><code>ducklake_db$commit()</code><a class="anchor" aria-label="anchor" href="#ducklake-db-commit-"></a></h3>
 <p>Commit data using overwrite, append, or upsert modes. Handles
 metadata from R attributes. The <a href="as_ducklake_db_t.html">ducklake_db_t</a> class is best for setting
-partitioning, key columns, map columns, and other attributes. Stored metadata
-takes precedence over new metadata.</p><div class="section">
+partitioning, key columns, map columns, and other attributes stored as
+table comments / metadata. "overwrite" replaces the table's metadata with
+that of <code>x</code>; on "append" and "upsert", stored metadata take precedence.</p><div class="section">
 <h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ducklake_db</span><span class="op">$</span><span class="fu">commit</span><span class="op">(</span><span class="va">x</span>, <span class="va">table_name</span>, method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"overwrite"</span>, <span class="st">"append"</span>, <span class="st">"upsert"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">

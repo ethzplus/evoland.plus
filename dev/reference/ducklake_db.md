@@ -441,7 +441,9 @@ Commit data using overwrite, append, or upsert modes. Handles metadata
 from R attributes. The
 [ducklake_db_t](https://ethzplus.github.io/evoland.plus/dev/reference/as_ducklake_db_t.md)
 class is best for setting partitioning, key columns, map columns, and
-other attributes. Stored metadata takes precedence over new metadata.
+other attributes stored as table comments / metadata. "overwrite"
+replaces the table's metadata with that of `x`; on "append" and
+"upsert", stored metadata take precedence.
 
 #### Usage
 
