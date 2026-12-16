@@ -32,7 +32,8 @@ Each has one signature and one help page, documented like any R function.
 The class body declares all of its members in `R/evoland_db.R`, none with `$set()`, because roxygen documents an R6 class only from a single file.
 
 A function that derives a value from the database can cache it using `db$cached()` if it is likely to read the same data again, such as the neighbor counts `pred_wide_v()` reads for every transition from one class.
-The database object stores it and drops it when a new snapshot changes one of the tables it was read from.
+The database object stores it and drops it when a new snapshot changes one of the tables it was read from, whichever connection wrote that snapshot.
+Checking costs one query of the catalog's latest snapshot, about as much as reading a table's metadata, so only values that take more than that to compute are worth caching: the run hierarchy every read through a lineage resolves, and the grid every allocation context lays its maps out on.
 
 ### Table classes
 
