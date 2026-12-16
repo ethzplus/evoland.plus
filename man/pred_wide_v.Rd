@@ -35,14 +35,11 @@ given in \link{pred_meta_t}
 }
 }
 \description{
-The predictors of transitions in wide format, as the transition models take them: one row
-per coordinate point and \emph{anterior} period (the period a transition starts from) at which the
-point holds the anterior class of one of the transitions, and one column per predictor.
-The models of \link{trans_models_t} are trained on these rows, with the outcome given by
-\code{id_lulc_posterior}, and \code{\link[=predict_trans_pot]{predict_trans_pot()}} predicts from them.
-
-A predictor is read from its data for the anterior period, or, if it has none for that
-period, from its static data (\code{id_period = 0}). A point without a value gets the predictor's
-\code{fill_value}, see \link{pred_meta_t}. Neighbor predictors are counted in the LULC data of the
-anterior period, see \link{neighbor_predictors}.
+Fetch the predictors in a wide table for transition modelling, used to create a
+design matrix for both transition model training and feature selection
+(\link{trans_preds_t}). Also used in to fetch the data needed for prediction
+(\code{\link[=trans_pot_t]{trans_pot_t()}}). A predictor is read from the most specific run that holds it for
+the anterior period, falling back to static data (\code{id_period = 0}). A point without a
+value gets the predictor's \code{fill_value}, see \link{pred_meta_t}. Neighbor predictors are
+counted in the LULC data of the anterior period, see \link{neighbor_predictors}.
 }
