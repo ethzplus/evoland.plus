@@ -126,6 +126,10 @@
 <dd><p>Character scalar, or NA for a table without metadata.</p></dd>
 
 
+<dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
+<dd><p>A data.frame or list coercible to a data.table</p></dd>
+
+
 <dt id="arg-cols">cols<a class="anchor" aria-label="anchor" href="#arg-cols"></a></dt>
 <dd><p>The list columns to convert.</p></dd>
 
@@ -157,6 +161,27 @@ are those of <code><a href="util.html">cast_dt_col()</a></code> (<code>"int"</co
 <dt id="arg-descriptions">descriptions<a class="anchor" aria-label="anchor" href="#arg-descriptions"></a></dt>
 <dd><p>Named character vector, the meaning of every column, for the
 documentation.</p></dd>
+
+
+<dt id="arg-key-cols">key_cols<a class="anchor" aria-label="anchor" href="#arg-key-cols"></a></dt>
+<dd><p>Optional character vector. Used for data.table's <a href="https://rdrr.io/pkg/data.table/man/setkey.html" class="external-link">data.table::setkey</a>
+and used by <a href="ducklake_db.html">ducklake_db</a> to determine which columns to use for upsert
+operations. Together with <code>alternate_key_cols</code>, these are used to define
+uniqueness constraints.</p></dd>
+
+
+<dt id="arg-alternate-key-cols">alternate_key_cols<a class="anchor" aria-label="anchor" href="#arg-alternate-key-cols"></a></dt>
+<dd><p>Optional character vector. These are used in
+conjunction with <code>key_cols</code> to define uniqueness constraints, but are
+not used for upsert operations. Example: numeric primary key whose
+distinctness is identical to a character primary key column, but
+upsert operations should be based on the character key, leaving the
+character&lt;-&gt;numeric mapping intact.</p></dd>
+
+
+<dt id="arg-partition-cols">partition_cols<a class="anchor" aria-label="anchor" href="#arg-partition-cols"></a></dt>
+<dd><p>Optional character vector. Used to specify columns for
+hive style partitioning of the data files.</p></dd>
 
 
 <dt id="arg-inherit-by">inherit_by<a class="anchor" aria-label="anchor" href="#arg-inherit-by"></a></dt>

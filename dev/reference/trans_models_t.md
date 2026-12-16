@@ -75,6 +75,7 @@ crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 
 - db:
 
+  An
   [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
   instance
 
@@ -152,7 +153,10 @@ crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 
 - id_trans:
 
-  Optional integer; filter by transition ID.
+  Optional integer vector of transition IDs; only these transitions are
+  fitted. `NULL` (default) fits every viable transition. For
+  `crossval_plots()`, a single transition ID whose models are plotted;
+  `NULL` (default) plots every transition.
 
 - id_period_anterior:
 
@@ -163,7 +167,10 @@ crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 
 - id_run:
 
-  Optional integer; filter by run ID.
+  Integer; the run to fit for. Its predictor selection is read through
+  its lineage, and the models are labelled with it. For
+  `crossval_plots()`, the run whose own models are plotted, without its
+  lineage; `NULL` (default) plots every run.
 
 - select_score:
 

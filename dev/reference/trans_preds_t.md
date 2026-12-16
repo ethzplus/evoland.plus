@@ -42,9 +42,11 @@ derive_trans_preds_t(
 
 - ...:
 
-  Additional arguments passed to
+  For `derive_trans_preds_t()`, passed to
   [`mlr3filters::flt()`](https://mlr3filters.mlr-org.com/reference/flt.html)
-  if `filter` is a string.
+  if `filter` is a string; for
+  [`print()`](https://rdrr.io/r/base/print.html), passed to
+  [data.table::print.data.table](https://rdrr.io/pkg/data.table/man/print.data.table.html)
 
 - db:
 

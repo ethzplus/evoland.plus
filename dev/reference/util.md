@@ -1,6 +1,7 @@
 # evoland.plus utility functions
 
-These are mostly used to validate evoland.plus S3 objects.
+Internal helpers: validation, argument fallbacks, list access, files,
+printing and casting.
 
 ## Usage
 
@@ -24,11 +25,14 @@ cast_dt_col(x, colname, type, levels = NULL)
 
 - x:
 
-  Left-hand side value
+  For `validate()`, the object to validate; for `x %||% y`, the
+  left-hand side value; for `cast_dt_col()`, the data.table, modified by
+  reference.
 
 - ...:
 
-  Index arguments. Use NA to match all elements at that level
+  For `validate()`, passed to methods; for `pluck_wildcard()`, the
+  indices, with `NA` to match all elements at that level.
 
 - y:
 
@@ -60,7 +64,7 @@ cast_dt_col(x, colname, type, levels = NULL)
 
 - type:
 
-  one of "int", "float", "bool", "factor"
+  one of "int", "float", "bool", "char", "date", "factor"
 
 - levels:
 
@@ -69,7 +73,8 @@ cast_dt_col(x, colname, type, levels = NULL)
 
 ## Value
 
-The indexed result, which may be a single element or a list of elements
+`pluck_wildcard()`: the indexed result, which may be a single element or
+a list of elements
 
 ## Functions
 

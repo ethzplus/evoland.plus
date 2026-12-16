@@ -71,7 +71,8 @@ A data.table of class "trans_rates_t" with columns:
   [trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
 
 - `count`: Number of transitioning cells for (id_trans, id_period), for
-  reporting; see Description
+  reporting only; `NA` where it depends on the land use the rates are
+  applied to, see `derive_trans_rates_t()`
 
 - `rate`: Transition rate: count of transitions in (id_trans, id_period)
   over count of cells of id_lulc_anterior in id_period

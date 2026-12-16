@@ -26,8 +26,9 @@ print(x, ...)
 
 - ...:
 
-  passed to
-  [`data.table::print.data.table()`](https://rdrr.io/pkg/data.table/man/print.data.table.html)
+  For `as_pred_meta_t()`, passed on to its methods; for
+  [`print()`](https://rdrr.io/r/base/print.html), passed to
+  [data.table::print.data.table](https://rdrr.io/pkg/data.table/man/print.data.table.html)
 
 - starting_id:
 

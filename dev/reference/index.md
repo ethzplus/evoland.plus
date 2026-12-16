@@ -76,7 +76,7 @@ their potential.
 - [`as_trans_pot_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)
   [`print(`*`<trans_pot_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)
   [`predict_trans_pot()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)
-  : Calculate Transition Potential
+  : Create Transition Potential Table
 
 ## Allocation
 
@@ -94,7 +94,6 @@ How much land changes in each period, and where.
   : R6 Class for the Demand-Driven Transition Rate Program
 - [`as_alloc_params_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_params_t.md)
   [`print(`*`<alloc_params_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_params_t.md)
-  [`isometry_from_elongation()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_params_t.md)
   [`derive_alloc_params_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_params_t.md)
   : Create Allocation Parameters Table
 - [`trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_v.md)

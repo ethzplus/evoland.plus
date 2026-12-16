@@ -160,7 +160,7 @@ if one is given; without, <code>crossval_score</code> holds <code>no.crossval = 
 
 
 <dt id="arg-db">db<a class="anchor" aria-label="anchor" href="#arg-db"></a></dt>
-<dd><p><a href="evoland_db.html">evoland_db</a> instance</p></dd>
+<dd><p>An <a href="evoland_db.html">evoland_db</a> instance</p></dd>
 
 
 <dt id="arg-learner">learner<a class="anchor" aria-label="anchor" href="#arg-learner"></a></dt>
@@ -225,7 +225,9 @@ daemons when they are set, serially otherwise.</p></dd>
 
 
 <dt id="arg-id-trans">id_trans<a class="anchor" aria-label="anchor" href="#arg-id-trans"></a></dt>
-<dd><p>Optional integer; filter by transition ID.</p></dd>
+<dd><p>Optional integer vector of transition IDs; only these transitions are
+fitted. <code>NULL</code> (default) fits every viable transition. For <code>crossval_plots()</code>, a single
+transition ID whose models are plotted; <code>NULL</code> (default) plots every transition.</p></dd>
 
 
 <dt id="arg-id-period-anterior">id_period_anterior<a class="anchor" aria-label="anchor" href="#arg-id-period-anterior"></a></dt>
@@ -235,7 +237,9 @@ period for a backcast. <code>NULL</code> (default) uses every observed period.</
 
 
 <dt id="arg-id-run">id_run<a class="anchor" aria-label="anchor" href="#arg-id-run"></a></dt>
-<dd><p>Optional integer; filter by run ID.</p></dd>
+<dd><p>Integer; the run to fit for. Its predictor selection is read through its
+lineage, and the models are labelled with it. For <code>crossval_plots()</code>, the run whose own
+models are plotted, without its lineage; <code>NULL</code> (default) plots every run.</p></dd>
 
 
 <dt id="arg-select-score">select_score<a class="anchor" aria-label="anchor" href="#arg-select-score"></a></dt>

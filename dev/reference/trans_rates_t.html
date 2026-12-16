@@ -134,7 +134,7 @@ options, see Deriving rates; for <code><a href="https://rdrr.io/r/base/print.htm
     <p>A data.table of class "trans_rates_t" with columns:</p><ul><li><p><code>id_run</code>: Foreign key to <a href="runs_t.html">runs_t</a></p></li>
 <li><p><code>id_period</code>: Foreign key to <a href="periods_t.html">periods_t</a></p></li>
 <li><p><code>id_trans</code>: Foreign key to <a href="trans_meta_t.html">trans_meta_t</a></p></li>
-<li><p><code>count</code>: Number of transitioning cells for (id_trans, id_period), for reporting; see Description</p></li>
+<li><p><code>count</code>: Number of transitioning cells for (id_trans, id_period), for reporting only; <code>NA</code> where it depends on the land use the rates are applied to, see <code>derive_trans_rates_t()</code></p></li>
 <li><p><code>rate</code>: Transition rate: count of transitions in (id_trans, id_period) over count of cells of id_lulc_anterior in id_period</p></li>
 </ul><p><code>trans_rate_areas()</code> returns a data.table with <code>id_lulc</code>, <code>id_period</code> and
 <code>area</code>; <code>id_period</code> is the period whose <em>state</em> the area describes, so the initial state

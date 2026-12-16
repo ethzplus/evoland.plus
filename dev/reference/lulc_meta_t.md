@@ -24,7 +24,8 @@ print(x, nrow = 10, ...)
 
 - ...:
 
-  passed to
+  For `as_lulc_meta_t()`, passed on to its methods; for
+  [`print()`](https://rdrr.io/r/base/print.html), passed to
   [data.table::print.data.table](https://rdrr.io/pkg/data.table/man/print.data.table.html)
 
 - nrow:

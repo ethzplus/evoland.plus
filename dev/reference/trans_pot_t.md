@@ -1,7 +1,9 @@
-# Calculate Transition Potential
+# Create Transition Potential Table
 
-Estimate transition potential at `id_period_post`. Based on the LULC at
-`id_period_anterior`
+Creates a `trans_pot_t` table, which stores the transition potential of
+each transition at each coordinate point for a posterior period,
+`id_period_post`. `predict_trans_pot()` estimates it from the LULC data
+and predictors of the period before.
 
 ## Usage
 

@@ -1,8 +1,8 @@
 # Create Allocation Parameters Table
 
 Creates an alloc_params_t table for storing allocation parameters for
-each transition and run. This function creates an empty table with the
-proper structure for storing allocation parameters.
+each transition and run. `as_alloc_params_t()` coerces `x` to an
+`alloc_params_t`, or returns an empty one if `x` is missing.
 
 ## Usage
 
@@ -11,13 +11,6 @@ as_alloc_params_t(x)
 
 # S3 method for class 'alloc_params_t'
 print(x, nrow = 10, ...)
-
-isometry_from_elongation(
-  elongation,
-  curve = data.frame(isometry = c(0, 0.25, 0.5, 0.75, 1, 1.2, 1.5, 2), elongation =
-    c(0.34, 0.334, 0.333, 0.328, 0.32, 0.172, 0.171, 0.17)),
-  clamp = TRUE
-)
 
 derive_alloc_params_t(db, id_period_post = NULL, id_run = 0L)
 ```
@@ -37,20 +30,6 @@ derive_alloc_params_t(db, id_period_post = NULL, id_run = 0L)
 
   passed to
   [data.table::print.data.table](https://rdrr.io/pkg/data.table/man/print.data.table.html)
-
-- elongation:
-
-  Numeric vector of elongation values
-
-- curve:
-
-  Data frame with columns `isometry` and `elongation` defining the
-  mapping curve
-
-- clamp:
-
-  Logical, whether to clamp values outside the curve range to min/max or
-  to return NA
 
 - db:
 
@@ -106,10 +85,6 @@ A data.table of class "alloc_params_t" with columns:
   to data.table print
 
 ## Functions
-
-- `isometry_from_elongation()`: Map patch elongation to Dinamica
-  "isometry" patcher parameter, c.f. fig. 3.10 in Mazy, 2022
-  https://theses.hal.science/tel-04382012v1
 
 - `derive_alloc_params_t()`: Estimate allocation parameters for each
   viable transition from the observed periods, averaged across period

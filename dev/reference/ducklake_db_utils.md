@@ -56,6 +56,10 @@ table_spec_rd(spec)
 
   Character scalar, or NA for a table without metadata.
 
+- x:
+
+  A data.frame or list coercible to a data.table
+
 - cols:
 
   The list columns to convert.
@@ -90,6 +94,29 @@ table_spec_rd(spec)
 
   Named character vector, the meaning of every column, for the
   documentation.
+
+- key_cols:
+
+  Optional character vector. Used for data.table's
+  [data.table::setkey](https://rdrr.io/pkg/data.table/man/setkey.html)
+  and used by
+  [ducklake_db](https://ethzplus.github.io/evoland.plus/dev/reference/ducklake_db.md)
+  to determine which columns to use for upsert operations. Together with
+  `alternate_key_cols`, these are used to define uniqueness constraints.
+
+- alternate_key_cols:
+
+  Optional character vector. These are used in conjunction with
+  `key_cols` to define uniqueness constraints, but are not used for
+  upsert operations. Example: numeric primary key whose distinctness is
+  identical to a character primary key column, but upsert operations
+  should be based on the character key, leaving the
+  character\<-\>numeric mapping intact.
+
+- partition_cols:
+
+  Optional character vector. Used to specify columns for hive style
+  partitioning of the data files.
 
 - inherit_by:
 
