@@ -1,6 +1,6 @@
 #' evoland.plus utility functions
 #'
-#' These are mostly used to validate evoland.plus S3 objects.
+#' Internal helpers: validation, argument fallbacks, list access, files, printing and casting.
 #'
 #' @name util
 #' @keywords internal
@@ -8,8 +8,10 @@ NULL
 
 #' @describeIn util Provides an S3 validation generic
 #'
-#' @param x Object to validate.
-#' @param ... Optional.
+#' @param x For `validate()`, the object to validate; for `x %||% y`, the left-hand side value;
+#'   for `cast_dt_col()`, the data.table, modified by reference.
+#' @param ... For `validate()`, passed to methods; for `pluck_wildcard()`, the indices, with
+#'   `NA` to match all elements at that level.
 validate <- function(x, ...) {
   UseMethod("validate")
 }
@@ -20,7 +22,6 @@ validate.default <- function(x, ...) {
 }
 
 #' @describeIn util Null coalescing operator
-#' @param x Left-hand side value
 #' @param y Right-hand side value (fallback)
 `%||%` <- function(x, y) {
   if (is.null(x)) y else x
@@ -28,8 +29,8 @@ validate.default <- function(x, ...) {
 
 #' @describeIn util Pluck with wildcard support
 #' @param lst The list to index into
-#' @param ... Index arguments. Use NA to match all elements at that level
-#' @return The indexed result, which may be a single element or a list of elements
+#' @return `pluck_wildcard()`: the indexed result, which may be a single element or a list of
+#'   elements
 
 pluck_wildcard <- function(lst, ...) {
   indices <- list(...)
@@ -192,7 +193,7 @@ print_rowwise_yaml <- function(df) {
 
 #' @describeIn util Cast a data.table column; invisibly returns x
 #' @param colname Name of the column
-#' @param type one of "int", "float", "bool", "factor"
+#' @param type one of "int", "float", "bool", "char", "date", "factor"
 #' @param levels Optional character vector of factor levels (only used when type = "factor")
 cast_dt_col <- function(x, colname, type, levels = NULL) {
   # TODO rename predicates to R types
