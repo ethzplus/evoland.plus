@@ -133,15 +133,12 @@ predict_trans_pot <- function(
       "{length(to_predict)} (id_trans={id_trans})"
     ))
 
-    id_lulc_anterior <- viable_trans[
+    anterior <- viable_trans[
       id_trans == id_sel,
       id_lulc_anterior,
       env = list(id_sel = id_trans)
     ]
-    pred_data_post <- pred_data_all[
-      id_lulc_anterior == id_sel,
-      env = list(id_sel = I(id_lulc_anterior))
-    ]
+    pred_data_post <- pred_data_all[id_lulc_anterior == anterior]
 
     # Get model for this transition
     model_blob <- db$get_query(
