@@ -413,7 +413,9 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
     quota = quota,
     potentials = potentials,
     alloc_params = alloc_params,
-    grid = coords_grid(db$coords_minimal)
+    # every context lays the same coordinate points out, which takes a quarter second per
+    # million of them
+    grid = db$cached("coords_grid", coords_grid(db$coords_minimal), tables = "coords_t")
   )
 }
 
