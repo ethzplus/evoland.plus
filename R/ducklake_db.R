@@ -407,24 +407,16 @@ ducklake_db <- R6::R6Class(
       no_clause <- DBI::SQL("")
 
       res <- self$get_query(
-        "{select_clause} from {read_expr} {where_clause} {limit_clause}",
-        select_clause = if (is.null(cols)) {
-          no_clause
-        } else {
-          self$interpolate_sql("select {`cols`*}")
-        },
+        "{sel} from {read_expr} {whr} {lim}",
+        sel = if (is.null(cols)) no_clause else self$interpolate_sql("select {`cols`*}"),
         # `where` is a fragment the caller wrote, so it is inserted, not quoted
-        where_clause = if (is.null(where)) {
-          no_clause
-        } else {
-          self$interpolate_sql("where {DBI::SQL(where)}")
-        },
-        limit_clause = if (is.null(limit)) no_clause else self$interpolate_sql("limit {limit}")
+        whr = if (is.null(where)) no_clause else self$interpolate_sql("where {DBI::SQL(where)}"),
+        lim = if (is.null(limit)) no_clause else self$interpolate_sql("limit {limit}")
       )
 
       # convert MAP columns back to list-columns if needed
       if (length(map_cols) > 0 && nrow(res) > 0) {
-        res <- convert_list_cols(res, map_cols, kv_df_to_list)
+        convert_list_cols(res, map_cols, kv_df_to_list)
       }
 
       for (key in names(metadata)) {
@@ -469,8 +461,9 @@ ducklake_db <- R6::R6Class(
     #' @description
     #' Commit data using overwrite, append, or upsert modes. Handles
     #' metadata from R attributes. The [ducklake_db_t] class is best for setting
-    #' partitioning, key columns, map columns, and other attributes. Stored metadata
-    #' takes precedence over new metadata.
+    #' partitioning, key columns, map columns, and other attributes stored as
+    #' table comments / metadata. "overwrite" replaces the table's metadata with
+    #' that of `x`; on "append" and "upsert", stored metadata take precedence.
     #'
     #' @param x Any data.frame; use [as_ducklake_db_t] for setting constraints. If
     #' character, treated as an in-DuckDB-memory table or view name.
@@ -506,7 +499,8 @@ ducklake_db <- R6::R6Class(
       rows <- self$transaction({
         table_exists <- table_name %in% self$list_tables()
 
-        stored <- self$get_table_metadata(table_name)
+        # an overwrite replaces the table, so nothing of its metadata carries over
+        stored <- if (method == "overwrite") list() else self$get_table_metadata(table_name)
         specs <- private$col_specs(x, stored)
         metadata <- private$resolve_metadata(x, stored)
 
@@ -541,13 +535,8 @@ ducklake_db <- R6::R6Class(
           private$commit_upsert(table_name, all_new_cols, specs, validated_cols)
         }
 
-        # `create or replace` drops the comment, so overwrite always passes an empty list
-        # to rewrite it
-        private$write_metadata(
-          table_name,
-          metadata,
-          current = if (method == "overwrite" || !table_exists) list() else stored
-        )
+        # `create or replace` drops the comment, so an overwrite always rewrites it
+        private$write_metadata(table_name, metadata, current = stored)
 
         written
       })
@@ -1143,7 +1132,7 @@ ducklake_db <- R6::R6Class(
 
       # duckdb_register() cannot turn an R named list into a MAP, so pass it
       # through a key/value intermediate and rebuild the MAP in SQL
-      x <- convert_list_cols(x, map_cols, list_to_kv_df)
+      convert_list_cols(x, map_cols, list_to_kv_df)
       duckdb::duckdb_register(self$connection, "new_data_raw", x)
 
       plain_cols <- setdiff(names(x), map_cols)
@@ -1197,9 +1186,10 @@ ducklake_db <- R6::R6Class(
     },
 
     # Merge the atomic attributes of `x` into the metadata a table already
-    # carries. Existing metadata wins, because it cannot be safely overwritten
-    # by a partial commit. Non-atomic attributes, such as solver diagnostics, travel
-    # with the data but cannot be stored as metadata, so they are dropped with a message.
+    # carries. Existing metadata wins, because it could violate assumptions made
+    # by the initial write. New (or overwritten) tables pass an empty list to
+    # `existing` so we start with a clean slate. Non-atomic attributes cannot be
+    # easily serialized to table comments, so they're dropped with a message.
     resolve_metadata = function(x, existing = list()) {
       new_metadata <- attributes(x)
 

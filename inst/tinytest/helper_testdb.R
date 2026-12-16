@@ -57,7 +57,9 @@ make_test_db <- function(
 
   if (include_alloc_params) {
     best_estimate <- suppressMessages(derive_alloc_params_t(db, id_run = 1L))
-    # runs 2 and 3 jitter frac_expander around the best estimate on run 1
+    # runs 2 and 3 jitter frac_expander around the best estimate on run 1; seeded, so that the
+    # fixture does not depend on what the test files run before drew
+    set.seed(1L)
     perturbed <- lapply(2:3, function(perturbed_run) {
       jittered <- best_estimate[["frac_expander"]] + stats::rnorm(nrow(best_estimate), sd = 0.1)
       jittered <- pmax(0, pmin(1, jittered))
@@ -74,4 +76,19 @@ make_test_db <- function(
   }
 
   db
+}
+
+# mirai daemons that can load the package under test. They are new R processes: an installed
+# package is found through the library this process loaded it from, which
+# tinytest::build_install_test() leaves off .libPaths(); under pkgload::load_all() there is
+# no installed package, so the daemons load the source as well
+test_daemons <- function(n, ...) {
+  package_path <- find.package("evoland.plus")
+  Sys.setenv(
+    R_LIBS = paste(c(dirname(package_path), .libPaths()), collapse = .Platform$path.sep)
+  )
+  mirai::daemons(n, ...)
+  if ("pkgload" %in% loadedNamespaces() && pkgload::is_dev_package("evoland.plus")) {
+    mirai::everywhere(pkgload::load_all(path, quiet = TRUE), path = package_path, ...)
+  }
 }

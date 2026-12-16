@@ -194,7 +194,12 @@ expect_equal(
   tolerance = 1e-6
 )
 
-expect_true(stretch_solution[["diagnostics"]][["flow_summary"]][["flow_above_max_rate"]] > 0)
+# all of the 4000 asked to move from class 1 to 2 flows above the historic maximum rate
+expect_equal(
+  stretch_solution[["diagnostics"]][["flow_summary"]][["flow_above_max_rate"]],
+  4000,
+  tolerance = 1e-6
+)
 expect_equal(round(stretch_solution[["diagnostics"]][["target_error"]][["error"]], 6), rep(0, 3))
 
 # Only gross violations fail, on a configurable threshold.
@@ -231,6 +236,25 @@ bent <- solve_lp(area_targets, shapes, shape_strictness = 0.5, mu_smooth = 0)
 # "instant decline" front-loads the change: the first step moves more than the last
 front_loaded <- bent[["areas"]][id_lulc == 1][order(id_period), diff(area)]
 expect_true(abs(front_loaded[1]) > abs(front_loaded[length(front_loaded)]) + 1e-6)
+
+# A penalty on the distance from the historic outflow pattern pulls the flows towards it, and
+# the targets are still met
+historic_distance <- function(solution) {
+  data.table::copy(solution[["flows"]])[,
+    area := sum(flow),
+    by = .(id_lulc_anterior, id_period)
+  ][
+    bounds[!is.na(id_trans), .(id_trans, ref_rate)],
+    on = "id_trans",
+    nomatch = NULL
+  ][,
+    sum(abs(flow - ref_rate * area))
+  ]
+}
+historic <- solve_lp(area_targets, shapes, mu_historic = 10)
+expect_true("historic" %in% historic[["block_summary"]][["block"]])
+expect_true(historic_distance(historic) < historic_distance(area_solution))
+expect_equal(historic[["diagnostics"]][["target_error"]][["error"]], rep(0, 3), tolerance = 1e-6)
 
 # Without targets the program still answers what is reachable, but refuses to solve.
 precheck <- trans_rate_lp$new(

@@ -204,14 +204,15 @@ deserialize_metadata <- function(comment) {
 #' @param fn The function to apply to each element of the list columns
 #' @keywords internal
 convert_list_cols <- function(x, cols, fn) {
+  all_cols <- names(x)
   for (col in cols) {
-    if (!col %in% names(x)) {
+    if (!col %in% all_cols) {
       warning(glue::glue("Column '{col}' not found in data; skipping conversion"))
       next
     }
-    x[[col]] <- lapply(x[[col]], fn)
+    data.table::set(x, j = col, value = lapply(x[[col]], fn))
   }
-  x
+  invisible(x)
 }
 
 #' @describeIn ducklake_db_utils Convert a named list to a data.frame with "key" and
@@ -236,7 +237,7 @@ list_to_kv_df <- function(x) {
 #' named list.
 #' @keywords internal
 kv_df_to_list <- function(x) {
-  if (is.null(x) || nrow(x) == 0) {
+  if (is.null(x)) {
     return(NULL)
   }
 
