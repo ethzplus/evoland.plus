@@ -1,13 +1,11 @@
 # Neighbor Predictors
 
-A *neighbor predictor* counts, around each coordinate point, the points
-of one land use class within a distance interval, in the LULC data of
-the anterior period, e.g. "12 points at 100 to 500 m are forest". The
-counts are not stored: they are computed wherever the predictors are
-used
-([`pred_wide_train_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md),
-[`pred_wide_predict_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)),
-so they follow the LULC data of every period a run allocates.
+A *neighbor predictor* counts the points of one land use within a
+distance interval around each coordinate point in the anterior period.
+Example: "12 points between 100 and 500 m distance to this coordinate
+point are of class forest". The counts are not stored but are computed
+when the predictors are read via
+[`pred_wide_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_wide_v.md).
 
 ## Usage
 
@@ -40,9 +38,9 @@ neighbor_counts_v(db, id_period, id_run = 0L)
 
 ## Details
 
-A neighbor predictor is a row of
+A neighbor predictor is defined in
 [pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
-whose `neighbor_relation` holds
+as a row whose `neighbor_relation` holds
 
 - `id_lulc`: the land use class counted;
 
@@ -54,11 +52,10 @@ A point at euclidean distance `d` counts if
 coordinates are never counted, just as a point is not its own neighbor.
 The points need not lie on a regular grid.
 
-Training counts on the same LULC data for every transition. An
-[evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
-object therefore keeps the counts of each run and anterior period it has
-trained on, one integer per coordinate point and neighbor predictor,
-until the next write to the database.
+Training caches neighbor counts for each run x period x anterior land
+use class on
+[evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md).
+Prediction reads every viable transition at once without caching.
 
 ## Functions
 

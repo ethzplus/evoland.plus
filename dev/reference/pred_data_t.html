@@ -88,16 +88,6 @@ data. Different data types (float, int, bool) have different subclasses
 <span></span>
 <span><span class="fu">pred_data_available_v</span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">pred_wide_train_v</span><span class="op">(</span></span>
-<span>  <span class="va">db</span>,</span>
-<span>  <span class="va">id_trans</span>,</span>
-<span>  <span class="va">id_pred</span>,</span>
-<span>  id_period_anterior <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  id_run <span class="op">=</span> <span class="fl">0L</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">pred_wide_predict_v</span><span class="op">(</span><span class="va">db</span>, <span class="va">id_trans</span>, <span class="va">id_period_anterior</span>, id_run <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span>
-<span></span>
 <span><span class="fu">add_predictor</span><span class="op">(</span></span>
 <span>  <span class="va">db</span>,</span>
 <span>  <span class="va">pred_data_raw</span>,</span>
@@ -130,24 +120,6 @@ data. Different data types (float, int, bool) have different subclasses
 
 <dt id="arg-db">db<a class="anchor" aria-label="anchor" href="#arg-db"></a></dt>
 <dd><p>An <a href="evoland_db.html">evoland_db</a> instance</p></dd>
-
-
-<dt id="arg-id-trans">id_trans<a class="anchor" aria-label="anchor" href="#arg-id-trans"></a></dt>
-<dd><p>Integer transition ID, see <a href="trans_meta_t.html">trans_meta_t</a></p></dd>
-
-
-<dt id="arg-id-pred">id_pred<a class="anchor" aria-label="anchor" href="#arg-id-pred"></a></dt>
-<dd><p>Optional integer vector of predictor IDs to include; if
-missing, use all predictor IDs from <a href="pred_meta_t.html">pred_meta_t</a></p></dd>
-
-
-<dt id="arg-id-period-anterior">id_period_anterior<a class="anchor" aria-label="anchor" href="#arg-id-period-anterior"></a></dt>
-<dd><p>Scalar integerish of anterior period ID, i.e. we
-get the predictors that explain the processes over the next N years</p></dd>
-
-
-<dt id="arg-id-run">id_run<a class="anchor" aria-label="anchor" href="#arg-id-run"></a></dt>
-<dd><p>Integer; the run the predictor data are written under</p></dd>
 
 
 <dt id="arg-pred-data-raw">pred_data_raw<a class="anchor" aria-label="anchor" href="#arg-pred-data-raw"></a></dt>
@@ -189,6 +161,10 @@ different nature reserve types, this could be the "not in a reserve" type.</p></
 <dd><p>opt. Character scalar. SI unit for physical properties, or more complex
 descriptors like "bed nights/year" as a proxy for touristic activity</p></dd>
 
+
+<dt id="arg-id-run">id_run<a class="anchor" aria-label="anchor" href="#arg-id-run"></a></dt>
+<dd><p>Integer; the run the predictor data are written under</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -197,20 +173,13 @@ descriptors like "bed nights/year" as a proxy for touristic activity</p></dd>
 <li><p><code>id_pred</code>: Foreign key to <a href="pred_meta_t.html">pred_meta_t</a></p></li>
 <li><p><code>id_coord</code>: Foreign key to <a href="coords_t.html">coords_t</a></p></li>
 <li><p><code>value</code>: Predictor value, stored as double and cast back through <a href="pred_meta_t.html">pred_meta_t</a></p></li>
-</ul><p>data.table with columns id_coord, id_period, did_transition (bool),
-and one column per predictor (<code>id_pred_{n}</code>), ordered by id_coord and
-id_period_anterior so that subsampling and order-sensitive learners replay</p>
-    </div>
+</ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>: Print a pred_data_t object, passing params to data.table print</p>
 <p><code>pred_data_available_v()</code>: A diagnostic: check if predictor data is complete, i.e.
 each entry in <a href="pred_meta_t.html">pred_meta_t</a> is either present in period 0 or for all other periods for a
 given run. Neighbor predictors are left out, see <a href="neighbor_predictors.html">neighbor_predictors</a>.</p>
-<p><code>pred_wide_train_v()</code>: Get transitions along with their predictor data in a wide
-data.table</p>
-<p><code>pred_wide_predict_v()</code>: Get predictor data in a wide data.table for transition
-potential prediction (cols <code>id_coord, id_pred_{n}</code>)</p>
 <p><code>add_predictor()</code>: Add a predictor to the database, given a data.table with columns
 <code>id_coord</code>, <code>id_period</code>, and <code>value</code> (predictor value), under <code>id_run</code>.</p>
     </div>

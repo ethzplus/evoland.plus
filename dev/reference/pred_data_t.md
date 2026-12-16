@@ -16,16 +16,6 @@ print(x, nrow = 10, ...)
 
 pred_data_available_v(db)
 
-pred_wide_train_v(
-  db,
-  id_trans,
-  id_pred,
-  id_period_anterior = NULL,
-  id_run = 0L
-)
-
-pred_wide_predict_v(db, id_trans, id_period_anterior, id_run = 0L)
-
 add_predictor(
   db,
   pred_data_raw,
@@ -61,26 +51,6 @@ add_predictor(
   An
   [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
   instance
-
-- id_trans:
-
-  Integer transition ID, see
-  [trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
-
-- id_pred:
-
-  Optional integer vector of predictor IDs to include; if missing, use
-  all predictor IDs from
-  [pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
-
-- id_period_anterior:
-
-  Scalar integerish of anterior period ID, i.e. we get the predictors
-  that explain the processes over the next N years
-
-- id_run:
-
-  Integer; the run the predictor data are written under
 
 - pred_data_raw:
 
@@ -130,6 +100,10 @@ add_predictor(
   complex descriptors like "bed nights/year" as a proxy for touristic
   activity
 
+- id_run:
+
+  Integer; the run the predictor data are written under
+
 ## Value
 
 A data.table of class "pred_data_t" with columns:
@@ -149,11 +123,6 @@ A data.table of class "pred_data_t" with columns:
 - `value`: Predictor value, stored as double and cast back through
   [pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
 
-data.table with columns id_coord, id_period, did_transition (bool), and
-one column per predictor (`id_pred_{n}`), ordered by id_coord and
-id_period_anterior so that subsampling and order-sensitive learners
-replay
-
 ## Details
 
 [`print()`](https://rdrr.io/r/base/print.html): Print a pred_data_t
@@ -165,12 +134,6 @@ complete, i.e. each entry in
 is either present in period 0 or for all other periods for a given run.
 Neighbor predictors are left out, see
 [neighbor_predictors](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md).
-
-`pred_wide_train_v()`: Get transitions along with their predictor data
-in a wide data.table
-
-`pred_wide_predict_v()`: Get predictor data in a wide data.table for
-transition potential prediction (cols `id_coord, id_pred_{n}`)
 
 `add_predictor()`: Add a predictor to the database, given a data.table
 with columns `id_coord`, `id_period`, and `value` (predictor value),

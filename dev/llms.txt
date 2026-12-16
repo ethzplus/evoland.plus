@@ -155,10 +155,10 @@ Observed land use and the predictors of its change.
 - [`as_pred_data_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
   [`print(`*`<pred_data_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
   [`pred_data_available_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
-  [`pred_wide_train_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
-  [`pred_wide_predict_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
   [`add_predictor()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
   : Create Predictor Data Table
+- [`pred_wide_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_wide_v.md)
+  : Predictors in Wide Format
 - [`add_predictor_neighbors()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md)
   [`neighbor_counts_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/neighbor_predictors.md)
   : Neighbor Predictors

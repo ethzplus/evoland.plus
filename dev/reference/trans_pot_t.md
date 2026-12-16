@@ -45,8 +45,8 @@ predict_trans_pot(
 
 - id_period_post:
 
-  scalar integerish, passed to
-  [`pred_wide_predict_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
+  scalar integerish, the period to predict for, see
+  [`pred_wide_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_wide_v.md)
 
 - select_score:
 
