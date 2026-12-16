@@ -6,7 +6,7 @@
 \alias{trans_pot_t-class}
 \alias{print.trans_pot_t}
 \alias{predict_trans_pot}
-\title{Calculate Transition Potential}
+\title{Create Transition Potential Table}
 \usage{
 as_trans_pot_t(x)
 
@@ -55,7 +55,9 @@ A data.table of class "trans_pot_t" with columns:
 \code{predict_trans_pot()}: called for side effect; commit \code{trans_pot_t} to database
 }
 \description{
-Estimate transition potential at \code{id_period_post}. Based on the LULC at \code{id_period_anterior}
+Creates a \code{trans_pot_t} table, which stores the transition potential of each transition at
+each coordinate point for a posterior period, \code{id_period_post}. \code{\link[=predict_trans_pot]{predict_trans_pot()}}
+estimates it from the LULC data and predictors of the period before.
 }
 \details{
 \code{print()}: Print a trans_pot_t object, passing params to data.table print
