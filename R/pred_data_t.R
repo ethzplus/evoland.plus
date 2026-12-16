@@ -68,6 +68,7 @@ print.pred_data_t <- function(x, nrow = 10, ...) {
 #'   each entry in [pred_meta_t] is either present in period 0 or for all other periods for a
 #'   given run. Neighbor predictors are left out, see [neighbor_predictors].
 #' @export
+#' @param db An [evoland_db] instance
 pred_data_available_v <- function(db) {
   db$get_query(
     read_sql("pred_data_present.sql"),
@@ -78,50 +79,63 @@ pred_data_available_v <- function(db) {
   )
 }
 
-#' @rdname pred_data_t
-#' @details `pred_wide_train_v()`: Get transitions along with their predictor data in a wide
-#'   data.table
+#' Predictors in Wide Format
+#'
+#' @description
+#' Fetch the predictors in a wide table for transition modelling, used to create a
+#' design matrix for both transition model training and feature selection
+#' ([trans_preds_t]). Also used in to fetch the data needed for prediction
+#' ([trans_pot_t()]). A predictor is read from the most specific run that holds it for
+#' the anterior period, falling back to static data (`id_period = 0`). A point without a
+#' value gets the predictor's `fill_value`, see [pred_meta_t]. Neighbor predictors are
+#' counted in the LULC data of the anterior period, see [neighbor_predictors].
+#'
 #' @param db An [evoland_db] instance
-#' @param id_trans Integer transition ID, see [trans_meta_t]
-#' @param id_pred Optional integer vector of predictor IDs to include; if
-#'        missing, use all predictor IDs from [pred_meta_t]
-#' @param id_period_anterior Optional integer vector of anterior period IDs to train on,
-#'        e.g. to hold out the last observed transition for validation; if `NULL`
-#'        (default), every observed anterior period is used
-#' @param id_run Integer, the run whose land use and predictors are read, through its lineage
-#' @return data.table with columns id_coord, id_period, did_transition (bool),
-#'         and one column per predictor (`id_pred_{n}`), ordered by id_coord and
-#'         id_period_anterior so that subsampling and order-sensitive learners replay
+#' @param id_period_anterior Integer vector of anterior period IDs, see [periods_t].
+#' @param id_trans Integer vector of transition IDs, see [trans_meta_t]. Only those viable for
+#'   `id_run` are read, see [trans_viability_t]; `NULL` (default) reads all of them.
+#' @param id_pred Optional integer vector of predictor IDs, see [pred_meta_t]. `NULL`
+#'   (default) reads the predictors selected for any of the transitions in [trans_preds_t].
+#' @param id_run Integer; the run whose land use, predictors and predictor selection are read,
+#'   through its lineage.
+#'
+#' @return A [data.table::data.table()], ordered by `id_coord` and `id_period_anterior`, so
+#'   that subsampling and order-sensitive learners replay:
+#'   - `id_coord`: Foreign key to [coords_t]
+#'   - `id_period_anterior`: Foreign key to [periods_t]
+#'   - `id_lulc_anterior`: The land use class of the point in the anterior period, foreign key
+#'     to [lulc_meta_t]
+#'   - `id_lulc_posterior`: The land use class of the point in the following period; `NA`
+#'     where the run has no land use for it
+#'   - `id_pred_<n>`: One column per predictor, in increasing order of `id_pred`, of the type
+#'     given in [pred_meta_t]
 #' @export
-pred_wide_train_v <- function(
-  db,
-  id_trans,
-  id_pred,
-  id_period_anterior = NULL,
-  id_run = 0L
-) {
+pred_wide_v <- function(db, id_period_anterior, id_trans = NULL, id_pred = NULL, id_run = 0L) {
+  # an empty or misspelt period list would only surface as a SQL syntax error, and a vector of
+  # runs as an obscure one from the lineage
   stopifnot(
-    "id_trans must be a single integer" = is_scalar_integerish(id_trans),
-    "id_run must be a single integer" = is_scalar_integerish(id_run),
-    "id_period_anterior must be integerish or NULL" = {
-      is.null(id_period_anterior) || is_integerish(id_period_anterior)
+    "id_period_anterior must be a non-empty vector of integers" = {
+      is_integerish(id_period_anterior) && length(id_period_anterior) > 0L
     },
-    "id_period_anterior must not be empty" = {
-      is.null(id_period_anterior) || length(id_period_anterior) > 0L
-    },
-    "id_pred must be missing or a vector of integers" = missing(id_pred) || is_integerish(id_pred)
+    "id_run must be a single integer" = is_scalar_integerish(id_run)
   )
-
+  id_period_anterior <- sort(unique(as.integer(id_period_anterior)))
+  trans_read_expr <- viable_trans_read_expr(db, id_trans, id_run)
   pred_meta_t <- db$pred_meta_t
-  if (missing(id_pred)) {
-    id_pred <- pred_meta_t[["id_pred"]]
-  } else {
-    # a predictor without metadata cannot be cast or filled; with the pivot's columns
-    # spelled out (see inst/pred_wide_train.sql), it would otherwise come back as NULLs
-    id_pred <- intersect(sort(unique(as.integer(id_pred))), pred_meta_t[["id_pred"]])
-    if (length(id_pred) == 0L) {
-      stop("No predictor columns: none of the requested id_pred is in pred_meta_t", call. = FALSE)
-    }
+  # the read expression resolves the lineage before the filter, so a run's deselection wins over
+  # an inherited selection; a predictor without metadata can be neither cast nor filled
+  id_pred <-
+    (id_pred %||%
+      db$get_query(
+        "select distinct id_pred from {db$get_read_expr('trans_preds_t', id_run = id_run)}
+         semi join {trans_read_expr} using (id_trans)
+         where is_selected",
+        as_atomic = TRUE
+      )) |>
+    intersect(x = pred_meta_t[["id_pred"]]) |>
+    sort()
+  if (length(id_pred) == 0L) {
+    stop("No predictor columns: none of the requested id_pred is in pred_meta_t", call. = FALSE)
   }
 
   neighbors <- neighbor_pred_meta(pred_meta_t, id_pred)
@@ -130,114 +144,44 @@ pred_wide_train_v <- function(
   stored <- setdiff(id_pred, neighbors[["id_pred"]])
   result <-
     db$get_query(
-      read_sql("pred_wide_train.sql"),
+      read_sql("pred_wide.sql"),
+      trans_read_expr = trans_read_expr,
       lulc_data_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run),
-      period_read_expr = db$get_read_expr("periods_t"),
       pred_data_read_expr = db$get_read_expr("pred_data_t", id_run = id_run),
-      trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
-      id_trans = id_trans,
+      id_period_anterior = id_period_anterior,
+      id_period_posterior = id_period_anterior + 1L,
       id_pred = stored,
-      id_period_anterior_filter = if (is.null(id_period_anterior)) {
-        DBI::SQL("true")
-      } else {
-        db$interpolate_sql("id_period in ({as.integer(id_period_anterior)*})")
-      },
-      pred_cols = paste0("id_pred_", stored, recycle0 = TRUE)
+      # collapsed by hand: {pred_cols*} would render no stored predictor as NULL, which the
+      # pivot turns into a column of that name
+      pred_cols = glue::glue_sql_collapse(
+        DBI::dbQuoteString(db$connection, paste0("id_pred_", stored, recycle0 = TRUE)),
+        ", "
+      )
     )
 
   if (nrow(neighbors) > 0L) {
+    id_lulc <- sort(unique(result[["id_lulc_anterior"]]))
+    count <- if (is.null(id_trans)) {
+      # prediction reads every viable transition at once, so nothing would read the counts
+      # again; a simulated run would only pile them up, one set per period
+      \(period) count_neighbors(db, neighbors, period, id_run, id_lulc)
+    } else {
+      \(period) cached_neighbor_counts(db, period, id_run, id_lulc)
+    }
     cols <- paste0("id_pred_", neighbors[["id_pred"]])
-    for (period in unique(result[["id_period_anterior"]])) {
+    for (period in id_period_anterior) {
       result[
-        cached_neighbor_counts(db, period, id_run),
+        count(period),
         on = c("id_coord", id_period_anterior = "id_period"),
         (cols) := mget(paste0("i.", cols))
       ]
     }
   }
-  finish_pred_wide(result, pred_meta_t, id_pred, stored)
-  result
-}
 
-#' @rdname pred_data_t
-#' @details `pred_wide_predict_v()`: Get predictor data in a wide data.table for transition
-#'   potential prediction (cols `id_coord, id_pred_{n}`)
-#' @param id_period_anterior Scalar integerish of anterior period ID, i.e. we
-#' get the predictors that explain the processes over the next N years
-#' @param id_run Integer, the run whose predictors and anterior land use are read
-#' @export
-pred_wide_predict_v <- function(
-  db,
-  id_trans,
-  id_period_anterior,
-  id_run = 0L
-) {
-  stopifnot(
-    "id_trans must be a single integer or NA" = is.na(id_trans) || is_scalar_integerish(id_trans),
-    "id_period_anterior must be a single integer" = is_scalar_integerish(id_period_anterior),
-    "id_run must be a single integer" = is_scalar_integerish(id_run)
-  )
-
-  if (is.na(id_trans)) {
-    # if NA, fetch all data for the run's viable transitions. used for prefetch.
-    trans_condition <- DBI::SQL("is_viable = TRUE")
-    trans_filter <- DBI::SQL("")
-  } else {
-    # only fetch data for single transition
-    trans_condition <- db$interpolate_sql("id_trans = {id_trans}")
-    trans_filter <- db$interpolate_sql("and {trans_condition}")
-  }
-
-  # the read expression resolves the lineage before the filter, so a run's deselection wins
-  # over an inherited selection. The pivot needs its columns spelled out, so the selected
-  # predictors are passed to inst/pred_wide_predict.sql as a list
-  id_pred <- db$get_query(
-    "select distinct id_pred from {db$get_read_expr('trans_preds_t', id_run = id_run)}
-     where is_selected {trans_filter}
-     order by id_pred",
-    as_atomic = TRUE
-  )
-  stopifnot("no predictors in trans_preds_t for the transition(s)" = length(id_pred) > 0L)
-
-  pred_meta_t <- db$pred_meta_t
-  neighbors <- neighbor_pred_meta(pred_meta_t, id_pred)
-  # neighbor predictors are counted below, see pred_wide_train_v()
-  stored <- setdiff(id_pred, neighbors[["id_pred"]])
-  result <-
-    db$get_query(
-      read_sql("pred_wide_predict.sql"),
-      # with is_viable resolved for the run, which the prefetch (id_trans = NA) filters on
-      trans_meta_read_expr = trans_meta_read_expr(db, id_run),
-      lulc_data_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run),
-      pred_data_read_expr = db$get_read_expr("pred_data_t", id_run = id_run),
-      trans_condition = trans_condition,
-      id_period_anterior = id_period_anterior,
-      id_pred = stored,
-      pred_cols = paste0("id_pred_", stored, recycle0 = TRUE)
-    )
-
-  if (nrow(neighbors) > 0L) {
-    cols <- paste0("id_pred_", neighbors[["id_pred"]])
-    result[
-      count_neighbors(db, neighbors, id_period_anterior, id_run, result[["id_coord"]]),
-      on = "id_coord",
-      (cols) := mget(paste0("i.", cols))
-    ]
-  }
-  finish_pred_wide(result, pred_meta_t, id_pred, stored)
-  result
-}
-
-# Cast and fill the predictor columns of a design matrix, and order them by id_pred, by
-# reference
-finish_pred_wide <- function(result, pred_meta_t, id_pred, stored) {
-  # without a stored predictor, the pivot's column list is NULL, and so is its column's name
-  if (length(stored) == 0L) {
-    result[, "NULL" := NULL]
-  }
   set_pred_coltypes(result, pred_meta_t)
-  pred_cols <- paste0("id_pred_", id_pred)
-  data.table::setcolorder(result, c(setdiff(names(result), pred_cols), pred_cols))
+  # the neighbor predictors were appended after the stored ones
+  data.table::setcolorder(result, paste0("id_pred_", id_pred), after = ncol(result))
+  result
 }
 
 #' @rdname pred_data_t

@@ -1,12 +1,11 @@
 #' Neighbor Predictors
 #'
-#' A *neighbor predictor* counts, around each coordinate point, the points of one land use
-#' class within a distance interval, in the LULC data of the anterior period, e.g. "12 points
-#' at 100 to 500 m are forest". The counts are not stored: they are computed wherever the
-#' predictors are used ([pred_wide_train_v()], [pred_wide_predict_v()]), so they follow the
-#' LULC data of every period a run allocates.
+#' A *neighbor predictor* counts the points of one land use within a distance interval
+#' around each coordinate point in the anterior period. Example: "12 points between 100
+#' and 500 m distance to this coordinate point are of class forest". The counts are not
+#' stored but are computed when the predictors are read via [pred_wide_v()].
 #'
-#' A neighbor predictor is a row of [pred_meta_t] whose `neighbor_relation` holds
+#' A neighbor predictor is defined in [pred_meta_t] as a row whose `neighbor_relation` holds
 #' - `id_lulc`: the land use class counted;
 #' - `distance_min`, `distance_max`: the bounds of the distance interval, in the unit of the
 #'   coordinates.
@@ -15,9 +14,8 @@
 #' points with the same coordinates are never counted, just as a point is not its own
 #' neighbor. The points need not lie on a regular grid.
 #'
-#' Training counts on the same LULC data for every transition. An [evoland_db] object
-#' therefore keeps the counts of each run and anterior period it has trained on, one integer
-#' per coordinate point and neighbor predictor, until the next write to the database.
+#' Training caches neighbor counts for each run x period x anterior land use class on
+#' [evoland_db]. Prediction reads every viable transition at once without caching.
 #'
 #' @name neighbor_predictors
 #' @param db An [evoland_db] instance
@@ -129,10 +127,14 @@ neighbor_pred_meta <- function(pred_meta_t, id_pred = pred_meta_t[["id_pred"]]) 
   ]
 }
 
-# The counts of the neighbor predictors `neighbors` (see neighbor_pred_meta()) in the LULC data
-# of `id_period`, around the points `id_coord`, or around every point if NULL: a data.table
-# with id_period, id_coord and an integer column `id_pred_<n>` per neighbor predictor
-count_neighbors <- function(self, neighbors, id_period, id_run, id_coord = NULL) {
+# The counts of the neighbor predictors
+# @param neighbors see neighbor_pred_meta()
+# @param id_period Anterior period to use
+# @param id_run run to use
+# @param id_lulc NULL (all cells) or integerish vector
+# @return data.table with id_period, id_coord and an integer column `id_pred_<n>` per
+# neighbor predictor
+count_neighbors <- function(self, neighbors, id_period, id_run, id_lulc = NULL) {
   points <- self$get_query(
     "select id_coord::integer as id_coord, lon::double as lon, lat::double as lat,
        id_lulc::integer as id_lulc
@@ -140,23 +142,22 @@ count_neighbors <- function(self, neighbors, id_period, id_run, id_coord = NULL)
        inner join {self$get_read_expr('lulc_data_t', id_run = id_run)} using (id_coord)
      where id_period = {id_period}"
   )
-  origins <- if (is.null(id_coord)) {
+  origins <- if (is.null(id_lulc)) {
     points
   } else {
-    points[.(ids), on = "id_coord", env = list(ids = I(id_coord))]
+    points[id_lulc %in% classes, env = list(classes = I(id_lulc))]
   }
   origins[, .(id_period = as.integer(id_period), id_coord)][,
     paste0("id_pred_", neighbors[["id_pred"]]) := neighbor_counts_cpp(points, origins, neighbors)
   ][]
 }
 
-# The counts of every neighbor predictor around every point in the LULC data of `id_period`,
-# see count_neighbors(). Training counts on the same LULC data for every transition, so they
-# are cached until a table they are read from changes; runs_t resolves the lineage.
-cached_neighbor_counts <- function(db, id_period, id_run) {
+# Cached neighbor counts, see count_neighbors(). Training counts on the same LULC data
+# for every transition from a given class, so we don't want to recompute.
+cached_neighbor_counts <- function(db, id_period, id_run, id_lulc) {
   db$cached(
-    paste("neighbor_counts", id_run, id_period),
-    count_neighbors(db, neighbor_pred_meta(db$pred_meta_t), id_period, id_run),
+    paste("neighbor_counts", id_run, id_period, toString(id_lulc)),
+    count_neighbors(db, neighbor_pred_meta(db$pred_meta_t), id_period, id_run, id_lulc),
     tables = c("coords_t", "lulc_data_t", "pred_meta_t", "runs_t")
   )
 }

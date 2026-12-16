@@ -21,14 +21,13 @@ in the unit of the coordinates}
 \item{id_run}{Integer, the run whose LULC data is counted, through its lineage}
 }
 \description{
-A \emph{neighbor predictor} counts, around each coordinate point, the points of one land use
-class within a distance interval, in the LULC data of the anterior period, e.g. "12 points
-at 100 to 500 m are forest". The counts are not stored: they are computed wherever the
-predictors are used (\code{\link[=pred_wide_train_v]{pred_wide_train_v()}}, \code{\link[=pred_wide_predict_v]{pred_wide_predict_v()}}), so they follow the
-LULC data of every period a run allocates.
+A \emph{neighbor predictor} counts the points of one land use within a distance interval
+around each coordinate point in the anterior period. Example: "12 points between 100
+and 500 m distance to this coordinate point are of class forest". The counts are not
+stored but are computed when the predictors are read via \code{\link[=pred_wide_v]{pred_wide_v()}}.
 }
 \details{
-A neighbor predictor is a row of \link{pred_meta_t} whose \code{neighbor_relation} holds
+A neighbor predictor is defined in \link{pred_meta_t} as a row whose \code{neighbor_relation} holds
 \itemize{
 \item \code{id_lulc}: the land use class counted;
 \item \code{distance_min}, \code{distance_max}: the bounds of the distance interval, in the unit of the
@@ -39,9 +38,8 @@ A point at euclidean distance \code{d} counts if \verb{distance_min < d <= dista
 points with the same coordinates are never counted, just as a point is not its own
 neighbor. The points need not lie on a regular grid.
 
-Training counts on the same LULC data for every transition. An \link{evoland_db} object
-therefore keeps the counts of each run and anterior period it has trained on, one integer
-per coordinate point and neighbor predictor, until the next write to the database.
+Training caches neighbor counts for each run x period x anterior land use class on
+\link{evoland_db}. Prediction reads every viable transition at once without caching.
 }
 \section{Functions}{
 \itemize{

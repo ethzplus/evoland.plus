@@ -64,6 +64,7 @@ reference:
       - lulc_data_t
       - pred_meta_t
       - pred_data_t
+      - pred_wide_v
       - neighbor_predictors
       - terra_methods
       - util_download
