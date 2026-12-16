@@ -396,37 +396,22 @@ expect_error(
   "if allocating for multiple runs, they must share their ancestor"
 )
 
-# on mirai daemons, a seeded run gets the same map as on the calling process. The daemons load
-# the installed package, which pkgload::load_all() does not give them, so probe them first, as
-# test_db_parallel.R does
-# daemons are new R processes: give them the library this process loaded the package from,
-# which tinytest::build_install_test() leaves off .libPaths()
-libs <- c(dirname(find.package("evoland.plus")), .libPaths())
-Sys.setenv(R_LIBS = paste(libs, collapse = .Platform$path.sep))
-mirai::daemons(2)
-can_run_parallel <- tryCatch(
-  isTRUE(map_evoland(list(1L), function(item, db) TRUE, parent_db = db)[[1L]]),
-  error = function(e) FALSE
-)
-if (can_run_parallel) {
-  db$runs_t <- as_runs_t(rbind(
-    db$runs_t,
-    data.table::data.table(
-      id_run = 12:13,
-      parent_id_run = 3L,
-      description = "clumpy realisation on daemons",
-      rng_seed = c(42L, 43L),
-      id_period_eval_start = 4L
-    ),
-    fill = TRUE
-  ))
-  tryCatch(alloc_clumpy(12:13), finally = mirai::daemons(0))
-  expect_equal(lulc_of(12L, 4L), lulc_of(8L, 4L))
-  expect_equal(lulc_of(13L, 4L), lulc_of(10L, 4L))
-} else {
-  mirai::daemons(0)
-  message("Skipping the allocation on daemons: they cannot load the installed package")
-}
+# on mirai daemons, a seeded run gets the same map as on the calling process
+db$runs_t <- as_runs_t(rbind(
+  db$runs_t,
+  data.table::data.table(
+    id_run = 12:13,
+    parent_id_run = 3L,
+    description = "clumpy realisation on daemons",
+    rng_seed = c(42L, 43L),
+    id_period_eval_start = 4L
+  ),
+  fill = TRUE
+))
+test_daemons(2)
+tryCatch(alloc_clumpy(12:13), finally = mirai::daemons(0))
+expect_equal(lulc_of(12L, 4L), lulc_of(8L, 4L))
+expect_equal(lulc_of(13L, 4L), lulc_of(10L, 4L))
 
 # --------------------------------------------------------------------------
 # viability per run (ethzplus/evoland.plus#142): run 20 disallows transition 2 (1 -> 3), which

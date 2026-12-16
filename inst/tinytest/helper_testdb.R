@@ -77,3 +77,18 @@ make_test_db <- function(
 
   db
 }
+
+# mirai daemons that can load the package under test. They are new R processes: an installed
+# package is found through the library this process loaded it from, which
+# tinytest::build_install_test() leaves off .libPaths(); under pkgload::load_all() there is
+# no installed package, so the daemons load the source as well
+test_daemons <- function(n, ...) {
+  package_path <- find.package("evoland.plus")
+  Sys.setenv(
+    R_LIBS = paste(c(dirname(package_path), .libPaths()), collapse = .Platform$path.sep)
+  )
+  mirai::daemons(n, ...)
+  if ("pkgload" %in% loadedNamespaces() && pkgload::is_dev_package("evoland.plus")) {
+    mirai::everywhere(pkgload::load_all(path, quiet = TRUE), path = package_path, ...)
+  }
+}
