@@ -26,7 +26,8 @@ empty table will be created. If it has no \code{is_selected} column, every pair 
 
 \item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
 
-\item{...}{Additional arguments passed to \code{\link[mlr3filters:flt]{mlr3filters::flt()}} if \code{filter} is a string.}
+\item{...}{For \code{derive_trans_preds_t()}, passed to \code{\link[mlr3filters:flt]{mlr3filters::flt()}} if \code{filter} is a
+string; for \code{print()}, passed to \link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{db}{An \link{evoland_db} instance with populated trans_meta_t and pred_meta_t tables}
 

@@ -74,9 +74,8 @@ A data.table of class "pred_data_t" with columns:
 }
 }
 \description{
-Construct and validate a \code{pred_data_t} objects, which are used to store predictor
-data. Different data types (float, int, bool) have different subclasses
-(pred_data_t_float, ...). Neighbor predictors are not stored, see \link{neighbor_predictors}.
+Construct and validate \code{pred_data_t} objects, which store predictor data. Neighbor
+predictors are not stored, see \link{neighbor_predictors}.
 }
 \details{
 \code{print()}: Print a pred_data_t object, passing params to data.table print

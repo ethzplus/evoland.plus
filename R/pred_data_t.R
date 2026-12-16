@@ -22,9 +22,8 @@ PRED_DATA_T <- table_spec(
 
 #' Create Predictor Data Table
 #'
-#' Construct and validate a `pred_data_t` objects, which are used to store predictor
-#' data. Different data types (float, int, bool) have different subclasses
-#' (pred_data_t_float, ...). Neighbor predictors are not stored, see [neighbor_predictors].
+#' Construct and validate `pred_data_t` objects, which store predictor data. Neighbor
+#' predictors are not stored, see [neighbor_predictors].
 #'
 #' @name pred_data_t
 #' @aliases pred_data_t-class

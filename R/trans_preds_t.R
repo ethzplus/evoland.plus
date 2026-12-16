@@ -71,7 +71,6 @@ validate.trans_preds_t <- function(x, ...) {
 #' @export
 #' @describeIn trans_preds_t Print a trans_preds_t object, passing params to data.table print
 #' @param nrow see [data.table::print.data.table]
-#' @param ... passed to [data.table::print.data.table]
 print.trans_preds_t <- function(x, nrow = 10, ...) {
   if (nrow(x) > 0) {
     selected <- x[x[["is_selected"]]]
@@ -163,7 +162,8 @@ pred_filter_worker <- function(item, db, filter) {
 #' `NULL` (default) returns the pairs of every viable transition.
 #' @param compute Name of the mirai compute profile to score on, see [map_evoland()]: on its
 #'   daemons when they are set, serially otherwise.
-#' @param ... Additional arguments passed to [mlr3filters::flt()] if `filter` is a string.
+#' @param ... For `derive_trans_preds_t()`, passed to [mlr3filters::flt()] if `filter` is a
+#'   string; for `print()`, passed to [data.table::print.data.table]
 #' @export
 derive_trans_preds_t <- function(
   db,

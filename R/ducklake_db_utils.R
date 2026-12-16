@@ -350,6 +350,7 @@ create_table_binding <- function(
 #' @param optional_cols Like `columns`, for columns that are cast when present but not added.
 #' @param levels Named list, factor column to its levels.
 #' @param allow_extra_cols If `FALSE`, columns not declared are rejected.
+#' @inheritParams as_ducklake_db_t
 table_spec <- function(
   name,
   columns,

@@ -20,16 +20,17 @@ TRANS_POT_T <- table_spec(
   allow_extra_cols = FALSE
 )
 
-#' Calculate Transition Potential
+#' Create Transition Potential Table
 #'
-#' Estimate transition potential at `id_period_post`. Based on the LULC at `id_period_anterior`
+#' Creates a `trans_pot_t` table, which stores the transition potential of each transition at
+#' each coordinate point for a posterior period, `id_period_post`. [predict_trans_pot()]
+#' estimates it from the LULC data and predictors of the period before.
 #'
 #' @name trans_pot_t
 #' @aliases trans_pot_t-class
 #' @include ducklake_db_utils.R
 #'
 #' @param x A list or data.frame coercible to a data.table
-#' @param id_period_post Integer, period to estimate transition potential to
 #'
 #' @eval table_spec_rd(TRANS_POT_T)
 #' @export

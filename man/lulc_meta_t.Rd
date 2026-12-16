@@ -15,7 +15,8 @@ as_lulc_meta_t(x, ...)
 into one; or a named list of land use class specifications, each a list, numbered in
 their order, see examples.}
 
-\item{...}{passed to \link[data.table:print.data.table]{data.table::print.data.table}}
+\item{...}{For \code{as_lulc_meta_t()}, passed on to its methods; for \code{print()}, passed to
+\link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
 }

@@ -17,7 +17,8 @@ as_pred_meta_t(x, ...)
 \item{x}{A table of predictors, or anything \code{\link[data.table:as.data.table]{data.table::as.data.table()}} turns into
 one; or a named list of predictor specifications, each a list, see examples.}
 
-\item{...}{passed to \code{\link[data.table:print.data.table]{data.table::print.data.table()}}}
+\item{...}{For \code{as_pred_meta_t()}, passed on to its methods; for \code{print()}, passed to
+\link[data.table:print.data.table]{data.table::print.data.table}}
 
 \item{starting_id}{Integer, the ID of the first predictor of a specification list.}
 }

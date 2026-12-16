@@ -50,7 +50,7 @@ crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 \arguments{
 \item{x}{A list or data.frame coercible to a data.table}
 
-\item{db}{\link{evoland_db} instance}
+\item{db}{An \link{evoland_db} instance}
 
 \item{learner}{An mlr3 \code{Learner} or \code{AutoTuner} object that supports twoclass
 classification. Its \code{predict_type} is coerced to \code{"prob"} if not already set.
@@ -99,13 +99,17 @@ the sample of \code{max_train_rows} and a learner drawing random numbers replay.
 \item{compute}{Name of the mirai compute profile to run on, see \code{\link[=map_evoland]{map_evoland()}}: on its
 daemons when they are set, serially otherwise.}
 
-\item{id_trans}{Optional integer; filter by transition ID.}
+\item{id_trans}{Optional integer vector of transition IDs; only these transitions are
+fitted. \code{NULL} (default) fits every viable transition. For \code{crossval_plots()}, a single
+transition ID whose models are plotted; \code{NULL} (default) plots every transition.}
 
 \item{id_period_anterior}{Optional integer vector of anterior period IDs; only the
 transitions from these periods are trained on or held out, e.g. to leave out the latest
 period for a backcast. \code{NULL} (default) uses every observed period.}
 
-\item{id_run}{Optional integer; filter by run ID.}
+\item{id_run}{Integer; the run to fit for. Its predictor selection is read through its
+lineage, and the models are labelled with it. For \code{crossval_plots()}, the run whose own
+models are plotted, without its lineage; \code{NULL} (default) plots every run.}
 
 \item{select_score}{Character string; mlr3 measure ID (e.g. \code{"classif.auc"}) by which the
 best candidate of each transition is selected for refitting. Only without \code{learner}.}

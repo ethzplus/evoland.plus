@@ -340,7 +340,7 @@ check_fit_args <- function(
 }
 
 #' @rdname trans_models_t
-#' @param db [evoland_db] instance to query for transitions and predictor data
+#' @param db An [evoland_db] instance
 #' @param learner An mlr3 `Learner` or `AutoTuner` object that supports twoclass
 #'   classification. Its `predict_type` is coerced to `"prob"` if not already set.
 #'   A deep clone is trained for each transition. For an `AutoTuner`, the optimal inner
@@ -379,12 +379,14 @@ check_fit_args <- function(
 #' @param compute Name of the mirai compute profile to run on, see [map_evoland()]: on its
 #'   daemons when they are set, serially otherwise.
 #' @param id_trans Optional integer vector of transition IDs; only these transitions are
-#'   fitted. `NULL` (default) fits every viable transition.
+#'   fitted. `NULL` (default) fits every viable transition. For `crossval_plots()`, a single
+#'   transition ID whose models are plotted; `NULL` (default) plots every transition.
 #' @param id_period_anterior Optional integer vector of anterior period IDs; only the
 #'   transitions from these periods are trained on or held out, e.g. to leave out the latest
 #'   period for a backcast. `NULL` (default) uses every observed period.
 #' @param id_run Integer; the run to fit for. Its predictor selection is read through its
-#'   lineage, and the models are labelled with it.
+#'   lineage, and the models are labelled with it. For `crossval_plots()`, the run whose own
+#'   models are plotted, without its lineage; `NULL` (default) plots every run.
 #' @export
 fit_partial_models <- function(
   db,
@@ -572,9 +574,6 @@ print.trans_models_t <- function(x, ...) {
 
 #' @describeIn trans_models_t Deserialize the cross-validation predictions and return their
 #' plots, made with `mlr3viz::autoplot()`, one per model. Requires the `mlr3viz` package.
-#' @param db [evoland_db] instance
-#' @param id_run Optional integer; filter by run ID.
-#' @param id_trans Optional integer; filter by transition ID.
 #' @param ... Passed to [mlr3viz::autoplot.PredictionClassif()]
 #' @export
 crossval_plots <- function(db, id_run = NULL, id_trans = NULL, ...) {
