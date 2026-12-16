@@ -393,10 +393,6 @@ ducklake_db <- R6::R6Class(
       limit = NULL,
       ...
     ) {
-      if (!table_name %in% self$list_tables()) {
-        stop("Table `", table_name, "` does not exist in `", self$catalog, "`")
-      }
-
       metadata <- self$get_table_metadata(table_name)
       map_cols <- private$col_specs(NULL, metadata)[["map_cols"]]
       if (!is.null(cols)) {
