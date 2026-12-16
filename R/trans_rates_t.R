@@ -12,8 +12,8 @@ TRANS_RATES_T <- table_spec(
     id_period = "Foreign key to [periods_t]",
     id_trans = "Foreign key to [trans_meta_t]",
     count = paste(
-      "Number of transitioning cells for (id_trans, id_period), for reporting; see",
-      "Description"
+      "Number of transitioning cells for (id_trans, id_period), for reporting only; `NA`",
+      "where it depends on the land use the rates are applied to, see [derive_trans_rates_t()]"
     ),
     rate = paste(
       "Transition rate: count of transitions in (id_trans, id_period) over count of cells of",

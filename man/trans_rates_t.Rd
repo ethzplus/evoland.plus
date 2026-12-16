@@ -42,7 +42,7 @@ A data.table of class "trans_rates_t" with columns:
 \item \code{id_run}: Foreign key to \link{runs_t}
 \item \code{id_period}: Foreign key to \link{periods_t}
 \item \code{id_trans}: Foreign key to \link{trans_meta_t}
-\item \code{count}: Number of transitioning cells for (id_trans, id_period), for reporting; see Description
+\item \code{count}: Number of transitioning cells for (id_trans, id_period), for reporting only; \code{NA} where it depends on the land use the rates are applied to, see \code{\link[=derive_trans_rates_t]{derive_trans_rates_t()}}
 \item \code{rate}: Transition rate: count of transitions in (id_trans, id_period) over count of cells of id_lulc_anterior in id_period
 }
 
