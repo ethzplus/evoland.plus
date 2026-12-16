@@ -113,19 +113,15 @@ trans_task <- function(
   # to hold out the last observed transition
   observed <- db$periods_t[is_extrapolated == FALSE & id_period > 0L, id_period]
   periods <- intersect(observed[observed < max(observed)], id_period_anterior %||% observed)
-  data <- if (length(periods) > 0L) {
-    # a point without land use in the following period has no outcome
-    pred_wide_v(db, periods, id_trans, id_pred, id_run)[!is.na(id_lulc_posterior)]
+  if (length(periods) == 0L) {
+    stop(glue::glue("No observed periods to train transition {id_trans} on"), call. = FALSE)
   }
-  if (NROW(data) == 0L) {
+  # a point without land use in the following period has no outcome
+  data <- pred_wide_v(db, periods, id_trans, id_pred, id_run)[!is.na(id_lulc_posterior)]
+  if (nrow(data) == 0L) {
     stop(glue::glue("No data for transition {id_trans}"), call. = FALSE)
   }
-  posterior <- db$trans_meta_t[
-    .(ids),
-    on = "id_trans",
-    id_lulc_posterior,
-    env = list(ids = I(id_trans))
-  ]
+  posterior <- viable_trans_meta(db, id_trans, id_run)[["id_lulc_posterior"]]
   # mlr3 uses factors internally also for twoclass classification
   data[, did_transition := factor(id_lulc_posterior == posterior, levels = c("FALSE", "TRUE"))]
   data[, c("id_lulc_anterior", "id_lulc_posterior") := NULL]
