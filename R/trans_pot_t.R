@@ -195,18 +195,13 @@ predict_trans_pot <- function(
 # called for side effect: error if a viable transition does either not have a full model available
 # OR it does not have the required crossvalidation score
 .check_viable_trans_models <- function(self, select_score, id_run = 0L) {
+  assert_runs_exist(self, id_run)
   missing_models <- self$get_query(
-    r"[
-    select id_trans
-    from {viable_trans_read_expr(self, id_run = id_run)}
-    anti join (
-      from {self$get_read_expr("trans_models_t", id_run = id_run)}
-      where
-        learner_full is not null
-        and crossval_score[{select_score}] is not null
-    ) using (id_trans)
-    order by id_trans
-    ]",
+    read_sql("viable_trans_without_model.sql"),
+    runs_read_expr = self$get_read_expr("runs_t"),
+    trans_meta_read_expr = self$get_read_expr("trans_meta_t"),
+    trans_viability_read_expr = trans_viability_read_expr(self),
+    trans_models_read_expr = self$get_read_expr("trans_models_t"),
     as_atomic = TRUE
   )
 

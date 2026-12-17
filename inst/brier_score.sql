@@ -12,12 +12,14 @@ The reference forecast is the uniform one: each cell of an anterior class foreca
 observed shares of that class's transitions, i.e. the observed quantity of change placed at
 random within the class.
 
-Members are read from their own rows of lulc_data_t, not through their lineage: a member
-without a map of its own for id_period_post would otherwise read the observed map. The scores
-are only valid if every member covers every scored cell, which "coverage" reports.
+The reference run reads its maps and transition viability through its lineage. Members are
+read from their own rows of lulc_data_t, not through their lineage: a member without a map of
+its own for id_period_post would otherwise read the observed map. The scores are only valid if
+every member covers every scored cell, which "coverage" reports.
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
+- {id_run_reference}: the run holding the anterior and observed map
 - {id_period_anterior}
 - {id_period_post}
 - {changeable_only}: if true, only cells whose anterior class has a viable transition
@@ -27,13 +29,99 @@ Ensembles, one element per member run:
 - {ensemble_position*}: position of the ensemble in the order given, for the output
 - {id_run*}: the member run
 Data sources:
-- {reference_read_expr}: lulc_data_t of the reference run, holding the anterior and observed map
-- {lulc_data_read_expr}: lulc_data_t as stored, every run's own rows
-- {trans_meta_read_expr}: trans_meta_t with is_viable resolved for the reference run
+- {runs_read_expr}
+- {trans_meta_read_expr}
+- {trans_viability_read_expr}, {lulc_data_read_expr}: every run's own rows, as stored
 Output:
 - {`result`}: "coverage", "overall" or "per_anterior"
 */
-with
+with recursive
+  -- each requested run as id_run_origin, with itself and its ancestors as id_run
+  lineage as (
+    select
+      id_run as id_run_origin,
+      id_run,
+      parent_id_run,
+      0 as inheritance_distance
+    from
+      {runs_read_expr}
+    where
+      id_run in ({id_run_reference})
+    union all
+    select
+      l.id_run_origin,
+      r.id_run,
+      r.parent_id_run,
+      l.inheritance_distance + 1 as inheritance_distance
+    from
+      {runs_read_expr} r
+      inner join lineage l on r.id_run = l.parent_id_run
+  ),
+  -- per transition, the nearest run of the lineage that sets its viability
+  nearest_viability as (
+    select
+      s.id_trans,
+      arg_min(s.id_run, l.inheritance_distance) as id_run
+    from
+      lineage l
+      inner join (
+        select distinct
+          id_run,
+          id_trans
+        from
+          {trans_viability_read_expr}
+      ) s using (id_run)
+    group by
+      s.id_trans
+  ),
+  -- the transitions the run models; a transition without a viability row is viable
+  viable_trans as (
+    select
+      m.id_trans,
+      m.id_lulc_anterior
+    from
+      {trans_meta_read_expr} m
+      left join (
+        select
+          v.id_trans,
+          v.is_viable
+        from
+          {trans_viability_read_expr} v
+          semi join nearest_viability using (id_run, id_trans)
+      ) v using (id_trans)
+    where
+      coalesce(v.is_viable, true)
+  ),
+  -- per period, the nearest run of the lineage that holds land use for it
+  nearest_lulc as (
+    select
+      s.id_period,
+      arg_min(s.id_run, l.inheritance_distance) as id_run
+    from
+      lineage l
+      inner join (
+        select distinct
+          id_run,
+          id_period
+        from
+          {lulc_data_read_expr}
+        where
+          id_period in ({id_period_anterior}, {id_period_post})
+      ) s using (id_run)
+    group by
+      s.id_period
+  ),
+  -- the anterior and observed map of the reference run
+  reference_maps as (
+    select
+      t.*
+    from
+      {lulc_data_read_expr} t
+      semi join nearest_lulc using (id_run, id_period)
+    where
+      -- restated, so that the scan reads these periods only
+      t.id_period in ({id_period_anterior}, {id_period_post})
+  ),
   members as (
     select
       unnest([{ensemble*}]) as ensemble,
@@ -56,8 +144,8 @@ with
       a.id_lulc as anterior,
       o.id_lulc as observed
     from
-      {reference_read_expr} a
-      inner join {reference_read_expr} o using (id_coord)
+      reference_maps a
+      inner join reference_maps o using (id_coord)
     where
       a.id_period = {id_period_anterior}
       and o.id_period = {id_period_post}
@@ -67,9 +155,7 @@ with
           select
             id_lulc_anterior
           from
-            {trans_meta_read_expr}
-          where
-            is_viable
+            viable_trans
         )
       )
       -- an empty exclusion arrives as [NULL], which contains no class

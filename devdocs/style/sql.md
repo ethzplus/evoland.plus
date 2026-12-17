@@ -23,6 +23,7 @@ sql-formatter does not understand glue placeholders in every position; if it man
 
 - Don't build SQL from values with `paste()`, `sprintf()` or plain `glue::glue()`: that bypasses quoting. Compose fragments with `glue::glue_sql()` / `glue::glue_sql_collapse()` and the connection, as `R/validation.R` does.
 - Read tables through `{<table>_read_expr}` placeholders filled by `self$get_read_expr("<table>")`, not by naming the table. The read expression resolves the active run's lineage; a bare table name silently ignores it.
+- A query that reads run-scoped tables through a run's lineage more than once resolves the lineage once itself, with the `lineage` and `nearest_<table>` CTEs of `inst/pred_wide.sql` over the tables as stored, rather than combining several `$get_read_expr(<table>, id_run)`; see [database.md](../design/database.md#runs_t).
 - Cast interpolated values whose type DuckDB can't infer: `{id_run}::integer`.
 - If the query itself needs braces (struct or map literals), pass `.open`/`.close` to use other delimiters.
 

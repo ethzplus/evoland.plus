@@ -96,6 +96,21 @@ print.trans_preds_t <- function(x, nrow = 10, ...) {
   invisible(x)
 }
 
+# The transition-predictor pairs of the viable transitions of a run, optionally narrowed to
+# `id_trans`, as a subquery: see inst/viable_trans_preds.sql
+viable_trans_preds_read_expr <- function(db, id_trans = NULL, id_run = 0L) {
+  stopifnot("id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans))
+  assert_runs_exist(db, id_run)
+  db$interpolate_sql(
+    read_sql("viable_trans_preds.sql"),
+    runs_read_expr = db$get_read_expr("runs_t"),
+    trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
+    trans_viability_read_expr = trans_viability_read_expr(db),
+    trans_preds_read_expr = db$get_read_expr("trans_preds_t"),
+    all_trans = is.null(id_trans)
+  )
+}
+
 # The selected predictors of each viable transition, one row per transition with its id_pred as
 # a list, optionally narrowed to `id_trans`. Selection and viability are read through the
 # lineage of `id_run`; the rows are labelled with it, as the models fitted from them belong to
@@ -104,8 +119,7 @@ selected_trans_preds_nested <- function(self, id_trans = NULL, id_run = 0L) {
   self$get_query(
     "select {id_run}::integer as id_run, id_trans,
        list(distinct id_pred order by id_pred) as id_pred
-     from {self$get_read_expr('trans_preds_t', id_run = id_run)}
-     semi join {viable_trans_read_expr(self, id_trans, id_run)} using (id_trans)
+     from {viable_trans_preds_read_expr(self, id_trans, id_run)}
      where is_selected
      group by id_trans
      order by id_trans"
@@ -204,8 +218,7 @@ derive_trans_preds_t <- function(
   stored <- if (db$row_count("trans_preds_t") > 0L) {
     db$get_query(
       "select {id_run}::integer as id_run, id_pred, id_trans, is_selected
-       from {db$get_read_expr('trans_preds_t', id_run = id_run)}
-       semi join {viable_trans_read_expr(db, id_trans, id_run)} using (id_trans)"
+       from {viable_trans_preds_read_expr(db, id_trans, id_run)}"
     )
   }
   items <-

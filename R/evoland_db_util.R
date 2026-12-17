@@ -7,59 +7,57 @@
 #' @keywords internal
 NULL
 
-#' @describeIn evoland_db_util Gets the read expression for a given table, taking into
-#' account the run lineage: `lineage_read_expr()` for a read with `id_run`, the default read
-#' expression otherwise.
+#' @describeIn evoland_db_util Gets the read expression for a given table as one run reads it
+#' through its lineage, see `inst/lineage_read.sql`: per slice of the table, the rows of the
+#' closest run in the lineage that holds it. Whether a table is run-scoped, and which columns
+#' form one slice, is the `inherit_by` of its `table_spec()` in `EVOLAND_SCHEMA`; a table that
+#' is not in the registry is run-scoped if its stored metadata carries `inherit_by`. A table
+#' that is not run-scoped is read as stored.
 #' @param self The `evoland_db` instance
 #' @param super The superclass (parent class) environment.
 #' @param table_name The name of the table to read from
-#' @param id_run Integer, the run whose lineage is read; `NULL` reads every run as stored. For
-#'   `lineage_read_expr()`, one or more runs.
+#' @param id_run Integer, the run whose lineage is read; `NULL` reads every run as stored.
 #' @return A SQL expression for a subquery with the columns of the table
 get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
+  table_read_expr <- super$get_read_expr(table_name)
   if (is.null(id_run)) {
-    return(super$get_read_expr(table_name))
+    return(table_read_expr)
   }
-  lineage_read_expr(self, table_name, id_run, label = "id_run")
-}
-
-#' @describeIn evoland_db_util Gets the read expression for the lineages of one or more runs,
-#' see `inst/lineage_read.sql`: each run reads every slice from the closest run in its lineage
-#' that holds it. Whether a table is run-scoped, and which columns form one slice, is the
-#' `inherit_by` of its `table_spec()` in `EVOLAND_SCHEMA`; a table that is not in the registry
-#' is run-scoped if its stored metadata carries `inherit_by`. A table that is not run-scoped is
-#' read as stored.
-#' @param db The `evoland_db` instance
-#' @param label `"id_run_reading"` to label the rows with the run that reads them, so that a
-#'   slice several runs inherit appears once for each of them; `"id_run"` to keep the run
-#'   that stores them.
-lineage_read_expr <- function(db, table_name, id_run, label = "id_run_reading") {
   inherit_by <- if (table_name %in% names(EVOLAND_SCHEMA)) {
     EVOLAND_SCHEMA[[table_name]][["inherit_by"]]
   } else {
-    db$get_table_metadata(table_name)[["inherit_by"]]
+    self$get_table_metadata(table_name)[["inherit_by"]]
   }
-  base_read_expr <- db$get_read_expr(table_name)
   if (is.null(inherit_by)) {
-    return(base_read_expr)
+    return(table_read_expr)
   }
+  stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
 
-  runs <- run_hierarchy(db)
-  lineages <- lapply(unique(as.integer(id_run)), \(run) get_lineage(runs, run))
+  runs <- assert_runs_exist(self, id_run)
   # a run without ancestors reads its own rows; the base run is read most often
-  if (length(unlist(lineages)) == 1L) {
-    return(db$interpolate_sql("(from {base_read_expr} where id_run = {id_run})"))
+  if (is.na(runs[["parent_id_run"]][runs[["id_run"]] == id_run])) {
+    return(self$interpolate_sql("(from {table_read_expr} where id_run = {id_run})"))
   }
-  db$interpolate_sql(
+  self$interpolate_sql(
     read_sql("lineage_read.sql"),
-    id_run_reading = rep(unique(as.integer(id_run)), lengths(lineages)),
-    id_run_ancestor = unlist(lineages),
-    depth = sequence(lengths(lineages))
+    id_run = as.integer(id_run),
+    runs_read_expr = super$get_read_expr("runs_t")
   )
 }
 
-# id_run and parent_id_run of every run; every read through a lineage resolves one, so it is
-# read once per change of runs_t
+# Errors on runs that are not in runs_t, whose lineage a query would silently read as empty;
+# returns id_run and parent_id_run of every run
+assert_runs_exist <- function(db, id_run) {
+  runs <- run_hierarchy(db)
+  unknown <- setdiff(id_run, runs[["id_run"]])
+  if (length(unknown) > 0L) {
+    stop(glue::glue("Runs not in runs_t: {toString(unknown)}"), call. = FALSE)
+  }
+  invisible(runs)
+}
+
+# id_run and parent_id_run of every run; every read through a lineage checks its runs against
+# it, so it is read once per change of runs_t
 run_hierarchy <- function(db) {
   db$cached(
     "runs_t lineage",

@@ -1,35 +1,152 @@
 /*
 Predictors in wide format: one row per coordinate point and anterior period at which the point
 holds the anterior class of one of the transitions, with its class in the following period.
-Assumes that the read expressions return a single run.
+Land use and predictors are read through the lineage of one run: per slice (a period of land
+use, a predictor in a period), the rows of the nearest run of the lineage that holds it.
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
+- {id_run}: the run whose lineage is read
+- {all_trans}: true to read every viable transition, false to read those of {id_trans*}
+- {id_trans*}
 - {id_period_anterior*}
 - {id_period_posterior*}: id_period_anterior + 1
 - {id_pred*}: the predictors stored in pred_data_t, not the neighbor predictors
 Columns:
 - {pred_cols}: the quoted, comma-separated pivot columns, `id_pred_<n>` for each of `id_pred`
 Data sources:
-- {trans_read_expr}: the rows of trans_meta_t of the transitions
-- {lulc_data_read_expr}
-- {pred_data_read_expr}
+- {runs_read_expr}
+- {trans_meta_read_expr}
+- {trans_viability_read_expr}, {lulc_data_read_expr}, {pred_data_read_expr}: every run's own
+  rows, as stored
 */
-with
+with recursive
+  -- each requested run as id_run_origin, with itself and its ancestors as id_run
+  lineage as (
+    select
+      id_run as id_run_origin,
+      id_run,
+      parent_id_run,
+      0 as inheritance_distance
+    from
+      {runs_read_expr}
+    where
+      id_run in ({id_run})
+    union all
+    select
+      l.id_run_origin,
+      r.id_run,
+      r.parent_id_run,
+      l.inheritance_distance + 1 as inheritance_distance
+    from
+      {runs_read_expr} r
+      inner join lineage l on r.id_run = l.parent_id_run
+  ),
+  -- per transition, the nearest run of the lineage that sets its viability
+  nearest_viability as (
+    select
+      s.id_trans,
+      arg_min(s.id_run, l.inheritance_distance) as id_run
+    from
+      lineage l
+      inner join (
+        select distinct
+          id_run,
+          id_trans
+        from
+          {trans_viability_read_expr}
+      ) s using (id_run)
+    group by
+      s.id_trans
+  ),
+  -- the transitions the run models; a transition without a viability row is viable
+  viable_trans as (
+    select
+      m.id_trans,
+      m.id_lulc_anterior
+    from
+      {trans_meta_read_expr} m
+      left join (
+        select
+          v.id_trans,
+          v.is_viable
+        from
+          {trans_viability_read_expr} v
+          semi join nearest_viability using (id_run, id_trans)
+      ) v using (id_trans)
+    where
+      coalesce(v.is_viable, true)
+      and (
+        {all_trans}
+        or m.id_trans in ({id_trans*})
+      )
+  ),
+  -- per period, the nearest run of the lineage that holds land use for it
+  nearest_lulc as (
+    select
+      s.id_period,
+      arg_min(s.id_run, l.inheritance_distance) as id_run
+    from
+      lineage l
+      inner join (
+        select distinct
+          id_run,
+          id_period
+        from
+          {lulc_data_read_expr}
+        where
+          id_period in ({id_period_anterior*}, {id_period_posterior*})
+      ) s using (id_run)
+    group by
+      s.id_period
+  ),
+  lulc as (
+    select
+      t.*
+    from
+      {lulc_data_read_expr} t
+      semi join nearest_lulc using (id_run, id_period)
+    where
+      -- restated, so that the scan reads these periods only
+      t.id_period in ({id_period_anterior*}, {id_period_posterior*})
+  ),
+  -- per predictor and period, the nearest run of the lineage that holds it
+  nearest_pred as (
+    select
+      s.id_pred,
+      s.id_period,
+      arg_min(s.id_run, l.inheritance_distance) as id_run
+    from
+      lineage l
+      inner join (
+        select distinct
+          id_run,
+          id_pred,
+          id_period
+        from
+          {pred_data_read_expr}
+        where
+          id_period in (0, {id_period_anterior*})
+          and id_pred in ({id_pred*})
+      ) s using (id_run)
+    group by
+      s.id_pred,
+      s.id_period
+  ),
   anterior_coords as (
     select
       id_coord,
       id_period as id_period_anterior,
       id_lulc as id_lulc_anterior
     from
-      {lulc_data_read_expr}
+      lulc
     where
       id_period in ({id_period_anterior*})
       and id_lulc in (
         select
           id_lulc_anterior
         from
-          {trans_read_expr}
+          viable_trans
       )
   ),
   posterior_coords as (
@@ -38,33 +155,25 @@ with
       id_period - 1 as id_period_anterior,
       id_lulc as id_lulc_posterior
     from
-      {lulc_data_read_expr}
+      lulc
     where
       id_period in ({id_period_posterior*})
   ),
   -- per predictor and anterior period, the slice to read: the period's own data if there is
-  -- any, else the static data (id_period = 0). Decided per slice, not per point, and against
-  -- all of pred_data_t, so that a slice covering none of the points still wins.
+  -- any, else the static data (id_period = 0). Decided per slice, not per point, so that a
+  -- slice covering none of the points still wins.
   pred_slice as (
     select
-      s.id_pred,
+      n.id_pred,
       p.id_period_anterior,
-      max(s.id_period) as id_period
+      max(n.id_period) as id_period,
+      arg_max(n.id_run, n.id_period) as id_run
     from
-      (
-        select distinct
-          id_pred,
-          id_period
-        from
-          {pred_data_read_expr}
-        where
-          id_period in (0, {id_period_anterior*})
-          and id_pred in ({id_pred*})
-      ) as s
+      nearest_pred n
       inner join unnest([{id_period_anterior*}]) as p (id_period_anterior)
-        on s.id_period in (0, p.id_period_anterior)
+        on n.id_period in (0, p.id_period_anterior)
     group by
-      s.id_pred,
+      n.id_pred,
       p.id_period_anterior
   ),
   pred_data_long as (
@@ -85,6 +194,7 @@ with
       )
       inner join pred_slice ps on ps.id_pred = pd.id_pred
       and ps.id_period = pd.id_period
+      and ps.id_run = pd.id_run
       and ps.id_period_anterior = ac.id_period_anterior
     where
       -- restated so that the scan prunes to these partitions

@@ -1,29 +1,88 @@
 /*
 Pontius' figure of merit of simulated against observed land use change, per simulated run and,
-optionally, per transition. Cells missing from any of the three maps are ignored.
+optionally, per transition. Cells missing from any of the three maps are ignored. Each run reads
+lulc_data_t through its lineage: per period, the rows of the nearest run that holds it.
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
 - {id_period_anterior}
 - {id_period_post}
+- {id_run_reference}: the run holding the initial and observed map
+- {id_run_simulated*}: the simulated runs
 - {exclude_filter}: empty, or `and` conditions on a (initial) and o (observed) classes
 Data sources:
-- {reference_read_expr}: lulc_data_t of the reference run, holding the initial and observed map
-- {simulated_read_expr}: lulc_data_t rows (id_run, id_coord, id_lulc) of each simulated run's
-  map at id_period_post
+- {runs_read_expr}
+- {lulc_data_read_expr}: every run's own rows, as stored
 Output:
 - {`result`}: "overall" or "per_transition"
 */
-with
+with recursive
+  -- each requested run as id_run_origin, with itself and its ancestors as id_run
+  lineage as (
+    select
+      id_run as id_run_origin,
+      id_run,
+      parent_id_run,
+      0 as inheritance_distance
+    from
+      {runs_read_expr}
+    where
+      id_run in ({id_run_reference}, {id_run_simulated*})
+    union all
+    select
+      l.id_run_origin,
+      r.id_run,
+      r.parent_id_run,
+      l.inheritance_distance + 1 as inheritance_distance
+    from
+      {runs_read_expr} r
+      inner join lineage l on r.id_run = l.parent_id_run
+  ),
+  -- per requested run and period, the nearest run of its lineage that holds land use for it
+  nearest_lulc as (
+    select
+      l.id_run_origin,
+      s.id_period,
+      arg_min(s.id_run, l.inheritance_distance) as id_run
+    from
+      lineage l
+      inner join (
+        select distinct
+          id_run,
+          id_period
+        from
+          {lulc_data_read_expr}
+        where
+          id_period in ({id_period_anterior}, {id_period_post})
+      ) s using (id_run)
+    group by
+      l.id_run_origin,
+      s.id_period
+  ),
   reference as (
     select
-      id_coord,
-      id_period,
-      id_lulc
+      t.id_coord,
+      t.id_period,
+      t.id_lulc
     from
-      {reference_read_expr}
+      {lulc_data_read_expr} t
+      inner join nearest_lulc n using (id_run, id_period)
     where
-      id_period in ({id_period_anterior}, {id_period_post})
+      n.id_run_origin = {id_run_reference}
+      -- restated, so that the scan reads these periods only
+      and t.id_period in ({id_period_anterior}, {id_period_post})
+  ),
+  simulated as (
+    select
+      n.id_run_origin as id_run,
+      t.id_coord,
+      t.id_lulc
+    from
+      {lulc_data_read_expr} t
+      inner join nearest_lulc n using (id_run, id_period)
+    where
+      n.id_run_origin in ({id_run_simulated*})
+      and t.id_period = {id_period_post}
   ),
   cells as (
     select
@@ -35,7 +94,7 @@ with
       reference a
       inner join reference o on o.id_coord = a.id_coord
       and o.id_period = {id_period_post}
-      inner join ({simulated_read_expr}) s on s.id_coord = a.id_coord
+      inner join simulated s on s.id_coord = a.id_coord
     where
       a.id_period = {id_period_anterior}
       {exclude_filter}

@@ -1,23 +1,12 @@
-# The observed transitions of a run as a subquery: a self-join of lulc_data_t over every
-# period, so it reads one run's lineage rather than every run at once
+# The observed transitions of a run as a subquery, see inst/trans_read.sql: a self-join of
+# lulc_data_t over every period, so it reads one run's lineage rather than every run at once
 trans_read_expr <- function(self, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
-  lulc_read_expr <- self$get_read_expr("lulc_data_t", id_run = id_run)
+  assert_runs_exist(self, id_run)
   self$interpolate_sql(
-    r"{
-    (select
-      curr.id_period,
-      prev.id_lulc as id_lulc_anterior,
-      curr.id_lulc as id_lulc_posterior,
-      curr.id_coord
-    from
-      {lulc_read_expr} as curr
-    inner join
-      {lulc_read_expr} as prev
-    on
-      curr.id_coord = prev.id_coord
-      and curr.id_period = prev.id_period + 1)
-    }"
+    read_sql("trans_read.sql"),
+    runs_read_expr = self$get_read_expr("runs_t"),
+    lulc_data_read_expr = self$get_read_expr("lulc_data_t")
   )
 }
 
@@ -70,50 +59,11 @@ trans_pot_v <- function(db, id_period_post, id_run = 0L, id_run_trans_pot = id_r
     "id_run_trans_pot must be a single integer" = is_scalar_integerish(id_run_trans_pot)
   )
 
-  pot_read_expr <- db$get_read_expr("trans_pot_t", id_run = id_run_trans_pot)
-  rates_read_expr <- db$get_read_expr("trans_rates_t", id_run = id_run)
-
+  assert_runs_exist(db, c(id_run, id_run_trans_pot))
   db$get_query(
-    r"{
-    with raw as (
-      select
-        t.id_trans,
-        t.id_coord,
-        t.id_period_post,
-        t.value,
-        r.rate,
-        avg(t.value) over (partition by t.id_trans) as mean_value
-      from {pot_read_expr} t
-      join {rates_read_expr} r
-        on t.id_trans = r.id_trans
-        and r.id_period = t.id_period_post
-      where t.id_period_post = {id_period_post}
-    ),
-    scaled as (
-      select
-        id_trans,
-        id_coord,
-        id_period_post,
-        case
-          when mean_value > 0 then value * rate / mean_value
-          else 0.0
-        end as scaled_value
-      from raw
-    ),
-    closed as (
-      select
-        id_trans,
-        id_coord,
-        id_period_post,
-        case
-          when sum(scaled_value) over (partition by id_coord) > 1.0
-          then scaled_value / sum(scaled_value) over (partition by id_coord)
-          else scaled_value
-        end as value
-      from scaled
-    )
-    select id_trans, id_coord, id_period_post, value
-    from closed
-    }"
+    read_sql("trans_pot.sql"),
+    runs_read_expr = db$get_read_expr("runs_t"),
+    trans_pot_read_expr = db$get_read_expr("trans_pot_t"),
+    trans_rates_read_expr = db$get_read_expr("trans_rates_t")
   )
 }

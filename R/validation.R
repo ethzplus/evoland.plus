@@ -73,27 +73,11 @@ lulc_crosstab_v <- function(
     "id_run_post must be a single integer" = is_scalar_integerish(id_run_post)
   )
 
+  assert_runs_exist(db, c(id_run_anterior, id_run_post))
   db$get_query(
-    r"{
-    select
-      a.id_lulc as id_lulc_anterior,
-      p.id_lulc as id_lulc_posterior,
-      count(*)::integer as n_cells
-    from
-      {anterior_read_expr} a
-      inner join {post_read_expr} p using (id_coord)
-    where
-      a.id_period = {id_period_anterior}
-      and p.id_period = {id_period_post}
-    group by
-      a.id_lulc,
-      p.id_lulc
-    order by
-      a.id_lulc,
-      p.id_lulc
-    }",
-    anterior_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run_anterior),
-    post_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run_post)
+    read_sql("lulc_crosstab.sql"),
+    runs_read_expr = db$get_read_expr("runs_t"),
+    lulc_data_read_expr = db$get_read_expr("lulc_data_t")
   )
 }
 
@@ -169,13 +153,8 @@ figure_of_merit_v <- function(
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
 
-  reference_read_expr <- db$get_read_expr("lulc_data_t", id_run = id_run_reference)
-  # every simulated run through its own lineage, in one scan of lulc_data_t
-  simulated_read_expr <- db$interpolate_sql(
-    "select id_run, id_coord, id_lulc
-    from {lineage_read_expr(db, 'lulc_data_t', id_run_simulated)}
-    where id_period = {id_period_post}"
-  )
+  id_run_simulated <- unique(as.integer(id_run_simulated))
+  assert_runs_exist(db, c(id_run_reference, id_run_simulated))
   exclude_filter <- if (length(exclude_id_lulc) > 0L) {
     db$interpolate_sql(
       "and a.id_lulc not in ({exclude_id_lulc*}) and o.id_lulc not in ({exclude_id_lulc*})"
@@ -186,6 +165,8 @@ figure_of_merit_v <- function(
 
   db$get_query(
     read_sql("figure_of_merit.sql"),
+    runs_read_expr = db$get_read_expr("runs_t"),
+    lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
     result = if (by_transition) "per_transition" else "overall"
   )
 }
@@ -287,6 +268,7 @@ brier_score_v <- function(
     "changeable_only must be TRUE or FALSE" = is_scalar_logical(changeable_only),
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
+  assert_runs_exist(db, id_run_reference)
 
   query <- function(result) {
     db$get_query(
@@ -294,11 +276,10 @@ brier_score_v <- function(
       ensemble = rep(names(ensembles), lengths(ensembles)),
       ensemble_position = rep(seq_along(ensembles), lengths(ensembles)),
       id_run = unlist(ensembles, use.names = FALSE),
-      # the reference run's maps may be inherited; the members' are read from their own rows
-      reference_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run_reference),
+      runs_read_expr = db$get_read_expr("runs_t"),
+      trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
+      trans_viability_read_expr = trans_viability_read_expr(db),
       lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
-      # the scored cells are those of the comparison, so the reference run's viability applies
-      trans_meta_read_expr = trans_meta_read_expr(db, id_run_reference),
       result = result
     )
   }
