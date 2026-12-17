@@ -119,6 +119,20 @@ db$trans_pot_t <- pots(2L, 0)
 expect_equal(db$fetch("trans_pot_t", id_run = 2L)[["value"]], c(0, 0, 0))
 expect_equal(db$fetch("trans_pot_t", id_run = 1L)[["value"]], c(0.5, 0.5, 0.5))
 
+# the run lineage is cached on the connection, yet a run moved under the grandchild by another
+# connection reads the grandchild's potentials next, and one moved back inside a transaction
+# reads the root's within the transaction
+run_3_potential <- function() db$fetch("trans_pot_t", id_run = 3L)[["value"]][[1L]]
+before <- run_3_potential()
+other <- evoland_db$new(catalog = db$catalog, data_path = db$data_path)
+other$runs_t <- other$runs_t[id_run == 3L, parent_id_run := 2L]
+moved <- run_3_potential()
+in_transaction <- db$transaction({
+  db$runs_t <- db$runs_t[id_run == 3L, parent_id_run := 0L]
+  run_3_potential()
+})
+expect_equal(c(before, moved, in_transaction, run_3_potential()), c(0.5, 0, 0.5, 0.5))
+
 # derive_trans_meta_t() counts the observed changes of class and numbers them by class pair
 expect_equal(
   derive_trans_meta_t(db),

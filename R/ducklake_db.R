@@ -393,10 +393,6 @@ ducklake_db <- R6::R6Class(
       limit = NULL,
       ...
     ) {
-      if (!table_name %in% self$list_tables()) {
-        stop("Table `", table_name, "` does not exist in `", self$catalog, "`")
-      }
-
       metadata <- self$get_table_metadata(table_name)
       map_cols <- private$col_specs(NULL, metadata)[["map_cols"]]
       if (!is.null(cols)) {
@@ -598,7 +594,8 @@ ducklake_db <- R6::R6Class(
     #' of `tables`, or, with `tables = NULL`, unless there is any newer snapshot. A change the
     #' snapshot record does not attribute to a table, such as a new schema or view, counts as
     #' changing every table, as does a gap left by expired snapshots. Checking costs one
-    #' catalog query per call.
+    #' query of the catalog's latest snapshot per call, and a second one only if there is a
+    #' newer snapshot; it pays off for values that take more than a few queries to compute.
     #'
     #' Inside `$transaction()`, the snapshot does not show the transaction's own writes, so
     #' `compute` is always evaluated and nothing is stored.
@@ -612,44 +609,50 @@ ducklake_db <- R6::R6Class(
         return(compute)
       }
 
+      # read before computing, so that a write landing meanwhile invalidates the value. Read
+      # from the metadata catalog itself, which DuckLake attaches under this name: through
+      # DuckLake, the query would first load the snapshot, a second catalog round trip.
+      # In case the __ducklake_metadata_{attached db name} convention should
+      # change, we could set METADATA_CATALOG.
+      latest <- self$get_query(
+        "select max(snapshot_id) from __ducklake_metadata_dl_db.ducklake_snapshot",
+        as_atomic = TRUE
+      )
+
       entry <- private$cache[[key]]
-      if (!is.null(entry)) {
+      if (!is.null(entry) && latest == entry$snapshot) {
+        return(entry$value)
+      }
+      if (!is.null(entry) && !is.null(tables) && latest > entry$snapshot) {
         later <- self$get_query(
-          "with s as (from ducklake_snapshots(dl_db) where snapshot_id > {entry$snapshot}),
+          "with s as (
+            from ducklake_snapshots(dl_db)
+            where snapshot_id > {entry$snapshot} and snapshot_id <= {latest}
+          ),
           entries as (select unnest(map_entries(changes)) as entry from s),
           objects as (select entry.key || ':' || unnest(entry.value) as change from entries)
           select
             (select count(*) from s) as n,
-            (select max(snapshot_id) from s) as latest,
             (select list(distinct change) from objects) as changes"
         )
-        if (later[["n"]] == 0L) {
-          return(entry$value)
-        }
         if (
-          !is.null(tables) &&
-            # snapshot ids are consecutive unless some have expired, with their changes
-            later[["n"]] == later[["latest"]] - entry$snapshot &&
+          # snapshot ids are consecutive unless some have expired, with their changes
+          later[["n"]] == latest - entry$snapshot &&
             !any(touches_tables(unlist(later[["changes"]]), tables, entry$table_ids))
         ) {
-          private$cache[[key]]$snapshot <- later[["latest"]]
+          private$cache[[key]]$snapshot <- latest
           return(entry$value)
         }
       }
 
-      # read before computing, so that a write landing meanwhile invalidates the value
-      state <- self$get_query(
-        "select
-          (select max(snapshot_id) from ducklake_snapshots(dl_db)) as snapshot,
-          (select list(table_id::varchar) from ducklake_table_info(dl_db)
-           -- '' keeps the list non-empty when tables is NULL
-           where table_name in ({c(tables, '')*})) as table_ids"
-      )
-      private$cache[[key]] <- list(
-        value = compute,
-        snapshot = state[["snapshot"]],
-        table_ids = unlist(state[["table_ids"]])
-      )
+      table_ids <- if (length(tables)) {
+        self$get_query(
+          "select table_id::varchar from ducklake_table_info(dl_db)
+           where table_name in ({tables*})",
+          as_atomic = TRUE
+        )
+      }
+      private$cache[[key]] <- list(value = compute, snapshot = latest, table_ids = table_ids)
       private$cache[[key]]$value
     },
 

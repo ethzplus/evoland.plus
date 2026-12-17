@@ -4,7 +4,10 @@ template:
   includes:
     # pkgdown leaves Mermaid blocks of Markdown pages such as the README as
     # code; Quarto vignettes render their own (pre.mermaid without code)
+    # Bootstrap hyphenates main text on narrow screens, which would split
+    # words in wrapped node labels
     in_header: |
+      <style>pre.mermaid { hyphens: manual; }</style>
       <script type="module">
         const blocks = document.querySelectorAll("pre.mermaid > code");
         if (blocks.length > 0) {
