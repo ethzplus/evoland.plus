@@ -85,12 +85,13 @@ print.runs_t <- function(x, nrow = 10, ...) {
 }
 
 # lineage is ordered from most recent to oldest (i.e. id_run, parent_id_run,
-# grandparent_id_run, etc.)
+# grandparent_id_run, etc.). Plain vectors rather than data.table subsets, which cost a
+# millisecond each and add up over every read through a lineage.
 get_lineage <- function(runs_t, id_run) {
   lineage <- integer(0)
   current_id <- id_run
 
-  if (nrow(runs_t[id_run == current_id]) == 0L) {
+  if (!current_id %in% runs_t[["id_run"]]) {
     stop(
       glue::glue(
         "Requested run (id_run = {id_run}) not found in runs_t"
@@ -100,7 +101,7 @@ get_lineage <- function(runs_t, id_run) {
   }
 
   repeat {
-    parent_id <- runs_t[id_run == current_id, parent_id_run]
+    parent_id <- runs_t[["parent_id_run"]][runs_t[["id_run"]] == current_id]
 
     if (length(parent_id) == 0L) {
       stop("parent not found, should never happen with valid runs_t")

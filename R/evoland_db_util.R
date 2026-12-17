@@ -36,7 +36,13 @@ get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
 
   distinctness_cols <- c("id_run", inherit_by)
 
-  run_lineage <- get_lineage(self$runs_t, as.integer(id_run))
+  # every read through a lineage resolves one, so the run hierarchy is read once per change
+  runs <- self$cached(
+    "runs_t lineage",
+    self$get_query("select id_run, parent_id_run from {self$get_read_expr('runs_t')}"),
+    tables = "runs_t"
+  )
+  run_lineage <- get_lineage(runs, as.integer(id_run))
 
   # Single run in lineage: just filter for id_run
   if (length(run_lineage) == 1L) {
