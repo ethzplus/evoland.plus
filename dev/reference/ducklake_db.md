@@ -510,7 +510,9 @@ returns it unless a newer snapshot changed one of `tables`, or, with
 `tables = NULL`, unless there is any newer snapshot. A change the
 snapshot record does not attribute to a table, such as a new schema or
 view, counts as changing every table, as does a gap left by expired
-snapshots. Checking costs one catalog query per call.
+snapshots. Checking costs one query of the catalog's latest snapshot per
+call, and a second one only if there is a newer snapshot; it pays off
+for values that take more than a few queries to compute.
 
 Inside `$transaction()`, the snapshot does not show the transaction's
 own writes, so `compute` is always evaluated and nothing is stored.
