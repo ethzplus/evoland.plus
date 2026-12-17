@@ -99,11 +99,6 @@ taking the database first, e.g.
   [`trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_v.md)
   for allocation-ready values.
 
-- `reporting_t`:
-
-  Get or upsert
-  [reporting_t](https://ethzplus.github.io/evoland.plus/dev/reference/reporting_t.md)
-
 - `runs_t`:
 
   Get or upsert
@@ -178,8 +173,7 @@ Initialize a new evoland_db object
       sqlite_journal_mode = "wal",
       expire_older_than = NULL,
       delete_older_than = NULL,
-      binding_timeout = 2,
-      ...
+      binding_timeout = 2
     )
 
 #### Arguments
@@ -192,8 +186,8 @@ Initialize a new evoland_db object
 
 - `read_only`:
 
-  Logical. Whether to update the reporting table upon initialization; if
-  TRUE, the catalog is attached read-only.
+  Logical. If TRUE, the catalog is attached read-only and the base run
+  is not created.
 
 - `catalog`:
 
@@ -219,12 +213,6 @@ Initialize a new evoland_db object
 
   Seconds a read through a table binding may take, see
   [ducklake_db](https://ethzplus.github.io/evoland.plus/dev/reference/ducklake_db.md).
-
-- `...`:
-
-  Named values to record in
-  [reporting_t](https://ethzplus.github.io/evoland.plus/dev/reference/reporting_t.md),
-  the argument names as keys.
 
 #### Returns
 

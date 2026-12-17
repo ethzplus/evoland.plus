@@ -150,10 +150,6 @@ These are per-transition model probabilities stored by <code><a href="trans_pot_
 Use <code><a href="trans_pot_v.html">trans_pot_v()</a></code> for allocation-ready values.</p></dd>
 
 
-    <dt><code>reporting_t</code></dt>
-<dd><p>Get or upsert <a href="reporting_t.html">reporting_t</a></p></dd>
-
-
     <dt><code>runs_t</code></dt>
 <dd><p>Get or upsert <a href="runs_t.html">runs_t</a></p></dd>
 
@@ -213,8 +209,7 @@ Use <code><a href="trans_pot_v.html">trans_pot_v()</a></code> for allocation-rea
 <span>  sqlite_journal_mode <span class="op">=</span> <span class="st">"wal"</span>,</span>
 <span>  expire_older_than <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  delete_older_than <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  binding_timeout <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>  <span class="va">...</span></span>
+<span>  binding_timeout <span class="op">=</span> <span class="fl">2</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -223,8 +218,8 @@ Use <code><a href="trans_pot_v.html">trans_pot_v()</a></code> for allocation-rea
 when both <code>catalog</code> and <code>data_path</code> are given, see <a href="ducklake_db.html">ducklake_db</a>.</p></dd>
 
       <dt><code>read_only</code></dt>
-<dd><p>Logical. Whether to update the reporting table upon
-initialization; if TRUE, the catalog is attached read-only.</p></dd>
+<dd><p>Logical. If TRUE, the catalog is attached read-only and the base run
+is not created.</p></dd>
 
       <dt><code>catalog</code></dt>
 <dd><p>Character. DuckLake catalog connection, see <a href="ducklake_db.html">ducklake_db</a>.</p></dd>
@@ -240,9 +235,6 @@ initialization; if TRUE, the catalog is attached read-only.</p></dd>
 
       <dt><code>binding_timeout</code></dt>
 <dd><p>Seconds a read through a table binding may take, see <a href="ducklake_db.html">ducklake_db</a>.</p></dd>
-
-      <dt><code>...</code></dt>
-<dd><p>Named values to record in <a href="reporting_t.html">reporting_t</a>, the argument names as keys.</p></dd>
 
 
 </dl><p></p></div>

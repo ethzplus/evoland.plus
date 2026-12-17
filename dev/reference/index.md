@@ -145,6 +145,3 @@ The database, its runs and its tables.
 - [`as_runs_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md)
   [`print(`*`<runs_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md)
   : Create Runs Table
-
-- [`as_reporting_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/reporting_t.md)
-  : Create Reporting Table

@@ -106,11 +106,9 @@ off.
 db <- evoland_db$new(path = "firstmodel.evolanddb")
 ```
 
-Go ahead and print the `db` object. There are already a `runs_t` and a
-`reporting_t` table, which are bare-bones for now but will be used to
-track our [modelling
-runs](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md)
-and metadata for producing graphs and tables.
+Go ahead and print the `db` object. There is already a `runs_t` table,
+which holds the base run and will track our [modelling
+runs](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md).
 
 ``` r
 
@@ -123,7 +121,7 @@ db
      | Read Only: FALSE
 
     Tables Present:
-      reporting_t, runs_t
+      runs_t
 
     DB Methods:
       cached, checkpoint, commit, delete_from, execute, fetch, get_query,
