@@ -56,7 +56,7 @@ print.pred_data_t <- function(x, nrow = 10, ...) {
       "Runs: {n_runs}, Periods: {n_periods}, Predictors: {n_preds}, Coordinates: {n_coords}\n\n"
     ))
   } else {
-    cat(glue::glue("Raw Predictor Data Table (empty)\n"))
+    cat("Raw Predictor Data Table (empty)\n")
   }
   NextMethod(nrow = nrow, ...)
   invisible(x)
