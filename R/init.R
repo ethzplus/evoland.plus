@@ -56,6 +56,7 @@ utils::globalVariables(c(
   "chunk",
   "class_name",
   "context_run",
+  "crossval_predictions",
   "data_path", # set on mirai daemons by map_evoland()
   "description",
   "did_transition",
@@ -95,6 +96,7 @@ utils::globalVariables(c(
   "is_viable",
   "label",
   "lat",
+  "learner_id",
   "learner_spec",
   "local_filename",
   "local_path",

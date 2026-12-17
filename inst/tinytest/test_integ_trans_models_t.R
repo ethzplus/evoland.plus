@@ -424,6 +424,49 @@ expect_error(
   predict_trans_pot(db, id_period_post = 4, select_score = "classif.auc", select_maximize = TRUE),
   "Class: Mlr3ErrorLearnerPredict" # relay captured error
 )
+
+# the views of the stored models: a failed fit keeps a row of scores, but has no objects
+expect_equal(
+  crossval_scores_v(db)[, .(id_trans, learner_id, measure, score)],
+  data.table::rowwiseDT(
+    id_trans=, learner_id=, measure=, score=,
+    1L, "classif.debug", NA, NA,
+    1L, "classif.featureless", "classif.acc", 0.8809524,
+    1L, "classif.featureless", "classif.auc", 0.5,
+    2L, "classif.debug", NA, NA,
+    2L, "classif.featureless", "classif.acc", 0.9761905,
+    2L, "classif.featureless", "classif.auc", 0.5,
+    3L, "classif.debug", NA, NA,
+    3L, "classif.featureless", "classif.acc", 0.9796748,
+    3L, "classif.featureless", "classif.auc", 0.5,
+    4L, "classif.debug", NA, NA,
+    4L, "classif.featureless", "classif.acc", 0.9634146,
+    4L, "classif.featureless", "classif.auc", 0.5
+  ),
+  tolerance = 1e-7
+)
+expect_equal(
+  lapply(
+    trans_models_v(db, id_trans = 2L)[, .(learner_spec, crossval_predictions, learner_full)],
+    \(col) vapply(col, \(x) class(x)[[1L]], character(1))
+  ),
+  list(
+    learner_spec = c("NULL", "LearnerClassifFeatureless"),
+    crossval_predictions = c("NULL", "PredictionClassif"),
+    learner_full = c("NULL", "NULL")
+  )
+)
+expect_equal(
+  crossval_predictions_v(db, id_trans = 2L),
+  data.table::data.table(
+    id_run = 0L,
+    id_trans = 2L,
+    learner_id = "classif.featureless",
+    data.table::as.data.table(
+      qs2::qs_deserialize(partial_models[id_trans == 2L, crossval_predictions][[1L]])
+    )
+  )
+)
 expect_message(
   db$trans_models_t <- fit_full_models(db, learner = mlr3::lrn("classif.rpart")),
   "Fitting full"

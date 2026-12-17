@@ -144,6 +144,8 @@ if one is given; without, \code{crossval_score} holds \code{no.crossval = 1}, so
 }
 
 \code{as_trans_models_t()} coerces a table to \code{trans_models_t}.
+\code{\link[=trans_models_v]{trans_models_v()}} reads the stored models as mlr3 objects, and their scores and
+predictions as tables.
 }
 \section{Methods (by generic)}{
 \itemize{
