@@ -101,6 +101,9 @@ validate.trans_viability_t <- function(x, ...) {
 #' @param ... passed to [data.table::print.data.table]
 #' @export
 print.trans_viability_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, TRANS_VIABILITY_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     cat(glue::glue(
       "Transition Viability Overrides\n",

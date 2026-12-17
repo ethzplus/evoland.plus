@@ -436,6 +436,13 @@ as_table_t <- function(x, spec, derive = NULL) {
   )
 }
 
+#' @describeIn ducklake_db_utils Whether `x` still has every column `spec` declares, apart from
+#' optional ones. data.table keeps the class of a table derived with `[`, so a print method
+#' prints its summary only if this holds.
+has_spec_cols <- function(x, spec) {
+  all(names(spec[["columns"]]) %in% names(x))
+}
+
 #' @describeIn ducklake_db_utils The `@return` section listing a table's columns, for
 #' `#' @eval table_spec_rd(SPEC)`.
 table_spec_rd <- function(spec) {

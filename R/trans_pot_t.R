@@ -61,6 +61,9 @@ validate.trans_pot_t <- function(x, ...) {
 #' @param ... passed to [data.table::print.data.table]
 #' @export
 print.trans_pot_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, TRANS_POT_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     n_trans <- data.table::uniqueN(x[["id_trans"]])
     n_periods <- data.table::uniqueN(x[["id_period_post"]])
