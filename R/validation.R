@@ -169,17 +169,12 @@ figure_of_merit_v <- function(
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
 
-  # each run is read through its own lineage
-  lulc_read_expr <- function(id_run) db$get_read_expr("lulc_data_t", id_run = id_run)
-  reference_read_expr <- lulc_read_expr(id_run_reference)
-  simulated_read_expr <- glue::glue_sql_collapse(
-    lapply(id_run_simulated, function(id_run) {
-      db$interpolate_sql(
-        "select {id_run}::integer as id_run, id_coord, id_lulc
-        from {lulc_read_expr(id_run)} where id_period = {id_period_post}"
-      )
-    }),
-    sep = " union all "
+  reference_read_expr <- db$get_read_expr("lulc_data_t", id_run = id_run_reference)
+  # every simulated run through its own lineage, in one scan of lulc_data_t
+  simulated_read_expr <- db$interpolate_sql(
+    "select id_run, id_coord, id_lulc
+    from {lineage_read_expr(db, 'lulc_data_t', id_run_simulated)}
+    where id_period = {id_period_post}"
   )
   exclude_filter <- if (length(exclude_id_lulc) > 0L) {
     db$interpolate_sql(
