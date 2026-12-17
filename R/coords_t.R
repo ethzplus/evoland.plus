@@ -24,7 +24,8 @@ COORDS_T <- table_spec(
 #'
 #' @param x A table that can be coerced to a valid `coords_t` object, or a
 #'   [terra::SpatRaster] whose cell centres become the coordinate points.
-#' @param ... Passed on to methods.
+#' @param ... For `as_coords_t()`, passed on to its methods; for `print()`, passed to
+#'   [data.table::print.data.table]
 #'
 #' @name coords_t
 #' @aliases coords_t-class
@@ -77,7 +78,6 @@ as_coords_t.SpatRaster <- function(x, ...) {
 #' @export
 #' @rdname coords_t
 #' @param nrow see [data.table::print.data.table]
-#' @param ... passed to [data.table::print.data.table]
 print.coords_t <- function(x, nrow = 10, ...) {
   if (nrow(x) > 1) {
     cat(glue::glue(

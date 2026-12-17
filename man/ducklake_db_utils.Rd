@@ -55,6 +55,8 @@ table_spec_rd(spec)
 
 \item{comment}{Character scalar, or NA for a table without metadata.}
 
+\item{x}{A data.frame or list coercible to a data.table}
+
 \item{cols}{The list columns to convert.}
 
 \item{fn}{The function to apply to each element of the list columns}
@@ -73,6 +75,21 @@ are those of \code{cast_dt_col()} (\code{"int"}, \code{"float"}, \code{"bool"}, 
 
 \item{descriptions}{Named character vector, the meaning of every column, for the
 documentation.}
+
+\item{key_cols}{Optional character vector. Used for data.table's \link[data.table:setkey]{data.table::setkey}
+and used by \link{ducklake_db} to determine which columns to use for upsert
+operations. Together with \code{alternate_key_cols}, these are used to define
+uniqueness constraints.}
+
+\item{alternate_key_cols}{Optional character vector. These are used in
+conjunction with \code{key_cols} to define uniqueness constraints, but are
+not used for upsert operations. Example: numeric primary key whose
+distinctness is identical to a character primary key column, but
+upsert operations should be based on the character key, leaving the
+character<->numeric mapping intact.}
+
+\item{partition_cols}{Optional character vector. Used to specify columns for
+hive style partitioning of the data files.}
 
 \item{inherit_by}{\code{NULL} for a table that is not run-scoped; otherwise the columns
 besides \code{id_run} that form one slice of inheritance through the run lineage.}

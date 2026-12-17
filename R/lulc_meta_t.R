@@ -29,7 +29,8 @@ LULC_META_T <- table_spec(
 #' @param x A table of land use classes, or anything [data.table::as.data.table()] turns
 #'   into one; or a named list of land use class specifications, each a list, numbered in
 #'   their order, see examples.
-#' @param ... Passed on to methods.
+#' @param ... For `as_lulc_meta_t()`, passed on to its methods; for `print()`, passed to
+#'   [data.table::print.data.table]
 #' @eval table_spec_rd(LULC_META_T)
 #' @examples as_lulc_meta_t(list(
 #'   forest = list(
@@ -98,7 +99,6 @@ validate.lulc_meta_t <- function(x, ...) {
 #' @export
 #' @describeIn lulc_meta_t Print an lulc_meta_t object, passing params to data.table print
 #' @param nrow see [data.table::print.data.table]
-#' @param ... passed to [data.table::print.data.table]
 print.lulc_meta_t <- function(x, nrow = 10, ...) {
   if (nrow(x) > 0) {
     cat(glue::glue(

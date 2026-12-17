@@ -401,13 +401,13 @@ Transition rates per transition and period.
 Rates are not probabilities: for observed periods they describe the change that happened, and for extrapolated periods they prescribe how much change allocation has to produce.
 
 <!-- BEGIN GENERATED COLUMNS trans_rates_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
-| uniqueness | colname   | type  | description                                                                                                         |
-| ---------- | --------- | ----- | ------------------------------------------------------------------------------------------------------------------- |
-| \*         | id_run    | int   | Foreign key to `runs_t`                                                                                             |
-| \*         | id_period | int   | Foreign key to `periods_t`                                                                                          |
-| \*         | id_trans  | int   | Foreign key to `trans_meta_t`                                                                                       |
-|            | count     | int   | Number of transitioning cells for (id_trans, id_period), for reporting; see Description                             |
-|            | rate      | float | Transition rate: count of transitions in (id_trans, id_period) over count of cells of id_lulc_anterior in id_period |
+| uniqueness | colname   | type  | description                                                                                                                                                               |
+| ---------- | --------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| \*         | id_run    | int   | Foreign key to `runs_t`                                                                                                                                                   |
+| \*         | id_period | int   | Foreign key to `periods_t`                                                                                                                                                |
+| \*         | id_trans  | int   | Foreign key to `trans_meta_t`                                                                                                                                             |
+|            | count     | int   | Number of transitioning cells for (id_trans, id_period), for reporting only; `NA` where it depends on the land use the rates are applied to, see `derive_trans_rates_t()` |
+|            | rate      | float | Transition rate: count of transitions in (id_trans, id_period) over count of cells of id_lulc_anterior in id_period                                                       |
 <!-- END GENERATED COLUMNS trans_rates_t -->
 
 `derive_trans_rates_t()` returns the observed rates of a run.

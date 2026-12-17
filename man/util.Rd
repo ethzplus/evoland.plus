@@ -26,9 +26,11 @@ print_rowwise_yaml(df)
 cast_dt_col(x, colname, type, levels = NULL)
 }
 \arguments{
-\item{x}{Left-hand side value}
+\item{x}{For \code{validate()}, the object to validate; for \code{x \%||\% y}, the left-hand side value;
+for \code{cast_dt_col()}, the data.table, modified by reference.}
 
-\item{...}{Index arguments. Use NA to match all elements at that level}
+\item{...}{For \code{validate()}, passed to methods; for \code{pluck_wildcard()}, the indices, with
+\code{NA} to match all elements at that level.}
 
 \item{y}{Right-hand side value (fallback)}
 
@@ -44,15 +46,16 @@ cast_dt_col(x, colname, type, levels = NULL)
 
 \item{colname}{Name of the column}
 
-\item{type}{one of "int", "float", "bool", "factor"}
+\item{type}{one of "int", "float", "bool", "char", "date", "factor"}
 
 \item{levels}{Optional character vector of factor levels (only used when type = "factor")}
 }
 \value{
-The indexed result, which may be a single element or a list of elements
+\code{pluck_wildcard()}: the indexed result, which may be a single element or a list of
+elements
 }
 \description{
-These are mostly used to validate evoland.plus S3 objects.
+Internal helpers: validation, argument fallbacks, list access, files, printing and casting.
 }
 \section{Functions}{
 \itemize{

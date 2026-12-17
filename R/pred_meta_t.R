@@ -62,7 +62,8 @@ PRED_META_T <- table_spec(
 #'
 #' @param x A table of predictors, or anything [data.table::as.data.table()] turns into
 #'   one; or a named list of predictor specifications, each a list, see examples.
-#' @param ... Passed on to methods.
+#' @param ... For `as_pred_meta_t()`, passed on to its methods; for `print()`, passed to
+#'   [data.table::print.data.table]
 #'
 #' @eval table_spec_rd(PRED_META_T)
 #' @examples
@@ -207,7 +208,6 @@ validate.pred_meta_t <- function(x, ...) {
 
 #' @export
 #' @describeIn pred_meta_t Print an `pred_meta_t` object, passing params to data.table print
-#' @param ... passed to [data.table::print.data.table()]
 print.pred_meta_t <- function(x, ...) {
   if (nrow(x) > 0) {
     cat(glue::glue(
