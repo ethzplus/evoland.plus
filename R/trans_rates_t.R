@@ -227,6 +227,9 @@ validate.trans_rates_t <- function(x, ...) {
 #' @param ... For `derive_trans_rates_t(method = "demand")`, `targets`, `shapes` and solver
 #'   options, see Deriving rates; for `print()`, passed to [data.table::print.data.table]
 print.trans_rates_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, TRANS_RATES_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     n_periods <- length(unique(x[["id_period"]]))
     n_trans <- length(unique(x[["id_trans"]]))

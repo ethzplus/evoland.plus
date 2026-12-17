@@ -37,6 +37,9 @@ as_lulc_data_t <- function(x) {
 #' @param nrow see [data.table::print.data.table]
 #' @param ... passed to [data.table::print.data.table]
 print.lulc_data_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, LULC_DATA_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     n_coords <- data.table::uniqueN(x[["id_coord"]])
     n_lulc <- data.table::uniqueN(x[["id_lulc"]])

@@ -552,6 +552,9 @@ validate.trans_models_t <- function(x, ...) {
 #' additional arguments silently ignored
 #' @param ... ignored
 print.trans_models_t <- function(x, ...) {
+  if (!has_spec_cols(x, TRANS_MODELS_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     n_trans <- data.table::uniqueN(x[["id_trans"]])
     learner_ids <- unique(x[["learner_id"]])

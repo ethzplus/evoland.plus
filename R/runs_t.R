@@ -71,6 +71,9 @@ validate.runs_t <- function(x, ...) {
 #' @param ... passed to [data.table::print.data.table]
 #' @export
 print.runs_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, RUNS_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     # could add a small recursive function to look up max hierarchy depth
     cat(glue::glue(

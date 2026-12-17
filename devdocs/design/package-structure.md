@@ -43,7 +43,7 @@ The class is defined in `R/<table>_t.R`, which holds:
 - `as_<table>_t()`, an S3 generic whose default method coerces any data.frame to the table its spec declares (`as_table_t()`): it casts the columns and declares the table's keys, partitioning and map columns as attributes. Further methods build the table from other objects: a specification list (`as_lulc_meta_t()`, `as_pred_meta_t()`) or a raster (`as_coords_t()`);
 - optionally a constructor named after the table, which builds it from parameters (`periods_t(period_length_str = "P10Y", ...)`);
 - `validate.<table>_t()`, which checks the declared columns and the invariants of the table (non-overlapping periods, a base run), called by every constructor;
-- `print.<table>_t()`, which prints a summary before the data.
+- `print.<table>_t()`, which prints a summary before the data, as long as the table has the columns its spec declares.
 
 The registry `EVOLAND_SCHEMA` (`R/evoland_db.R`) lists every spec.
 `evoland_db` reads from it which tables are run-scoped and how, and `devdocs/er_diagram.R` generates the ER diagram and the column tables of [database.md](database.md) from it; the help pages list the columns from the same specs.
