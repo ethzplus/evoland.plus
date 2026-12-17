@@ -107,6 +107,8 @@
 <span></span>
 <span><span class="fu">as_table_t</span><span class="op">(</span><span class="va">x</span>, <span class="va">spec</span>, derive <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
+<span><span class="fu">has_spec_cols</span><span class="op">(</span><span class="va">x</span>, <span class="va">spec</span><span class="op">)</span></span>
+<span></span>
 <span><span class="fu">table_spec_rd</span><span class="op">(</span><span class="va">spec</span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -235,6 +237,9 @@ to fetch or commit data to that table. The active binding either returns the tab
 <li><p><code>as_table_t()</code>: Coerce <code>x</code> (or, if missing, an empty table) to the table
 <code>spec</code> declares: cast every column, add the missing ones as <code>NA</code> (<code>NULL</code> for list
 columns), apply <code>derive</code>, set the column order and finish with <code><a href="as_ducklake_db_t.html">as_ducklake_db_t()</a></code>.</p></li>
+<li><p><code>has_spec_cols()</code>: Whether <code>x</code> still has every column <code>spec</code> declares, apart from
+optional ones. data.table keeps the class of a table derived with <code>[</code>, so a print method
+prints its summary only if this holds.</p></li>
 <li><p><code>table_spec_rd()</code>: The <code>@return</code> section listing a table's columns, for
 <code>#' @eval table_spec_rd(SPEC)</code>.</p></li>
 </ul></div>

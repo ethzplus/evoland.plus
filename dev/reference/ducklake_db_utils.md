@@ -38,6 +38,8 @@ table_spec(
 
 as_table_t(x, spec, derive = NULL)
 
+has_spec_cols(x, spec)
+
 table_spec_rd(spec)
 ```
 
@@ -186,6 +188,11 @@ table_spec_rd(spec)
   (`NULL` for list columns), apply `derive`, set the column order and
   finish with
   [`as_ducklake_db_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/as_ducklake_db_t.md).
+
+- `has_spec_cols()`: Whether `x` still has every column `spec` declares,
+  apart from optional ones. data.table keeps the class of a table
+  derived with `[`, so a print method prints its summary only if this
+  holds.
 
 - `table_spec_rd()`: The `@return` section listing a table's columns,
   for `#' @eval table_spec_rd(SPEC)`.
