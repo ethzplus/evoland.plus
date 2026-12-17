@@ -17,7 +17,8 @@ NULL
 #' @param self The `evoland_db` instance
 #' @param super The superclass (parent class) environment.
 #' @param table_name The name of the table to read from
-#' @param id_run Integer, the run whose lineage is read; `NULL` reads every run as stored
+#' @param id_run Integer, the run whose lineage is read; `NULL` reads every run as stored. For
+#'   `lineage_read_expr()`, a vector of runs.
 #' @return A SQL expression string to read most specific data for slice
 get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
   base_read_expr <- super$get_read_expr(table_name)
@@ -25,24 +26,14 @@ get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
     return(base_read_expr)
   }
 
-  inherit_by <- if (table_name %in% names(EVOLAND_SCHEMA)) {
-    EVOLAND_SCHEMA[[table_name]][["inherit_by"]]
-  } else {
-    self$get_table_metadata(table_name)[["inherit_by"]]
-  }
+  inherit_by <- inherit_by_cols(self, table_name)
   if (is.null(inherit_by)) {
     return(base_read_expr)
   }
 
   distinctness_cols <- c("id_run", inherit_by)
 
-  # every read through a lineage resolves one, so the run hierarchy is read once per change
-  runs <- self$cached(
-    "runs_t lineage",
-    self$get_query("select id_run, parent_id_run from {self$get_read_expr('runs_t')}"),
-    tables = "runs_t"
-  )
-  run_lineage <- get_lineage(runs, as.integer(id_run))
+  run_lineage <- get_lineage(run_hierarchy(self), as.integer(id_run))
 
   # Single run in lineage: just filter for id_run
   if (length(run_lineage) == 1L) {
@@ -150,6 +141,87 @@ get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
     where
       c.id_run in ({run_lineage*})
     )]"
+  )
+}
+
+#' @describeIn evoland_db_util Gets one read expression for the lineages of several runs of a
+#' run-scoped table, scanning the table once rather than once per run. Each run reads every
+#' slice from the closest run in its lineage that holds it, as with
+#' `get_evoland_db_read_expr()`; the rows carry the reading run as `id_run`, so a slice that
+#' several runs inherit appears once for each of them.
+#' @param db The `evoland_db` instance
+#' @return A SQL expression for a subquery with the columns of the table
+lineage_read_expr <- function(db, table_name, id_run) {
+  inherit_by <- inherit_by_cols(db, table_name)
+  stopifnot("table must be run-scoped, with inherit_by" = length(inherit_by) > 0L)
+
+  id_run <- unique(as.integer(id_run))
+  runs <- run_hierarchy(db)
+  lineages <- lapply(id_run, \(run) get_lineage(runs, run))
+
+  db$interpolate_sql(
+    r"[(
+    with
+      -- inlined rather than registered on the connection, so that the expression stands on
+      -- its own wherever it is used; 2000 runs six deep cost about 0.7 s more to plan
+      lineage as (
+        select
+          unnest([{rep(id_run, lengths(lineages))*}]::integer[]) as id_run,
+          unnest([{unlist(lineages)*}]::integer[]) as id_run_ancestor,
+          unnest([{sequence(lengths(lineages))*}]::integer[]) as depth
+      ),
+      data_present as (
+        select distinct
+          {`c("id_run", inherit_by)`*}
+        from
+          {db$get_read_expr(table_name)}
+        where
+          id_run in (select id_run_ancestor from lineage)
+      ),
+      -- the closest ancestor holding each slice, per reading run
+      best_run as (
+        select
+          l.id_run,
+          {slice_cols},
+          arg_min(d.id_run, l.depth) as id_run_ancestor
+        from
+          lineage l
+          inner join data_present d on d.id_run = l.id_run_ancestor
+        group by
+          l.id_run,
+          {slice_cols}
+      )
+    select
+      c.* replace (b.id_run as id_run)
+    from
+      {db$get_read_expr(table_name)} c
+      inner join best_run b on c.id_run = b.id_run_ancestor
+      and {slice_join}
+    )]",
+    slice_cols = glue::glue_sql_collapse(db$interpolate_sql("d.{`inherit_by`}"), sep = ", "),
+    slice_join = glue::glue_sql_collapse(
+      db$interpolate_sql("c.{`inherit_by`} = b.{`inherit_by`}"),
+      sep = " and "
+    )
+  )
+}
+
+# The columns that form one slice of inheritance through the run lineage, or NULL for a table
+# that is not run-scoped
+inherit_by_cols <- function(db, table_name) {
+  if (table_name %in% names(EVOLAND_SCHEMA)) {
+    return(EVOLAND_SCHEMA[[table_name]][["inherit_by"]])
+  }
+  db$get_table_metadata(table_name)[["inherit_by"]]
+}
+
+# id_run and parent_id_run of every run; every read through a lineage resolves one, so it is
+# read once per change of runs_t
+run_hierarchy <- function(db) {
+  db$cached(
+    "runs_t lineage",
+    db$get_query("select id_run, parent_id_run from {db$get_read_expr('runs_t')}"),
+    tables = "runs_t"
   )
 }
 

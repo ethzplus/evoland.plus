@@ -3,9 +3,12 @@
 \name{evoland_db_util}
 \alias{evoland_db_util}
 \alias{get_evoland_db_read_expr}
+\alias{lineage_read_expr}
 \title{Utility functions and methods for \code{evoland_db}}
 \usage{
 get_evoland_db_read_expr(self, super, table_name, id_run)
+
+lineage_read_expr(db, table_name, id_run)
 }
 \arguments{
 \item{self}{The \code{evoland_db} instance}
@@ -14,10 +17,15 @@ get_evoland_db_read_expr(self, super, table_name, id_run)
 
 \item{table_name}{The name of the table to read from}
 
-\item{id_run}{Integer, the run whose lineage is read; \code{NULL} reads every run as stored}
+\item{id_run}{Integer, the run whose lineage is read; \code{NULL} reads every run as stored. For
+\code{lineage_read_expr()}, a vector of runs.}
+
+\item{db}{The \code{evoland_db} instance}
 }
 \value{
 A SQL expression string to read most specific data for slice
+
+A SQL expression for a subquery with the columns of the table
 }
 \description{
 Factored out utility functions and methods specifically used in conjunction with
@@ -32,6 +40,12 @@ that is not in the registry is run-scoped if its stored metadata carries \code{i
 A table that is not run-scoped, or a read without \code{id_run}, falls back to the default
 read expression. Otherwise, the read expression filters for \code{id_run} and its lineage,
 taking each slice from the closest run in the lineage that holds it.
+
+\item \code{lineage_read_expr()}: Gets one read expression for the lineages of several runs of a
+run-scoped table, scanning the table once rather than once per run. Each run reads every
+slice from the closest run in its lineage that holds it, as with
+\code{get_evoland_db_read_expr()}; the rows carry the reading run as \code{id_run}, so a slice that
+several runs inherit appears once for each of them.
 
 }}
 \keyword{internal}

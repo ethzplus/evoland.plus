@@ -133,6 +133,30 @@ in_transaction <- db$transaction({
 })
 expect_equal(c(before, moved, in_transaction, run_3_potential()), c(0.5, 0, 0.5, 0.5))
 
+# the lineages of several runs read in one scan match those read one run at a time. Run 6 reads
+# through 4 and 5, which was re-parented below 4's former parent: the elevation of its nearest
+# ancestor 4, which holds it for one cell only, wins over that of 5 and 0 for every cell.
+db$runs_t <- as_runs_t(list(id_run = c(0L, 4L:6L), parent_id_run = c(NA, 0L, 0L, 4L)))
+db$runs_t <- db$runs_t[id_run == 4L, parent_id_run := 5L]
+db$pred_data_t <- as_pred_data_t(rbind(
+  added_run_2[, .(id_run = 5L, id_period, id_pred, id_coord, value)],
+  added_run_2[1L, .(id_run = 4L, id_period, id_pred, id_coord, value = -1)]
+))
+lineage_runs <- c(0L, 2L, 4L:6L)
+expect_equal(
+  db$get_query(
+    "from {evoland.plus:::lineage_read_expr(db, 'pred_data_t', lineage_runs)} order by all"
+  ),
+  lapply(lineage_runs, function(run) {
+    db$get_query(
+      "select {run}::integer as id_run, * exclude (id_run)
+      from {db$get_read_expr('pred_data_t', id_run = run)}"
+    )
+  }) |>
+    data.table::rbindlist() |>
+    data.table::setorder()
+)
+
 # derive_trans_meta_t() counts the observed changes of class and numbers them by class pair
 expect_equal(
   derive_trans_meta_t(db),
