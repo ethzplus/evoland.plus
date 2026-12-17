@@ -410,37 +410,8 @@ expect_equal(
 deserialized_direct <- qs2::qs_deserialize(full_models_direct$learner_full[[1]])$reset()
 expect_equal(deserialized_direct, test_learner)
 
-# Test crossval_plots (requires mlr3viz)
-if (!requireNamespace("mlr3viz", quietly = TRUE)) {
-  exit_file("mlr3viz not available; skipping crossval_plots tests")
-}
-
-db$trans_models_t <- partial_models # overwrite learner_full
-# one ggplot per model
-expect_equal(
-  vapply(crossval_plots(db), inherits, logical(1), "gg", USE.NAMES = FALSE),
-  rep(TRUE, nrow(db$trans_models_t))
-)
-
-# Filter by id_trans
-plots_filtered <- crossval_plots(db, id_trans = 2L)
-expect_length(plots_filtered, 1L)
-plot_trans <- plots_filtered[[1]]
-expect_equal(
-  plot_trans$data$variable,
-  factor(
-    c(rep("truth", 210), rep("response", 210)),
-    levels = c("truth", "response")
-  )
-)
-expect_equal(
-  plot_trans$data$value |> as.character(),
-  c(
-    rep("FALSE", 205),
-    rep("TRUE", 5),
-    rep("FALSE", 210)
-  )
-)
+# the partial models have no learner_full
+db$trans_models_t <- partial_models
 
 # test prediction and trans rate based potential adjustment
 expect_error(

@@ -34,7 +34,6 @@ Suggests:
     gifski,
     knitr,
     lpSolve,
-    mlr3viz,
     processx,
     quarto,
     rpart,

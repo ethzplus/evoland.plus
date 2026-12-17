@@ -379,14 +379,12 @@ check_fit_args <- function(
 #' @param compute Name of the mirai compute profile to run on, see [map_evoland()]: on its
 #'   daemons when they are set, serially otherwise.
 #' @param id_trans Optional integer vector of transition IDs; only these transitions are
-#'   fitted. `NULL` (default) fits every viable transition. For `crossval_plots()`, a single
-#'   transition ID whose models are plotted; `NULL` (default) plots every transition.
+#'   fitted. `NULL` (default) fits every viable transition.
 #' @param id_period_anterior Optional integer vector of anterior period IDs; only the
 #'   transitions from these periods are trained on or held out, e.g. to leave out the latest
 #'   period for a backcast. `NULL` (default) uses every observed period.
 #' @param id_run Integer; the run to fit for. Its predictor selection is read through its
-#'   lineage, and the models are labelled with it. For `crossval_plots()`, the run whose own
-#'   models are plotted, without its lineage; `NULL` (default) plots every run.
+#'   lineage, and the models are labelled with it.
 #' @export
 fit_partial_models <- function(
   db,
@@ -570,47 +568,4 @@ print.trans_models_t <- function(x, ...) {
   }
   print_rowwise_yaml(x)
   invisible(x)
-}
-
-#' @describeIn trans_models_t Deserialize the cross-validation predictions and return their
-#' plots, made with `mlr3viz::autoplot()`, one per model. Requires the `mlr3viz` package.
-#' @param ... Passed to [mlr3viz::autoplot.PredictionClassif()]
-#' @export
-crossval_plots <- function(db, id_run = NULL, id_trans = NULL, ...) {
-  require_suggested("mlr3viz", "plot cross-validation predictions")
-
-  where_clauses <- c()
-  if (!is.null(id_run)) {
-    where_clauses <- c(where_clauses, glue::glue("id_run = {id_run}"))
-  }
-  if (!is.null(id_trans)) {
-    where_clauses <- c(where_clauses, glue::glue("id_trans = {id_trans}"))
-  }
-  where <- if (length(where_clauses) > 0L) paste(where_clauses, collapse = " and ") else NULL
-
-  models <- db$fetch(
-    "trans_models_t",
-    cols = c("id_run", "id_trans", "learner_id", "crossval_predictions"),
-    where = where
-  )
-
-  plots <- lapply(seq_len(nrow(models)), function(i) {
-    pred_blob <- models$crossval_predictions[[i]]
-    if (is.null(pred_blob)) {
-      return(NULL)
-    }
-    prediction <- qs2::qs_deserialize(pred_blob)
-    mlr3viz::autoplot(prediction, ...)
-  })
-
-  names(plots) <- paste0(
-    "id_run=",
-    models$id_run,
-    "_id_trans=",
-    models$id_trans,
-    "_",
-    models$learner_id
-  )
-
-  plots
 }
