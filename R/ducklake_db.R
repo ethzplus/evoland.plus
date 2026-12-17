@@ -612,6 +612,8 @@ ducklake_db <- R6::R6Class(
       # read before computing, so that a write landing meanwhile invalidates the value. Read
       # from the metadata catalog itself, which DuckLake attaches under this name: through
       # DuckLake, the query would first load the snapshot, a second catalog round trip.
+      # In case the __ducklake_metadata_{attached db name} convention should
+      # change, we could set METADATA_CATALOG.
       latest <- self$get_query(
         "select max(snapshot_id) from __ducklake_metadata_dl_db.ducklake_snapshot",
         as_atomic = TRUE
