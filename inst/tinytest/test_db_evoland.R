@@ -1,7 +1,7 @@
 # Domain-specific functionality; generic ducklake_db tests are in test_db_ducklake.R
 library(tinytest)
 
-# evoland_db initialization with reporting
+# evoland_db initialization
 source(file.path(system.file("tinytest", package = "evoland.plus"), "helper_testdb.R"))
 expect_silent(db <- make_test_db())
 expect_inherits(db, c("evoland_db", "ducklake_db"))
@@ -16,14 +16,12 @@ expect_identical(
     "periods_t",
     "pred_data_t",
     "pred_meta_t",
-    "reporting_t",
     "runs_t",
     "trans_meta_t",
     "trans_preds_t",
     "trans_viability_t"
   )
 )
-expect_equal(db$reporting_t["report_name", value], "evoland_scenario")
 
 # pred_data_available_v() has a row per stored predictor, period and run in each run's lineage
 # (4 x 5 x 7; neighbor predictors are counted, not stored). Static elevation (1) covers every

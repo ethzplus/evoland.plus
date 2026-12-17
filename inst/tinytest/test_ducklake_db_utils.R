@@ -147,6 +147,8 @@ for (spec in evoland.plus:::EVOLAND_SCHEMA) {
     info = spec[["name"]]
   )
   expect_stdout(print(empty), info = spec[["name"]])
+  # a table derived with `[` keeps the class without the columns the summary reads
+  expect_silent(utils::capture.output(print(empty[NA][, 1])), info = spec[["name"]])
   # integer columns given as doubles are cast back; a closed table rejects other columns
   doubled <- lapply(empty, \(col) if (is.integer(col)) as.double(col) else col)
   expect_identical(lapply(as_fn(doubled), class), lapply(empty, class), info = spec[["name"]])

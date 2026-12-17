@@ -92,7 +92,7 @@ Every table follows the shape of `R/periods_t.R`:
 2. `as_<entity>_t(x)`: an S3 generic whose default method is `as_table_t(x, <ENTITY>_T)`, which builds an empty table if `x` is missing, casts every column, adds missing ones, sets the column order and finishes with `as_ducklake_db_t()`, which calls `validate()`. Derived columns are computed in its `derive` function.
 3. Optionally further `as_<entity>_t()` methods, building the table from another kind of object, such as a specification list or a raster, and ending with the default method; or a constructor named after the table that builds it from parameters, such as `periods_t()`.
 4. `validate.<entity>_t(x, ...)`: only for a table with invariants of its own: `NextMethod()`, the invariants in one named `stopifnot()`, return `x`. Columns, types and keys are already guaranteed by `as_table_t()`.
-5. `print.<entity>_t(x, nrow = 10, ...)`: `cat()` a short summary, then `NextMethod(nrow = nrow, ...)`, then `invisible(x)`.
+5. `print.<entity>_t(x, nrow = 10, ...)`: `return(NextMethod())` unless `has_spec_cols(x, <ENTITY>_T)`, since a table derived with `[` keeps the class; otherwise `cat()` a short summary, then `NextMethod(nrow = nrow, ...)`, then `invisible(x)`.
 
 ## Functions
 

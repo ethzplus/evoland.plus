@@ -50,8 +50,6 @@ its \code{is_selected} to \code{FALSE}}
 These are per-transition model probabilities stored by \code{\link[=predict_trans_pot]{predict_trans_pot()}}.
 Use \code{\link[=trans_pot_v]{trans_pot_v()}} for allocation-ready values.}
 
-    \item{\code{reporting_t}}{Get or upsert \link{reporting_t}}
-
     \item{\code{runs_t}}{Get or upsert \link{runs_t}}
 
     \item{\code{lulc_meta_long_v}}{The land use metadata unrolled to one row per source class:
@@ -108,8 +106,7 @@ Use \code{\link[=trans_pot_v]{trans_pot_v()}} for allocation-ready values.}
   sqlite_journal_mode = "wal",
   expire_older_than = NULL,
   delete_older_than = NULL,
-  binding_timeout = 2,
-  ...
+  binding_timeout = 2
 )}
     \if{html}{\out{</div>}}
   }
@@ -118,14 +115,13 @@ Use \code{\link[=trans_pot_v]{trans_pot_v()}} for allocation-ready values.}
     \describe{
       \item{\code{path}}{Character. Path to the data folder; may be omitted
 when both \code{catalog} and \code{data_path} are given, see \link{ducklake_db}.}
-      \item{\code{read_only}}{Logical. Whether to update the reporting table upon
-initialization; if TRUE, the catalog is attached read-only.}
+      \item{\code{read_only}}{Logical. If TRUE, the catalog is attached read-only and the base run
+is not created.}
       \item{\code{catalog}}{Character. DuckLake catalog connection, see \link{ducklake_db}.}
       \item{\code{data_path}}{Character. DuckLake data files location, see \link{ducklake_db}.}
       \item{\code{sqlite_journal_mode}}{Character. Journal mode for a SQLite catalog, see \link{ducklake_db}.}
       \item{\code{expire_older_than, delete_older_than}}{Retention for \verb{$checkpoint()}, see \link{ducklake_db}.}
       \item{\code{binding_timeout}}{Seconds a read through a table binding may take, see \link{ducklake_db}.}
-      \item{\code{...}}{Named values to record in \link{reporting_t}, the argument names as keys.}
     }
     \if{html}{\out{</div>}}
   }

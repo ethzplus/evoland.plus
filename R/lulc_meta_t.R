@@ -100,6 +100,9 @@ validate.lulc_meta_t <- function(x, ...) {
 #' @describeIn lulc_meta_t Print an lulc_meta_t object, passing params to data.table print
 #' @param nrow see [data.table::print.data.table]
 print.lulc_meta_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, LULC_META_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     cat(glue::glue(
       "LULC Metadata Table\n",

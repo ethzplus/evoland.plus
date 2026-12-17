@@ -72,6 +72,9 @@ validate.trans_preds_t <- function(x, ...) {
 #' @describeIn trans_preds_t Print a trans_preds_t object, passing params to data.table print
 #' @param nrow see [data.table::print.data.table]
 print.trans_preds_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, TRANS_PREDS_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     selected <- x[x[["is_selected"]]]
     n_preds <- data.table::uniqueN(selected[["id_pred"]])

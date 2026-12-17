@@ -156,6 +156,9 @@ validate.periods_t <- function(x, ...) {
 #' @param nrow see [data.table::print.data.table]
 #' @param ... passed to [data.table::print.data.table]
 print.periods_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, PERIODS_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     n_observed <- sum(!x[["is_extrapolated"]])
     n_extrapolated <- sum(x[["is_extrapolated"]])

@@ -2,10 +2,7 @@
 library(tinytest)
 source(file.path(system.file("tinytest", package = "evoland.plus"), "helper_testdb.R"))
 temp_dir <- tempfile()
-db <- evoland_db$new(
-  temp_dir,
-  reporting_nonce = "vorpal sword"
-)
+db <- evoland_db$new(temp_dir)
 
 # serial execution: the default profile has no daemons, so map_evoland() runs serially
 expect_false(mirai::daemons_set())
@@ -37,7 +34,7 @@ expect_error(
 test_daemons(1, .compute = "evoland_compute")
 res_parallel <- map_evoland(
   items = list(1, 2),
-  worker_fun = function(item, db) db$reporting_t,
+  worker_fun = function(item, db) db$runs_t,
   parent_db = db,
   compute = "evoland_compute"
 )
@@ -48,8 +45,8 @@ connections <- c(
 mirai::daemons(0, .compute = "evoland_compute")
 
 # should be exactly the same
-expect_equal(db$reporting_t, res_parallel[[1]])
-expect_equal(db$reporting_t, res_parallel[[2]])
+expect_equal(db$runs_t, res_parallel[[1]])
+expect_equal(db$runs_t, res_parallel[[2]])
 # the daemon opened one connection and reused it for the second call
 expect_equal(connections[[1]], connections[[2]])
 
