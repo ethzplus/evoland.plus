@@ -79,6 +79,9 @@ as_coords_t.SpatRaster <- function(x, ...) {
 #' @rdname coords_t
 #' @param nrow see [data.table::print.data.table]
 print.coords_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, COORDS_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 1) {
     cat(glue::glue(
       "Coordinate Table\n",

@@ -209,6 +209,9 @@ validate.pred_meta_t <- function(x, ...) {
 #' @export
 #' @describeIn pred_meta_t Print an `pred_meta_t` object, passing params to data.table print
 print.pred_meta_t <- function(x, ...) {
+  if (!has_spec_cols(x, PRED_META_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     cat(glue::glue(
       "Predictor Metadata Table\n",

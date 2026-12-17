@@ -43,6 +43,9 @@ as_pred_data_t <- function(x) {
 #' @param nrow see [data.table::print.data.table]
 #' @param ... passed to [data.table::print.data.table]
 print.pred_data_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, PRED_DATA_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     n_runs <- data.table::uniqueN(x[["id_run"]])
     n_periods <- data.table::uniqueN(x[["id_period"]])
@@ -56,7 +59,7 @@ print.pred_data_t <- function(x, nrow = 10, ...) {
       "Runs: {n_runs}, Periods: {n_periods}, Predictors: {n_preds}, Coordinates: {n_coords}\n\n"
     ))
   } else {
-    cat(glue::glue("Raw Predictor Data Table (empty)\n"))
+    cat("Raw Predictor Data Table (empty)\n")
   }
   NextMethod(nrow = nrow, ...)
   invisible(x)

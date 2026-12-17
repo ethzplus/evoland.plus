@@ -96,6 +96,9 @@ validate.trans_meta_t <- function(x, ...) {
 #' @param nrow see [data.table::print.data.table]
 #' @param ... passed to [data.table::print.data.table]
 print.trans_meta_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, TRANS_META_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     cat(glue::glue(
       "Transition Metadata Table\n",

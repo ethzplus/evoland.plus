@@ -11,6 +11,7 @@
 \alias{create_table_binding}
 \alias{table_spec}
 \alias{as_table_t}
+\alias{has_spec_cols}
 \alias{table_spec_rd}
 \title{DuckLake database utility functions}
 \usage{
@@ -45,6 +46,8 @@ table_spec(
 )
 
 as_table_t(x, spec, derive = NULL)
+
+has_spec_cols(x, spec)
 
 table_spec_rd(spec)
 }
@@ -140,6 +143,10 @@ to fetch or commit data to that table. The active binding either returns the tab
 \item \code{as_table_t()}: Coerce \code{x} (or, if missing, an empty table) to the table
 \code{spec} declares: cast every column, add the missing ones as \code{NA} (\code{NULL} for list
 columns), apply \code{derive}, set the column order and finish with \code{\link[=as_ducklake_db_t]{as_ducklake_db_t()}}.
+
+\item \code{has_spec_cols()}: Whether \code{x} still has every column \code{spec} declares, apart from
+optional ones. data.table keeps the class of a table derived with \code{[}, so a print method
+prints its summary only if this holds.
 
 \item \code{table_spec_rd()}: The \verb{@return} section listing a table's columns, for
 \verb{#' @eval table_spec_rd(SPEC)}.

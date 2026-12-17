@@ -57,6 +57,9 @@ as_alloc_params_t <- function(x) {
 #' @param nrow see [data.table::print.data.table]
 #' @param ... passed to [data.table::print.data.table]
 print.alloc_params_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, ALLOC_PARAMS_T)) {
+    return(NextMethod())
+  }
   if (nrow(x) > 0) {
     n_trans <- data.table::uniqueN(x[["id_trans"]])
 
