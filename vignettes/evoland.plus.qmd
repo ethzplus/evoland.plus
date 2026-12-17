@@ -150,7 +150,7 @@ db <- evoland_db$new(path = "firstmodel.evolanddb")
 ```
 
 Go ahead and print the `db` object.
-There are already a `runs_t` and a `reporting_t` table, which are bare-bones for now but will be used to track our [modelling runs](../reference/runs_t.html) and metadata for producing graphs and tables.
+There is already a `runs_t` table, which holds the base run and will track our [modelling runs](../reference/runs_t.html).
 
 ```{r}
 #| label: print-db

@@ -40,7 +40,6 @@ Grouped by the [workflow](workflow.md) phase that writes them:
   - `alloc_params_t`: patch size and shape parameters per transition
 - Bookkeeping
   - `runs_t`: the run hierarchy every run-dependent table is keyed on
-  - `reporting_t`: key-value report metadata
 
 <!-- BEGIN GENERATED ER DIAGRAM: run `Rscript devdocs/er_diagram.R`, do not edit -->
 ```mermaid
@@ -100,10 +99,6 @@ erDiagram
         factor data_type
         string fill_value
         map neighbor_relation
-    }
-    reporting_t {
-        string key PK
-        string value
     }
     runs_t {
         int id_run PK
@@ -188,22 +183,6 @@ erDiagram
 
 Throughout this document, a _transition_ takes a coordinate point from its _anterior_ class (the class it had at the start of a period) to its _posterior_ class (the class it has at the end).
 Likewise, `id_period_anterior` and `id_period_post` name the periods before and after a transition.
-
-### `reporting_t`
-
-A key/value (string) store for report metadata.
-
-<!-- BEGIN GENERATED COLUMNS reporting_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
-| uniqueness | colname | type   | description          |
-| ---------- | ------- | ------ | -------------------- |
-| \*         | key     | string | Unique character key |
-|            | value   | string | Value as character   |
-<!-- END GENERATED COLUMNS reporting_t -->
-
-On initialization, `evoland_db` sets `report_name`, `report_name_pretty`, `report_include_date` and `creator_username` if the table is empty, and updates `last_opened` and `last_opened_username` every time the database is opened read-write.
-
-Few functions read this table yet; the plotting of model diagnostics should.
-Which standard outputs (tables, graphs, maps) the package generates, and therefore whether this table earns its place, is open in ethzplus/evoland.plus#76.
 
 ### `coords_t`
 

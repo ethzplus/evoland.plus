@@ -13,7 +13,7 @@
 #' [predict_trans_pot()], [allocate()], [trans_v()], [figure_of_merit_v()].
 #'
 #' @include ducklake_db.R ducklake_db_utils.R alloc_params_t.R coords_t.R lulc_data_t.R
-#' @include lulc_meta_t.R periods_t.R pred_data_t.R pred_meta_t.R reporting_t.R
+#' @include lulc_meta_t.R periods_t.R pred_data_t.R pred_meta_t.R
 #' @include runs_t.R trans_meta_t.R trans_models_t.R trans_pot_t.R trans_preds_t.R
 #' @include trans_rates_t.R trans_viability_t.R
 #' @export
@@ -28,14 +28,13 @@ evoland_db <- R6::R6Class(
     #' Initialize a new evoland_db object
     #' @param path Character. Path to the data folder; may be omitted
     #' when both `catalog` and `data_path` are given, see [ducklake_db].
-    #' @param read_only Logical. Whether to update the reporting table upon
-    #' initialization; if TRUE, the catalog is attached read-only.
+    #' @param read_only Logical. If TRUE, the catalog is attached read-only and the base run
+    #' is not created.
     #' @param catalog Character. DuckLake catalog connection, see [ducklake_db].
     #' @param data_path Character. DuckLake data files location, see [ducklake_db].
     #' @param sqlite_journal_mode Character. Journal mode for a SQLite catalog, see [ducklake_db].
     #' @param expire_older_than,delete_older_than Retention for `$checkpoint()`, see [ducklake_db].
     #' @param binding_timeout Seconds a read through a table binding may take, see [ducklake_db].
-    #' @param ... Named values to record in [reporting_t], the argument names as keys.
     #'
     #' @return A new `evoland_db` object
     initialize = function(
@@ -46,8 +45,7 @@ evoland_db <- R6::R6Class(
       sqlite_journal_mode = "wal",
       expire_older_than = NULL,
       delete_older_than = NULL,
-      binding_timeout = 2,
-      ...
+      binding_timeout = 2
     ) {
       super$initialize(
         path = path,
@@ -59,17 +57,10 @@ evoland_db <- R6::R6Class(
         delete_older_than = delete_older_than,
         binding_timeout = binding_timeout
       )
-      if (!read_only) {
-        # one transaction, so that opening a database either bootstraps both
-        # tables or neither -- and costs one snapshot rather than two
-        self$transaction({
-          set_report(self, ...)
-          # only when missing: upserting the base run would reset its rng_seed and
-          # id_period_eval_start each time the database is opened
-          if (self$row_count("runs_t", where = "id_run = 0") == 0L) {
-            self$commit(as_runs_t(), "runs_t", method = "upsert")
-          }
-        })
+      # only when missing: upserting the base run would reset its rng_seed and
+      # id_period_eval_start each time the database is opened
+      if (!read_only && self$row_count("runs_t", where = "id_run = 0") == 0L) {
+        self$commit(as_runs_t(), "runs_t", method = "upsert")
       }
       invisible(self)
     },
@@ -123,8 +114,6 @@ evoland_db <- R6::R6Class(
     #' These are per-transition model probabilities stored by [predict_trans_pot()].
     #' Use [trans_pot_v()] for allocation-ready values.
     trans_pot_t = create_table_binding("trans_pot_t", "upsert"),
-    #' @field reporting_t Get or upsert [reporting_t]
-    reporting_t = create_table_binding("reporting_t", "upsert"),
     #' @field runs_t Get or upsert [runs_t]
     runs_t = create_table_binding("runs_t", "upsert"),
 
@@ -209,7 +198,6 @@ EVOLAND_SCHEMA <- list(
   PERIODS_T,
   PRED_DATA_T,
   PRED_META_T,
-  REPORTING_T,
   RUNS_T,
   TRANS_META_T,
   TRANS_MODELS_T,

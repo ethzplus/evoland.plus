@@ -110,4 +110,3 @@ reference:
       - ducklake_db
       - as_ducklake_db_t
       - runs_t
-      - reporting_t
