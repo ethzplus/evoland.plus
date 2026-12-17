@@ -13,6 +13,7 @@
 <meta name="description" content="Gathers land use data and extrapolates likely future land use patterns with statistically calibrated, constrained models of land use change.">
 <meta property="og:description" content="Gathers land use data and extrapolates likely future land use patterns with statistically calibrated, constrained models of land use change.">
 <meta name="robots" content="noindex">
+<style>pre.mermaid { hyphens: manual; }</style>
 <script type="module">
   const blocks = document.querySelectorAll("pre.mermaid > code");
   if (blocks.length > 0) {
@@ -99,6 +100,10 @@
 <pre class="mermaid"><code>---
 config:
   theme: neutral
+  flowchart:
+    wrappingWidth: 100
+    rankSpacing: 30
+    padding: 8
 ---
 flowchart LR
     setup["&lt;b&gt;i. Setup&lt;/b&gt;&lt;br&gt;LULC categorization&lt;br&gt;Spatial domain&lt;br&gt;Temporal domain"]

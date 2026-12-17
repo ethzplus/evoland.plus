@@ -14,6 +14,10 @@ these potentials.
 ---
 config:
   theme: neutral
+  flowchart:
+    wrappingWidth: 100
+    rankSpacing: 30
+    padding: 8
 ---
 flowchart LR
     setup["<b>i. Setup</b><br>LULC categorization<br>Spatial domain<br>Temporal domain"]
