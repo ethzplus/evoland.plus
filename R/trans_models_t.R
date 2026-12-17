@@ -572,32 +572,57 @@ print.trans_models_t <- function(x, ...) {
   invisible(x)
 }
 
-# The models a run uses, through its lineage, optionally narrowed to `id_trans`
+# trans_models_t as stored, optionally narrowed to the models of `id_run` and `id_trans`
 trans_models_read_expr <- function(db, id_run, id_trans) {
   stopifnot(
-    "id_run must be a single integer" = is_scalar_integerish(id_run),
+    "id_run must be NULL or integers" = is.null(id_run) || is_integerish(id_run),
     "id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans)
   )
-  read_expr <- db$get_read_expr("trans_models_t", id_run = id_run)
-  if (is.null(id_trans)) {
-    return(read_expr)
+  in_ids <- function(col, ids) {
+    if (is.null(ids)) DBI::SQL("true") else db$interpolate_sql("{`col`} in ({as.integer(ids)*})")
   }
-  db$interpolate_sql("(from {read_expr} where id_trans in ({as.integer(id_trans)*}))")
+  db$interpolate_sql(
+    "(from {db$get_read_expr('trans_models_t')}
+      where {in_ids('id_run', id_run)} and {in_ids('id_trans', id_trans)})"
+  )
+}
+
+# The runs that use each stored model: those whose read of trans_models_t through their
+# lineage returns it, as the model's run is the closest in their lineage with models of its
+# transition
+trans_model_users <- function(db) {
+  runs <- db$runs_t
+  present <- db$get_query(
+    "select distinct id_run, id_trans from {db$get_read_expr('trans_models_t')}"
+  )
+  lineages <- data.table::rbindlist(lapply(runs[["id_run"]], \(user) {
+    lineage <- get_lineage(runs, user)
+    data.table::data.table(id_run_user = user, id_run = lineage, depth = seq_along(lineage))
+  }))
+  unique(
+    present[lineages, on = "id_run", nomatch = NULL, allow.cartesian = TRUE][order(depth)],
+    by = c("id_run_user", "id_trans")
+  )[
+    order(id_run_user),
+    .(id_run_users = list(id_run_user)),
+    by = .(id_run, id_trans)
+  ]
 }
 
 #' Transition Models and Their Cross-Validation Results
 #'
 #' @description
 #' Read the models in [trans_models_t] in a form ready for analysis and plotting, e.g. with
-#' [mlr3viz](https://mlr3viz.mlr-org.com/). Each reads the models a run uses: through its
-#' lineage, for each transition those of the closest run that has any, as
-#' [predict_trans_pot()] does. The `id_run` column says which run they are stored under.
+#' [mlr3viz](https://mlr3viz.mlr-org.com/). Each reads the models as stored, each model
+#' once, with `id_run` the run it was fitted for.
 #'
 #' - `trans_models_v()` returns the rows of [trans_models_t] with the mlr3 objects
 #'   deserialized: `learner_spec` and `learner_full` hold `Learner` objects,
 #'   `crossval_predictions` `PredictionClassif` objects, and each is `NULL` where a row
 #'   holds none. Deserializing every trained model in `learner_full` can take much memory;
-#'   leave it out of `cols` where it is not needed.
+#'   leave it out of `cols` where it is not needed. Without `cols`, `id_run_users` lists
+#'   the runs that use each model: a run uses the models of a transition from the closest
+#'   run in its lineage that has any, as [predict_trans_pot()] does.
 #' - `crossval_scores_v()` returns the cross-validation scores, one row per run, transition,
 #'   learner and measure. A failed fit has one row, with `measure` and `score` `NA`. A model
 #'   fitted without a holdout has a single row with `measure` `"no.crossval"` and `score` 1,
@@ -607,14 +632,16 @@ trans_models_read_expr <- function(db, id_run, id_trans) {
 #'   was fitted on; they do not identify a coordinate point or period on their own.
 #'
 #' @param db An [evoland_db] instance
-#' @param id_run Integer; the run whose models are read, through its lineage.
+#' @param id_run Optional integer vector of run IDs; only the models fitted for these runs are
+#'   read. `NULL` (default) reads the models of every run.
 #' @param id_trans Optional integer vector of transition IDs; only their models are read.
 #'   `NULL` (default) reads every transition.
 #' @param cols Optional character vector of the columns of [trans_models_t] to return.
 #'   `NULL` (default) returns all of them.
 #'
 #' @return A [data.table::data.table()]:
-#' - `trans_models_v()`: the columns of [trans_models_t], or those named in `cols`.
+#' - `trans_models_v()`: the columns of [trans_models_t] and `id_run_users`, an integer
+#'   vector of run IDs per model; or only the columns named in `cols`.
 #' - `crossval_scores_v()`: `id_run`, `id_trans`, `id_lulc_anterior`, `id_lulc_posterior`,
 #'   `learner_id`, `measure` and `score`.
 #' - `crossval_predictions_v()`: `id_run`, `id_trans` and `learner_id`, followed by the
@@ -628,11 +655,11 @@ trans_models_read_expr <- function(db, id_run, id_trans) {
 #' # with mlr3viz installed, a ROC curve: mlr3viz::autoplot(predictions[[1L]], type = "roc")
 #' }
 #' @export
-trans_models_v <- function(db, id_run = 0L, id_trans = NULL, cols = NULL) {
+trans_models_v <- function(db, id_run = NULL, id_trans = NULL, cols = NULL) {
   models <- db$get_query(
     "select {sel}
      from {trans_models_read_expr(db, id_run, id_trans)}
-     order by id_trans, learner_id",
+     order by id_run, id_trans, learner_id",
     sel = if (is.null(cols)) DBI::SQL("*") else db$interpolate_sql("{`cols`*}")
   )
   convert_list_cols(
@@ -645,12 +672,15 @@ trans_models_v <- function(db, id_run = 0L, id_trans = NULL, cols = NULL) {
     intersect(c("learner_spec", "crossval_predictions", "learner_full"), names(models)),
     \(blob) if (!is.null(blob)) qs2::qs_deserialize(blob)
   )
+  if (is.null(cols)) {
+    models[trans_model_users(db), on = c("id_run", "id_trans"), id_run_users := i.id_run_users]
+  }
   models
 }
 
 #' @rdname trans_models_v
 #' @export
-crossval_scores_v <- function(db, id_run = 0L, id_trans = NULL) {
+crossval_scores_v <- function(db, id_run = NULL, id_trans = NULL) {
   # a failed fit has an empty map, which the left join keeps as a row without a measure
   db$get_query(
     r"{
@@ -667,6 +697,7 @@ crossval_scores_v <- function(db, id_run = 0L, id_trans = NULL) {
       join {db$get_read_expr('trans_meta_t')} t using (id_trans)
       left join lateral unnest(map_entries(m.crossval_score)) as s (entry) on true
     order by
+      m.id_run,
       m.id_trans,
       m.learner_id,
       measure
@@ -676,7 +707,7 @@ crossval_scores_v <- function(db, id_run = 0L, id_trans = NULL) {
 
 #' @rdname trans_models_v
 #' @export
-crossval_predictions_v <- function(db, id_run = 0L, id_trans = NULL) {
+crossval_predictions_v <- function(db, id_run = NULL, id_trans = NULL) {
   trans_models_v(
     db,
     id_run,

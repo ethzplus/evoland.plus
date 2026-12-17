@@ -58,6 +58,7 @@ utils::globalVariables(c(
   "context_run",
   "crossval_predictions",
   "data_path", # set on mirai daemons by map_evoland()
+  "depth",
   "description",
   "did_transition",
   "distance_max",
@@ -76,6 +77,7 @@ utils::globalVariables(c(
   "i.gain",
   "i.id_lulc",
   "i.id_lulc_posterior",
+  "i.id_run_users",
   "i.loss",
   "i.quota",
   "i.value",
@@ -87,6 +89,7 @@ utils::globalVariables(c(
   "id_period_eval_start",
   "id_pred",
   "id_run",
+  "id_run_user",
   "id_sel",
   "id_trans",
   "ids",

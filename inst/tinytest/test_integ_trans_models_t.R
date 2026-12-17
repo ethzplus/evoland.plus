@@ -595,3 +595,8 @@ expect_equal(
   lapply(list(child_partial, child_full, child_scores), \(x) unique(x[["id_run"]])),
   list(2L, 2L, 2L)
 )
+# each model once, under the run it was fitted for; the child run uses its own models
+expect_equal(
+  unique(trans_models_v(db, id_trans = 1L)[, .(id_run, id_run_users)], by = "id_run"),
+  data.table::data.table(id_run = c(0L, 2L), id_run_users = list(c(0L, 1L, 3L), 2L))
+)

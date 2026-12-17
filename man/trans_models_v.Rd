@@ -6,16 +6,17 @@
 \alias{crossval_predictions_v}
 \title{Transition Models and Their Cross-Validation Results}
 \usage{
-trans_models_v(db, id_run = 0L, id_trans = NULL, cols = NULL)
+trans_models_v(db, id_run = NULL, id_trans = NULL, cols = NULL)
 
-crossval_scores_v(db, id_run = 0L, id_trans = NULL)
+crossval_scores_v(db, id_run = NULL, id_trans = NULL)
 
-crossval_predictions_v(db, id_run = 0L, id_trans = NULL)
+crossval_predictions_v(db, id_run = NULL, id_trans = NULL)
 }
 \arguments{
 \item{db}{An \link{evoland_db} instance}
 
-\item{id_run}{Integer; the run whose models are read, through its lineage.}
+\item{id_run}{Optional integer vector of run IDs; only the models fitted for these runs are
+read. \code{NULL} (default) reads the models of every run.}
 
 \item{id_trans}{Optional integer vector of transition IDs; only their models are read.
 \code{NULL} (default) reads every transition.}
@@ -26,7 +27,8 @@ crossval_predictions_v(db, id_run = 0L, id_trans = NULL)
 \value{
 A \code{\link[data.table:data.table]{data.table::data.table()}}:
 \itemize{
-\item \code{trans_models_v()}: the columns of \link{trans_models_t}, or those named in \code{cols}.
+\item \code{trans_models_v()}: the columns of \link{trans_models_t} and \code{id_run_users}, an integer
+vector of run IDs per model; or only the columns named in \code{cols}.
 \item \code{crossval_scores_v()}: \code{id_run}, \code{id_trans}, \code{id_lulc_anterior}, \code{id_lulc_posterior},
 \code{learner_id}, \code{measure} and \code{score}.
 \item \code{crossval_predictions_v()}: \code{id_run}, \code{id_trans} and \code{learner_id}, followed by the
@@ -36,15 +38,16 @@ columns of \code{data.table::as.data.table()} on a \code{PredictionClassif}: \co
 }
 \description{
 Read the models in \link{trans_models_t} in a form ready for analysis and plotting, e.g. with
-\href{https://mlr3viz.mlr-org.com/}{mlr3viz}. Each reads the models a run uses: through its
-lineage, for each transition those of the closest run that has any, as
-\code{\link[=predict_trans_pot]{predict_trans_pot()}} does. The \code{id_run} column says which run they are stored under.
+\href{https://mlr3viz.mlr-org.com/}{mlr3viz}. Each reads the models as stored, each model
+once, with \code{id_run} the run it was fitted for.
 \itemize{
 \item \code{trans_models_v()} returns the rows of \link{trans_models_t} with the mlr3 objects
 deserialized: \code{learner_spec} and \code{learner_full} hold \code{Learner} objects,
 \code{crossval_predictions} \code{PredictionClassif} objects, and each is \code{NULL} where a row
 holds none. Deserializing every trained model in \code{learner_full} can take much memory;
-leave it out of \code{cols} where it is not needed.
+leave it out of \code{cols} where it is not needed. Without \code{cols}, \code{id_run_users} lists
+the runs that use each model: a run uses the models of a transition from the closest
+run in its lineage that has any, as \code{\link[=predict_trans_pot]{predict_trans_pot()}} does.
 \item \code{crossval_scores_v()} returns the cross-validation scores, one row per run, transition,
 learner and measure. A failed fit has one row, with \code{measure} and \code{score} \code{NA}. A model
 fitted without a holdout has a single row with \code{measure} \code{"no.crossval"} and \code{score} 1,
