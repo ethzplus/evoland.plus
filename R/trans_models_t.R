@@ -575,43 +575,6 @@ print.trans_models_t <- function(x, ...) {
   invisible(x)
 }
 
-# trans_models_t as stored, optionally narrowed to the models of `id_run` and `id_trans`
-trans_models_read_expr <- function(db, id_run, id_trans) {
-  stopifnot(
-    "id_run must be NULL or integers" = is.null(id_run) || is_integerish(id_run),
-    "id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans)
-  )
-  in_ids <- function(col, ids) {
-    if (is.null(ids)) DBI::SQL("true") else db$interpolate_sql("{`col`} in ({as.integer(ids)*})")
-  }
-  db$interpolate_sql(
-    "(from {db$get_read_expr('trans_models_t')}
-      where {in_ids('id_run', id_run)} and {in_ids('id_trans', id_trans)})"
-  )
-}
-
-# The runs that use each stored model: those whose read of trans_models_t through their
-# lineage returns it, as the model's run is the closest in their lineage with models of its
-# transition
-trans_model_users <- function(db) {
-  runs <- db$runs_t
-  present <- db$get_query(
-    "select distinct id_run, id_trans from {db$get_read_expr('trans_models_t')}"
-  )
-  lineages <- data.table::rbindlist(lapply(runs[["id_run"]], \(user) {
-    lineage <- get_lineage(runs, user)
-    data.table::data.table(id_run_user = user, id_run = lineage, depth = seq_along(lineage))
-  }))
-  unique(
-    present[lineages, on = "id_run", nomatch = NULL, allow.cartesian = TRUE][order(depth)],
-    by = c("id_run_user", "id_trans")
-  )[
-    order(id_run_user),
-    .(id_run_users = list(id_run_user)),
-    by = .(id_run, id_trans)
-  ]
-}
-
 #' Transition Models and Their Cross-Validation Results
 #'
 #' @description
@@ -659,11 +622,24 @@ trans_model_users <- function(db) {
 #' }
 #' @export
 trans_models_v <- function(db, id_run = NULL, id_trans = NULL, cols = NULL) {
+  stopifnot(
+    "id_run must be NULL or integers" = is.null(id_run) || is_integerish(id_run),
+    "id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans)
+  )
   models <- db$get_query(
-    "select {sel}
-     from {trans_models_read_expr(db, id_run, id_trans)}
-     order by id_run, id_trans, learner_id",
-    sel = if (is.null(cols)) DBI::SQL("*") else db$interpolate_sql("{`cols`*}")
+    if (is.null(cols)) {
+      read_sql("trans_models.sql")
+    } else {
+      "select {`cols`*}
+       from {trans_models_read_expr}
+       where ({all_runs} or id_run in ({id_run*}))
+         and ({all_trans} or id_trans in ({id_trans*}))
+       order by id_run, id_trans, learner_id"
+    },
+    trans_models_read_expr = db$get_read_expr("trans_models_t"),
+    runs_read_expr = db$get_read_expr("runs_t"),
+    all_runs = is.null(id_run),
+    all_trans = is.null(id_trans)
   )
   convert_list_cols(
     models,
@@ -675,36 +651,22 @@ trans_models_v <- function(db, id_run = NULL, id_trans = NULL, cols = NULL) {
     intersect(c("learner_spec", "crossval_predictions", "learner_full"), names(models)),
     \(blob) if (!is.null(blob)) qs2::qs_deserialize(blob)
   )
-  if (is.null(cols)) {
-    models[trans_model_users(db), on = c("id_run", "id_trans"), id_run_users := i.id_run_users]
-  }
   models
 }
 
 #' @rdname trans_models_v
 #' @export
 crossval_scores_v <- function(db, id_run = NULL, id_trans = NULL) {
-  # a failed fit has an empty map, which the left join keeps as a row without a measure
+  stopifnot(
+    "id_run must be NULL or integers" = is.null(id_run) || is_integerish(id_run),
+    "id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans)
+  )
   db$get_query(
-    r"{
-    select
-      m.id_run,
-      m.id_trans,
-      t.id_lulc_anterior,
-      t.id_lulc_posterior,
-      m.learner_id,
-      s.entry.key as measure,
-      s.entry.value::double as score
-    from
-      {trans_models_read_expr(db, id_run, id_trans)} m
-      join {db$get_read_expr('trans_meta_t')} t using (id_trans)
-      left join lateral unnest(map_entries(m.crossval_score)) as s (entry) on true
-    order by
-      m.id_run,
-      m.id_trans,
-      m.learner_id,
-      measure
-    }"
+    read_sql("crossval_scores.sql"),
+    trans_models_read_expr = db$get_read_expr("trans_models_t"),
+    trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
+    all_runs = is.null(id_run),
+    all_trans = is.null(id_trans)
   )
 }
 
