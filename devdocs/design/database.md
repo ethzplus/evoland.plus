@@ -263,6 +263,7 @@ A child run inherits every slice of data it does not override: reading a run-dep
 For instance, a run that only overrides one predictor reads all other predictors from its parent, and so on up to the base run.
 Which columns form a slice is declared per table, as the `inherit_by` of its specification: `id_period` for `lulc_data_t`, the pair of `id_period` and `id_pred` for `pred_data_t`, and so on.
 A slice that holds `id_period` falls back to the static period 0 where the period itself is missing.
+Every read through the lineage, of one run or of many, is `inst/lineage_read.sql`: R resolves each run's lineage from `runs_t` once per change of it and passes it as a list of (reading run, ancestor, depth), and the query picks, per reading run and slice, the nearest ancestor that holds the slice.
 
 Users add columns to `runs_t` to document how a run was made (allocator, model selection, anything else); the package does not record these itself.
 `rng_seed` and `id_period_eval_start`, `NA` where unset and not inherited, are read by `allocate()`.

@@ -8,211 +8,54 @@
 NULL
 
 #' @describeIn evoland_db_util Gets the read expression for a given table, taking into
-#' account the run lineage. Whether a table is run-scoped, and which columns form one
-#' inheritance slice, is the `inherit_by` of its `table_spec()` in `EVOLAND_SCHEMA`; a table
-#' that is not in the registry is run-scoped if its stored metadata carries `inherit_by`.
-#' A table that is not run-scoped, or a read without `id_run`, falls back to the default
-#' read expression. Otherwise, the read expression filters for `id_run` and its lineage,
-#' taking each slice from the closest run in the lineage that holds it.
+#' account the run lineage: `lineage_read_expr()` for a read with `id_run`, the default read
+#' expression otherwise.
 #' @param self The `evoland_db` instance
 #' @param super The superclass (parent class) environment.
 #' @param table_name The name of the table to read from
 #' @param id_run Integer, the run whose lineage is read; `NULL` reads every run as stored. For
-#'   `lineage_read_expr()`, a vector of runs.
-#' @return A SQL expression string to read most specific data for slice
+#'   `lineage_read_expr()`, one or more runs.
+#' @return A SQL expression for a subquery with the columns of the table
 get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
-  base_read_expr <- super$get_read_expr(table_name)
   if (is.null(id_run)) {
-    return(base_read_expr)
+    return(super$get_read_expr(table_name))
   }
+  lineage_read_expr(self, table_name, id_run, label = "id_run")
+}
 
-  inherit_by <- inherit_by_cols(self, table_name)
+#' @describeIn evoland_db_util Gets the read expression for the lineages of one or more runs,
+#' see `inst/lineage_read.sql`: each run reads every slice from the closest run in its lineage
+#' that holds it. Whether a table is run-scoped, and which columns form one slice, is the
+#' `inherit_by` of its `table_spec()` in `EVOLAND_SCHEMA`; a table that is not in the registry
+#' is run-scoped if its stored metadata carries `inherit_by`. A table that is not run-scoped is
+#' read as stored.
+#' @param db The `evoland_db` instance
+#' @param label `"id_run_reading"` to label the rows with the run that reads them, so that a
+#'   slice several runs inherit appears once for each of them; `"id_run"` to keep the run
+#'   that stores them.
+lineage_read_expr <- function(db, table_name, id_run, label = "id_run_reading") {
+  inherit_by <- if (table_name %in% names(EVOLAND_SCHEMA)) {
+    EVOLAND_SCHEMA[[table_name]][["inherit_by"]]
+  } else {
+    db$get_table_metadata(table_name)[["inherit_by"]]
+  }
+  base_read_expr <- db$get_read_expr(table_name)
   if (is.null(inherit_by)) {
     return(base_read_expr)
   }
 
-  distinctness_cols <- c("id_run", inherit_by)
-
-  run_lineage <- get_lineage(run_hierarchy(self), as.integer(id_run))
-
-  # Single run in lineage: just filter for id_run
-  if (length(run_lineage) == 1L) {
-    return(self$interpolate_sql("(select * from {base_read_expr} where id_run = {id_run})"))
-  }
-
-  # map each id_run in lineage to its distance from the requested run; used to
-  # find the minimum distance. e.g. if run_lineage is (3, 2, 0) we get
-  # case id_run when 3 then 1 when 2 then 2 when 0 then 3 else 999999 end
-  run_case <- self$interpolate_sql(
-    "case b.id_run {when_clauses} else 999999 end",
-    when_clauses = glue::glue_sql_collapse(
-      self$interpolate_sql("when {run_lineage} then {seq_along(run_lineage)}"),
-      sep = " "
-    )
-  )
-
-  ctes <- list()
-
-  # return one row per tuple of available data within lineage
-  ctes[["data_present"]] <- self$interpolate_sql(
-    r"[
-    select distinct
-      {`distinctness_cols`*}
-    from
-      {base_read_expr}
-    where
-      id_run in ({run_lineage*})
-    ]"
-  )
-
-  # Special case for id_period: need self-join on id_period AND id_period=0;
-  # currently only relevant for pred_data_t, but let's generalize just in case
-  if ("id_period" %in% inherit_by) {
-    join_conditions <- lapply(
-      inherit_by,
-      function(col) {
-        if (col == "id_period") {
-          # special case for id_period: self-join data_present to allow for
-          # id_period=0 fallback
-          return(self$interpolate_sql("(a.{`col`} = b.{`col`} or b.{`col`} = 0)"))
-        }
-        self$interpolate_sql("a.{`col`} = b.{`col`}")
-      }
-    )
-    # reduce data_present to one row per most specific id_run
-    ctes[["best_run"]] <- self$interpolate_sql(
-      r"[
-      select
-        {group_cols},
-        -- arg_min returns id_run for the single row where run_case is minimal
-        arg_min(b.id_run, {run_case}) as id_run
-      from
-        data_present a,
-        data_present b
-      where
-        {glue::glue_sql_collapse(join_conditions, sep = " and ")}
-      group by
-        {group_cols}
-      ]",
-      group_cols = glue::glue_sql_collapse(
-        self$interpolate_sql("b.{`inherit_by`}"),
-        sep = ", "
-      )
-    )
-  } else if (length(inherit_by) > 0L) {
-    # general case: find minimum distance id_run for each tuple of inheritance key cols
-    ctes[["best_run"]] <- self$interpolate_sql(
-      r"[
-      select
-        {group_cols},
-        arg_min(b.id_run, {run_case}) as id_run
-      from
-        data_present b
-      group by
-        {group_cols}
-      ]",
-      group_cols = glue::glue_sql_collapse(
-        self$interpolate_sql("b.{`inherit_by`}"),
-        sep = ", "
-      )
-    )
-  } else {
-    # no inheritance keys: the nearest run holding any data wins
-    ctes[["best_run"]] <- self$interpolate_sql(
-      "select arg_min(b.id_run, {run_case}) as id_run from data_present b"
-    )
-  }
-
-  # use a semi join to filter the table using best_run
-  self$interpolate_sql(
-    r"[(
-    with
-      data_present as (
-        {ctes[["data_present"]]}
-      ),
-      best_run as (
-        {ctes[["best_run"]]}
-      )
-    from
-      {base_read_expr} c
-    semi join
-      best_run b
-      using ({`distinctness_cols`*})
-    where
-      c.id_run in ({run_lineage*})
-    )]"
-  )
-}
-
-#' @describeIn evoland_db_util Gets one read expression for the lineages of several runs of a
-#' run-scoped table, scanning the table once rather than once per run. Each run reads every
-#' slice from the closest run in its lineage that holds it, as with
-#' `get_evoland_db_read_expr()`; the rows carry the reading run as `id_run`, so a slice that
-#' several runs inherit appears once for each of them.
-#' @param db The `evoland_db` instance
-#' @return A SQL expression for a subquery with the columns of the table
-lineage_read_expr <- function(db, table_name, id_run) {
-  inherit_by <- inherit_by_cols(db, table_name)
-  stopifnot("table must be run-scoped, with inherit_by" = length(inherit_by) > 0L)
-
-  id_run <- unique(as.integer(id_run))
   runs <- run_hierarchy(db)
-  lineages <- lapply(id_run, \(run) get_lineage(runs, run))
-
-  db$interpolate_sql(
-    r"[(
-    with
-      -- inlined rather than registered on the connection, so that the expression stands on
-      -- its own wherever it is used; 2000 runs six deep cost about 0.7 s more to plan
-      lineage as (
-        select
-          unnest([{rep(id_run, lengths(lineages))*}]::integer[]) as id_run,
-          unnest([{unlist(lineages)*}]::integer[]) as id_run_ancestor,
-          unnest([{sequence(lengths(lineages))*}]::integer[]) as depth
-      ),
-      data_present as (
-        select distinct
-          {`c("id_run", inherit_by)`*}
-        from
-          {db$get_read_expr(table_name)}
-        where
-          id_run in (select id_run_ancestor from lineage)
-      ),
-      -- the closest ancestor holding each slice, per reading run
-      best_run as (
-        select
-          l.id_run,
-          {slice_cols},
-          arg_min(d.id_run, l.depth) as id_run_ancestor
-        from
-          lineage l
-          inner join data_present d on d.id_run = l.id_run_ancestor
-        group by
-          l.id_run,
-          {slice_cols}
-      )
-    select
-      c.* replace (b.id_run as id_run)
-    from
-      {db$get_read_expr(table_name)} c
-      inner join best_run b on c.id_run = b.id_run_ancestor
-      and {slice_join}
-    )]",
-    slice_cols = glue::glue_sql_collapse(db$interpolate_sql("d.{`inherit_by`}"), sep = ", "),
-    slice_join = glue::glue_sql_collapse(
-      db$interpolate_sql("c.{`inherit_by`} = b.{`inherit_by`}"),
-      sep = " and "
-    )
-  )
-}
-
-# The columns that form one slice of inheritance through the run lineage, or NULL for a table
-# that is not run-scoped
-inherit_by_cols <- function(db, table_name) {
-  if (table_name %in% names(EVOLAND_SCHEMA)) {
-    return(EVOLAND_SCHEMA[[table_name]][["inherit_by"]])
+  lineages <- lapply(unique(as.integer(id_run)), \(run) get_lineage(runs, run))
+  # a run without ancestors reads its own rows; the base run is read most often
+  if (length(unlist(lineages)) == 1L) {
+    return(db$interpolate_sql("(from {base_read_expr} where id_run = {id_run})"))
   }
-  db$get_table_metadata(table_name)[["inherit_by"]]
+  db$interpolate_sql(
+    read_sql("lineage_read.sql"),
+    id_run_reading = rep(unique(as.integer(id_run)), lengths(lineages)),
+    id_run_ancestor = unlist(lineages),
+    depth = sequence(lengths(lineages))
+  )
 }
 
 # id_run and parent_id_run of every run; every read through a lineage resolves one, so it is
