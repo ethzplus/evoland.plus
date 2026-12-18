@@ -122,7 +122,7 @@ pred_wide_v <- function(db, id_period_anterior, id_trans = NULL, id_pred = NULL,
     "id_run must be a single integer" = is_scalar_integerish(id_run)
   )
   id_period_anterior <- sort(unique(as.integer(id_period_anterior)))
-  trans_read_expr <- viable_trans_read_expr(db, id_trans, id_run)
+  assert_runs_exist(db, id_run)
   pred_meta_t <- db$pred_meta_t
   # the read expression resolves the lineage before the filter, so a run's deselection wins over
   # an inherited selection; a predictor without metadata can be neither cast nor filled
@@ -130,7 +130,7 @@ pred_wide_v <- function(db, id_period_anterior, id_trans = NULL, id_pred = NULL,
     (id_pred %||%
       db$get_query(
         "select distinct id_pred from {db$get_read_expr('trans_preds_t', id_run = id_run)}
-         semi join {trans_read_expr} using (id_trans)
+         semi join {viable_trans_read_expr(db, id_trans, id_run)} using (id_trans)
          where is_selected",
         as_atomic = TRUE
       )) |>
@@ -147,9 +147,12 @@ pred_wide_v <- function(db, id_period_anterior, id_trans = NULL, id_pred = NULL,
   result <-
     db$get_query(
       read_sql("pred_wide.sql"),
-      trans_read_expr = trans_read_expr,
-      lulc_data_read_expr = db$get_read_expr("lulc_data_t", id_run = id_run),
-      pred_data_read_expr = db$get_read_expr("pred_data_t", id_run = id_run),
+      runs_read_expr = db$get_read_expr("runs_t"),
+      trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
+      trans_viability_read_expr = trans_viability_read_expr(db),
+      lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
+      pred_data_read_expr = db$get_read_expr("pred_data_t"),
+      all_trans = is.null(id_trans),
       id_period_anterior = id_period_anterior,
       id_period_posterior = id_period_anterior + 1L,
       id_pred = stored,

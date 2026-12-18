@@ -120,7 +120,7 @@ trans_meta_read_expr <- function(self, id_run) {
   viability_read_expr <- if ("trans_viability_t" %in% self$list_tables()) {
     self$get_read_expr("trans_viability_t", id_run = id_run)
   } else {
-    DBI::SQL("(select null::integer as id_trans, null::boolean as is_viable where false)")
+    trans_viability_read_expr(self)
   }
   self$interpolate_sql(
     "(select m.*, coalesce(v.is_viable, true) as is_viable
@@ -140,8 +140,19 @@ trans_meta_v <- function(db, id_run = 0L) {
     as_trans_meta_t()
 }
 
-# The viable rows of trans_meta_read_expr(), optionally narrowed to `id_trans`: the subquery to
-# join against wherever a query is restricted to the transitions a run models
+# Every run's own rows of trans_viability_t, as stored; an empty stand-in before the first
+# override
+trans_viability_read_expr <- function(db) {
+  if ("trans_viability_t" %in% db$list_tables()) {
+    return(db$get_read_expr("trans_viability_t"))
+  }
+  DBI::SQL(
+    "(select null::integer as id_run, null::integer as id_trans, null::boolean as is_viable
+      where false)"
+  )
+}
+
+# The viable rows of trans_meta_read_expr(), optionally narrowed to `id_trans`
 viable_trans_read_expr <- function(self, id_trans = NULL, id_run = 0L) {
   stopifnot("id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans))
   trans_clause <- if (is.null(id_trans)) {
