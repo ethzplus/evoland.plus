@@ -12,6 +12,7 @@ Data sources:
 - {runs_read_expr}: runs_t
 */
 with recursive
+  -- each run as id_run_origin, with itself and its ancestors as id_run
   lineage as (
     select
       id_run as id_run_origin,
@@ -28,7 +29,7 @@ with recursive
       l.inheritance_distance + 1 as inheritance_distance
     from
       {runs_read_expr} r
-      join lineage l on r.id_run = l.parent_id_run
+      inner join lineage l on r.id_run = l.parent_id_run
   ),
   present as (
     select distinct
@@ -44,7 +45,7 @@ with recursive
       arg_min(p.id_run, l.inheritance_distance) as id_run
     from
       lineage l
-      join present p using (id_run)
+      inner join present p using (id_run)
     group by all
   ),
   users as (
