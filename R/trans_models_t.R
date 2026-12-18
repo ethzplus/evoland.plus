@@ -62,6 +62,8 @@ TRANS_MODELS_T <- table_spec(
 #'   [predict_trans_pot()] can still select the model by that score.
 #'
 #' `as_trans_models_t()` coerces a table to `trans_models_t`.
+#' [trans_models_v()] reads the stored models as mlr3 objects, and their scores and
+#' predictions as tables.
 #'
 #' @name trans_models_t
 #' @include ducklake_db_utils.R
@@ -379,14 +381,12 @@ check_fit_args <- function(
 #' @param compute Name of the mirai compute profile to run on, see [map_evoland()]: on its
 #'   daemons when they are set, serially otherwise.
 #' @param id_trans Optional integer vector of transition IDs; only these transitions are
-#'   fitted. `NULL` (default) fits every viable transition. For `crossval_plots()`, a single
-#'   transition ID whose models are plotted; `NULL` (default) plots every transition.
+#'   fitted. `NULL` (default) fits every viable transition.
 #' @param id_period_anterior Optional integer vector of anterior period IDs; only the
 #'   transitions from these periods are trained on or held out, e.g. to leave out the latest
 #'   period for a backcast. `NULL` (default) uses every observed period.
 #' @param id_run Integer; the run to fit for. Its predictor selection is read through its
-#'   lineage, and the models are labelled with it. For `crossval_plots()`, the run whose own
-#'   models are plotted, without its lineage; `NULL` (default) plots every run.
+#'   lineage, and the models are labelled with it.
 #' @export
 fit_partial_models <- function(
   db,
@@ -575,45 +575,112 @@ print.trans_models_t <- function(x, ...) {
   invisible(x)
 }
 
-#' @describeIn trans_models_t Deserialize the cross-validation predictions and return their
-#' plots, made with `mlr3viz::autoplot()`, one per model. Requires the `mlr3viz` package.
-#' @param ... Passed to [mlr3viz::autoplot.PredictionClassif()]
+#' Transition Models and Their Cross-Validation Results
+#'
+#' @description
+#' Read the models in [trans_models_t] in a form ready for analysis and plotting, e.g. with
+#' [mlr3viz](https://mlr3viz.mlr-org.com/). Each reads the models as stored, each model
+#' once, with `id_run` the run it was fitted for.
+#'
+#' - `trans_models_v()` returns the rows of [trans_models_t] with the mlr3 objects
+#'   deserialized: `learner_spec` and `learner_full` hold `Learner` objects,
+#'   `crossval_predictions` `PredictionClassif` objects, and each is `NULL` where a row
+#'   holds none. Deserializing every trained model in `learner_full` can take much memory;
+#'   leave it out of `cols` where it is not needed. Without `cols`, `id_run_users` lists
+#'   the runs that use each model: a run uses the models of a transition from the closest
+#'   run in its lineage that has any, as [predict_trans_pot()] does.
+#' - `crossval_scores_v()` returns the cross-validation scores, one row per run, transition,
+#'   learner and measure. A failed fit has one row, with `measure` and `score` `NA`. A model
+#'   fitted without a holdout has a single row with `measure` `"no.crossval"` and `score` 1,
+#'   see [fit_full_models()].
+#' - `crossval_predictions_v()` returns the predictions on the held-out rows of every model
+#'   that has them, bound into one table. `row_ids` are the row IDs of the mlr3 task the model
+#'   was fitted on; they do not identify a coordinate point or period on their own.
+#'
+#' @param db An [evoland_db] instance
+#' @param id_run Optional integer vector of run IDs; only the models fitted for these runs are
+#'   read. `NULL` (default) reads the models of every run.
+#' @param id_trans Optional integer vector of transition IDs; only their models are read.
+#'   `NULL` (default) reads every transition.
+#' @param cols Optional character vector of the columns of [trans_models_t] to return.
+#'   `NULL` (default) returns all of them.
+#'
+#' @return A [data.table::data.table()]:
+#' - `trans_models_v()`: the columns of [trans_models_t] and `id_run_users`, an integer
+#'   vector of run IDs per model; or only the columns named in `cols`.
+#' - `crossval_scores_v()`: `id_run`, `id_trans`, `id_lulc_anterior`, `id_lulc_posterior`,
+#'   `learner_id`, `measure` and `score`.
+#' - `crossval_predictions_v()`: `id_run`, `id_trans` and `learner_id`, followed by the
+#'   columns of `data.table::as.data.table()` on a `PredictionClassif`: `row_ids`, `truth`,
+#'   `response`, `prob.FALSE` and `prob.TRUE`.
+#'
+#' @examples
+#' \dontrun{
+#' predictions <- trans_models_v(db, id_trans = 1L)[["crossval_predictions"]]
+#' predictions[[1L]]$score(mlr3::msr("classif.logloss"))
+#' # with mlr3viz installed, a ROC curve: mlr3viz::autoplot(predictions[[1L]], type = "roc")
+#' }
 #' @export
-crossval_plots <- function(db, id_run = NULL, id_trans = NULL, ...) {
-  require_suggested("mlr3viz", "plot cross-validation predictions")
-
-  where_clauses <- c()
-  if (!is.null(id_run)) {
-    where_clauses <- c(where_clauses, glue::glue("id_run = {id_run}"))
-  }
-  if (!is.null(id_trans)) {
-    where_clauses <- c(where_clauses, glue::glue("id_trans = {id_trans}"))
-  }
-  where <- if (length(where_clauses) > 0L) paste(where_clauses, collapse = " and ") else NULL
-
-  models <- db$fetch(
-    "trans_models_t",
-    cols = c("id_run", "id_trans", "learner_id", "crossval_predictions"),
-    where = where
+trans_models_v <- function(db, id_run = NULL, id_trans = NULL, cols = NULL) {
+  stopifnot(
+    "id_run must be NULL or integers" = is.null(id_run) || is_integerish(id_run),
+    "id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans)
   )
-
-  plots <- lapply(seq_len(nrow(models)), function(i) {
-    pred_blob <- models$crossval_predictions[[i]]
-    if (is.null(pred_blob)) {
-      return(NULL)
-    }
-    prediction <- qs2::qs_deserialize(pred_blob)
-    mlr3viz::autoplot(prediction, ...)
-  })
-
-  names(plots) <- paste0(
-    "id_run=",
-    models$id_run,
-    "_id_trans=",
-    models$id_trans,
-    "_",
-    models$learner_id
+  models <- db$get_query(
+    if (is.null(cols)) {
+      read_sql("trans_models.sql")
+    } else {
+      "select {`cols`*}
+       from {trans_models_read_expr}
+       where ({all_runs} or id_run in ({id_run*}))
+         and ({all_trans} or id_trans in ({id_trans*}))
+       order by id_run, id_trans, learner_id"
+    },
+    trans_models_read_expr = db$get_read_expr("trans_models_t"),
+    runs_read_expr = db$get_read_expr("runs_t"),
+    all_runs = is.null(id_run),
+    all_trans = is.null(id_trans)
   )
+  convert_list_cols(
+    models,
+    intersect(c("learner_params", "crossval_score"), names(models)),
+    kv_df_to_list
+  )
+  convert_list_cols(
+    models,
+    intersect(c("learner_spec", "crossval_predictions", "learner_full"), names(models)),
+    \(blob) if (!is.null(blob)) qs2::qs_deserialize(blob)
+  )
+  models
+}
 
-  plots
+#' @rdname trans_models_v
+#' @export
+crossval_scores_v <- function(db, id_run = NULL, id_trans = NULL) {
+  stopifnot(
+    "id_run must be NULL or integers" = is.null(id_run) || is_integerish(id_run),
+    "id_trans must be NULL or integers" = is.null(id_trans) || is_integerish(id_trans)
+  )
+  db$get_query(
+    read_sql("crossval_scores.sql"),
+    trans_models_read_expr = db$get_read_expr("trans_models_t"),
+    trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
+    all_runs = is.null(id_run),
+    all_trans = is.null(id_trans)
+  )
+}
+
+#' @rdname trans_models_v
+#' @export
+crossval_predictions_v <- function(db, id_run = NULL, id_trans = NULL) {
+  trans_models_v(
+    db,
+    id_run,
+    id_trans,
+    cols = c("id_run", "id_trans", "learner_id", "crossval_predictions")
+  )[,
+    # per group a single model, or none: a model without predictions adds no rows
+    data.table::rbindlist(lapply(crossval_predictions, data.table::as.data.table)),
+    by = .(id_run, id_trans, learner_id)
+  ]
 }

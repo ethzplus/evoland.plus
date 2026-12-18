@@ -6,7 +6,6 @@
 \alias{fit_partial_models}
 \alias{fit_full_models}
 \alias{print.trans_models_t}
-\alias{crossval_plots}
 \title{Transition Models Table}
 \usage{
 as_trans_models_t(x)
@@ -44,8 +43,6 @@ fit_full_models(
 )
 
 \method{print}{trans_models_t}(x, ...)
-
-crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 }
 \arguments{
 \item{x}{A list or data.frame coercible to a data.table}
@@ -100,16 +97,14 @@ the sample of \code{max_train_rows} and a learner drawing random numbers replay.
 daemons when they are set, serially otherwise.}
 
 \item{id_trans}{Optional integer vector of transition IDs; only these transitions are
-fitted. \code{NULL} (default) fits every viable transition. For \code{crossval_plots()}, a single
-transition ID whose models are plotted; \code{NULL} (default) plots every transition.}
+fitted. \code{NULL} (default) fits every viable transition.}
 
 \item{id_period_anterior}{Optional integer vector of anterior period IDs; only the
 transitions from these periods are trained on or held out, e.g. to leave out the latest
 period for a backcast. \code{NULL} (default) uses every observed period.}
 
 \item{id_run}{Integer; the run to fit for. Its predictor selection is read through its
-lineage, and the models are labelled with it. For \code{crossval_plots()}, the run whose own
-models are plotted, without its lineage; \code{NULL} (default) plots every run.}
+lineage, and the models are labelled with it.}
 
 \item{select_score}{Character string; mlr3 measure ID (e.g. \code{"classif.auc"}) by which the
 best candidate of each transition is selected for refitting. Only without \code{learner}.}
@@ -117,7 +112,7 @@ best candidate of each transition is selected for refitting. Only without \code{
 \item{select_maximize}{Logical; if \code{TRUE} (default) the candidate with the highest
 \code{select_score} is selected; if \code{FALSE}, the lowest.}
 
-\item{...}{Passed to \code{\link[mlr3viz:autoplot.PredictionClassif]{mlr3viz::autoplot.PredictionClassif()}}}
+\item{...}{ignored}
 }
 \value{
 A data.table of class "trans_models_t" with columns:
@@ -149,16 +144,12 @@ if one is given; without, \code{crossval_score} holds \code{no.crossval = 1}, so
 }
 
 \code{as_trans_models_t()} coerces a table to \code{trans_models_t}.
+\code{\link[=trans_models_v]{trans_models_v()}} reads the stored models as mlr3 objects, and their scores and
+predictions as tables.
 }
 \section{Methods (by generic)}{
 \itemize{
 \item \code{print(trans_models_t)}: Print a trans_models_t object as yaml-style list;
 additional arguments silently ignored
-
-}}
-\section{Functions}{
-\itemize{
-\item \code{crossval_plots()}: Deserialize the cross-validation predictions and return their
-plots, made with \code{mlr3viz::autoplot()}, one per model. Requires the \code{mlr3viz} package.
 
 }}

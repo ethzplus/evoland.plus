@@ -410,37 +410,8 @@ expect_equal(
 deserialized_direct <- qs2::qs_deserialize(full_models_direct$learner_full[[1]])$reset()
 expect_equal(deserialized_direct, test_learner)
 
-# Test crossval_plots (requires mlr3viz)
-if (!requireNamespace("mlr3viz", quietly = TRUE)) {
-  exit_file("mlr3viz not available; skipping crossval_plots tests")
-}
-
-db$trans_models_t <- partial_models # overwrite learner_full
-# one ggplot per model
-expect_equal(
-  vapply(crossval_plots(db), inherits, logical(1), "gg", USE.NAMES = FALSE),
-  rep(TRUE, nrow(db$trans_models_t))
-)
-
-# Filter by id_trans
-plots_filtered <- crossval_plots(db, id_trans = 2L)
-expect_length(plots_filtered, 1L)
-plot_trans <- plots_filtered[[1]]
-expect_equal(
-  plot_trans$data$variable,
-  factor(
-    c(rep("truth", 210), rep("response", 210)),
-    levels = c("truth", "response")
-  )
-)
-expect_equal(
-  plot_trans$data$value |> as.character(),
-  c(
-    rep("FALSE", 205),
-    rep("TRUE", 5),
-    rep("FALSE", 210)
-  )
-)
+# the partial models have no learner_full
+db$trans_models_t <- partial_models
 
 # test prediction and trans rate based potential adjustment
 expect_error(
@@ -452,6 +423,49 @@ db$trans_models_t <- err_model_t1 # insert faulty models
 expect_error(
   predict_trans_pot(db, id_period_post = 4, select_score = "classif.auc", select_maximize = TRUE),
   "Class: Mlr3ErrorLearnerPredict" # relay captured error
+)
+
+# the views of the stored models: a failed fit keeps a row of scores, but has no objects
+expect_equal(
+  crossval_scores_v(db)[, .(id_trans, learner_id, measure, score)],
+  data.table::rowwiseDT(
+    id_trans=, learner_id=, measure=, score=,
+    1L, "classif.debug", NA, NA,
+    1L, "classif.featureless", "classif.acc", 0.8809524,
+    1L, "classif.featureless", "classif.auc", 0.5,
+    2L, "classif.debug", NA, NA,
+    2L, "classif.featureless", "classif.acc", 0.9761905,
+    2L, "classif.featureless", "classif.auc", 0.5,
+    3L, "classif.debug", NA, NA,
+    3L, "classif.featureless", "classif.acc", 0.9796748,
+    3L, "classif.featureless", "classif.auc", 0.5,
+    4L, "classif.debug", NA, NA,
+    4L, "classif.featureless", "classif.acc", 0.9634146,
+    4L, "classif.featureless", "classif.auc", 0.5
+  ),
+  tolerance = 1e-7
+)
+expect_equal(
+  lapply(
+    trans_models_v(db, id_trans = 2L)[, .(learner_spec, crossval_predictions, learner_full)],
+    \(col) vapply(col, \(x) class(x)[[1L]], character(1))
+  ),
+  list(
+    learner_spec = c("NULL", "LearnerClassifFeatureless"),
+    crossval_predictions = c("NULL", "PredictionClassif"),
+    learner_full = c("NULL", "NULL")
+  )
+)
+expect_equal(
+  crossval_predictions_v(db, id_trans = 2L),
+  data.table::data.table(
+    id_run = 0L,
+    id_trans = 2L,
+    learner_id = "classif.featureless",
+    data.table::as.data.table(
+      qs2::qs_deserialize(partial_models[id_trans == 2L, crossval_predictions][[1L]])
+    )
+  )
 )
 expect_message(
   db$trans_models_t <- fit_full_models(db, learner = mlr3::lrn("classif.rpart")),
@@ -580,4 +594,9 @@ child_scores <- suppressMessages(derive_trans_preds_t(
 expect_equal(
   lapply(list(child_partial, child_full, child_scores), \(x) unique(x[["id_run"]])),
   list(2L, 2L, 2L)
+)
+# each model once, under the run it was fitted for; the child run uses its own models
+expect_equal(
+  unique(trans_models_v(db, id_trans = 1L)[, .(id_run, id_run_users)], by = "id_run"),
+  data.table::data.table(id_run = c(0L, 2L), id_run_users = list(c(0L, 1L, 3L), 2L))
 )

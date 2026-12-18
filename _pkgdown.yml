@@ -80,6 +80,7 @@ reference:
       - trans_viability_t
       - trans_preds_t
       - trans_models_t
+      - trans_models_v
       - trans_pot_t
   - title: Allocation
     desc: How much land changes in each period, and where.
