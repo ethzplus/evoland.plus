@@ -49,6 +49,7 @@ with recursive
       -- neighbor predictors are computed from lulc_data_t, never stored
       neighbor_relation['id_lulc'] is null
   ),
+  -- each run as id_run_origin, with itself and its ancestors as id_run
   lineage as (
     select
       id_run as id_run_origin,
@@ -65,7 +66,7 @@ with recursive
       l.inheritance_distance + 1 as inheritance_distance
     from
       {runs_read_expr} r
-      join lineage l on r.id_run = l.parent_id_run
+      inner join lineage l on r.id_run = l.parent_id_run
   ),
   base as (
     select

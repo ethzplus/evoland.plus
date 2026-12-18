@@ -14,10 +14,10 @@ get_evoland_db_read_expr(self, super, table_name, id_run)
 
 \item{table_name}{The name of the table to read from}
 
-\item{id_run}{Integer, the run whose lineage is read; \code{NULL} reads every run as stored}
+\item{id_run}{Integer, the run whose lineage is read; \code{NULL} reads every run as stored.}
 }
 \value{
-A SQL expression string to read most specific data for slice
+A SQL expression for a subquery with the columns of the table
 }
 \description{
 Factored out utility functions and methods specifically used in conjunction with
@@ -25,13 +25,12 @@ Factored out utility functions and methods specifically used in conjunction with
 }
 \section{Functions}{
 \itemize{
-\item \code{get_evoland_db_read_expr()}: Gets the read expression for a given table, taking into
-account the run lineage. Whether a table is run-scoped, and which columns form one
-inheritance slice, is the \code{inherit_by} of its \code{table_spec()} in \code{EVOLAND_SCHEMA}; a table
-that is not in the registry is run-scoped if its stored metadata carries \code{inherit_by}.
-A table that is not run-scoped, or a read without \code{id_run}, falls back to the default
-read expression. Otherwise, the read expression filters for \code{id_run} and its lineage,
-taking each slice from the closest run in the lineage that holds it.
+\item \code{get_evoland_db_read_expr()}: Gets the read expression for a given table as one run reads it
+through its lineage, see \code{inst/lineage_read.sql}: per slice of the table, the rows of the
+closest run in the lineage that holds it. Whether a table is run-scoped, and which columns
+form one slice, is the \code{inherit_by} of its \code{table_spec()} in \code{EVOLAND_SCHEMA}; a table that
+is not in the registry is run-scoped if its stored metadata carries \code{inherit_by}. A table
+that is not run-scoped is read as stored.
 
 }}
 \keyword{internal}

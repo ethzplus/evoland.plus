@@ -7,149 +7,62 @@
 #' @keywords internal
 NULL
 
-#' @describeIn evoland_db_util Gets the read expression for a given table, taking into
-#' account the run lineage. Whether a table is run-scoped, and which columns form one
-#' inheritance slice, is the `inherit_by` of its `table_spec()` in `EVOLAND_SCHEMA`; a table
-#' that is not in the registry is run-scoped if its stored metadata carries `inherit_by`.
-#' A table that is not run-scoped, or a read without `id_run`, falls back to the default
-#' read expression. Otherwise, the read expression filters for `id_run` and its lineage,
-#' taking each slice from the closest run in the lineage that holds it.
+#' @describeIn evoland_db_util Gets the read expression for a given table as one run reads it
+#' through its lineage, see `inst/lineage_read.sql`: per slice of the table, the rows of the
+#' closest run in the lineage that holds it. Whether a table is run-scoped, and which columns
+#' form one slice, is the `inherit_by` of its `table_spec()` in `EVOLAND_SCHEMA`; a table that
+#' is not in the registry is run-scoped if its stored metadata carries `inherit_by`. A table
+#' that is not run-scoped is read as stored.
 #' @param self The `evoland_db` instance
 #' @param super The superclass (parent class) environment.
 #' @param table_name The name of the table to read from
-#' @param id_run Integer, the run whose lineage is read; `NULL` reads every run as stored
-#' @return A SQL expression string to read most specific data for slice
+#' @param id_run Integer, the run whose lineage is read; `NULL` reads every run as stored.
+#' @return A SQL expression for a subquery with the columns of the table
 get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
-  base_read_expr <- super$get_read_expr(table_name)
+  table_read_expr <- super$get_read_expr(table_name)
   if (is.null(id_run)) {
-    return(base_read_expr)
+    return(table_read_expr)
   }
-
   inherit_by <- if (table_name %in% names(EVOLAND_SCHEMA)) {
     EVOLAND_SCHEMA[[table_name]][["inherit_by"]]
   } else {
     self$get_table_metadata(table_name)[["inherit_by"]]
   }
   if (is.null(inherit_by)) {
-    return(base_read_expr)
+    return(table_read_expr)
   }
+  stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
 
-  distinctness_cols <- c("id_run", inherit_by)
-
-  # every read through a lineage resolves one, so the run hierarchy is read once per change
-  runs <- self$cached(
-    "runs_t lineage",
-    self$get_query("select id_run, parent_id_run from {self$get_read_expr('runs_t')}"),
-    tables = "runs_t"
-  )
-  run_lineage <- get_lineage(runs, as.integer(id_run))
-
-  # Single run in lineage: just filter for id_run
-  if (length(run_lineage) == 1L) {
-    return(self$interpolate_sql("(select * from {base_read_expr} where id_run = {id_run})"))
+  runs <- assert_runs_exist(self, id_run)
+  # a run without ancestors reads its own rows; the base run is read most often
+  if (is.na(runs[["parent_id_run"]][runs[["id_run"]] == id_run])) {
+    return(self$interpolate_sql("(from {table_read_expr} where id_run = {id_run})"))
   }
-
-  # map each id_run in lineage to its distance from the requested run; used to
-  # find the minimum distance. e.g. if run_lineage is (3, 2, 0) we get
-  # case id_run when 3 then 1 when 2 then 2 when 0 then 3 else 999999 end
-  run_case <- self$interpolate_sql(
-    "case b.id_run {when_clauses} else 999999 end",
-    when_clauses = glue::glue_sql_collapse(
-      self$interpolate_sql("when {run_lineage} then {seq_along(run_lineage)}"),
-      sep = " "
-    )
-  )
-
-  ctes <- list()
-
-  # return one row per tuple of available data within lineage
-  ctes[["data_present"]] <- self$interpolate_sql(
-    r"[
-    select distinct
-      {`distinctness_cols`*}
-    from
-      {base_read_expr}
-    where
-      id_run in ({run_lineage*})
-    ]"
-  )
-
-  # Special case for id_period: need self-join on id_period AND id_period=0;
-  # currently only relevant for pred_data_t, but let's generalize just in case
-  if ("id_period" %in% inherit_by) {
-    join_conditions <- lapply(
-      inherit_by,
-      function(col) {
-        if (col == "id_period") {
-          # special case for id_period: self-join data_present to allow for
-          # id_period=0 fallback
-          return(self$interpolate_sql("(a.{`col`} = b.{`col`} or b.{`col`} = 0)"))
-        }
-        self$interpolate_sql("a.{`col`} = b.{`col`}")
-      }
-    )
-    # reduce data_present to one row per most specific id_run
-    ctes[["best_run"]] <- self$interpolate_sql(
-      r"[
-      select
-        {group_cols},
-        -- arg_min returns id_run for the single row where run_case is minimal
-        arg_min(b.id_run, {run_case}) as id_run
-      from
-        data_present a,
-        data_present b
-      where
-        {glue::glue_sql_collapse(join_conditions, sep = " and ")}
-      group by
-        {group_cols}
-      ]",
-      group_cols = glue::glue_sql_collapse(
-        self$interpolate_sql("b.{`inherit_by`}"),
-        sep = ", "
-      )
-    )
-  } else if (length(inherit_by) > 0L) {
-    # general case: find minimum distance id_run for each tuple of inheritance key cols
-    ctes[["best_run"]] <- self$interpolate_sql(
-      r"[
-      select
-        {group_cols},
-        arg_min(b.id_run, {run_case}) as id_run
-      from
-        data_present b
-      group by
-        {group_cols}
-      ]",
-      group_cols = glue::glue_sql_collapse(
-        self$interpolate_sql("b.{`inherit_by`}"),
-        sep = ", "
-      )
-    )
-  } else {
-    # no inheritance keys: the nearest run holding any data wins
-    ctes[["best_run"]] <- self$interpolate_sql(
-      "select arg_min(b.id_run, {run_case}) as id_run from data_present b"
-    )
-  }
-
-  # use a semi join to filter the table using best_run
   self$interpolate_sql(
-    r"[(
-    with
-      data_present as (
-        {ctes[["data_present"]]}
-      ),
-      best_run as (
-        {ctes[["best_run"]]}
-      )
-    from
-      {base_read_expr} c
-    semi join
-      best_run b
-      using ({`distinctness_cols`*})
-    where
-      c.id_run in ({run_lineage*})
-    )]"
+    read_sql("lineage_read.sql"),
+    id_run = as.integer(id_run),
+    runs_read_expr = super$get_read_expr("runs_t")
+  )
+}
+
+# Errors on runs that are not in runs_t, whose lineage a query would silently read as empty;
+# returns id_run and parent_id_run of every run
+assert_runs_exist <- function(db, id_run) {
+  runs <- run_hierarchy(db)
+  unknown <- setdiff(id_run, runs[["id_run"]])
+  if (length(unknown) > 0L) {
+    stop(glue::glue("Runs not in runs_t: {toString(unknown)}"), call. = FALSE)
+  }
+  invisible(runs)
+}
+
+# id_run and parent_id_run of every run; every read through a lineage checks its runs against
+# it, so it is read once per change of runs_t
+run_hierarchy <- function(db) {
+  db$cached(
+    "runs_t lineage",
+    db$get_query("select id_run, parent_id_run from {db$get_read_expr('runs_t')}"),
+    tables = "runs_t"
   )
 }
 
