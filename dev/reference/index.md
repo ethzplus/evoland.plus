@@ -71,8 +71,11 @@ their potential.
   [`fit_partial_models()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_t.md)
   [`fit_full_models()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_t.md)
   [`print(`*`<trans_models_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_t.md)
-  [`crossval_plots()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_t.md)
   : Transition Models Table
+- [`trans_models_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_v.md)
+  [`crossval_scores_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_v.md)
+  [`crossval_predictions_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_v.md)
+  : Transition Models and Their Cross-Validation Results
 - [`as_trans_pot_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)
   [`print(`*`<trans_pot_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)
   [`predict_trans_pot()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)

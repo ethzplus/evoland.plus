@@ -23,6 +23,9 @@ Two functions fit the models, for the caller to assign to
   can still select the model by that score.
 
 `as_trans_models_t()` coerces a table to `trans_models_t`.
+[`trans_models_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_v.md)
+reads the stored models as mlr3 objects, and their scores and
+predictions as tables.
 
 ## Usage
 
@@ -63,8 +66,6 @@ fit_full_models(
 
 # S3 method for class 'trans_models_t'
 print(x, ...)
-
-crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 ```
 
 ## Arguments
@@ -154,9 +155,7 @@ crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 - id_trans:
 
   Optional integer vector of transition IDs; only these transitions are
-  fitted. `NULL` (default) fits every viable transition. For
-  `crossval_plots()`, a single transition ID whose models are plotted;
-  `NULL` (default) plots every transition.
+  fitted. `NULL` (default) fits every viable transition.
 
 - id_period_anterior:
 
@@ -168,9 +167,7 @@ crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 - id_run:
 
   Integer; the run to fit for. Its predictor selection is read through
-  its lineage, and the models are labelled with it. For
-  `crossval_plots()`, the run whose own models are plotted, without its
-  lineage; `NULL` (default) plots every run.
+  its lineage, and the models are labelled with it.
 
 - select_score:
 
@@ -185,8 +182,7 @@ crossval_plots(db, id_run = NULL, id_trans = NULL, ...)
 
 - ...:
 
-  Passed to
-  [`mlr3viz::autoplot.PredictionClassif()`](https://mlr3viz.mlr-org.com/reference/autoplot.PredictionClassif.html)
+  ignored
 
 ## Value
 
@@ -225,10 +221,3 @@ A data.table of class "trans_models_t" with columns:
 
 - `print(trans_models_t)`: Print a trans_models_t object as yaml-style
   list; additional arguments silently ignored
-
-## Functions
-
-- `crossval_plots()`: Deserialize the cross-validation predictions and
-  return their plots, made with
-  [`mlr3viz::autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html),
-  one per model. Requires the `mlr3viz` package.

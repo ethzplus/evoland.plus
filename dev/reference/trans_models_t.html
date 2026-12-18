@@ -12,7 +12,9 @@ if one is given; without, crossval_score holds no.crossval = 1, so that
 predict_trans_pot() can still select the model by that score.
 
 
-as_trans_models_t() coerces a table to trans_models_t."><meta property="og:description" content="trans_models_t holds the models that estimate, for each transition, how likely a cell is
+as_trans_models_t() coerces a table to trans_models_t.
+trans_models_v() reads the stored models as mlr3 objects, and their scores and
+predictions as tables."><meta property="og:description" content="trans_models_t holds the models that estimate, for each transition, how likely a cell is
 to change: per transition and learner, the learner's settings, its scores on held-out rows,
 and the model trained on every row (learner_full) that predict_trans_pot() uses.
 Two functions fit the models, for the caller to assign to db$trans_models_t:
@@ -25,7 +27,9 @@ if one is given; without, crossval_score holds no.crossval = 1, so that
 predict_trans_pot() can still select the model by that score.
 
 
-as_trans_models_t() coerces a table to trans_models_t."><meta name="robots" content="noindex"><style>pre.mermaid { hyphens: manual; }</style><script type="module">
+as_trans_models_t() coerces a table to trans_models_t.
+trans_models_v() reads the stored models as mlr3 objects, and their scores and
+predictions as tables."><meta name="robots" content="noindex"><style>pre.mermaid { hyphens: manual; }</style><script type="module">
   const blocks = document.querySelectorAll("pre.mermaid > code");
   if (blocks.length > 0) {
     const { default: mermaid } = await import(
@@ -106,7 +110,9 @@ rows and scores it on the rows held out (the <em>holdout</em>). Call it once per
 scores. With <code>learner</code>, it fits that learner directly, scoring it first on a <code>holdout</code>
 if one is given; without, <code>crossval_score</code> holds <code>no.crossval = 1</code>, so that
 <code><a href="trans_pot_t.html">predict_trans_pot()</a></code> can still select the model by that score.</p></li>
-</ul><p><code>as_trans_models_t()</code> coerces a table to <code>trans_models_t</code>.</p>
+</ul><p><code>as_trans_models_t()</code> coerces a table to <code>trans_models_t</code>.
+<code><a href="trans_models_v.html">trans_models_v()</a></code> reads the stored models as mlr3 objects, and their scores and
+predictions as tables.</p>
     </div>
 
     <div class="section level2">
@@ -146,9 +152,7 @@ if one is given; without, <code>crossval_score</code> holds <code>no.crossval = 
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'trans_models_t'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">crossval_plots</span><span class="op">(</span><span class="va">db</span>, id_run <span class="op">=</span> <span class="cn">NULL</span>, id_trans <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -226,8 +230,7 @@ daemons when they are set, serially otherwise.</p></dd>
 
 <dt id="arg-id-trans">id_trans<a class="anchor" aria-label="anchor" href="#arg-id-trans"></a></dt>
 <dd><p>Optional integer vector of transition IDs; only these transitions are
-fitted. <code>NULL</code> (default) fits every viable transition. For <code>crossval_plots()</code>, a single
-transition ID whose models are plotted; <code>NULL</code> (default) plots every transition.</p></dd>
+fitted. <code>NULL</code> (default) fits every viable transition.</p></dd>
 
 
 <dt id="arg-id-period-anterior">id_period_anterior<a class="anchor" aria-label="anchor" href="#arg-id-period-anterior"></a></dt>
@@ -238,8 +241,7 @@ period for a backcast. <code>NULL</code> (default) uses every observed period.</
 
 <dt id="arg-id-run">id_run<a class="anchor" aria-label="anchor" href="#arg-id-run"></a></dt>
 <dd><p>Integer; the run to fit for. Its predictor selection is read through its
-lineage, and the models are labelled with it. For <code>crossval_plots()</code>, the run whose own
-models are plotted, without its lineage; <code>NULL</code> (default) plots every run.</p></dd>
+lineage, and the models are labelled with it.</p></dd>
 
 
 <dt id="arg-select-score">select_score<a class="anchor" aria-label="anchor" href="#arg-select-score"></a></dt>
@@ -253,7 +255,7 @@ best candidate of each transition is selected for refitting. Only without <code>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="https://mlr3viz.mlr-org.com/reference/autoplot.PredictionClassif.html" class="external-link">mlr3viz::autoplot.PredictionClassif()</a></code></p></dd>
+<dd><p>ignored</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -272,12 +274,6 @@ best candidate of each transition is selected for refitting. Only without <code>
 
 <ul><li><p><code>print(trans_models_t)</code>: Print a trans_models_t object as yaml-style list;
 additional arguments silently ignored</p></li>
-</ul></div>
-    <div class="section level2">
-    <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a></h2>
-
-<ul><li><p><code>crossval_plots()</code>: Deserialize the cross-validation predictions and return their
-plots, made with <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">mlr3viz::autoplot()</a></code>, one per model. Requires the <code>mlr3viz</code> package.</p></li>
 </ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
