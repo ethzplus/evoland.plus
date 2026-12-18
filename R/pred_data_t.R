@@ -129,7 +129,8 @@ pred_wide_v <- function(db, id_period_anterior, id_trans = NULL, id_pred = NULL,
   id_pred <-
     (id_pred %||%
       db$get_query(
-        "select distinct id_pred from {viable_trans_preds_read_expr(db, id_trans, id_run)}
+        "select distinct id_pred from {db$get_read_expr('trans_preds_t', id_run = id_run)}
+         semi join {viable_trans_read_expr(db, id_trans, id_run)} using (id_trans)
          where is_selected",
         as_atomic = TRUE
       )) |>

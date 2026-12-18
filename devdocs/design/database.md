@@ -242,9 +242,9 @@ A child run inherits every slice of data it does not override: reading a run-dep
 For instance, a run that only overrides one predictor reads all other predictors from its parent, and so on up to the base run.
 Which columns form a slice is declared per table, as the `inherit_by` of its specification: `id_period` for `lulc_data_t`, the pair of `id_period` and `id_pred` for `pred_data_t`, and so on.
 A slice that holds `id_period` falls back to the static period 0 where the period itself is missing.
-A query resolves the lineage once, in SQL: a recursive `lineage` CTE over `runs_t` pairs each requested run (`id_run_origin`) with itself and its ancestors (`id_run`) at their `inheritance_distance`, and for each run-scoped table it reads, a `nearest_<table>` CTE picks per slice the run with the smallest distance that holds it, with `arg_min()`; the table's rows are then read with a `semi join` on that CTE.
+An expensive query resolves the lineage once, at its top, in SQL: a recursive `lineage` CTE over `runs_t` pairs each requested run (`id_run_origin`) with itself and its ancestors (`id_run`) at their `inheritance_distance`, and for each run-scoped table it reads, a `nearest_<table>` CTE picks per slice the run with the smallest distance that holds it, with `arg_min()`; the table's rows are then read with a `semi join` on that CTE.
 `inst/pred_wide.sql` is the pattern to copy, with the query's own filters written into the slice scan so that they reach the stored data; the canonical `lineage` CTE is the same text in every file.
-A single table read through one run's lineage, `$get_read_expr(table_name, id_run)` and with it `$fetch(table_name, id_run = )`, is the same pattern as a subquery, `inst/lineage_read.sql`, and reads a run without ancestors directly.
+A single table read through one run's lineage, `$get_read_expr(table_name, id_run)` and with it `$fetch(table_name, id_run = )`, is the same pattern as a subquery, `inst/lineage_read.sql`, and reads a run without ancestors directly; a small lookup may combine several of these, each resolving the lineage again.
 
 Users add columns to `runs_t` to document how a run was made (allocator, model selection, anything else); the package does not record these itself.
 `rng_seed` and `id_period_eval_start`, `NA` where unset and not inherited, are read by `allocate()`.
