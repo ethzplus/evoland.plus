@@ -98,23 +98,22 @@ evoland_db and its subclasses."><meta name="robots" content="noindex"><style>pre
 
 
 <dt id="arg-id-run">id_run<a class="anchor" aria-label="anchor" href="#arg-id-run"></a></dt>
-<dd><p>Integer, the run whose lineage is read; <code>NULL</code> reads every run as stored</p></dd>
+<dd><p>Integer, the run whose lineage is read; <code>NULL</code> reads every run as stored.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A SQL expression string to read most specific data for slice</p>
+    <p>A SQL expression for a subquery with the columns of the table</p>
     </div>
     <div class="section level2">
     <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a></h2>
 
-<ul><li><p><code>get_evoland_db_read_expr()</code>: Gets the read expression for a given table, taking into
-account the run lineage. Whether a table is run-scoped, and which columns form one
-inheritance slice, is the <code>inherit_by</code> of its <code><a href="ducklake_db_utils.html">table_spec()</a></code> in <code>EVOLAND_SCHEMA</code>; a table
-that is not in the registry is run-scoped if its stored metadata carries <code>inherit_by</code>.
-A table that is not run-scoped, or a read without <code>id_run</code>, falls back to the default
-read expression. Otherwise, the read expression filters for <code>id_run</code> and its lineage,
-taking each slice from the closest run in the lineage that holds it.</p></li>
+<ul><li><p><code>get_evoland_db_read_expr()</code>: Gets the read expression for a given table as one run reads it
+through its lineage, see <code>inst/lineage_read.sql</code>: per slice of the table, the rows of the
+closest run in the lineage that holds it. Whether a table is run-scoped, and which columns
+form one slice, is the <code>inherit_by</code> of its <code><a href="ducklake_db_utils.html">table_spec()</a></code> in <code>EVOLAND_SCHEMA</code>; a table that
+is not in the registry is run-scoped if its stored metadata carries <code>inherit_by</code>. A table
+that is not run-scoped is read as stored.</p></li>
 </ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
