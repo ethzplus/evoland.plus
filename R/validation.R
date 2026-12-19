@@ -248,34 +248,23 @@ brier_score_v <- function(
   changeable_only = TRUE,
   exclude_id_lulc = integer(0)
 ) {
-  if (!is.list(ensembles)) {
-    ensembles <- list(ensembles)
-  }
-  if (is.null(names(ensembles))) {
-    names(ensembles) <- as.character(seq_along(ensembles))
-  }
   stopifnot(
     "id_period_anterior must be a single integer" = is_scalar_integerish(id_period_anterior),
     "id_period_post must be a single integer" = is_scalar_integerish(id_period_post),
     "id_run_reference must be a single integer" = is_scalar_integerish(id_run_reference),
-    "ensembles must be non-empty vectors of integers" = {
-      length(ensembles) >= 1L &&
-        all(vapply(ensembles, function(x) length(x) >= 1L && is_integerish(x), logical(1)))
-    },
-    "ensembles must have unique names" = !anyDuplicated(names(ensembles)),
-    "an ensemble must not list a run twice" = !any(vapply(ensembles, anyDuplicated, integer(1))),
     "by_anterior must be TRUE or FALSE" = is_scalar_logical(by_anterior),
     "changeable_only must be TRUE or FALSE" = is_scalar_logical(changeable_only),
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
+  members <- ensemble_members(ensembles)
   assert_runs_exist(db, id_run_reference)
 
   query <- function(result) {
     db$get_query(
       read_sql("brier_score.sql"),
-      ensemble = rep(names(ensembles), lengths(ensembles)),
-      ensemble_position = rep(seq_along(ensembles), lengths(ensembles)),
-      id_run = unlist(ensembles, use.names = FALSE),
+      ensemble = members[["ensemble"]],
+      ensemble_position = members[["ensemble_position"]],
+      id_run = members[["id_run"]],
       runs_read_expr = db$get_read_expr("runs_t"),
       trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
       trans_viability_read_expr = trans_viability_read_expr(db),
@@ -306,6 +295,36 @@ brier_score_v <- function(
   }
 
   query(if (by_anterior) "per_anterior" else "overall")
+}
+
+#' Members of ensembles of runs
+#'
+#' @param ensembles Named list of integer vectors, or an integer vector for a single ensemble,
+#'   see [brier_score_v()]
+#'
+#' @return A list of three parallel vectors, one element per member run: `ensemble` (the name,
+#'   or the position of an unnamed ensemble), `ensemble_position` and `id_run`
+#' @keywords internal
+ensemble_members <- function(ensembles) {
+  if (!is.list(ensembles)) {
+    ensembles <- list(ensembles)
+  }
+  if (is.null(names(ensembles))) {
+    names(ensembles) <- as.character(seq_along(ensembles))
+  }
+  stopifnot(
+    "ensembles must be non-empty vectors of integers" = {
+      length(ensembles) >= 1L &&
+        all(vapply(ensembles, function(x) length(x) >= 1L && is_integerish(x), logical(1)))
+    },
+    "ensembles must have unique names" = !anyDuplicated(names(ensembles)),
+    "an ensemble must not list a run twice" = !any(vapply(ensembles, anyDuplicated, integer(1)))
+  )
+  list(
+    ensemble = rep(names(ensembles), lengths(ensembles)),
+    ensemble_position = rep(seq_along(ensembles), lengths(ensembles)),
+    id_run = unlist(ensembles, use.names = FALSE)
+  )
 }
 
 #' Fuzzy similarity of simulated and observed transitions
