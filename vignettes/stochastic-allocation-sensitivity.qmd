@@ -333,27 +333,26 @@ simulated_extrap <- db$fetch("lulc_data_t", id_run = NULL, where = "id_run > 0 a
   .(id_run, id_coord, id_lulc_simulated = id_lulc)
 ]
 
-change_maps <-
+change_stats <-
   simulated_extrap[
     observed_last,
     on = .(id_coord)
   ][,
     .(
-      n_changed = sum(id_lulc_simulated != id_lulc_observed) |> as.double(),
+      n_changed = sum(id_lulc_simulated != id_lulc_observed),
       p_changed = mean(id_lulc_simulated != id_lulc_observed),
-      observed = id_lulc_observed[1] |> as.double(),
-      mode_simulated = id_lulc_simulated |> tabulate() |> which.max() |> as.double()
+      observed = id_lulc_observed[1],
+      mode_simulated = id_lulc_simulated |> tabulate() |> which.max()
     ),
     by = .(id_coord)
-  ][
-    db$coords_t,
-    on = .(id_coord),
-    .(lon, lat, n_changed, p_changed, observed, mode_simulated)
   ] |>
-  terra::rast(type = "xyz", crs = "EPSG:3857")
+  as_ducklake_db_t()
+
+change_frequency <- terra::rast(change_stats, coords = db$coords_t, value_col = "p_changed")
 ```
 
-The chunk above joins these four per-cell summaries to the coordinates and rasterizes them with terra's `rast(type = "xyz")`, producing one map layer per statistic. Below we plot the change-frequency layer as a heatmap.
+The chunk above computes four per-cell summaries and lays the share of runs in which a cell changes out on the grid of the coordinates, as a raster with one layer.
+Below we plot it as a heatmap.
 
 ## Heatmap of stochastic change consistency
 
@@ -362,7 +361,7 @@ The chunk above joins these four per-cell summaries to the coordinates and raste
 #| fig-width: 4
 #| fig-height: 4
 plot(
-  change_maps$p_changed,
+  change_frequency,
   main = "Share of runs in which a cell changes class"
 )
 ```
@@ -419,12 +418,9 @@ urban_frequency <-
       p_urban = mean(id_lulc_simulated == 3L) # urban id
     ),
     by = .(id_coord)
-  ][
-    db$coords_t,
-    on = .(id_coord),
-    .(lon, lat, p_urban)
   ] |>
-  terra::rast(type = "xyz", crs = "EPSG:3857")
+  as_ducklake_db_t() |>
+  terra::rast(coords = db$coords_t)
 
 plot(
   urban_frequency,
