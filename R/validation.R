@@ -10,6 +10,8 @@
 #' - [brier_score_v()]: ensembles of simulated land use scored as probabilistic forecasts of
 #'   the observed land use, with the Brier score, its fair variant for finite ensembles, and
 #'   the skill against random allocation of the observed quantities;
+#' - [change_frequency_v()]: per cell, the share of an ensemble's runs that changed its land
+#'   use;
 #' - [trans_similarity_v()]: fuzzy similarity of differences per transition, which tolerates
 #'   change placed near, rather than exactly on, the observed change.
 #'
@@ -295,6 +297,64 @@ brier_score_v <- function(
   }
 
   query(if (by_anterior) "per_anterior" else "overall")
+}
+
+#' Change frequency of ensembles of simulated land use
+#'
+#' @description
+#' Summarizes where an ensemble of simulated land use changes: per cell, the share of its runs
+#' that put the cell in a class other than its anterior class in the reference run. With
+#' `id_lulc_posterior`, the share of its runs that put the cell in that class instead. This is
+#' the ensemble counterpart of the hits, misses and false alarms of a single run in
+#' [figure_of_merit_v()].
+#'
+#' The reference run's land use is read through its lineage, the members' from their own rows
+#' of [lulc_data_t], as in [brier_score_v()].
+#'
+#' @inheritParams brier_score_v
+#' @param id_period_post Integer vector, periods of the simulated LULC data
+#' @param id_lulc_posterior Integer, optional: count the runs that put a cell in this class,
+#'   instead of those that changed it.
+#'
+#' @return A [data.table::data.table()] with one row per ensemble, posterior period and cell:
+#'   `ensemble`, `id_period_post`, `id_coord`, `n_members` (the runs of the ensemble that hold
+#'   LULC data of their own for the cell) and `share` (the share of those that changed the
+#'   cell, or put it in `id_lulc_posterior`). Cells with a share of 0 are left out, since in
+#'   most land use data most cells persist; cells missing from the reference run's anterior
+#'   land use are ignored.
+#'
+#' @export
+change_frequency_v <- function(
+  db,
+  id_period_anterior,
+  id_period_post,
+  id_run_reference,
+  ensembles,
+  id_lulc_posterior = NULL
+) {
+  stopifnot(
+    "id_period_anterior must be a single integer" = is_scalar_integerish(id_period_anterior),
+    "id_period_post must be a non-empty vector of integers" = {
+      length(id_period_post) >= 1L && is_integerish(id_period_post)
+    },
+    "id_run_reference must be a single integer" = is_scalar_integerish(id_run_reference),
+    "id_lulc_posterior must be a single integer or NULL" = {
+      is.null(id_lulc_posterior) || is_scalar_integerish(id_lulc_posterior)
+    }
+  )
+  members <- ensemble_members(ensembles)
+  assert_runs_exist(db, id_run_reference)
+
+  db$get_query(
+    read_sql("change_frequency.sql"),
+    # glue_sql() drops a statement with a NULL value, but writes NA as NULL
+    id_lulc_posterior = id_lulc_posterior %||% NA_integer_,
+    ensemble = members[["ensemble"]],
+    ensemble_position = members[["ensemble_position"]],
+    id_run = members[["id_run"]],
+    runs_read_expr = db$get_read_expr("runs_t"),
+    lulc_data_read_expr = db$get_read_expr("lulc_data_t")
+  )
 }
 
 #' Members of ensembles of runs
