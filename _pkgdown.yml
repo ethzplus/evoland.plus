@@ -65,6 +65,7 @@ reference:
     desc: Observed land use and the predictors of its change.
     contents:
       - lulc_data_t
+      - lulc_area_v
       - pred_meta_t
       - pred_data_t
       - pred_wide_v

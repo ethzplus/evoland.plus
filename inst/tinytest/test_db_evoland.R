@@ -711,6 +711,24 @@ expect_equal(
   )
 )
 
+# lulc_area_v: run 11 inherits period 1 from run 10, and both inherit the other periods of run 0
+expect_equal(
+  lulc_area_v(db, 10:11)[id_period %in% 1:2],
+  data.table::rowwiseDT(
+    id_run=, id_period=, id_lulc=, n_cells=, share=,
+        10L,         1L,       1L,       4L,  2 / 3,
+        10L,         1L,       2L,       2L,  1 / 3,
+        10L,         2L,       1L,       3L,  1 / 2,
+        10L,         2L,       2L,       3L,  1 / 2,
+        11L,         1L,       1L,       4L,  2 / 3,
+        11L,         1L,       2L,       2L,  1 / 3,
+        11L,         2L,       1L,       2L,  1 / 3,
+        11L,         2L,       2L,       3L,  1 / 2,
+        11L,         2L,       3L,       1L,  1 / 6
+  )
+)
+expect_equal(lulc_area_v(db)[id_run %in% 10:11], lulc_area_v(db, 10:11))
+
 # a child run deselects an inherited predictor by holding the pair with is_selected = FALSE;
 # readers skip it, and the transition's other pairs are still inherited
 base_preds <- db$trans_preds_t
