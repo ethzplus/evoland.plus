@@ -1,15 +1,15 @@
 /*
-Change frequency of ensembles of simulated maps: per ensemble, posterior period and cell, the
+Change frequency of ensembles of simulated land use: per ensemble, posterior period and cell, the
 share of the member runs that put the cell in a class other than its anterior class in the
 reference run, or, given id_lulc_posterior, in that class. Cells with a share of 0 are left out.
 
-The reference run reads its anterior map through its lineage. Members are read from their own
+The reference run reads its anterior land use through its lineage. Members are read from their own
 rows of lulc_data_t, not through their lineage, as in brier_score.sql; n_members counts the
 members that hold the cell.
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
-- {id_run_reference}: the run holding the anterior map
+- {id_run_reference}: the run holding the anterior land use
 - {id_period_anterior}
 - {id_period_post*}
 - {id_lulc_posterior}: the class to count, or NULL to count every class but the anterior one
@@ -62,7 +62,7 @@ with recursive
     group by
       s.id_period
   ),
-  -- the anterior map of the reference run
+  -- the anterior land use of the reference run
   anterior as (
     select
       t.id_coord,
