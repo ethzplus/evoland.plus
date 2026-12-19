@@ -4,6 +4,7 @@
 \alias{terra_methods}
 \alias{extract,SpatRaster,coords_t-method}
 \alias{extract,SpatVector,coords_t-method}
+\alias{rast,ducklake_db_t-method}
 \alias{rast,lulc_data_t-method}
 \alias{rast,pred_data_t-method}
 \alias{rast,trans_pot_t-method}
@@ -13,24 +14,37 @@
 
 \S4method{extract}{SpatVector,coords_t}(x, y, ..., na_omit = TRUE)
 
-\S4method{rast}{lulc_data_t}(x, coords, ...)
+\S4method{rast}{ducklake_db_t}(x, coords, value_col = NULL, layer_cols = NULL, ...)
 
-\S4method{rast}{pred_data_t}(x, coords, ...)
+\S4method{rast}{lulc_data_t}(x, coords, meta = NULL, ...)
 
-\S4method{rast}{trans_pot_t}(x, coords, ...)
+\S4method{rast}{pred_data_t}(x, coords, meta = NULL, ...)
+
+\S4method{rast}{trans_pot_t}(x, coords, meta = NULL, ...)
 }
 \arguments{
-\item{x}{A \link[terra:SpatRaster]{terra::SpatRaster} or \link[terra:SpatVector]{terra::SpatVector} to extract from; for \code{rast()}, an
-\link{lulc_data_t}, \link{pred_data_t} or \link{trans_pot_t}.}
+\item{x}{A \link[terra:SpatRaster]{terra::SpatRaster} or \link[terra:SpatVector]{terra::SpatVector} to extract from; for \code{rast()}, a
+table with \code{id_coord} and the class \code{ducklake_db_t}, such as \link{lulc_data_t}, or any
+data.table passed through \code{\link[=as_ducklake_db_t]{as_ducklake_db_t()}}.}
 
 \item{y, coords}{A \link{coords_t} with its \code{epsg} attribute, such as \code{db$coords_t}. A plain
 data.table of coordinates goes to terra's own method; convert it with \code{\link[=as_coords_t]{as_coords_t()}}.
 Selecting rows with \code{[} keeps both class and attribute; selecting columns keeps the class
 but drops the attribute.}
 
-\item{...}{Not used.}
+\item{...}{For \code{rast()} on \link{lulc_data_t}, \link{pred_data_t} and \link{trans_pot_t}, passed on to
+the method for any table; otherwise not used.}
 
 \item{na_omit}{Logical, whether to omit rows with \code{NA} values from the output.}
+
+\item{value_col}{Character scalar, the column holding the values. By default, the one
+column of \code{x} that is neither \code{id_coord} nor in \code{layer_cols}.}
+
+\item{layer_cols}{Character vector, the columns whose combinations make up the layers. By
+default, the key columns of \code{x} other than \code{id_coord}; \code{character()} makes one layer.}
+
+\item{meta}{The metadata of \code{x}: a \link{lulc_meta_t}, \link{pred_meta_t} or \link{trans_meta_t}. \code{NULL}
+leaves the layers as they are without it.}
 }
 \value{
 \code{extract()}: a data.table, see above. \code{rast()}: a \link[terra:SpatRaster]{terra::SpatRaster}.
@@ -43,19 +57,18 @@ evoland.plus, whose rows refer to coordinate points by \code{id_coord}:
 \link{coords_t} \code{y}, without resampling: from the raster cell, or the geometry, that contains
 each point. It returns a long data.table with \code{id_coord}, \code{layer} (for a raster) or
 \code{attribute} (for a vector), and \code{value}.
-\item \code{rast(x, coords)} lays a table of values per coordinate point out on the grid of \code{coords},
-one layer per combination of the other key columns, named after them
-(\code{id_run_0_id_period_1}) and ordered by them:
+\item \code{rast(x, coords)} lays a table with \code{id_coord} out on the grid of \code{coords}: one layer of
+\code{value_col} per combination of \code{layer_cols}, named after them (\code{id_run_0_id_period_1}) and
+ordered by them. Without layer columns, the single layer is named after \code{value_col}.
+\link{lulc_data_t}, \link{pred_data_t} and \link{trans_pot_t} take their metadata as \code{meta}:
 \itemize{
-\item \link{lulc_data_t}: one layer of \code{id_lulc} per run and period;
-\item \link{pred_data_t}: one layer of \code{value} per run, period and predictor;
-\item \link{trans_pot_t}: one layer of \code{value} per run, posterior period and transition.
+\item \link{lulc_meta_t} sets the land use classes as the categories of every layer;
+\item \link{pred_meta_t} names the layers after the predictors, \verb{pred_<name>}, in place of
+\verb{id_pred_<id>};
+\item \link{trans_meta_t} names the layers after the anterior and posterior classes,
+\verb{id_lulc_anterior_<id>_id_lulc_posterior_<id>}, in place of \verb{id_trans_<id>}.
 }
 }
-
-Other tables keyed by \code{id_coord} become rasters through terra's own method for data.frames:
-join them to the coordinates and keep \code{lon}, \code{lat} and one column per layer, then call
-\code{terra::rast(type = "xyz", crs = ...)}.
 }
 \examples{
 grid <- terra::rast(terra::ext(0, 300, 0, 300), resolution = 100, crs = "EPSG:2056")
@@ -65,5 +78,6 @@ terra::extract(grid, coords)
 
 lulc <- as_lulc_data_t(coords[, .(id_run = 0L, id_coord, id_lulc = 1L, id_period = 1L)])
 terra::rast(lulc, coords = coords)
+terra::rast(lulc, coords = coords, meta = as_lulc_meta_t(list(forest = list())))
 
 }
