@@ -119,8 +119,13 @@ expect_identical(
 
 # ---- list_to_kv_df / kv_df_to_list ----
 expect_identical(
-  namedlist <- list(a = 1L, b = TRUE, c = "x"),
+  namedlist <- list(a = 1L, b = TRUE, c = "x", d = 5e-04),
   evoland.plus:::kv_df_to_list(evoland.plus:::list_to_kv_df(namedlist))
+)
+# numbers are written in full, not in scientific notation
+expect_identical(
+  evoland.plus:::list_to_kv_df(namedlist)[["value"]],
+  c("1", "TRUE", "x", "0.0005")
 )
 
 # ---- create_table_binding: lexical body substitution ----
