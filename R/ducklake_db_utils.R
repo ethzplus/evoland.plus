@@ -226,12 +226,11 @@ list_to_kv_df <- function(x) {
       stringsAsFactors = FALSE
     ))
   }
-  data.frame(
-    key = names(x),
-    # avoid scientific notation ("5e-04")
-    value = vapply(x, as.character, character(1), scientific = FALSE),
-    stringsAsFactors = FALSE
-  )
+  # avoid scientific notation ("5e-04"); as.character() has no argument for that
+  value <- vapply(x, format, character(1), scientific = FALSE, digits = 15, USE.NAMES = FALSE)
+  # format() writes NA as text
+  value[is.na(x)] <- NA
+  data.frame(key = names(x), value = value, stringsAsFactors = FALSE)
 }
 
 #' @describeIn ducklake_db_utils Convert a data.frame with "key" and "value" columns to a
