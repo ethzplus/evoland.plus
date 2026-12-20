@@ -20,8 +20,10 @@ The number of cells of each land use class, and its share of all cells, per run 
 Each run reads \link{lulc_data_t} through its lineage, so it also reports the periods it inherits
 from its ancestors.
 
-Cells are counted, not measured: \link{coords_t} may describe an irregular domain, or a grid in
-a geographic CRS whose cells differ in area. For \link{coords_t} built from a raster in a projected
-CRS, the area is \code{n_cells} times the square of the \code{resolution} attribute of
-\code{db$coords_minimal}. For the names of the classes, join \link{lulc_meta_t} on \code{id_lulc}.
+Currently only returning the count of coordinates, which can only be converted
+to an area if the coordinate points all have the exact same surface
+associated. \link{coords_t} may describe an irregular domain, or a grid in a
+geographic CRS whose cells differ in area. For \link{coords_t} built from a raster
+in a projected CRS, the area is \code{n_cells} times the square of the \code{resolution}
+attribute of \code{db$coords_minimal}.
 }

@@ -64,10 +64,12 @@ print.lulc_data_t <- function(x, nrow = 10, ...) {
 #' Each run reads [lulc_data_t] through its lineage, so it also reports the periods it inherits
 #' from its ancestors.
 #'
-#' Cells are counted, not measured: [coords_t] may describe an irregular domain, or a grid in
-#' a geographic CRS whose cells differ in area. For [coords_t] built from a raster in a projected
-#' CRS, the area is `n_cells` times the square of the `resolution` attribute of
-#' `db$coords_minimal`. For the names of the classes, join [lulc_meta_t] on `id_lulc`.
+#' Currently only returning the count of coordinates, which can only be converted
+#' to an area if the coordinate points all have the exact same surface
+#' associated. [coords_t] may describe an irregular domain, or a grid in a
+#' geographic CRS whose cells differ in area. For [coords_t] built from a raster
+#' in a projected CRS, the area is `n_cells` times the square of the `resolution`
+#' attribute of `db$coords_minimal`.
 #'
 #' @param db An [evoland_db] instance
 #' @param id_run Optional integer vector of run IDs; `NULL` (default) reads every run.
