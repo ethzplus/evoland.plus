@@ -228,19 +228,8 @@ list_to_kv_df <- function(x) {
   }
   data.frame(
     key = names(x),
-    # numbers in full: scientific notation ("5e-04") neither sorts nor reads well as text
-    value = vapply(
-      x,
-      \(v) {
-        if (is.numeric(v) && !is.na(v)) {
-          format(v, scientific = FALSE, digits = 15)
-        } else {
-          as.character(v)
-        }
-      },
-      character(1),
-      USE.NAMES = FALSE
-    ),
+    # avoid scientific notation ("5e-04")
+    value = vapply(x, as.character, character(1), scientific = FALSE),
     stringsAsFactors = FALSE
   )
 }
