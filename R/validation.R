@@ -317,9 +317,10 @@ brier_score_v <- function(
 #' @return A [data.table::data.table()] with one row per `ensemble`,
 #'   `id_period_post`, `id_coord`. `n_members` holds the runs of the ensemble
 #'   that hold LULC data of their own for the cell. `share` holds the share of
-#'   those runs that changed the cell, or put it in `id_lulc_posterior`. Cells
-#'   with a share of 0 are left out, since in most land use is persistent. Cells
-#'   missing from the reference run's anterior land use are ignored.
+#'   those runs that changed the cell, or put it in `id_lulc_posterior`; a share
+#'   of 0 means that no run did. A cell has no row where the share cannot be
+#'   computed: it is missing from the reference run's anterior land use, or no
+#'   member holds it.
 #'
 #' @export
 change_frequency_v <- function(

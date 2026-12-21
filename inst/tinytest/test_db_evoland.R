@@ -712,7 +712,7 @@ frequency_oracle <- function(is_counted) {
   ][,
     .(n_members = .N, share = mean(is_counted(id_lulc, anterior[id_coord]))),
     by = .(ensemble, id_period_post, id_coord)
-  ][share > 0]
+  ]
 }
 expect_equal(
   change_frequency_v(db, 1L, 2L, 20L, ensembles = frequency_ensembles),
