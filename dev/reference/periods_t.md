@@ -45,8 +45,8 @@ print(x, nrow = 10, ...)
 
 - end_extrapolated:
 
-  End date for extrapolation time range (YYYY-MM-DD); only full periods
-  *before* this date are taken into account.
+  End date for extrapolation time range (YYYY-MM-DD); periods are added
+  until one covers this date.
 
 - nrow:
 

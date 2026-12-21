@@ -40,7 +40,7 @@ fetched <- download_and_verify(
 )
 ```
 
-    Downloading: file:///tmp/RtmpDGW5F8/predictor-sources/accessibility.tif
+    Downloading: file:///tmp/RtmpXn7EJ6/predictor-sources/accessibility.tif
 
 ``` r
 
@@ -119,7 +119,7 @@ db$pred_sources_v
 
                                                               url
                                                            <char>
-    1: file:///tmp/RtmpDGW5F8/predictor-sources/accessibility.tif
+    1: file:///tmp/RtmpXn7EJ6/predictor-sources/accessibility.tif
                                  md5sum
                                  <char>
     1: d7a4d6358dc7aa3e1c26ecaa6ef8fe86
