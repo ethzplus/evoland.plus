@@ -169,45 +169,53 @@ methods::setMethod(
 
 #' @rdname terra_methods
 #' @export
-methods::setMethod("rast", "lulc_data_t", function(
-  x,
-  coords,
-  meta = NULL,
-  label_col = "pretty_name",
-  ...
-) {
-  out <- methods::callNextMethod(x, coords, ...)
-  if (is.null(meta)) {
-    return(out)
+methods::setMethod(
+  "rast",
+  "lulc_data_t",
+  function(
+    x,
+    coords,
+    meta = NULL,
+    label_col = "pretty_name",
+    ...
+  ) {
+    out <- methods::callNextMethod(x, coords, ...)
+    if (is.null(meta)) {
+      return(out)
+    }
+    classes <- meta[, .(id_lulc, label = data.table::fcoalesce(meta[[label_col]], name))]
+    # terra renames a layer after the label column ("name") when its levels are set, so the
+    # layer names are put back afterwards
+    layer_names <- names(out)
+    levels(out) <- rep(list(classes), terra::nlyr(out))
+    stats::setNames(out, layer_names)
   }
-  classes <- meta[, .(id_lulc, label = data.table::fcoalesce(meta[[label_col]], name))]
-  # terra renames a layer after the label column ("name") when its levels are set, so the
-  # layer names are put back afterwards
-  layer_names <- names(out)
-  levels(out) <- rep(list(classes), terra::nlyr(out))
-  stats::setNames(out, layer_names)
-})
+)
 
 #' @rdname terra_methods
 #' @export
-methods::setMethod("rast", "pred_data_t", function(
-  x,
-  coords,
-  meta = NULL,
-  label_col = "pretty_name",
-  ...
-) {
-  if (is.null(meta)) {
-    return(methods::callNextMethod(x, coords, ...))
-  }
-  methods::callNextMethod(
-    meta[, .(id_pred, pred = data.table::fcoalesce(meta[[label_col]], name))][x, on = "id_pred"],
+methods::setMethod(
+  "rast",
+  "pred_data_t",
+  function(
+    x,
     coords,
-    value_col = "value",
-    layer_cols = c("id_run", "id_period", "pred"),
+    meta = NULL,
+    label_col = "pretty_name",
     ...
-  )
-})
+  ) {
+    if (is.null(meta)) {
+      return(methods::callNextMethod(x, coords, ...))
+    }
+    methods::callNextMethod(
+      meta[, .(id_pred, pred = data.table::fcoalesce(meta[[label_col]], name))][x, on = "id_pred"],
+      coords,
+      value_col = "value",
+      layer_cols = c("id_run", "id_period", "pred"),
+      ...
+    )
+  }
+)
 
 #' @rdname terra_methods
 #' @export
