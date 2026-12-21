@@ -684,6 +684,45 @@ expect_error(
   "runs 27 for period 2 do not cover all 300 scored cells"
 )
 
+# change_frequency_v on the same fixture: per cell, the share of the members holding it that
+# changed it from run 20's anterior class, or that put it in class 3. Run 27 lacks cell 1
+frequency_lulc <- rbind(
+  data.table::data.table(
+    id_run = rep(21:25, each = n_oracle),
+    id_period_post = 2L,
+    id_coord = seq_len(n_oracle),
+    id_lulc = c(simulated)
+  ),
+  data.table::data.table(
+    id_run = 27L,
+    id_period_post = 2L,
+    id_coord = seq_len(n_oracle)[-1L],
+    id_lulc = simulated[-1L, 1L]
+  )
+)
+frequency_ensembles <- list(all = 21:25, gap = c(21L, 27L))
+frequency_oracle <- function(is_counted) {
+  frequency_lulc[
+    data.table::data.table(
+      ensemble = rep(names(frequency_ensembles), lengths(frequency_ensembles)),
+      id_run = unlist(frequency_ensembles)
+    ),
+    on = "id_run",
+    allow.cartesian = TRUE
+  ][,
+    .(n_members = .N, share = mean(is_counted(id_lulc, anterior[id_coord]))),
+    by = .(ensemble, id_period_post, id_coord)
+  ][share > 0]
+}
+expect_equal(
+  change_frequency_v(db, 1L, 2L, 20L, ensembles = frequency_ensembles),
+  frequency_oracle(`!=`)
+)
+expect_equal(
+  change_frequency_v(db, 1L, 2L, 20L, ensembles = frequency_ensembles, id_lulc_posterior = 3L),
+  frequency_oracle(\(id_lulc, anterior) id_lulc == 3L)
+)
+
 # lulc_crosstab_v: observed change within run 10, simulated change of run 11 from the initial map
 # it inherits, and observed against simulated at period 2
 expect_equal(

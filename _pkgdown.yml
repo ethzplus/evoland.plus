@@ -102,6 +102,7 @@ reference:
     contents:
       - figure_of_merit_v
       - brier_score_v
+      - change_frequency_v
       - lulc_crosstab_v
       - validation
       - trans_similarity_v
