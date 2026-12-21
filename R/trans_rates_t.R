@@ -44,11 +44,11 @@ TRANS_RATES_T <- table_spec(
 #' whether and how the extrapolated periods get rates too:
 #'
 #' - `"observed"`: the observed rates only.
-#' - `"trend"`: the observed rates, and per transition a linear regression of the logit of the
-#'   rate on the mid date of the period, extrapolated to the extrapolated periods, which keeps
-#'   each rate between 0 and 1. A rate of 1, a whole class changing, enters the regression as
-#'   `(count + 0.5) / (count + 1)`. The regressions are independent of each other and take no
-#'   scenario; where the outflows of a class sum above 1, they are scaled down to sum to 1.
+#' - `"trend"`: the observed rates, and a trend for the extrapolated periods.
+#'   Per transition, the logit of the rate is regressed on the mid date of the period, which
+#'   keeps the extrapolated rates between 0 and 1.
+#'   If the extrapolated outflows of a class sum above 1, they are scaled down to sum to 1.
+#'   The regressions take no scenario.
 #' - `"demand"`: the observed rates, and the rates a linear program finds to take the
 #'   landscape from its last observed state to class `targets` over the extrapolated
 #'   periods, staying within the envelope of observed rates where the targets allow; see
@@ -226,7 +226,8 @@ validate.trans_rates_t <- function(x, ...) {
   NextMethod()
 
   stopifnot(
-    "rate is not within [0, 1]" = all(x[["rate"]] >= 0 & x[["rate"]] <= 1, na.rm = TRUE)
+    # the tolerance replay_trans_rates() allows, for rates a linear program solved for
+    "rate is not within [0, 1]" = all(x[["rate"]] >= 0 & x[["rate"]] <= 1 + 1e-9, na.rm = TRUE)
   )
 
   return(x)
