@@ -171,7 +171,8 @@ methods::setMethod("rast", "lulc_data_t", function(x, coords, meta = NULL, ...) 
   if (is.null(meta)) {
     return(out)
   }
-  # setting the levels renames every layer after the label column
+  # terra renames a layer after the label column ("name") when its levels are set, so the
+  # layer names are put back afterwards
   layer_names <- names(out)
   levels(out) <- rep(list(meta[, .(id_lulc, name)]), terra::nlyr(out))
   stats::setNames(out, layer_names)
