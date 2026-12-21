@@ -17,6 +17,9 @@ the same land use:
   finite ensembles, and the skill against random allocation of the
   observed quantities;
 
+- [`change_frequency_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/change_frequency_v.md):
+  per cell, the share of an ensemble's runs that changed its land use;
+
 - [`trans_similarity_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_similarity_v.md):
   fuzzy similarity of differences per transition, which tolerates change
   placed near, rather than exactly on, the observed change.
