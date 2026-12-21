@@ -44,9 +44,11 @@ TRANS_RATES_T <- table_spec(
 #' whether and how the extrapolated periods get rates too:
 #'
 #' - `"observed"`: the observed rates only.
-#' - `"trend"`: the observed rates, and per transition a linear regression of the rate on the
-#'   mid date of the period, extrapolated to the extrapolated periods. Negative predictions
-#'   are set to 0. The regressions are independent of each other and take no scenario.
+#' - `"trend"`: the observed rates, and per transition a linear regression of the logit of the
+#'   rate on the mid date of the period, extrapolated to the extrapolated periods, which keeps
+#'   each rate between 0 and 1. A rate of 1, a whole class changing, enters the regression as
+#'   `(count + 0.5) / (count + 1)`. The regressions are independent of each other and take no
+#'   scenario; where the outflows of a class sum above 1, they are scaled down to sum to 1.
 #' - `"demand"`: the observed rates, and the rates a linear program finds to take the
 #'   landscape from its last observed state to class `targets` over the extrapolated
 #'   periods, staying within the envelope of observed rates where the targets allow; see
@@ -100,7 +102,8 @@ derive_trans_rates_t <- function(
   switch(
     method,
     observed = observed,
-    trend = rbind(observed, extrapolate_trans_rates(observed, periods)) |> as_trans_rates_t(),
+    trend = rbind(observed, extrapolate_trans_rates(observed, periods, db$trans_meta_t)) |>
+      as_trans_rates_t(),
     demand = {
       solver <- trans_rate_program(db, id_run, periods, observed, ...)
       solver$solve()
@@ -161,9 +164,10 @@ observed_trans_rates <- function(db, id_run) {
   as_trans_rates_t(result)
 }
 
-# The rates of the extrapolated periods of `periods`, from a linear regression of each
-# id_run's and id_trans' `obs_rates` on the mid date of the period; see derive_trans_rates_t()
-extrapolate_trans_rates <- function(obs_rates, periods) {
+# The rates of the extrapolated periods of `periods`, from a linear regression of the logit of
+# each id_run's and id_trans' `obs_rates` on the mid date of the period, with `trans_meta`
+# resolving id_trans to its anterior class; see derive_trans_rates_t()
+extrapolate_trans_rates <- function(obs_rates, periods, trans_meta) {
   stopifnot(
     inherits(obs_rates, "trans_rates_t"),
     inherits(periods, "periods_t"),
@@ -182,7 +186,11 @@ extrapolate_trans_rates <- function(obs_rates, periods) {
     merge(periods, by = "id_period") |>
     split(by = c("id_run", "id_trans")) |>
     lapply(FUN = \(subtable) {
-      mod <- stats::lm(rate ~ mean_date, data = subtable)
+      # a whole class changing has an infinite logit; with `count` cells out of `count`,
+      # (count + 0.5) / (count + 1) is the usual finite stand-in. No observed rate is 0,
+      # because a transition without cells has no row
+      subtable[, rate := data.table::fifelse(rate < 1, rate, (count + 0.5) / (count + 1))]
+      mod <- stats::lm(stats::qlogis(rate) ~ mean_date, data = subtable)
 
       predictions <-
         suppressWarnings(stats::predict(
@@ -193,20 +201,23 @@ extrapolate_trans_rates <- function(obs_rates, periods) {
         unname() |> # drop names
         c() # concatenation drops attrs (e.g. `non-estim` from predict)
 
-      # no negative rates (can only positively describe a->b transition)
-      # there is no evident reason for transferring negative rates to b->a
-      predictions[predictions < 0] <- 0
-
       data.table::data.table(
         # run and trans are constants
         id_run = subtable$id_run[1],
         id_trans = subtable$id_trans[1],
         id_period = extrap_id_periods,
         count = NA_integer_,
-        rate = predictions
+        rate = stats::plogis(predictions)
       )
     }) |>
     data.table::rbindlist() |>
+    # each rate is below 1, but the outflows of a class may not sum above 1 either
+    _[trans_meta, id_lulc_anterior := i.id_lulc_anterior, on = "id_trans"][,
+      rate := rate / max(1, sum(rate)),
+      by = .(id_run, id_period, id_lulc_anterior)
+    ][,
+      id_lulc_anterior := NULL
+    ] |>
     as_trans_rates_t()
 }
 
