@@ -164,21 +164,24 @@ observed_trans_rates <- function(db, id_run) {
 #' Demanded and Realized Transition Rates
 #'
 #' @description
-#' The transition rates a run was given next to the ones its land use realizes, per period and
-#' transition, to compare allocation against its demand. The demanded rates are the rows of
-#' [trans_rates_t] the run reads through its lineage. The realized rates are counted from the
-#' land use of its lineage as [derive_trans_rates_t()] counts the observed rates, but in every
-#' period, including the ones the run allocated.
+#' Compares the transition rates a run was asked to allocate with the rates found in its land
+#' use.
+#' A large difference shows where the allocation did not meet its demand.
+#'
+#' The realized rates are counted like the observed rates in [derive_trans_rates_t()], but for
+#' every period, including the ones the run allocated.
 #'
 #' @param db An [evoland_db] instance
-#' @param id_run Integer; the run whose rates and land use are read, through its lineage.
+#' @param id_run Integer. The run to report on; its rates and land use are read through its
+#'   lineage.
 #'
-#' @return A [data.table::data.table()] with `id_run`, `id_period`, `id_trans`,
-#'   `count_demanded`, `rate_demanded`, `count_realized` and `rate_realized`, one row per
-#'   period and transition that has a demanded or a realized rate. The demanded columns are
-#'   `count` and `rate` of [trans_rates_t], `NA` where it holds no row. The realized ones are 0
-#'   for a transition that did not happen, and `NA` where the land use has no cells of its
-#'   anterior class in the period before, or no land use in the period.
+#' @return A [data.table::data.table()] with one row per period and transition:
+#' - `id_run`, `id_period`, `id_trans`
+#' - `count_demanded`, `rate_demanded`: `count` and `rate` from [trans_rates_t], `NA` if the
+#'   run has no demand for the transition in that period.
+#' - `count_realized`, `rate_realized`: counted from the land use.
+#'   0 if the transition did not happen, `NA` if it cannot be counted because the anterior
+#'   class has no cells or the period has no land use.
 #' @export
 trans_rates_v <- function(db, id_run = 0L) {
   rates <-

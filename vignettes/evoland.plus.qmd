@@ -474,7 +474,7 @@ allocate(
 lulc_area_v(db)
 ```
 
-`trans_rates_v()` sets the transition rates the allocation realized next to the ones it was given, here the extrapolated trend:
+`trans_rates_v()` compares the transition rates the allocation was given, here the extrapolated trend, with the rates it realized:
 
 ```{r}
 #| label: trans-rates-realized

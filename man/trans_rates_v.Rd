@@ -9,20 +9,25 @@ trans_rates_v(db, id_run = 0L)
 \arguments{
 \item{db}{An \link{evoland_db} instance}
 
-\item{id_run}{Integer; the run whose rates and land use are read, through its lineage.}
+\item{id_run}{Integer. The run to report on; its rates and land use are read through its
+lineage.}
 }
 \value{
-A \code{\link[data.table:data.table]{data.table::data.table()}} with \code{id_run}, \code{id_period}, \code{id_trans},
-\code{count_demanded}, \code{rate_demanded}, \code{count_realized} and \code{rate_realized}, one row per
-period and transition that has a demanded or a realized rate. The demanded columns are
-\code{count} and \code{rate} of \link{trans_rates_t}, \code{NA} where it holds no row. The realized ones are 0
-for a transition that did not happen, and \code{NA} where the land use has no cells of its
-anterior class in the period before, or no land use in the period.
+A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per period and transition:
+\itemize{
+\item \code{id_run}, \code{id_period}, \code{id_trans}
+\item \code{count_demanded}, \code{rate_demanded}: \code{count} and \code{rate} from \link{trans_rates_t}, \code{NA} if the
+run has no demand for the transition in that period.
+\item \code{count_realized}, \code{rate_realized}: counted from the land use.
+0 if the transition did not happen, \code{NA} if it cannot be counted because the anterior
+class has no cells or the period has no land use.
+}
 }
 \description{
-The transition rates a run was given next to the ones its land use realizes, per period and
-transition, to compare allocation against its demand. The demanded rates are the rows of
-\link{trans_rates_t} the run reads through its lineage. The realized rates are counted from the
-land use of its lineage as \code{\link[=derive_trans_rates_t]{derive_trans_rates_t()}} counts the observed rates, but in every
-period, including the ones the run allocated.
+Compares the transition rates a run was asked to allocate with the rates found in its land
+use.
+A large difference shows where the allocation did not meet its demand.
+
+The realized rates are counted like the observed rates in \code{\link[=derive_trans_rates_t]{derive_trans_rates_t()}}, but for
+every period, including the ones the run allocated.
 }
