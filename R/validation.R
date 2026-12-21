@@ -10,6 +10,8 @@
 #' - [brier_score_v()]: ensembles of simulated land use scored as probabilistic forecasts of
 #'   the observed land use, with the Brier score, its fair variant for finite ensembles, and
 #'   the skill against random allocation of the observed quantities;
+#' - [change_frequency_v()]: per cell, the share of an ensemble's runs that changed its land
+#'   use;
 #' - [trans_similarity_v()]: fuzzy similarity of differences per transition, which tolerates
 #'   change placed near, rather than exactly on, the observed change.
 #'
@@ -248,34 +250,23 @@ brier_score_v <- function(
   changeable_only = TRUE,
   exclude_id_lulc = integer(0)
 ) {
-  if (!is.list(ensembles)) {
-    ensembles <- list(ensembles)
-  }
-  if (is.null(names(ensembles))) {
-    names(ensembles) <- as.character(seq_along(ensembles))
-  }
   stopifnot(
     "id_period_anterior must be a single integer" = is_scalar_integerish(id_period_anterior),
     "id_period_post must be a single integer" = is_scalar_integerish(id_period_post),
     "id_run_reference must be a single integer" = is_scalar_integerish(id_run_reference),
-    "ensembles must be non-empty vectors of integers" = {
-      length(ensembles) >= 1L &&
-        all(vapply(ensembles, function(x) length(x) >= 1L && is_integerish(x), logical(1)))
-    },
-    "ensembles must have unique names" = !anyDuplicated(names(ensembles)),
-    "an ensemble must not list a run twice" = !any(vapply(ensembles, anyDuplicated, integer(1))),
     "by_anterior must be TRUE or FALSE" = is_scalar_logical(by_anterior),
     "changeable_only must be TRUE or FALSE" = is_scalar_logical(changeable_only),
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
+  members <- ensemble_members(ensembles)
   assert_runs_exist(db, id_run_reference)
 
   query <- function(result) {
     db$get_query(
       read_sql("brier_score.sql"),
-      ensemble = rep(names(ensembles), lengths(ensembles)),
-      ensemble_position = rep(seq_along(ensembles), lengths(ensembles)),
-      id_run = unlist(ensembles, use.names = FALSE),
+      ensemble = members[["ensemble"]],
+      ensemble_position = members[["ensemble_position"]],
+      id_run = members[["id_run"]],
       runs_read_expr = db$get_read_expr("runs_t"),
       trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
       trans_viability_read_expr = trans_viability_read_expr(db),
@@ -306,6 +297,93 @@ brier_score_v <- function(
   }
 
   query(if (by_anterior) "per_anterior" else "overall")
+}
+
+#' Change frequency of ensembles of simulated land use
+#'
+#' @description
+#' Summarizes where an ensemble of simulated land use changes. Either shows the
+#' share of its runs that put each cell in a class other than its anterior class
+#' in the reference run. If `id_lulc_posterior` is not `NULL`, returns the share
+#' of runs that put the cell in that class. The reference run's land use is read
+#' through its lineage, the members' only from their own rows of [lulc_data_t],
+#' as in [brier_score_v()].
+#'
+#' @inheritParams brier_score_v
+#' @param id_period_post Integer vector, periods of the simulated LULC data
+#' @param id_lulc_posterior Integer, optional: count the runs that put a cell in this class,
+#'   instead of those that changed it.
+#'
+#' @return A [data.table::data.table()] with one row per `ensemble`,
+#'   `id_period_post`, `id_coord`. `n_members` holds the runs of the ensemble
+#'   that hold LULC data of their own for the cell. `share` holds the share of
+#'   those runs that changed the cell, or put it in `id_lulc_posterior`; a share
+#'   of 0 means that no run did. A cell has no row where the share cannot be
+#'   computed: it is missing from the reference run's anterior land use, or no
+#'   member holds it.
+#'
+#' @export
+change_frequency_v <- function(
+  db,
+  id_period_anterior,
+  id_period_post,
+  id_run_reference,
+  ensembles,
+  id_lulc_posterior = NULL
+) {
+  stopifnot(
+    "id_period_anterior must be a single integer" = is_scalar_integerish(id_period_anterior),
+    "id_period_post must be a non-empty vector of integers" = {
+      length(id_period_post) >= 1L && is_integerish(id_period_post)
+    },
+    "id_run_reference must be a single integer" = is_scalar_integerish(id_run_reference),
+    "id_lulc_posterior must be a single integer or NULL" = {
+      is.null(id_lulc_posterior) || is_scalar_integerish(id_lulc_posterior)
+    }
+  )
+  members <- ensemble_members(ensembles)
+  assert_runs_exist(db, id_run_reference)
+
+  db$get_query(
+    read_sql("change_frequency.sql"),
+    # glue_sql() drops a statement with a NULL value, but writes NA as NULL
+    id_lulc_posterior = id_lulc_posterior %||% NA_integer_,
+    ensemble = members[["ensemble"]],
+    ensemble_position = members[["ensemble_position"]],
+    id_run = members[["id_run"]],
+    runs_read_expr = db$get_read_expr("runs_t"),
+    lulc_data_read_expr = db$get_read_expr("lulc_data_t")
+  )
+}
+
+#' Members of ensembles of runs
+#'
+#' @param ensembles Named list of integer vectors, or an integer vector for a single ensemble,
+#'   see [brier_score_v()]
+#'
+#' @return A data.table with one row per member run: `ensemble` (the name, or the position of
+#'   an unnamed ensemble), `ensemble_position` and `id_run`
+#' @keywords internal
+ensemble_members <- function(ensembles) {
+  if (!is.list(ensembles)) {
+    ensembles <- list(ensembles)
+  }
+  if (is.null(names(ensembles))) {
+    names(ensembles) <- as.character(seq_along(ensembles))
+  }
+  stopifnot(
+    "ensembles must be non-empty vectors of integers" = {
+      length(ensembles) >= 1L &&
+        all(vapply(ensembles, function(x) length(x) >= 1L && is_integerish(x), logical(1)))
+    },
+    "ensembles must have unique names" = !anyDuplicated(names(ensembles)),
+    "an ensemble must not list a run twice" = !any(vapply(ensembles, anyDuplicated, integer(1)))
+  )
+  data.table::data.table(
+    ensemble = rep(names(ensembles), lengths(ensembles)),
+    ensemble_position = rep(seq_along(ensembles), lengths(ensembles)),
+    id_run = unlist(ensembles, use.names = FALSE)
+  )
 }
 
 #' Fuzzy similarity of simulated and observed transitions

@@ -482,7 +482,7 @@ fit_full_models <- function(
          where learner_spec is not null
          qualify row_number() over (
            partition by id_trans
-           order by crossval_score[{select_score}] {sort_direction}, learner_id
+           order by crossval_score[{select_score}]::double {sort_direction}, learner_id
          ) = 1",
         sort_direction = DBI::SQL(if (select_maximize) "desc" else "asc")
       ) |>

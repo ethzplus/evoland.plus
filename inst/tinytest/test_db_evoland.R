@@ -684,6 +684,45 @@ expect_error(
   "runs 27 for period 2 do not cover all 300 scored cells"
 )
 
+# change_frequency_v on the same fixture: per cell, the share of the members holding it that
+# changed it from run 20's anterior class, or that put it in class 3. Run 27 lacks cell 1
+frequency_lulc <- rbind(
+  data.table::data.table(
+    id_run = rep(21:25, each = n_oracle),
+    id_period_post = 2L,
+    id_coord = seq_len(n_oracle),
+    id_lulc = c(simulated)
+  ),
+  data.table::data.table(
+    id_run = 27L,
+    id_period_post = 2L,
+    id_coord = seq_len(n_oracle)[-1L],
+    id_lulc = simulated[-1L, 1L]
+  )
+)
+frequency_ensembles <- list(all = 21:25, gap = c(21L, 27L))
+frequency_oracle <- function(is_counted) {
+  frequency_lulc[
+    data.table::data.table(
+      ensemble = rep(names(frequency_ensembles), lengths(frequency_ensembles)),
+      id_run = unlist(frequency_ensembles)
+    ),
+    on = "id_run",
+    allow.cartesian = TRUE
+  ][,
+    .(n_members = .N, share = mean(is_counted(id_lulc, anterior[id_coord]))),
+    by = .(ensemble, id_period_post, id_coord)
+  ]
+}
+expect_equal(
+  change_frequency_v(db, 1L, 2L, 20L, ensembles = frequency_ensembles),
+  frequency_oracle(`!=`)
+)
+expect_equal(
+  change_frequency_v(db, 1L, 2L, 20L, ensembles = frequency_ensembles, id_lulc_posterior = 3L),
+  frequency_oracle(\(id_lulc, anterior) id_lulc == 3L)
+)
+
 # lulc_crosstab_v: observed change within run 10, simulated change of run 11 from the initial map
 # it inherits, and observed against simulated at period 2
 expect_equal(
@@ -710,6 +749,24 @@ expect_equal(
     n_cells = c(1L, 1L, 1L, 1L, 2L)
   )
 )
+
+# lulc_area_v: run 11 inherits period 1 from run 10, and both inherit the other periods of run 0
+expect_equal(
+  lulc_area_v(db, 10:11)[id_period %in% 1:2],
+  data.table::rowwiseDT(
+    id_run=, id_period=, id_lulc=, n_cells=, share=,
+        10L,         1L,       1L,       4L,  2 / 3,
+        10L,         1L,       2L,       2L,  1 / 3,
+        10L,         2L,       1L,       3L,  1 / 2,
+        10L,         2L,       2L,       3L,  1 / 2,
+        11L,         1L,       1L,       4L,  2 / 3,
+        11L,         1L,       2L,       2L,  1 / 3,
+        11L,         2L,       1L,       2L,  1 / 3,
+        11L,         2L,       2L,       3L,  1 / 2,
+        11L,         2L,       3L,       1L,  1 / 6
+  )
+)
+expect_equal(lulc_area_v(db)[id_run %in% 10:11], lulc_area_v(db, 10:11))
 
 # a child run deselects an inherited predictor by holding the pair with is_selected = FALSE;
 # readers skip it, and the transition's other pairs are still inherited
