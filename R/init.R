@@ -111,6 +111,7 @@ utils::globalVariables(c(
   "n_cells_covered",
   "n_daemons", # set on mirai daemons by map_evoland()
   "n_rows",
+  "name",
   "neighbor_relation",
   "no_found_files",
   "parent_id_run",

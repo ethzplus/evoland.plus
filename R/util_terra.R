@@ -8,25 +8,35 @@
 #'   [coords_t] `y`, without resampling: from the raster cell, or the geometry, that contains
 #'   each point. It returns a long data.table with `id_coord`, `layer` (for a raster) or
 #'   `attribute` (for a vector), and `value`.
-#' - `rast(x, coords)` lays a table of values per coordinate point out on the grid of `coords`,
-#'   one layer per combination of the other key columns, named after them
-#'   (`id_run_0_id_period_1`) and ordered by them:
-#'   - [lulc_data_t]: one layer of `id_lulc` per run and period;
-#'   - [pred_data_t]: one layer of `value` per run, period and predictor;
-#'   - [trans_pot_t]: one layer of `value` per run, posterior period and transition.
+#' - `rast(x, coords)` lays a table with `id_coord` out on the grid of `coords`: one layer of
+#'   `value_col` per combination of `layer_cols`, named after them (`id_run_0_id_period_1`) and
+#'   ordered by them. Without layer columns, the single layer is named after `value_col`.
+#'   [lulc_data_t], [pred_data_t] and [trans_pot_t] take their metadata as `meta`:
+#'   - [lulc_meta_t] sets the land use classes as the categories of every layer;
+#'   - [pred_meta_t] names the layers after the predictors, `pred_<label>`, in place of
+#'     `id_pred_<id>`;
+#'   - [trans_meta_t] names the layers after the anterior and posterior classes,
+#'     `id_lulc_anterior_<id>_id_lulc_posterior_<id>`, in place of `id_trans_<id>`.
 #'
-#' Other tables keyed by `id_coord` become rasters through terra's own method for data.frames:
-#' join them to the coordinates and keep `lon`, `lat` and one column per layer, then call
-#' `terra::rast(type = "xyz", crs = ...)`.
-#'
-#' @param x A [terra::SpatRaster] or [terra::SpatVector] to extract from; for `rast()`, an
-#'   [lulc_data_t], [pred_data_t] or [trans_pot_t].
+#' @param x A [terra::SpatRaster] or [terra::SpatVector] to extract from; for `rast()`, a
+#'   table with `id_coord` and the class `ducklake_db_t`, such as [lulc_data_t], or any
+#'   data.table passed through [as_ducklake_db_t()].
 #' @param y,coords A [coords_t] with its `epsg` attribute, such as `db$coords_t`. A plain
 #'   data.table of coordinates goes to terra's own method; convert it with [as_coords_t()].
 #'   Selecting rows with `[` keeps both class and attribute; selecting columns keeps the class
 #'   but drops the attribute.
+#' @param value_col Character scalar, the column holding the values. By default, the one
+#'   column of `x` that is neither `id_coord` nor in `layer_cols`.
+#' @param layer_cols Character vector, the columns whose combinations make up the layers. By
+#'   default, the key columns of `x` other than `id_coord`; `character()` makes one layer.
+#' @param meta The metadata of `x`: a [lulc_meta_t], [pred_meta_t] or [trans_meta_t]. `NULL`
+#'   leaves the layers as they are without it.
+#' @param label_col Character scalar, the column of a [lulc_meta_t] or [pred_meta_t] that
+#'   labels the classes or predictors: `"pretty_name"` (default) or `"name"`. Where it is
+#'   `NA`, `name` is used.
 #' @param na_omit Logical, whether to omit rows with `NA` values from the output.
-#' @param ... Not used.
+#' @param ... For `rast()` on [lulc_data_t], [pred_data_t] and [trans_pot_t], passed on to
+#'   the method for any table; otherwise not used.
 #'
 #' @return `extract()`: a data.table, see above. `rast()`: a [terra::SpatRaster].
 #'
@@ -38,6 +48,7 @@
 #'
 #' lulc <- as_lulc_data_t(coords[, .(id_run = 0L, id_coord, id_lulc = 1L, id_period = 1L)])
 #' terra::rast(lulc, coords = coords)
+#' terra::rast(lulc, coords = coords, meta = as_lulc_meta_t(list(forest = list())))
 #'
 #' @name terra_methods
 #' @include ducklake_db_utils.R coords_t.R lulc_data_t.R pred_data_t.R trans_pot_t.R
@@ -122,39 +133,104 @@ methods::setMethod("extract", c("SpatVector", "coords_t"), function(x, y, ..., n
 
 #' @rdname terra_methods
 #' @export
-methods::setMethod("rast", "lulc_data_t", function(x, coords, ...) {
-  rast_by_layer(x, coords, c("id_run", "id_period"), "id_lulc")
-})
+methods::setMethod(
+  "rast",
+  "ducklake_db_t",
+  function(x, coords, value_col = NULL, layer_cols = NULL, ...) {
+    if (is.null(layer_cols)) {
+      layer_cols <- setdiff(attr(x, "key_cols"), "id_coord")
+    }
+    if (is.null(value_col)) {
+      value_col <- setdiff(names(x), c("id_coord", layer_cols))
+    }
+    stopifnot(
+      "coords must have an epsg attribute" = !is.null(attr(coords, "epsg")),
+      "value_col must name one column of x" = is_scalar_character(value_col),
+      # several rows of one layer would overwrite each other's cell without an error
+      "x must have one row per id_coord and layer" = {
+        anyDuplicated(x, by = c(layer_cols, "id_coord")) == 0L
+      }
+    )
+    # every layer covers the grid of all coordinate points, whatever its values
+    grid <- coords_grid(coords)
+    if (!length(layer_cols)) {
+      return(grid_to_rast(grid, x, value_col))
+    }
+    layers <- split(x, by = layer_cols, sorted = TRUE)
+    lapply(layers, \(layer) grid_to_rast(grid, layer, value_col)) |>
+      terra::rast() |>
+      stats::setNames(vapply(
+        layers,
+        \(layer) paste0(layer_cols, "_", layer[1L, layer_cols, with = FALSE], collapse = "_"),
+        character(1)
+      ))
+  }
+)
 
 #' @rdname terra_methods
 #' @export
-methods::setMethod("rast", "pred_data_t", function(x, coords, ...) {
-  rast_by_layer(x, coords, c("id_run", "id_period", "id_pred"), "value")
-})
+methods::setMethod(
+  "rast",
+  "lulc_data_t",
+  function(
+    x,
+    coords,
+    meta = NULL,
+    label_col = "pretty_name",
+    ...
+  ) {
+    out <- methods::callNextMethod(x, coords, ...)
+    if (is.null(meta)) {
+      return(out)
+    }
+    classes <- meta[, .(id_lulc, label = data.table::fcoalesce(meta[[label_col]], name))]
+    # terra renames a layer after the label column ("name") when its levels are set, so the
+    # layer names are put back afterwards
+    layer_names <- names(out)
+    levels(out) <- rep(list(classes), terra::nlyr(out))
+    stats::setNames(out, layer_names)
+  }
+)
 
 #' @rdname terra_methods
 #' @export
-methods::setMethod("rast", "trans_pot_t", function(x, coords, ...) {
-  rast_by_layer(x, coords, c("id_run", "id_period_post", "id_trans"), "value")
-})
+methods::setMethod(
+  "rast",
+  "pred_data_t",
+  function(
+    x,
+    coords,
+    meta = NULL,
+    label_col = "pretty_name",
+    ...
+  ) {
+    if (is.null(meta)) {
+      return(methods::callNextMethod(x, coords, ...))
+    }
+    methods::callNextMethod(
+      meta[, .(id_pred, pred = data.table::fcoalesce(meta[[label_col]], name))][x, on = "id_pred"],
+      coords,
+      value_col = "value",
+      layer_cols = c("id_run", "id_period", "pred"),
+      ...
+    )
+  }
+)
 
-# one layer of value_col per combination of layer_cols, on the grid of all coordinate points,
-# so that every layer covers it whatever its values
-rast_by_layer <- function(x, coords, layer_cols, value_col) {
-  stopifnot("coords must have an epsg attribute" = !is.null(attr(coords, "epsg")))
-  grid <- coords_grid(coords)
-  layers <-
-    data.table::copy(x) |>
-    data.table::setorderv(layer_cols) |>
-    split(by = layer_cols)
-  lapply(layers, \(layer) grid_to_rast(grid, layer, value_col)) |>
-    terra::rast() |>
-    stats::setNames(vapply(
-      layers,
-      \(layer) paste0(layer_cols, "_", layer[1L, layer_cols, with = FALSE], collapse = "_"),
-      character(1)
-    ))
-}
+#' @rdname terra_methods
+#' @export
+methods::setMethod("rast", "trans_pot_t", function(x, coords, meta = NULL, ...) {
+  if (is.null(meta)) {
+    return(methods::callNextMethod(x, coords, ...))
+  }
+  methods::callNextMethod(
+    meta[, .(id_trans, id_lulc_anterior, id_lulc_posterior)][x, on = "id_trans"],
+    coords,
+    value_col = "value",
+    layer_cols = c("id_run", "id_lulc_anterior", "id_lulc_posterior", "id_period_post"),
+    ...
+  )
+})
 
 #' Raster grid of a coordinate table
 #'

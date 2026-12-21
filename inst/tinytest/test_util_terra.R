@@ -179,8 +179,20 @@ expect_equal(
   c(100L, 10L)
 )
 expect_equal(class(terra::rast(lulc[id_period == 2L], coords = coords_t))[1], "SpatRaster")
+# land use metadata sets the classes as categories, labelled with pretty_name, keeping the
+# layer names
+lulc_meta <- as_lulc_meta_t(list(forest = list(pretty_name = "Forest"), urban = list()))
+lulc_rast <- terra::rast(lulc, coords = coords_t, meta = lulc_meta)
+expect_equal(
+  list(names(lulc_rast), terra::cats(lulc_rast)),
+  list(
+    c("id_run_0_id_period_2", "id_run_0_id_period_10"),
+    rep(list(data.frame(id_lulc = 1:2, label = c("Forest", "urban"))), 2L)
+  )
+)
 
-# predictor data and transition potentials get one layer per predictor or transition
+# predictor data and transition potentials get one layer per predictor or transition, named
+# after them through their metadata
 preds <- as_pred_data_t(
   data.table::CJ(id_run = 0L, id_period = 0L, id_pred = 2:1, id_coord = 1:3)[,
     value := id_pred * 10 + id_coord
@@ -195,10 +207,47 @@ expect_equal(
   terra::extract(pred_rast, coords_t[id_coord <= 3L])[["value"]],
   c(11, 12, 13, 21, 22, 23)
 )
+pred_meta <- as_pred_meta_t(list(
+  slope = list(data_type = "float", pretty_name = "Slope"),
+  elevation = list(data_type = "float")
+))
+expect_equal(
+  names(terra::rast(preds, coords = coords_t, meta = pred_meta, label_col = "name")),
+  c("id_run_0_id_period_0_pred_elevation", "id_run_0_id_period_0_pred_slope")
+)
 pots <- as_trans_pot_t(
   list(id_run = 0L, id_trans = 1L, id_period_post = 4L, id_coord = 1L, value = 0.5)
 )
-expect_equal(names(terra::rast(pots, coords = coords_t)), "id_run_0_id_period_post_4_id_trans_1")
+expect_equal(names(terra::rast(pots, coords = coords_t)), "id_run_0_id_trans_1_id_period_post_4")
+trans_meta <- as_trans_meta_t(list(
+  id_trans = 1L,
+  id_lulc_anterior = 1L,
+  id_lulc_posterior = 2L,
+  cardinality = 1L,
+  frequency_rel = 1,
+  frequency_abs = 1
+))
+expect_equal(
+  names(terra::rast(pots, coords = coords_t, meta = trans_meta)),
+  "id_run_0_id_lulc_anterior_1_id_lulc_posterior_2_id_period_post_4"
+)
+
+# any table with id_coord: one layer per combination of layer_cols, or a single layer named
+# after its one value column
+shares <- as_ducklake_db_t(data.table::CJ(id_coord = 1:2, class = c("b", "a"))[, share := 0.5])
+expect_equal(
+  names(terra::rast(shares, coords = coords_t, layer_cols = "class")),
+  c("class_a", "class_b")
+)
+expect_equal(
+  names(terra::rast(shares[class == "a", .(id_coord, share)], coords = coords_t)),
+  "share"
+)
+expect_error(terra::rast(shares, coords = coords_t), "value_col must name one column")
+expect_error(
+  terra::rast(shares, coords = coords_t, value_col = "share", layer_cols = character()),
+  "one row per id_coord and layer"
+)
 
 # Test coords_grid and friends ####
 # a 3 x 3 grid; terra numbers cells from the top left, so id_coord 1 (bottom left) is cell 7
