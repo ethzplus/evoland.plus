@@ -116,6 +116,15 @@ expect_identical(
   )[[1]][[1]],
   data.frame(key = c("a", "b"), value = c("1", "x"))
 )
+# a single row with a single key keeps its name
+expect_identical(
+  evoland.plus:::convert_list_cols(
+    data.table::data.table(map_col = list(data.frame(key = "a", value = "1"))),
+    cols = "map_col",
+    fn = evoland.plus:::kv_df_to_list
+  )[["map_col"]],
+  list(list(a = 1L))
+)
 
 # ---- list_to_kv_df / kv_df_to_list ----
 expect_identical(

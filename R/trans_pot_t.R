@@ -151,7 +151,7 @@ predict_trans_pot <- function(
       from {db$get_read_expr("trans_models_t", id_run = id_run)}
       where id_trans = {id_trans}
         and learner_full is not null
-      order by crossval_score[{select_score}]::double {sort_direction}
+      order by crossval_score[{select_score}]::double {sort_direction}, learner_id
       limit 1
       ]",
       sort_direction = DBI::SQL(if (select_maximize) "desc" else "asc"),
