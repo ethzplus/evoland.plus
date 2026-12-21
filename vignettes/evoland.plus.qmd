@@ -420,6 +420,15 @@ db$trans_models_t <- fit_full_models(
 )
 ```
 
+`crossval_scores_v()` lists the scores that the selection was based on, one row per transition, learner and measure:
+
+```{r}
+#| label: crossval-scores
+crossval_scores_v(db)
+```
+
+The featureless learner ignores the predictors and so always scores an AUC of 0.5: it is the baseline that a useful rpart model has to beat.
+
 ## Transition Rates and Allocation Parameters
 
 As a constrained pattern-based model, we need to provide transition rates to the DinamicaEGO allocator.
@@ -459,6 +468,13 @@ allocate(
 )
 ```
 
+`lulc_area_v()` counts the cells of each class per period, observed and simulated, and their share of all cells:
+
+```{r}
+#| label: lulc-area
+lulc_area_v(db)
+```
+
 ## Visualization
 
 Finally, we lay the simulated land use out as a `SpatRaster` to visualize it.
@@ -470,11 +486,7 @@ labels <- db$periods_t[
   paste0(year(start_date), " to ", year(end_date))
 ]
 plot_maps <-
-  rast(db$lulc_data_t, coords = db$coords_t) |>
-  categories(
-    layer = 0, # set for all layers
-    value = db$lulc_meta_t[order(id_lulc), .(id = id_lulc, name = pretty_name)]
-  ) |>
+  rast(db$lulc_data_t, coords = db$coords_t, meta = db$lulc_meta_t) |>
   setNames(labels)
 
 plot(plot_maps)
