@@ -1,7 +1,7 @@
 /*
 Change frequency of ensembles of simulated land use: per ensemble, posterior period and cell, the
 share of the member runs that put the cell in a class other than its anterior class in the
-reference run, or, given id_lulc_posterior, in that class. Cells with a share of 0 are left out.
+reference run, or, given id_lulc_posterior, in that class. A cell that no member holds has no row.
 
 The reference run reads its anterior land use through its lineage. Members are read from their own
 rows of lulc_data_t, not through their lineage, as in brier_score.sql; n_members counts the
@@ -109,8 +109,6 @@ select
   n_counted / n_members as share
 from
   counts
-where
-  n_counted > 0
 order by
   ensemble_position,
   id_period_post,
