@@ -164,7 +164,7 @@ observed_trans_rates <- function(db, id_run) {
 #' Demanded and Realized Transition Rates
 #'
 #' @description
-#' Compares the transition rates a run was asked to allocate with the rates found in its land
+#' Compares the transition rates each run was asked to allocate with the rates found in its land
 #' use.
 #' A large difference shows where the allocation did not meet its demand.
 #'
@@ -172,10 +172,10 @@ observed_trans_rates <- function(db, id_run) {
 #' every period, including the ones the run allocated.
 #'
 #' @param db An [evoland_db] instance
-#' @param id_run Integer. The run to report on; its rates and land use are read through its
-#'   lineage.
+#' @param id_run Optional integer vector of run IDs; `NULL` (default) reads every run.
+#'   The rates and land use of each run are read through its lineage.
 #'
-#' @return A [data.table::data.table()] with one row per period and transition:
+#' @return A [data.table::data.table()] with one row per run, period and transition:
 #' - `id_run`, `id_period`, `id_trans`
 #' - `count_demanded`, `rate_demanded`: `count` and `rate` from [trans_rates_t], `NA` if the
 #'   run has no demand for the transition in that period.
@@ -183,39 +183,17 @@ observed_trans_rates <- function(db, id_run) {
 #'   0 if the transition did not happen, `NA` if it cannot be counted because the anterior
 #'   class has no cells or the period has no land use.
 #' @export
-trans_rates_v <- function(db, id_run = 0L) {
-  rates <-
-    db$get_query(
-      "select {id_run}::integer as id_run, id_period, id_trans, count, rate
-      from {db$get_read_expr('trans_rates_t', id_run = id_run)}"
-    ) |>
-    merge(
-      observed_trans_rates(db, id_run),
-      by = c("id_run", "id_period", "id_trans"),
-      all = TRUE,
-      suffixes = c("_demanded", "_realized")
-    )
-
-  # a transition that did not happen realized no cells, where its anterior class had any
-  countable <-
-    lulc_area_v(db, id_run)[
-      (id_period + 1L) %in% id_period,
-      .(id_period = id_period + 1L, id_lulc_anterior = id_lulc)
-    ][
-      db$trans_meta_t,
-      .(id_period, id_trans),
-      on = "id_lulc_anterior",
-      nomatch = NULL,
-      allow.cartesian = TRUE
-    ]
-  rates[
-    countable,
-    `:=`(
-      count_realized = data.table::fcoalesce(count_realized, 0L),
-      rate_realized = data.table::fcoalesce(rate_realized, 0)
-    ),
-    on = c("id_period", "id_trans")
-  ][]
+trans_rates_v <- function(db, id_run = NULL) {
+  stopifnot("id_run must be NULL or integers" = is.null(id_run) || is_integerish(id_run))
+  assert_runs_exist(db, id_run)
+  db$get_query(
+    read_sql("trans_rates.sql"),
+    runs_read_expr = db$get_read_expr("runs_t"),
+    trans_rates_read_expr = db$get_read_expr("trans_rates_t"),
+    lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
+    trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
+    all_runs = is.null(id_run)
+  )
 }
 
 # The rates of the extrapolated periods of `periods`, from a linear regression of each

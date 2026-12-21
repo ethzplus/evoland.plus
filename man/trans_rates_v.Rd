@@ -4,16 +4,16 @@
 \alias{trans_rates_v}
 \title{Demanded and Realized Transition Rates}
 \usage{
-trans_rates_v(db, id_run = 0L)
+trans_rates_v(db, id_run = NULL)
 }
 \arguments{
 \item{db}{An \link{evoland_db} instance}
 
-\item{id_run}{Integer. The run to report on; its rates and land use are read through its
-lineage.}
+\item{id_run}{Optional integer vector of run IDs; \code{NULL} (default) reads every run.
+The rates and land use of each run are read through its lineage.}
 }
 \value{
-A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per period and transition:
+A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per run, period and transition:
 \itemize{
 \item \code{id_run}, \code{id_period}, \code{id_trans}
 \item \code{count_demanded}, \code{rate_demanded}: \code{count} and \code{rate} from \link{trans_rates_t}, \code{NA} if the
@@ -24,7 +24,7 @@ class has no cells or the period has no land use.
 }
 }
 \description{
-Compares the transition rates a run was asked to allocate with the rates found in its land
+Compares the transition rates each run was asked to allocate with the rates found in its land
 use.
 A large difference shows where the allocation did not meet its demand.
 
