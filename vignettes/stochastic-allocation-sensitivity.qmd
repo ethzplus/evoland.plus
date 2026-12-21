@@ -321,39 +321,21 @@ A convenient first summary is binary: for each cell we ask whether its simulated
 
 ```{r}
 #| label: summarize-change-frequency
-# id_run = NULL reads the rows of every run as stored, without following any run's lineage
-
-# 2500 locations x 1 observation = 2500 rows
-observed_last <- db$fetch("lulc_data_t", id_run = NULL, where = "id_run = 0 and id_period = 3")[,
-  .(id_coord, id_lulc_observed = id_lulc)
-]
-
-# 2500 locations * 30 runs = 75000 rows
-simulated_extrap <- db$fetch("lulc_data_t", id_run = NULL, where = "id_run > 0 and id_period = 4")[,
-  .(id_run, id_coord, id_lulc_simulated = id_lulc)
-]
-
-change_maps <-
-  simulated_extrap[
-    observed_last,
-    on = .(id_coord)
-  ][,
-    .(
-      n_changed = sum(id_lulc_simulated != id_lulc_observed) |> as.double(),
-      p_changed = mean(id_lulc_simulated != id_lulc_observed),
-      observed = id_lulc_observed[1] |> as.double(),
-      mode_simulated = id_lulc_simulated |> tabulate() |> which.max() |> as.double()
-    ),
-    by = .(id_coord)
-  ][
-    db$coords_t,
-    on = .(id_coord),
-    .(lon, lat, n_changed, p_changed, observed, mode_simulated)
-  ] |>
-  terra::rast(type = "xyz", crs = "EPSG:3857")
+change_frequency <-
+  change_frequency_v(
+    db,
+    id_period_anterior = 3,
+    id_period_post = 4,
+    id_run_reference = 0,
+    ensembles = run_ids
+  ) |>
+  as_ducklake_db_t() |>
+  terra::rast(coords = db$coords_t, value_col = "share")
 ```
 
-The chunk above joins these four per-cell summaries to the coordinates and rasterizes them with terra's `rast(type = "xyz")`, producing one map layer per statistic. Below we plot the change-frequency layer as a heatmap.
+`change_frequency_v()` compares each run's land use in period 4 to the land use of the base run in period 3.
+It returns the share of runs in which a cell changes, which we lay out on the grid of the coordinates as a raster with one layer.
+Below we plot it as a heatmap.
 
 ## Heatmap of stochastic change consistency
 
@@ -362,7 +344,7 @@ The chunk above joins these four per-cell summaries to the coordinates and raste
 #| fig-width: 4
 #| fig-height: 4
 plot(
-  change_maps$p_changed,
+  change_frequency,
   main = "Share of runs in which a cell changes class"
 )
 ```
@@ -409,22 +391,23 @@ Even with identical calibration, transition rates, and allocation parameters, lo
 
 ## Optional: class-specific consistency maps
 
-The previous heatmap asked only whether a cell changes at all. You can build more targeted summaries in the same way. For example, the next chunk computes the frequency with which a cell becomes `urban`.
+The previous heatmap asked only whether a cell changes at all.
+You can build more targeted summaries in the same way.
+For example, with `id_lulc_posterior`, the next chunk computes the frequency with which a cell becomes `urban`.
 
 ```{r}
 #| label: urban-frequency
 urban_frequency <-
-  simulated_extrap[,
-    .(
-      p_urban = mean(id_lulc_simulated == 3L) # urban id
-    ),
-    by = .(id_coord)
-  ][
-    db$coords_t,
-    on = .(id_coord),
-    .(lon, lat, p_urban)
-  ] |>
-  terra::rast(type = "xyz", crs = "EPSG:3857")
+  change_frequency_v(
+    db,
+    id_period_anterior = 3,
+    id_period_post = 4,
+    id_run_reference = 0,
+    ensembles = run_ids,
+    id_lulc_posterior = 3 # urban
+  ) |>
+  as_ducklake_db_t() |>
+  terra::rast(coords = db$coords_t, value_col = "share")
 
 plot(
   urban_frequency,
