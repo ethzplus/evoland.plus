@@ -226,7 +226,7 @@ validate.trans_rates_t <- function(x, ...) {
   NextMethod()
 
   stopifnot(
-    "rate is negative" = all(x[["rate"]] >= 0, na.rm = TRUE)
+    "rate is not within [0, 1]" = all(x[["rate"]] >= 0 & x[["rate"]] <= 1, na.rm = TRUE)
   )
 
   return(x)
