@@ -29,20 +29,18 @@ or an integer vector for a single ensemble. Unnamed ensembles are numbered.}
 instead of those that changed it.}
 }
 \value{
-A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per ensemble, posterior period and cell:
-\code{ensemble}, \code{id_period_post}, \code{id_coord}, \code{n_members} (the runs of the ensemble that hold
-LULC data of their own for the cell) and \code{share} (the share of those that changed the
-cell, or put it in \code{id_lulc_posterior}). Cells with a share of 0 are left out, since in
-most land use data most cells persist; cells missing from the reference run's anterior
-land use are ignored.
+A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per \code{ensemble},
+\code{id_period_post}, \code{id_coord}. \code{n_members} holds the runs of the ensemble
+that hold LULC data of their own for the cell. \code{share} holds the share of
+those runs that changed the cell, or put it in \code{id_lulc_posterior}. Cells
+with a share of 0 are left out, since in most land use is persistent. Cells
+missing from the reference run's anterior land use are ignored.
 }
 \description{
-Summarizes where an ensemble of simulated land use changes: per cell, the share of its runs
-that put the cell in a class other than its anterior class in the reference run. With
-\code{id_lulc_posterior}, the share of its runs that put the cell in that class instead. This is
-the ensemble counterpart of the hits, misses and false alarms of a single run in
-\code{\link[=figure_of_merit_v]{figure_of_merit_v()}}.
-
-The reference run's land use is read through its lineage, the members' from their own rows
-of \link{lulc_data_t}, as in \code{\link[=brier_score_v]{brier_score_v()}}.
+Summarizes where an ensemble of simulated land use changes. Either shows the
+share of its runs that put each cell in a class other than its anterior class
+in the reference run. If \code{id_lulc_posterior} is not \code{NULL}, returns the share
+of runs that put the cell in that class. The reference run's land use is read
+through its lineage, the members' only from their own rows of \link{lulc_data_t},
+as in \code{\link[=brier_score_v]{brier_score_v()}}.
 }

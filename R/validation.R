@@ -302,26 +302,24 @@ brier_score_v <- function(
 #' Change frequency of ensembles of simulated land use
 #'
 #' @description
-#' Summarizes where an ensemble of simulated land use changes: per cell, the share of its runs
-#' that put the cell in a class other than its anterior class in the reference run. With
-#' `id_lulc_posterior`, the share of its runs that put the cell in that class instead. This is
-#' the ensemble counterpart of the hits, misses and false alarms of a single run in
-#' [figure_of_merit_v()].
-#'
-#' The reference run's land use is read through its lineage, the members' from their own rows
-#' of [lulc_data_t], as in [brier_score_v()].
+#' Summarizes where an ensemble of simulated land use changes. Either shows the
+#' share of its runs that put each cell in a class other than its anterior class
+#' in the reference run. If `id_lulc_posterior` is not `NULL`, returns the share
+#' of runs that put the cell in that class. The reference run's land use is read
+#' through its lineage, the members' only from their own rows of [lulc_data_t],
+#' as in [brier_score_v()].
 #'
 #' @inheritParams brier_score_v
 #' @param id_period_post Integer vector, periods of the simulated LULC data
 #' @param id_lulc_posterior Integer, optional: count the runs that put a cell in this class,
 #'   instead of those that changed it.
 #'
-#' @return A [data.table::data.table()] with one row per ensemble, posterior period and cell:
-#'   `ensemble`, `id_period_post`, `id_coord`, `n_members` (the runs of the ensemble that hold
-#'   LULC data of their own for the cell) and `share` (the share of those that changed the
-#'   cell, or put it in `id_lulc_posterior`). Cells with a share of 0 are left out, since in
-#'   most land use data most cells persist; cells missing from the reference run's anterior
-#'   land use are ignored.
+#' @return A [data.table::data.table()] with one row per `ensemble`,
+#'   `id_period_post`, `id_coord`. `n_members` holds the runs of the ensemble
+#'   that hold LULC data of their own for the cell. `share` holds the share of
+#'   those runs that changed the cell, or put it in `id_lulc_posterior`. Cells
+#'   with a share of 0 are left out, since in most land use is persistent. Cells
+#'   missing from the reference run's anterior land use are ignored.
 #'
 #' @export
 change_frequency_v <- function(
