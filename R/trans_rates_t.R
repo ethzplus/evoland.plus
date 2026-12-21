@@ -161,6 +161,40 @@ observed_trans_rates <- function(db, id_run) {
   as_trans_rates_t(result)
 }
 
+#' Demanded and Realized Transition Rates
+#'
+#' @description
+#' Compares the transition rates a run was asked to allocate with the rates found
+#' in its actually allocated land use. Useful to diagnose where allocators cannot
+#' meet a given demand. The realized rates are counted like the observed rates in
+#' [derive_trans_rates_t()], but for every period, including the ones the run
+#' allocated.
+#'
+#' @param db An [evoland_db] instance
+#' @param id_run Optional integer vector of run IDs; `NULL` (default) reads every run.
+#'   The rates and land use of each run are read through its lineage.
+#'
+#' @return A [data.table::data.table()] with one row per run, period and transition:
+#' - `id_run`, `id_period`, `id_trans`
+#' - `count_demanded`, `rate_demanded`: `count` and `rate` from [trans_rates_t], `NA` if the
+#'   run has no demand for the transition in that period.
+#' - `count_realized`, `rate_realized`: counted from the land use.
+#'   0 if the transition did not happen, `NA` if it cannot be counted because the anterior
+#'   class has no cells or the period has no land use.
+#' @export
+trans_rates_v <- function(db, id_run = NULL) {
+  stopifnot("id_run must be NULL or integers" = is.null(id_run) || is_integerish(id_run))
+  assert_runs_exist(db, id_run)
+  db$get_query(
+    read_sql("trans_rates.sql"),
+    runs_read_expr = db$get_read_expr("runs_t"),
+    trans_rates_read_expr = db$get_read_expr("trans_rates_t"),
+    lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
+    trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
+    all_runs = is.null(id_run)
+  )
+}
+
 # The rates of the extrapolated periods of `periods`, from a linear regression of each
 # id_run's and id_trans' `obs_rates` on the mid date of the period; see derive_trans_rates_t()
 extrapolate_trans_rates <- function(obs_rates, periods) {
