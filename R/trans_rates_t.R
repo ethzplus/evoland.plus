@@ -164,15 +164,14 @@ observed_trans_rates <- function(db, id_run) {
 #' Demanded and Realized Transition Rates
 #'
 #' @description
-#' Compares the transition rates a run was asked to allocate with the rates found in its land
-#' use.
-#' A large difference shows where the allocation did not meet its demand.
-#'
-#' The realized rates are counted like the observed rates in [derive_trans_rates_t()], but for
-#' every period, including the ones the run allocated.
+#' Compares the transition rates a run was asked to allocate with the rates found
+#' in its actually allocated land use. Useful to diagnose where allocators cannot
+#' meet a given demand. The realized rates are counted like the observed rates in
+#' [derive_trans_rates_t()], but for every period, including the ones the run
+#' allocated.
 #'
 #' @param db An [evoland_db] instance
-#' @param id_run Integer. The run to report on; its rates and land use are read through its
+#' @param id_run Scalar integer, the run to report on; its rates and land use are read through its
 #'   lineage.
 #'
 #' @return A [data.table::data.table()] with one row per period and transition:
