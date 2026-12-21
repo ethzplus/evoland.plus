@@ -659,12 +659,47 @@ Predicting transition 4/4 (id_trans=4)
 16:      0         4       4      70 0.0280</code></pre>
 </div>
 </div>
+<p><code><a href="../reference/trans_rates_v.html">trans_rates_v()</a></code> compares the transition rates the allocation was given, here the extrapolated trend, with the rates it realized:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb36"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/trans_rates_v.html">trans_rates_v</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    id_run id_period id_trans count_demanded rate_demanded count_realized
+     &lt;int&gt;     &lt;int&gt;    &lt;int&gt;          &lt;int&gt;         &lt;num&gt;          &lt;int&gt;
+ 1:      0         2        1            143    0.12952899            143
+ 2:      0         2        2             15    0.01358696             15
+ 3:      0         2        3             13    0.01267057             13
+ 4:      0         2        4             27    0.02631579             27
+ 5:      0         3        1            111    0.11574557            111
+ 6:      0         3        2             16    0.01668405             16
+ 7:      0         3        3             22    0.01948627             22
+ 8:      0         3        4             29    0.02568645             29
+ 9:      0         4        1             NA    0.10195838             87
+10:      0         4        2             NA    0.01978198             17
+11:      0         4        3             NA    0.02630384             31
+12:      0         4        4             NA    0.02505693             30
+    rate_realized
+            &lt;num&gt;
+ 1:    0.12952899
+ 2:    0.01358696
+ 3:    0.01267057
+ 4:    0.02631579
+ 5:    0.11574557
+ 6:    0.01668405
+ 7:    0.01948627
+ 8:    0.02568645
+ 9:    0.10187354
+10:    0.01990632
+11:    0.02607233
+12:    0.02523129</code></pre>
+</div>
+</div>
 <section class="level2" data-number="4.1"><h3 data-number="4.1" id="visualization">
 <span class="header-section-number">4.1</span> Visualization<a class="anchor" aria-label="anchor" href="#visualization"></a>
 </h3>
 <p>Finally, we lay the simulated land use out as a <code>SpatRaster</code> to visualize it.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">labels</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="va">periods_t</span><span class="op">[</span></span>
 <span>  <span class="va">id_period</span> <span class="op">!=</span> <span class="fl">0</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/IDateTime.html" class="external-link">year</a></span><span class="op">(</span><span class="va">start_date</span><span class="op">)</span>, <span class="st">" to "</span>, <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/IDateTime.html" class="external-link">year</a></span><span class="op">(</span><span class="va">end_date</span><span class="op">)</span><span class="op">)</span></span>
@@ -683,7 +718,7 @@ Predicting transition 4/4 (id_trans=4)
 </div>
 <p>Due to the extrapolated transition rates, the last step shows a similar difference as exists between the first three periods. We can also show the cumulative difference like so:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">changes</span> <span class="op">&lt;-</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rspatial.github.io/terra/reference/ifelse.html" class="external-link">ifel</a></span><span class="op">(</span><span class="va">plot_maps</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span> <span class="op">!=</span> <span class="va">plot_maps</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span>, <span class="va">plot_maps</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span>, <span class="cn">NA</span><span class="op">)</span>,</span>

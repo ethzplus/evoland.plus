@@ -721,6 +721,44 @@ lulc_area_v(db)
     15:      0         4       3     434 0.1736
     16:      0         4       4      70 0.0280
 
+[`trans_rates_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_v.md)
+compares the transition rates the allocation was given, here the
+extrapolated trend, with the rates it realized:
+
+``` r
+
+trans_rates_v(db)
+```
+
+        id_run id_period id_trans count_demanded rate_demanded count_realized
+         <int>     <int>    <int>          <int>         <num>          <int>
+     1:      0         2        1            143    0.12952899            143
+     2:      0         2        2             15    0.01358696             15
+     3:      0         2        3             13    0.01267057             13
+     4:      0         2        4             27    0.02631579             27
+     5:      0         3        1            111    0.11574557            111
+     6:      0         3        2             16    0.01668405             16
+     7:      0         3        3             22    0.01948627             22
+     8:      0         3        4             29    0.02568645             29
+     9:      0         4        1             NA    0.10195838             87
+    10:      0         4        2             NA    0.01978198             17
+    11:      0         4        3             NA    0.02630384             31
+    12:      0         4        4             NA    0.02505693             30
+        rate_realized
+                <num>
+     1:    0.12952899
+     2:    0.01358696
+     3:    0.01267057
+     4:    0.02631579
+     5:    0.11574557
+     6:    0.01668405
+     7:    0.01948627
+     8:    0.02568645
+     9:    0.10187354
+    10:    0.01990632
+    11:    0.02607233
+    12:    0.02523129
+
 ### 4.1 Visualization
 
 Finally, we lay the simulated land use out as a `SpatRaster` to

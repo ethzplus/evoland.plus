@@ -93,6 +93,8 @@ How much land changes in each period, and where.
   [`print(`*`<trans_rates_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
   [`trans_rate_areas()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
   : Create Transition Rates Table
+- [`trans_rates_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_v.md)
+  : Demanded and Realized Transition Rates
 - [`trans_rate_bounds()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_solver.md)
   [`trans_rate_reachability()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_solver.md)
   : Demand-driven transition rate solver
