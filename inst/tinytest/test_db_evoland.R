@@ -723,6 +723,39 @@ expect_equal(
   frequency_oracle(\(id_lulc, anterior) id_lulc == 3L)
 )
 
+# toc_auc_v on the same fixture: the Mann-Whitney statistic of the change frequency of runs
+# 21-25 against run 20's observed change, tied frequencies at their average rank. Class 3 never
+# changes, so its AUC is undefined
+mann_whitney <- function(p_change, is_changed) {
+  n_changed <- sum(is_changed)
+  n_unchanged <- sum(!is_changed)
+  if (n_changed == 0L || n_unchanged == 0L) {
+    return(NA_real_)
+  }
+  (sum(rank(p_change)[is_changed]) - n_changed * (n_changed + 1) / 2) / (n_changed * n_unchanged)
+}
+auc_oracle <- function(group = NULL) {
+  data.table::data.table(
+    id_lulc_anterior = anterior,
+    p_change = rowMeans(simulated != anterior),
+    is_changed = observed != anterior
+  )[
+    order(id_lulc_anterior)
+  ][,
+    .(n_cells = .N, n_changed = sum(is_changed), auc = mann_whitney(p_change, is_changed)),
+    by = group
+  ][,
+    c(list(ensemble = "1", n_members = m_oracle), .SD)
+  ]
+}
+expect_equal(
+  list(
+    toc_auc_v(db, 1L, 2L, 20L, ensembles = 21:25, changeable_only = FALSE),
+    toc_auc_v(db, 1L, 2L, 20L, ensembles = 21:25, by_anterior = TRUE, changeable_only = FALSE)
+  ),
+  list(auc_oracle(), auc_oracle("id_lulc_anterior"))
+)
+
 # lulc_crosstab_v: observed change within run 10, simulated change of run 11 from the initial map
 # it inherits, and observed against simulated at period 2
 expect_equal(

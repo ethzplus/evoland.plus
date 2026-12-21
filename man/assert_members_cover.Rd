@@ -9,7 +9,7 @@ assert_members_cover(coverage, id_period_post)
 \arguments{
 \item{coverage}{A data.table with one row per member run: \code{id_run}, \code{n_rows} (its rows for
 \code{id_period_post}), \code{n_cells_covered} (the scored cells among them) and \code{n_cells} (the
-scored cells), as the "coverage" result of \code{brier_score.sql}}
+scored cells), as the "coverage" result of \code{brier_score.sql} and \code{toc_auc.sql}}
 
 \item{id_period_post}{Integer, the period of the simulated LULC data}
 }

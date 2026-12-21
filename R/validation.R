@@ -10,6 +10,8 @@
 #' - [brier_score_v()]: ensembles of simulated land use scored as probabilistic forecasts of
 #'   the observed land use, with the Brier score, its fair variant for finite ensembles, and
 #'   the skill against random allocation of the observed quantities;
+#' - [toc_auc_v()]: the same ensembles scored by how well they rank the cells by where the
+#'   observed land use changed, with the AUC of the Total Operating Characteristic;
 #' - [change_frequency_v()]: per cell, the share of an ensemble's runs that changed its land
 #'   use;
 #' - [trans_similarity_v()]: fuzzy similarity of differences per transition, which tolerates
@@ -279,6 +281,87 @@ brier_score_v <- function(
   query(if (by_anterior) "per_anterior" else "overall")
 }
 
+#' AUC of the Total Operating Characteristic of ensembles of simulated land use
+#'
+#' @description
+#' Scores how well ensembles of simulated land use rank the cells by where the observed land use
+#' changed. For each ensemble and each scored cell, the forecast of change is the share of the
+#' runs that put the cell in a class other than its anterior class, as [change_frequency_v()]
+#' reports it.
+#'
+#' The Total Operating Characteristic (TOC, Pontius and Si 2014) plots, as a threshold on that
+#' forecast moves from high to low, the observed change among the cells above the threshold
+#' (hits) against all cells above it (hits and false alarms). Its area, normalized by the area of
+#' the parallelogram that bounds the curve, equals the area under the ROC curve: the probability
+#' that a cell that changed has a higher forecast than one that did not, ties counted half, which
+#' is the Mann-Whitney statistic (Hanley and McNeil 1982). The AUC is 1 for a forecast that ranks
+#' every changed cell above every unchanged one, 0.5 for one no better than random, and below 0.5
+#' for one worse than random.
+#'
+#' The AUC depends only on the order of the forecasts, not on their values: it rewards an
+#' ensemble that places change where it happened, whatever the quantity of change it simulates.
+#' [brier_score_v()] scores both.
+#'
+#' The cells scored, and the requirements on the members' LULC data, are those of
+#' [brier_score_v()]. Cells of a class that cannot change would add unchanged cells that every
+#' ensemble forecasts correctly, and raise the AUC; `changeable_only` leaves them out.
+#'
+#' @inheritParams brier_score_v
+#'
+#' @return A [data.table::data.table()] with one row per ensemble (and anterior class):
+#'   `ensemble`, `n_members`, (`id_lulc_anterior`), `n_cells`, `n_changed` (the scored cells
+#'   whose land use changed in the reference run) and `auc`. The AUC is `NA` where no scored
+#'   cell, or every one, changed.
+#'
+#' @references
+#' Hanley, J. A., & McNeil, B. J. (1982). The meaning and use of the area under a receiver
+#' operating characteristic (ROC) curve. Radiology, 143(1), 29-36.
+#' https://doi.org/10.1148/radiology.143.1.7063747
+#'
+#' Pontius, R. G., & Si, K. (2014). The total operating characteristic to measure diagnostic
+#' ability for multiple thresholds. International Journal of Geographical Information Science,
+#' 28(3), 570-583. https://doi.org/10.1080/13658816.2013.862623
+#'
+#' @export
+toc_auc_v <- function(
+  db,
+  id_period_anterior,
+  id_period_post,
+  id_run_reference,
+  ensembles,
+  by_anterior = FALSE,
+  changeable_only = TRUE,
+  exclude_id_lulc = integer(0)
+) {
+  stopifnot(
+    "id_period_anterior must be a single integer" = is_scalar_integerish(id_period_anterior),
+    "id_period_post must be a single integer" = is_scalar_integerish(id_period_post),
+    "id_run_reference must be a single integer" = is_scalar_integerish(id_run_reference),
+    "by_anterior must be TRUE or FALSE" = is_scalar_logical(by_anterior),
+    "changeable_only must be TRUE or FALSE" = is_scalar_logical(changeable_only),
+    "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
+  )
+  members <- ensemble_members(ensembles)
+  assert_runs_exist(db, id_run_reference)
+
+  query <- function(result) {
+    db$get_query(
+      read_sql("toc_auc.sql"),
+      ensemble = members[["ensemble"]],
+      ensemble_position = members[["ensemble_position"]],
+      id_run = members[["id_run"]],
+      runs_read_expr = db$get_read_expr("runs_t"),
+      trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
+      trans_viability_read_expr = trans_viability_read_expr(db),
+      lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
+      result = result
+    )
+  }
+
+  assert_members_cover(query("coverage"), id_period_post)
+  query(if (by_anterior) "per_anterior" else "overall")
+}
+
 #' Change frequency of ensembles of simulated land use
 #'
 #' @description
@@ -370,7 +453,7 @@ ensemble_members <- function(ensembles) {
 #'
 #' @param coverage A data.table with one row per member run: `id_run`, `n_rows` (its rows for
 #'   `id_period_post`), `n_cells_covered` (the scored cells among them) and `n_cells` (the
-#'   scored cells), as the "coverage" result of `brier_score.sql`
+#'   scored cells), as the "coverage" result of `brier_score.sql` and `toc_auc.sql`
 #' @param id_period_post Integer, the period of the simulated LULC data
 #'
 #' @return `coverage`, invisibly; an error names the runs without LULC data of their own for

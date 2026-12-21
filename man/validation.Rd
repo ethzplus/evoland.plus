@@ -13,6 +13,8 @@ value expected from random allocation for comparison;
 \item \code{\link[=brier_score_v]{brier_score_v()}}: ensembles of simulated land use scored as probabilistic forecasts of
 the observed land use, with the Brier score, its fair variant for finite ensembles, and
 the skill against random allocation of the observed quantities;
+\item \code{\link[=toc_auc_v]{toc_auc_v()}}: the same ensembles scored by how well they rank the cells by where the
+observed land use changed, with the AUC of the Total Operating Characteristic;
 \item \code{\link[=change_frequency_v]{change_frequency_v()}}: per cell, the share of an ensemble's runs that changed its land
 use;
 \item \code{\link[=trans_similarity_v]{trans_similarity_v()}}: fuzzy similarity of differences per transition, which tolerates
