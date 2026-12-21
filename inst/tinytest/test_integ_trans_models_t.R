@@ -600,3 +600,14 @@ expect_equal(
   unique(trans_models_v(db, id_trans = 1L)[, .(id_run, id_run_users)], by = "id_run"),
   data.table::data.table(id_run = c(0L, 2L), id_run_users = list(c(0L, 1L, 3L), 2L))
 )
+
+# scores are stored as text but compared as numbers: "5e-04" sorts above "0.5" as text
+db$trans_models_t <- data.table::copy(child_partial[id_trans == 1L])[,
+  `:=`(learner_id = "rival", crossval_score = list(list(classif.auc = 5e-04)))
+]
+expect_equal(
+  suppressMessages(fit_full_models(db, select_score = "classif.auc", id_trans = 1L, id_run = 2L))[[
+    "crossval_score"
+  ]],
+  child_partial[id_trans == 1L][["crossval_score"]]
+)
