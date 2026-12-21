@@ -369,45 +369,25 @@ Computed allocation parameters for 4 transitions (id_run=0)
 </ul>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># id_run = NULL reads the rows of every run as stored, without following any run's lineage</span></span>
-<span></span>
-<span><span class="co"># 2500 locations x 1 observation = 2500 rows</span></span>
-<span><span class="va">observed_last</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="fu">fetch</span><span class="op">(</span><span class="st">"lulc_data_t"</span>, id_run <span class="op">=</span> <span class="cn">NULL</span>, where <span class="op">=</span> <span class="st">"id_run = 0 and id_period = 3"</span><span class="op">)</span><span class="op">[</span>,</span>
-<span>  <span class="fu">.</span><span class="op">(</span><span class="va">id_coord</span>, id_lulc_observed <span class="op">=</span> <span class="va">id_lulc</span><span class="op">)</span></span>
-<span><span class="op">]</span></span>
-<span></span>
-<span><span class="co"># 2500 locations * 30 runs = 75000 rows</span></span>
-<span><span class="va">simulated_extrap</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="fu">fetch</span><span class="op">(</span><span class="st">"lulc_data_t"</span>, id_run <span class="op">=</span> <span class="cn">NULL</span>, where <span class="op">=</span> <span class="st">"id_run &gt; 0 and id_period = 4"</span><span class="op">)</span><span class="op">[</span>,</span>
-<span>  <span class="fu">.</span><span class="op">(</span><span class="va">id_run</span>, <span class="va">id_coord</span>, id_lulc_simulated <span class="op">=</span> <span class="va">id_lulc</span><span class="op">)</span></span>
-<span><span class="op">]</span></span>
-<span></span>
-<span><span class="va">change_maps</span> <span class="op">&lt;-</span></span>
-<span>  <span class="va">simulated_extrap</span><span class="op">[</span></span>
-<span>    <span class="va">observed_last</span>,</span>
-<span>    on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">id_coord</span><span class="op">)</span></span>
-<span>  <span class="op">]</span><span class="op">[</span>,</span>
-<span>    <span class="fu">.</span><span class="op">(</span></span>
-<span>      n_changed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">id_lulc_simulated</span> <span class="op">!=</span> <span class="va">id_lulc_observed</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/double.html" class="external-link">as.double</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>      p_changed <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/summarize-generics.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">id_lulc_simulated</span> <span class="op">!=</span> <span class="va">id_lulc_observed</span><span class="op">)</span>,</span>
-<span>      observed <span class="op">=</span> <span class="va">id_lulc_observed</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/double.html" class="external-link">as.double</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>      mode_simulated <span class="op">=</span> <span class="va">id_lulc_simulated</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/tabulate.html" class="external-link">tabulate</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/summarize-generics.html" class="external-link">which.max</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/double.html" class="external-link">as.double</a></span><span class="op">(</span><span class="op">)</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    by <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">id_coord</span><span class="op">)</span></span>
-<span>  <span class="op">]</span><span class="op">[</span></span>
-<span>    <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span>,</span>
-<span>    on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">id_coord</span><span class="op">)</span>,</span>
-<span>    <span class="fu">.</span><span class="op">(</span><span class="va">lon</span>, <span class="va">lat</span>, <span class="va">n_changed</span>, <span class="va">p_changed</span>, <span class="va">observed</span>, <span class="va">mode_simulated</span><span class="op">)</span></span>
-<span>  <span class="op">]</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"xyz"</span>, crs <span class="op">=</span> <span class="st">"EPSG:3857"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">change_frequency</span> <span class="op">&lt;-</span></span>
+<span>  <span class="fu"><a href="../reference/change_frequency_v.html">change_frequency_v</a></span><span class="op">(</span></span>
+<span>    <span class="va">db</span>,</span>
+<span>    id_period_anterior <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>    id_period_post <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>    id_run_reference <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>    ensembles <span class="op">=</span> <span class="va">run_ids</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/as_ducklake_db_t.html">as_ducklake_db_t</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span>coords <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span>, value_col <span class="op">=</span> <span class="st">"share"</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>The chunk above joins these four per-cell summaries to the coordinates and rasterizes them with terra’s <code>rast(type = "xyz")</code>, producing one map layer per statistic. Below we plot the change-frequency layer as a heatmap.</p>
+<p><code><a href="../reference/change_frequency_v.html">change_frequency_v()</a></code> compares each run’s land use in period 4 to the land use of the base run in period 3. It returns the share of runs in which a cell changes, which we lay out on the grid of the coordinates as a raster with one layer. Below we plot it as a heatmap.</p>
 </section><section class="level2" data-number="9"><h2 data-number="9" id="heatmap-of-stochastic-change-consistency">
 <span class="header-section-number">9</span> Heatmap of stochastic change consistency<a class="anchor" aria-label="anchor" href="#heatmap-of-stochastic-change-consistency"></a>
 </h2>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span></span>
-<span>  <span class="va">change_maps</span><span class="op">$</span><span class="va">p_changed</span>,</span>
+<span>  <span class="va">change_frequency</span>,</span>
 <span>  main <span class="op">=</span> <span class="st">"Share of runs in which a cell changes class"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
@@ -460,21 +440,20 @@ Computed allocation parameters for 4 transitions (id_run=0)
 </section><section class="level2" data-number="11"><h2 data-number="11" id="optional-class-specific-consistency-maps">
 <span class="header-section-number">11</span> Optional: class-specific consistency maps<a class="anchor" aria-label="anchor" href="#optional-class-specific-consistency-maps"></a>
 </h2>
-<p>The previous heatmap asked only whether a cell changes at all. You can build more targeted summaries in the same way. For example, the next chunk computes the frequency with which a cell becomes <code>urban</code>.</p>
+<p>The previous heatmap asked only whether a cell changes at all. You can build more targeted summaries in the same way. For example, with <code>id_lulc_posterior</code>, the next chunk computes the frequency with which a cell becomes <code>urban</code>.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">urban_frequency</span> <span class="op">&lt;-</span></span>
-<span>  <span class="va">simulated_extrap</span><span class="op">[</span>,</span>
-<span>    <span class="fu">.</span><span class="op">(</span></span>
-<span>      p_urban <span class="op">=</span> <span class="fu"><a href="https://rspatial.github.io/terra/reference/summarize-generics.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">id_lulc_simulated</span> <span class="op">==</span> <span class="fl">3L</span><span class="op">)</span> <span class="co"># urban id</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    by <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">id_coord</span><span class="op">)</span></span>
-<span>  <span class="op">]</span><span class="op">[</span></span>
-<span>    <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span>,</span>
-<span>    on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">id_coord</span><span class="op">)</span>,</span>
-<span>    <span class="fu">.</span><span class="op">(</span><span class="va">lon</span>, <span class="va">lat</span>, <span class="va">p_urban</span><span class="op">)</span></span>
-<span>  <span class="op">]</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"xyz"</span>, crs <span class="op">=</span> <span class="st">"EPSG:3857"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/change_frequency_v.html">change_frequency_v</a></span><span class="op">(</span></span>
+<span>    <span class="va">db</span>,</span>
+<span>    id_period_anterior <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>    id_period_post <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>    id_run_reference <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>    ensembles <span class="op">=</span> <span class="va">run_ids</span>,</span>
+<span>    id_lulc_posterior <span class="op">=</span> <span class="fl">3</span> <span class="co"># urban</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/as_ducklake_db_t.html">as_ducklake_db_t</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span>coords <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span>, value_col <span class="op">=</span> <span class="st">"share"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">urban_frequency</span>,</span>

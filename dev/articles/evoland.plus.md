@@ -572,6 +572,58 @@ Messages
     Fitting partial models for 4 transitions...
     Fitting full models for 4 transitions...
 
+[`crossval_scores_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_v.md)
+lists the scores that the selection was based on, using one row per
+transition, learner and measure. You can also call on
+[`crossval_predictions_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_models_v.md)
+to assess each model’s fit on its crossvalidated predictions, or
+`trans_models_v` for the underlying
+[`mlr3::PredictionClassif`](https://mlr3.mlr-org.com/reference/PredictionClassif.html)
+objects, e.g. suitable for
+[`mlr3viz::autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html).
+
+``` r
+
+crossval_scores_v(db)
+```
+
+        id_run id_trans id_lulc_anterior id_lulc_posterior          learner_id
+         <int>    <int>            <int>             <int>              <char>
+     1:      0        1                1                 2 classif.featureless
+     2:      0        1                1                 2 classif.featureless
+     3:      0        1                1                 2       classif.rpart
+     4:      0        1                1                 2       classif.rpart
+     5:      0        2                1                 3 classif.featureless
+     6:      0        2                1                 3 classif.featureless
+     7:      0        2                1                 3       classif.rpart
+     8:      0        2                1                 3       classif.rpart
+     9:      0        3                2                 1 classif.featureless
+    10:      0        3                2                 1 classif.featureless
+    11:      0        3                2                 1       classif.rpart
+    12:      0        3                2                 1       classif.rpart
+    13:      0        4                2                 3 classif.featureless
+    14:      0        4                2                 3 classif.featureless
+    15:      0        4                2                 3       classif.rpart
+    16:      0        4                2                 3       classif.rpart
+            measure     score
+             <char>     <num>
+     1: classif.acc 0.8772213
+     2: classif.auc 0.5000000
+     3: classif.acc 0.8691438
+     4: classif.auc 0.6597485
+     5: classif.acc 0.9854604
+     6: classif.auc 0.5000000
+     7: classif.acc 0.9838449
+     8: classif.auc 0.9306011
+     9: classif.acc 0.9829985
+    10: classif.auc 0.5000000
+    11: classif.acc 0.9829985
+    12: classif.auc 0.5000000
+    13: classif.acc 0.9737249
+    14: classif.auc 0.5000000
+    15: classif.acc 0.9799073
+    16: classif.auc 0.7912232
+
 ### 3.3 Transition Rates and Allocation Parameters
 
 As a constrained pattern-based model, we need to provide transition
@@ -641,6 +693,34 @@ Messages
       CLUMPY method: uPAM
       Changed 165 of 2500 cells
 
+[`lulc_area_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_area_v.md)
+counts the cells of each class per period, observed and simulated, and
+their share of all cells:
+
+``` r
+
+lulc_area_v(db)
+```
+
+        id_run id_period id_lulc n_cells  share
+         <int>     <int>   <int>   <int>  <num>
+     1:      0         1       1    1104 0.4416
+     2:      0         1       2    1026 0.4104
+     3:      0         1       3     300 0.1200
+     4:      0         1       4      70 0.0280
+     5:      0         2       1     959 0.3836
+     6:      0         2       2    1129 0.4516
+     7:      0         2       3     342 0.1368
+     8:      0         2       4      70 0.0280
+     9:      0         3       1     854 0.3416
+    10:      0         3       2    1189 0.4756
+    11:      0         3       3     387 0.1548
+    12:      0         3       4      70 0.0280
+    13:      0         4       1     781 0.3124
+    14:      0         4       2    1215 0.4860
+    15:      0         4       3     434 0.1736
+    16:      0         4       4      70 0.0280
+
 ### 4.1 Visualization
 
 Finally, we lay the simulated land use out as a `SpatRaster` to
@@ -653,11 +733,7 @@ labels <- db$periods_t[
   paste0(year(start_date), " to ", year(end_date))
 ]
 plot_maps <-
-  rast(db$lulc_data_t, coords = db$coords_t) |>
-  categories(
-    layer = 0, # set for all layers
-    value = db$lulc_meta_t[order(id_lulc), .(id = id_lulc, name = pretty_name)]
-  ) |>
+  rast(db$lulc_data_t, coords = db$coords_t, meta = db$lulc_meta_t) |>
   setNames(labels)
 
 plot(plot_maps)
