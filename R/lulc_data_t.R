@@ -60,16 +60,18 @@ print.lulc_data_t <- function(x, nrow = 10, ...) {
 #' Land Use Area per Run and Period
 #'
 #' @description
-#' The number of cells of each land use class, and its share of all cells, per run and period.
-#' Each run reads [lulc_data_t] through its lineage, so it also reports the periods it inherits
-#' from its ancestors.
+#' This is currently a bit of a misnomer: it shows the _number_ of cells of each
+#' land use class plus its _share_ of all cells per run and period. Each run
+#' reads [lulc_data_t] through its lineage, so it also reports the periods it
+#' inherits from its ancestors. Because coordinate points in [coords_t] do not
+#' currently carry per-coordinate surface areas, we simply return counts. Because
+#' a [coords_t] with a regular tiling (e.g. square raster) in a projected CRS has
+#' an equal area per tile, these counts can  be converted to absolute areas.
+#' Irregular domains or grids in a geographic CRS whose cells differ in area are
+#' not sensibly supported yet.
 #'
-#' Currently only returning the count of coordinates, which can only be converted
-#' to an area if the coordinate points all have the exact same surface
-#' associated. [coords_t] may describe an irregular domain, or a grid in a
-#' geographic CRS whose cells differ in area. For [coords_t] built from a raster
-#' in a projected CRS, the area is `n_cells` times the square of the `resolution`
-#' attribute of `db$coords_minimal`.
+#' For [coords_t] built from a raster in a projected CRS, the area is `n_cells`
+#' times the square of the `resolution` attribute of `db$coords_minimal`.
 #'
 #' @param db An [evoland_db] instance
 #' @param id_run Optional integer vector of run IDs; `NULL` (default) reads every run.

@@ -16,14 +16,16 @@ A \code{\link[data.table:data.table]{data.table::data.table()}} with \code{id_ru
 \code{share}, one row per class that occurs in a run's period.
 }
 \description{
-The number of cells of each land use class, and its share of all cells, per run and period.
-Each run reads \link{lulc_data_t} through its lineage, so it also reports the periods it inherits
-from its ancestors.
+This is currently a bit of a misnomer: it shows the \emph{number} of cells of each
+land use class plus its \emph{share} of all cells per run and period. Each run
+reads \link{lulc_data_t} through its lineage, so it also reports the periods it
+inherits from its ancestors. Because coordinate points in \link{coords_t} do not
+currently carry per-coordinate surface areas, we simply return counts. Because
+a \link{coords_t} with a regular tiling (e.g. square raster) in a projected CRS has
+an equal area per tile, these counts can  be converted to absolute areas.
+Irregular domains or grids in a geographic CRS whose cells differ in area are
+not sensibly supported yet.
 
-Currently only returning the count of coordinates, which can only be converted
-to an area if the coordinate points all have the exact same surface
-associated. \link{coords_t} may describe an irregular domain, or a grid in a
-geographic CRS whose cells differ in area. For \link{coords_t} built from a raster
-in a projected CRS, the area is \code{n_cells} times the square of the \code{resolution}
-attribute of \code{db$coords_minimal}.
+For \link{coords_t} built from a raster in a projected CRS, the area is \code{n_cells}
+times the square of the \code{resolution} attribute of \code{db$coords_minimal}.
 }
