@@ -420,14 +420,13 @@ db$trans_models_t <- fit_full_models(
 )
 ```
 
-`crossval_scores_v()` lists the scores that the selection was based on, one row per transition, learner and measure:
+`crossval_scores_v()` lists the scores that the selection was based on, using one row per transition, learner and measure.
+You can also call on `crossval_predictions_v()` to assess each model's fit on its crossvalidated predictions, or `trans_models_v` for the underlying `mlr3::PredictionClassif` objects, e.g. suitable for `mlr3viz::autoplot()`.
 
 ```{r}
 #| label: crossval-scores
 crossval_scores_v(db)
 ```
-
-The featureless learner ignores the predictors and so always scores an AUC of 0.5: it is the baseline that a useful rpart model has to beat.
 
 ## Transition Rates and Allocation Parameters
 
