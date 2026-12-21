@@ -24,10 +24,9 @@ class has no cells or the period has no land use.
 }
 }
 \description{
-Compares the transition rates each run was asked to allocate with the rates found in its land
-use.
-A large difference shows where the allocation did not meet its demand.
-
-The realized rates are counted like the observed rates in \code{\link[=derive_trans_rates_t]{derive_trans_rates_t()}}, but for
-every period, including the ones the run allocated.
+Compares the transition rates a run was asked to allocate with the rates found
+in its actually allocated land use. Useful to diagnose where allocators cannot
+meet a given demand. The realized rates are counted like the observed rates in
+\code{\link[=derive_trans_rates_t]{derive_trans_rates_t()}}, but for every period, including the ones the run
+allocated.
 }
