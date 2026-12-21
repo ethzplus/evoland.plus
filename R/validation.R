@@ -275,27 +275,7 @@ brier_score_v <- function(
     )
   }
 
-  coverage <- query("coverage")
-  without_map <- coverage[n_rows == 0L, id_run]
-  if (length(without_map) > 0L) {
-    stop(
-      glue::glue(
-        "runs {toString(without_map)} have no map of their own for period {id_period_post}"
-      ),
-      call. = FALSE
-    )
-  }
-  with_gaps <- coverage[n_cells_covered < n_cells, id_run]
-  if (length(with_gaps) > 0L) {
-    stop(
-      glue::glue(
-        "the maps of runs {toString(with_gaps)} for period {id_period_post} do not cover ",
-        "all {coverage[['n_cells']][1L]} scored cells"
-      ),
-      call. = FALSE
-    )
-  }
-
+  assert_members_cover(query("coverage"), id_period_post)
   query(if (by_anterior) "per_anterior" else "overall")
 }
 
@@ -384,6 +364,39 @@ ensemble_members <- function(ensembles) {
     ensemble_position = rep(seq_along(ensembles), lengths(ensembles)),
     id_run = unlist(ensembles, use.names = FALSE)
   )
+}
+
+#' Check that every member run covers every scored cell
+#'
+#' @param coverage A data.table with one row per member run: `id_run`, `n_rows` (its rows for
+#'   `id_period_post`), `n_cells_covered` (the scored cells among them) and `n_cells` (the
+#'   scored cells), as the "coverage" result of `brier_score.sql`
+#' @param id_period_post Integer, the period of the simulated LULC data
+#'
+#' @return `coverage`, invisibly; an error names the runs without LULC data of their own for
+#'   `id_period_post`, or else those that miss scored cells
+#' @keywords internal
+assert_members_cover <- function(coverage, id_period_post) {
+  without_map <- coverage[n_rows == 0L, id_run]
+  if (length(without_map) > 0L) {
+    stop(
+      glue::glue(
+        "runs {toString(without_map)} have no map of their own for period {id_period_post}"
+      ),
+      call. = FALSE
+    )
+  }
+  with_gaps <- coverage[n_cells_covered < n_cells, id_run]
+  if (length(with_gaps) > 0L) {
+    stop(
+      glue::glue(
+        "the maps of runs {toString(with_gaps)} for period {id_period_post} do not cover ",
+        "all {coverage[['n_cells']][1L]} scored cells"
+      ),
+      call. = FALSE
+    )
+  }
+  invisible(coverage)
 }
 
 #' Fuzzy similarity of simulated and observed transitions
