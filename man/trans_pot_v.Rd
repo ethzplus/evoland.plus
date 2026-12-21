@@ -31,4 +31,8 @@ section 2.5):
 than 1, all of its values are divided by that sum. The implicit "no-change" probability
 is 1 minus the sum of the stored values.
 }
+
+Where a transition's potentials are concentrated on few cells, the closure lowers their mean
+below the rate. \code{\link[=allocate]{allocate()}} stops where this, or a transition without any positive
+potential, leaves less change than demanded; this view returns the closed values as they are.
 }
