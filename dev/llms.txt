@@ -170,6 +170,7 @@ Observed land use and the predictors of its change.
   : Neighbor Predictors
 - [`extract(`*`<SpatRaster>`*`,`*`<coords_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/terra_methods.md)
   [`extract(`*`<SpatVector>`*`,`*`<coords_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/terra_methods.md)
+  [`rast(`*`<ducklake_db_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/terra_methods.md)
   [`rast(`*`<lulc_data_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/terra_methods.md)
   [`rast(`*`<pred_data_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/terra_methods.md)
   [`rast(`*`<trans_pot_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/terra_methods.md)

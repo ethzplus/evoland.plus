@@ -5,35 +5,35 @@ extract(x, y) reads the values of a raster or vector x at the coordinate points 
 coords_t y, without resampling: from the raster cell, or the geometry, that contains
 each point. It returns a long data.table with id_coord, layer (for a raster) or
 attribute (for a vector), and value.
-rast(x, coords) lays a table of values per coordinate point out on the grid of coords,
-one layer per combination of the other key columns, named after them
-(id_run_0_id_period_1) and ordered by them:
-lulc_data_t: one layer of id_lulc per run and period;
-pred_data_t: one layer of value per run, period and predictor;
-trans_pot_t: one layer of value per run, posterior period and transition.
+rast(x, coords) lays a table with id_coord out on the grid of coords: one layer of
+value_col per combination of layer_cols, named after them (id_run_0_id_period_1) and
+ordered by them. Without layer columns, the single layer is named after value_col.
+lulc_data_t, pred_data_t and trans_pot_t take their metadata as meta:
+lulc_meta_t sets the land use classes as the categories of every layer;
+pred_meta_t names the layers after the predictors, pred_&amp;lt;label&amp;gt;, in place of
+id_pred_&amp;lt;id&amp;gt;;
+trans_meta_t names the layers after the anterior and posterior classes,
+id_lulc_anterior_&amp;lt;id&amp;gt;_id_lulc_posterior_&amp;lt;id&amp;gt;, in place of id_trans_&amp;lt;id&amp;gt;.
 
 
-
-Other tables keyed by id_coord become rasters through terra's own method for data.frames:
-join them to the coordinates and keep lon, lat and one column per layer, then call
-terra::rast(type = &quot;xyz&quot;, crs = ...)."><meta property="og:description" content="Methods for terra's generics that move values between rasters or vectors and the tables of
+"><meta property="og:description" content="Methods for terra's generics that move values between rasters or vectors and the tables of
 evoland.plus, whose rows refer to coordinate points by id_coord:
 extract(x, y) reads the values of a raster or vector x at the coordinate points of a
 coords_t y, without resampling: from the raster cell, or the geometry, that contains
 each point. It returns a long data.table with id_coord, layer (for a raster) or
 attribute (for a vector), and value.
-rast(x, coords) lays a table of values per coordinate point out on the grid of coords,
-one layer per combination of the other key columns, named after them
-(id_run_0_id_period_1) and ordered by them:
-lulc_data_t: one layer of id_lulc per run and period;
-pred_data_t: one layer of value per run, period and predictor;
-trans_pot_t: one layer of value per run, posterior period and transition.
+rast(x, coords) lays a table with id_coord out on the grid of coords: one layer of
+value_col per combination of layer_cols, named after them (id_run_0_id_period_1) and
+ordered by them. Without layer columns, the single layer is named after value_col.
+lulc_data_t, pred_data_t and trans_pot_t take their metadata as meta:
+lulc_meta_t sets the land use classes as the categories of every layer;
+pred_meta_t names the layers after the predictors, pred_&amp;lt;label&amp;gt;, in place of
+id_pred_&amp;lt;id&amp;gt;;
+trans_meta_t names the layers after the anterior and posterior classes,
+id_lulc_anterior_&amp;lt;id&amp;gt;_id_lulc_posterior_&amp;lt;id&amp;gt;, in place of id_trans_&amp;lt;id&amp;gt;.
 
 
-
-Other tables keyed by id_coord become rasters through terra's own method for data.frames:
-join them to the coordinates and keep lon, lat and one column per layer, then call
-terra::rast(type = &quot;xyz&quot;, crs = ...)."><meta name="robots" content="noindex"><style>pre.mermaid { hyphens: manual; }</style><script type="module">
+"><meta name="robots" content="noindex"><style>pre.mermaid { hyphens: manual; }</style><script type="module">
   const blocks = document.querySelectorAll("pre.mermaid > code");
   if (blocks.length > 0) {
     const { default: mermaid } = await import(
@@ -109,16 +109,16 @@ evoland.plus, whose rows refer to coordinate points by <code>id_coord</code>:</p
 <a href="coords_t.html">coords_t</a> <code>y</code>, without resampling: from the raster cell, or the geometry, that contains
 each point. It returns a long data.table with <code>id_coord</code>, <code>layer</code> (for a raster) or
 <code>attribute</code> (for a vector), and <code>value</code>.</p></li>
-<li><p><code>rast(x, coords)</code> lays a table of values per coordinate point out on the grid of <code>coords</code>,
-one layer per combination of the other key columns, named after them
-(<code>id_run_0_id_period_1</code>) and ordered by them:</p><ul><li><p><a href="lulc_data_t.html">lulc_data_t</a>: one layer of <code>id_lulc</code> per run and period;</p></li>
-<li><p><a href="pred_data_t.html">pred_data_t</a>: one layer of <code>value</code> per run, period and predictor;</p></li>
-<li><p><a href="trans_pot_t.html">trans_pot_t</a>: one layer of <code>value</code> per run, posterior period and transition.</p></li>
+<li><p><code>rast(x, coords)</code> lays a table with <code>id_coord</code> out on the grid of <code>coords</code>: one layer of
+<code>value_col</code> per combination of <code>layer_cols</code>, named after them (<code>id_run_0_id_period_1</code>) and
+ordered by them. Without layer columns, the single layer is named after <code>value_col</code>.
+<a href="lulc_data_t.html">lulc_data_t</a>, <a href="pred_data_t.html">pred_data_t</a> and <a href="trans_pot_t.html">trans_pot_t</a> take their metadata as <code>meta</code>:</p><ul><li><p><a href="lulc_meta_t.html">lulc_meta_t</a> sets the land use classes as the categories of every layer;</p></li>
+<li><p><a href="pred_meta_t.html">pred_meta_t</a> names the layers after the predictors, <code>pred_&lt;label&gt;</code>, in place of
+<code>id_pred_&lt;id&gt;</code>;</p></li>
+<li><p><a href="trans_meta_t.html">trans_meta_t</a> names the layers after the anterior and posterior classes,
+<code>id_lulc_anterior_&lt;id&gt;_id_lulc_posterior_&lt;id&gt;</code>, in place of <code>id_trans_&lt;id&gt;</code>.</p></li>
 </ul></li>
-</ul><p>Other tables keyed by <code>id_coord</code> become rasters through terra's own method for data.frames:
-join them to the coordinates and keep <code>lon</code>, <code>lat</code> and one column per layer, then call
-<code>terra::rast(type = "xyz", crs = ...)</code>.</p>
-    </div>
+</ul></div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
@@ -128,14 +128,17 @@ join them to the coordinates and keep <code>lon</code>, <code>lat</code> and one
 <span><span class="co"># S4 method for class 'SpatVector,coords_t'</span></span>
 <span><span class="fu">extract</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">...</span>, na_omit <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># S4 method for class 'ducklake_db_t'</span></span>
+<span><span class="fu">rast</span><span class="op">(</span><span class="va">x</span>, <span class="va">coords</span>, value_col <span class="op">=</span> <span class="cn">NULL</span>, layer_cols <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># S4 method for class 'lulc_data_t'</span></span>
-<span><span class="fu">rast</span><span class="op">(</span><span class="va">x</span>, <span class="va">coords</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">rast</span><span class="op">(</span><span class="va">x</span>, <span class="va">coords</span>, meta <span class="op">=</span> <span class="cn">NULL</span>, label_col <span class="op">=</span> <span class="st">"pretty_name"</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S4 method for class 'pred_data_t'</span></span>
-<span><span class="fu">rast</span><span class="op">(</span><span class="va">x</span>, <span class="va">coords</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">rast</span><span class="op">(</span><span class="va">x</span>, <span class="va">coords</span>, meta <span class="op">=</span> <span class="cn">NULL</span>, label_col <span class="op">=</span> <span class="st">"pretty_name"</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S4 method for class 'trans_pot_t'</span></span>
-<span><span class="fu">rast</span><span class="op">(</span><span class="va">x</span>, <span class="va">coords</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">rast</span><span class="op">(</span><span class="va">x</span>, <span class="va">coords</span>, meta <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -143,8 +146,9 @@ join them to the coordinates and keep <code>lon</code>, <code>lat</code> and one
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>A <a href="https://rspatial.github.io/terra/reference/SpatRaster-class.html" class="external-link">terra::SpatRaster</a> or <a href="https://rspatial.github.io/terra/reference/SpatVector-class.html" class="external-link">terra::SpatVector</a> to extract from; for <code>rast()</code>, an
-<a href="lulc_data_t.html">lulc_data_t</a>, <a href="pred_data_t.html">pred_data_t</a> or <a href="trans_pot_t.html">trans_pot_t</a>.</p></dd>
+<dd><p>A <a href="https://rspatial.github.io/terra/reference/SpatRaster-class.html" class="external-link">terra::SpatRaster</a> or <a href="https://rspatial.github.io/terra/reference/SpatVector-class.html" class="external-link">terra::SpatVector</a> to extract from; for <code>rast()</code>, a
+table with <code>id_coord</code> and the class <code>ducklake_db_t</code>, such as <a href="lulc_data_t.html">lulc_data_t</a>, or any
+data.table passed through <code><a href="as_ducklake_db_t.html">as_ducklake_db_t()</a></code>.</p></dd>
 
 
 <dt id="arg-y-coords">y, coords<a class="anchor" aria-label="anchor" href="#arg-y-coords"></a></dt>
@@ -155,11 +159,33 @@ but drops the attribute.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Not used.</p></dd>
+<dd><p>For <code>rast()</code> on <a href="lulc_data_t.html">lulc_data_t</a>, <a href="pred_data_t.html">pred_data_t</a> and <a href="trans_pot_t.html">trans_pot_t</a>, passed on to
+the method for any table; otherwise not used.</p></dd>
 
 
 <dt id="arg-na-omit">na_omit<a class="anchor" aria-label="anchor" href="#arg-na-omit"></a></dt>
 <dd><p>Logical, whether to omit rows with <code>NA</code> values from the output.</p></dd>
+
+
+<dt id="arg-value-col">value_col<a class="anchor" aria-label="anchor" href="#arg-value-col"></a></dt>
+<dd><p>Character scalar, the column holding the values. By default, the one
+column of <code>x</code> that is neither <code>id_coord</code> nor in <code>layer_cols</code>.</p></dd>
+
+
+<dt id="arg-layer-cols">layer_cols<a class="anchor" aria-label="anchor" href="#arg-layer-cols"></a></dt>
+<dd><p>Character vector, the columns whose combinations make up the layers. By
+default, the key columns of <code>x</code> other than <code>id_coord</code>; <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character()</a></code> makes one layer.</p></dd>
+
+
+<dt id="arg-meta">meta<a class="anchor" aria-label="anchor" href="#arg-meta"></a></dt>
+<dd><p>The metadata of <code>x</code>: a <a href="lulc_meta_t.html">lulc_meta_t</a>, <a href="pred_meta_t.html">pred_meta_t</a> or <a href="trans_meta_t.html">trans_meta_t</a>. <code>NULL</code>
+leaves the layers as they are without it.</p></dd>
+
+
+<dt id="arg-label-col">label_col<a class="anchor" aria-label="anchor" href="#arg-label-col"></a></dt>
+<dd><p>Character scalar, the column of a <a href="lulc_meta_t.html">lulc_meta_t</a> or <a href="pred_meta_t.html">pred_meta_t</a> that
+labels the classes or predictors: <code>"pretty_name"</code> (default) or <code>"name"</code>. Where it is
+<code>NA</code>, <code>name</code> is used.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -196,6 +222,17 @@ but drops the attribute.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> name        : id_run_0_id_period_1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> min value   :                    1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> max value   :                    1</span>
+<span class="r-in"><span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="va">lulc</span>, coords <span class="op">=</span> <span class="va">coords</span>, meta <span class="op">=</span> <span class="fu"><a href="lulc_meta_t.html">as_lulc_meta_t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>forest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> class       : SpatRaster</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> size        : 3, 3, 1  (nrow, ncol, nlyr)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> resolution  : 100, 100  (x, y)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> extent      : 0, 300, 0, 300  (xmin, xmax, ymin, ymax)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> coord. ref. : CH1903+ / LV95 (EPSG:2056)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> source(s)   : memory</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> categories  : label</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> name        : id_run_0_id_period_1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> min value   :               forest</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> max value   :               forest</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

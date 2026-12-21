@@ -11,24 +11,27 @@ and the tables of evoland.plus, whose rows refer to coordinate points by
   contains each point. It returns a long data.table with `id_coord`,
   `layer` (for a raster) or `attribute` (for a vector), and `value`.
 
-- `rast(x, coords)` lays a table of values per coordinate point out on
-  the grid of `coords`, one layer per combination of the other key
-  columns, named after them (`id_run_0_id_period_1`) and ordered by
-  them:
+- `rast(x, coords)` lays a table with `id_coord` out on the grid of
+  `coords`: one layer of `value_col` per combination of `layer_cols`,
+  named after them (`id_run_0_id_period_1`) and ordered by them. Without
+  layer columns, the single layer is named after `value_col`.
+  [lulc_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.md),
+  [pred_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
+  and
+  [trans_pot_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)
+  take their metadata as `meta`:
 
-  - [lulc_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.md):
-    one layer of `id_lulc` per run and period;
+  - [lulc_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_meta_t.md)
+    sets the land use classes as the categories of every layer;
 
-  - [pred_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md):
-    one layer of `value` per run, period and predictor;
+  - [pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
+    names the layers after the predictors, `pred_<label>`, in place of
+    `id_pred_<id>`;
 
-  - [trans_pot_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md):
-    one layer of `value` per run, posterior period and transition.
-
-Other tables keyed by `id_coord` become rasters through terra's own
-method for data.frames: join them to the coordinates and keep `lon`,
-`lat` and one column per layer, then call
-`terra::rast(type = "xyz", crs = ...)`.
+  - [trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
+    names the layers after the anterior and posterior classes,
+    `id_lulc_anterior_<id>_id_lulc_posterior_<id>`, in place of
+    `id_trans_<id>`.
 
 ## Usage
 
@@ -39,14 +42,17 @@ extract(x, y, ..., na_omit = TRUE)
 # S4 method for class 'SpatVector,coords_t'
 extract(x, y, ..., na_omit = TRUE)
 
+# S4 method for class 'ducklake_db_t'
+rast(x, coords, value_col = NULL, layer_cols = NULL, ...)
+
 # S4 method for class 'lulc_data_t'
-rast(x, coords, ...)
+rast(x, coords, meta = NULL, label_col = "pretty_name", ...)
 
 # S4 method for class 'pred_data_t'
-rast(x, coords, ...)
+rast(x, coords, meta = NULL, label_col = "pretty_name", ...)
 
 # S4 method for class 'trans_pot_t'
-rast(x, coords, ...)
+rast(x, coords, meta = NULL, ...)
 ```
 
 ## Arguments
@@ -57,11 +63,11 @@ rast(x, coords, ...)
   [terra::SpatRaster](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
   or
   [terra::SpatVector](https://rspatial.github.io/terra/reference/SpatVector-class.html)
-  to extract from; for `rast()`, an
+  to extract from; for `rast()`, a table with `id_coord` and the class
+  `ducklake_db_t`, such as
   [lulc_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.md),
-  [pred_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
-  or
-  [trans_pot_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md).
+  or any data.table passed through
+  [`as_ducklake_db_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/as_ducklake_db_t.md).
 
 - y, coords:
 
@@ -75,11 +81,46 @@ rast(x, coords, ...)
 
 - ...:
 
-  Not used.
+  For `rast()` on
+  [lulc_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.md),
+  [pred_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
+  and
+  [trans_pot_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md),
+  passed on to the method for any table; otherwise not used.
 
 - na_omit:
 
   Logical, whether to omit rows with `NA` values from the output.
+
+- value_col:
+
+  Character scalar, the column holding the values. By default, the one
+  column of `x` that is neither `id_coord` nor in `layer_cols`.
+
+- layer_cols:
+
+  Character vector, the columns whose combinations make up the layers.
+  By default, the key columns of `x` other than `id_coord`;
+  [`character()`](https://rdrr.io/r/base/character.html) makes one
+  layer.
+
+- meta:
+
+  The metadata of `x`: a
+  [lulc_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_meta_t.md),
+  [pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
+  or
+  [trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md).
+  `NULL` leaves the layers as they are without it.
+
+- label_col:
+
+  Character scalar, the column of a
+  [lulc_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_meta_t.md)
+  or
+  [pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
+  that labels the classes or predictors: `"pretty_name"` (default) or
+  `"name"`. Where it is `NA`, `name` is used.
 
 ## Value
 
@@ -116,4 +157,15 @@ terra::rast(lulc, coords = coords)
 #> name        : id_run_0_id_period_1
 #> min value   :                    1
 #> max value   :                    1
+terra::rast(lulc, coords = coords, meta = as_lulc_meta_t(list(forest = list())))
+#> class       : SpatRaster
+#> size        : 3, 3, 1  (nrow, ncol, nlyr)
+#> resolution  : 100, 100  (x, y)
+#> extent      : 0, 300, 0, 300  (xmin, xmax, ymin, ymax)
+#> coord. ref. : CH1903+ / LV95 (EPSG:2056)
+#> source(s)   : memory
+#> categories  : label
+#> name        : id_run_0_id_period_1
+#> min value   :               forest
+#> max value   :               forest
 ```
