@@ -47,7 +47,9 @@ written under it. For \code{allocate_one_period()}, several runs must share thei
 ancestor: their own rates and allocation parameters are not read.}
 
 \item{force_predict}{Logical; if \code{TRUE}, predict the transition potentials even if
-\code{trans_pot_t} already holds them for that run and the period.}
+\code{trans_pot_t} already holds them for that run and the period. With \code{FALSE}, allocating a
+run's periods again reuses the potentials predicted from the land use of the earlier
+allocation.}
 
 \item{checkpoint}{Logical; if \code{TRUE}, run the database's \verb{$checkpoint()} once, after the
 last period (default \code{FALSE}). Every allocated period adds a snapshot to the catalog,
