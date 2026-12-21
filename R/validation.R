@@ -7,6 +7,9 @@
 #'   two;
 #' - [figure_of_merit_v()]: Pontius' figure of merit and its components, cell by cell, with the
 #'   value expected from random allocation for comparison;
+#' - [lulc_agreement_v()]: quantity and allocation disagreement, and Kappa Simulation with its
+#'   components, which measures agreement beyond that expected by chance within each initial
+#'   class;
 #' - [brier_score_v()]: ensembles of simulated land use scored as probabilistic forecasts of
 #'   the observed land use, with the Brier score, its fair variant for finite ensembles, and
 #'   the skill against random allocation of the observed quantities;
@@ -170,6 +173,79 @@ figure_of_merit_v <- function(
     runs_read_expr = db$get_read_expr("runs_t"),
     lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
     result = if (by_transition) "per_transition" else "overall"
+  )
+}
+
+#' Agreement of simulated and observed land use
+#'
+#' @description
+#' Compares simulated against observed land use with the disagreement components of Pontius &
+#' Millones (2011) and with Kappa Simulation (van Vliet et al. 2011). The initial and observed
+#' land use is read from a reference run, the simulated land use from one or more other runs,
+#' each through its own run lineage, as in [figure_of_merit_v()].
+#'
+#' The **disagreements** compare the observed and simulated class of every cell at
+#' `id_period_post`, persistence included, and do not depend on the initial land use. The
+#' `quantity_disagreement` is half the sum, over the classes, of the absolute difference between
+#' their observed and simulated shares of the cells; the `allocation_disagreement` is the share
+#' of the cells that disagree although the quantities would allow them to agree. Their sum is
+#' the share of the cells whose simulated class differs from the observed one.
+#'
+#' **Kappa Simulation** (`ksim`) is Cohen's kappa of the same agreement, with the agreement
+#' expected by chance computed per initial class: as if, within each initial class, the
+#' observed and the simulated transitions, persistence included, were placed independently at
+#' random among its cells. The persistence that dominates most land use therefore does not
+#' inflate it, as it inflates Cohen's kappa. It is the product of `ktransition`, the agreement
+#' the simulated quantities of the transitions allow at most, and `ktransloc`, how much of that
+#' the simulated locations attain. `ktransition` is 1 where each initial class has the observed
+#' quantity of each of its transitions; `ksim` and `ktransloc` are 1 for a perfect simulation
+#' and around 0 for one that places its transitions at random within their initial class.
+#'
+#' A ratio is `NA` where its denominator is 0: all three where all cells of each initial class
+#' end in one class, the same in the observed and in the simulated land use, so that chance
+#' alone agrees everywhere; `ktransloc` also where, in each initial class, the observed or the
+#' simulated land use puts all cells in one class, such as where no change was observed.
+#'
+#' @inheritParams figure_of_merit_v
+#'
+#' @return A [data.table::data.table()] with one row per simulated `id_run`:
+#'   `quantity_disagreement` and `allocation_disagreement` (shares of the cells), `ksim`,
+#'   `ktransition` and `ktransloc`. Cells missing from any of the three are ignored.
+#'
+#' @references
+#' Pontius, R. G., & Millones, M. (2011). Death to Kappa: birth of quantity disagreement and
+#' allocation disagreement for accuracy assessment. International Journal of Remote Sensing,
+#' 32(15), 4407-4429. https://doi.org/10.1080/01431161.2011.552923
+#'
+#' van Vliet, J., Bregt, A. K., & Hagen-Zanker, A. (2011). Revisiting Kappa to account for change
+#' in the accuracy assessment of land-use change models. Ecological Modelling, 222(8),
+#' 1367-1375. https://doi.org/10.1016/j.ecolmodel.2011.01.017
+#'
+#' @export
+lulc_agreement_v <- function(
+  db,
+  id_period_anterior,
+  id_period_post,
+  id_run_reference,
+  id_run_simulated = 0L,
+  exclude_id_lulc = integer(0)
+) {
+  stopifnot(
+    "id_period_anterior must be a single integer" = is_scalar_integerish(id_period_anterior),
+    "id_period_post must be a single integer" = is_scalar_integerish(id_period_post),
+    "id_run_reference must be a single integer" = is_scalar_integerish(id_run_reference),
+    "id_run_simulated must be a non-empty vector of integers" = {
+      length(id_run_simulated) >= 1L && is_integerish(id_run_simulated)
+    },
+    "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
+  )
+
+  id_run_simulated <- unique(as.integer(id_run_simulated))
+  assert_runs_exist(db, c(id_run_reference, id_run_simulated))
+  db$get_query(
+    read_sql("lulc_agreement.sql"),
+    runs_read_expr = db$get_read_expr("runs_t"),
+    lulc_data_read_expr = db$get_read_expr("lulc_data_t")
   )
 }
 

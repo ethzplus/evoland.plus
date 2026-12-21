@@ -412,10 +412,13 @@ db$runs_t <- as_runs_t(list(
 fom_lulc <- function(id_run, id_period, id_lulc) {
   as_lulc_data_t(data.table::data.table(id_run, id_period, id_coord = 1:6, id_lulc))
 }
-db$lulc_data_t <- fom_lulc(10L, 1L, c(1L, 1L, 1L, 1L, 2L, 2L))
-db$lulc_data_t <- fom_lulc(10L, 2L, c(2L, 2L, 1L, 1L, 1L, 2L))
-db$lulc_data_t <- fom_lulc(11L, 2L, c(2L, 1L, 2L, 1L, 3L, 2L))
-db$lulc_data_t <- fom_lulc(12L, 2L, c(2L, 2L, 1L, 1L, 1L, 2L))
+fom_initial <- c(1L, 1L, 1L, 1L, 2L, 2L)
+fom_observed <- c(2L, 2L, 1L, 1L, 1L, 2L)
+fom_simulated <- c(2L, 1L, 2L, 1L, 3L, 2L)
+db$lulc_data_t <- fom_lulc(10L, 1L, fom_initial)
+db$lulc_data_t <- fom_lulc(10L, 2L, fom_observed)
+db$lulc_data_t <- fom_lulc(11L, 2L, fom_simulated)
+db$lulc_data_t <- fom_lulc(12L, 2L, fom_observed)
 
 fom <- figure_of_merit_v(db, 1L, 2L, id_run_reference = 10L, id_run_simulated = 11:12)
 
@@ -492,6 +495,52 @@ fom_excl <- figure_of_merit_v(
   exclude_id_lulc = 3L # absent: nothing is left out
 )
 expect_equal(fom_excl, fom[id_run == 11L])
+
+# lulc_agreement_v on the same cells, against the formulas of Pontius & Millones (2011) and van
+# Vliet et al. (2011) on the vectors. Leaving out class 2 leaves cells 3 and 4, whose observed
+# land use persists entirely, so that ktransloc has no agreement beyond chance to measure
+agreement_oracle <- function(id_run, simulated, keep = TRUE) {
+  initial <- fom_initial[keep]
+  observed <- fom_observed[keep]
+  simulated <- simulated[keep]
+  classes <- union(observed, simulated)
+  p_observed <- prop.table(table(factor(observed, classes)))
+  p_simulated <- prop.table(table(factor(simulated, classes)))
+  p_agreeing <- table(factor(observed, classes)[observed == simulated]) / length(observed)
+  # transition shares of each initial class, weighted by the class's share of the cells
+  weight <- as.vector(prop.table(table(initial)))
+  t_observed <- prop.table(table(initial, factor(observed, classes)), 1)
+  t_simulated <- prop.table(table(initial, factor(simulated, classes)), 1)
+  expected <- sum(weight * t_observed * t_simulated)
+  maximum <- sum(weight * pmin(t_observed, t_simulated))
+  ratio <- \(x, y) data.table::fifelse(y == 0, NA_real_, x / y)
+  data.table::data.table(
+    id_run = id_run,
+    quantity_disagreement = sum(abs(p_observed - p_simulated)) / 2,
+    allocation_disagreement = sum(pmin(p_observed, p_simulated) - p_agreeing),
+    ksim = ratio(mean(observed == simulated) - expected, 1 - expected),
+    ktransition = ratio(maximum - expected, 1 - expected),
+    ktransloc = ratio(mean(observed == simulated) - expected, maximum - expected)
+  )
+}
+expect_equal(
+  rbind(
+    lulc_agreement_v(db, 1L, 2L, id_run_reference = 10L, id_run_simulated = 11:12),
+    lulc_agreement_v(
+      db,
+      1L,
+      2L,
+      id_run_reference = 10L,
+      id_run_simulated = 11L,
+      exclude_id_lulc = 2L
+    )
+  ),
+  rbind(
+    agreement_oracle(11L, fom_simulated),
+    agreement_oracle(12L, fom_observed),
+    agreement_oracle(11L, fom_simulated, keep = 3:4)
+  )
+)
 
 # trans_similarity_v on the same cells, the first six of the top row: run 12 matches the
 # observed 1 -> 2 exactly; run 11 changed cells 1 and 3 where 1 and 2 were observed, so each
