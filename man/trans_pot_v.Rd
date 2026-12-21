@@ -32,7 +32,7 @@ than 1, all of its values are divided by that sum. The implicit "no-change" prob
 is 1 minus the sum of the stored values.
 }
 
-Where a transition's potentials are concentrated on few cells, the closure lowers their mean
-below the rate. \code{\link[=allocate]{allocate()}} stops where this, or a transition without any positive
-potential, leaves less change than demanded; this view returns the closed values as they are.
+The second step can lower a transition's mean potential below its rate, if its potentials
+are concentrated on few cells.
+The view returns such values as they are; \code{\link[=allocate]{allocate()}} stops with an error.
 }
