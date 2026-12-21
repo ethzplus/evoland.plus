@@ -29,37 +29,36 @@ root run, 0}
 \code{id_period_anterior} or \code{id_period_post}, is one of them are ignored. Default none.}
 }
 \value{
-A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per simulated \code{id_run}:
-\code{quantity_disagreement} and \code{allocation_disagreement} (shares of the cells), \code{ksim},
-\code{ktransition} and \code{ktransloc}. Cells missing from any of the three are ignored.
+A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per simulated run:
+\itemize{
+\item \code{id_run}
+\item \code{quantity_disagreement}, \code{allocation_disagreement}: shares of the cells, between 0 and 1.
+\item \code{ksim}: Kappa Simulation, \code{ktransition * ktransloc}.
+\item \code{ktransition}: 1 if every transition is simulated in its observed quantity.
+\item \code{ktransloc}: 1 if the simulated transitions are placed as well as their quantities allow.
+}
+
+The kappa values are \code{NA} where they are undefined, for example where no change was
+observed.
+Cells without land use in any of the three LULC datasets are ignored.
 }
 \description{
-Compares simulated against observed land use with the disagreement components of Pontius &
-Millones (2011) and with Kappa Simulation (van Vliet et al. 2011). The initial and observed
-land use is read from a reference run, the simulated land use from one or more other runs,
-each through its own run lineage, as in \code{\link[=figure_of_merit_v]{figure_of_merit_v()}}.
+Compares the simulated with the observed land use at \code{id_period_post}, using the
+disagreement components of Pontius & Millones (2011) and Kappa Simulation (van Vliet et al.
+2011).
+The runs are read as in \code{\link[=figure_of_merit_v]{figure_of_merit_v()}}.
 
-The \strong{disagreements} compare the observed and simulated class of every cell at
-\code{id_period_post}, persistence included, and do not depend on the initial land use. The
-\code{quantity_disagreement} is half the sum, over the classes, of the absolute difference between
-their observed and simulated shares of the cells; the \code{allocation_disagreement} is the share
-of the cells that disagree although the quantities would allow them to agree. Their sum is
-the share of the cells whose simulated class differs from the observed one.
+The two \strong{disagreements} split the share of cells whose simulated class differs from the
+observed one.
+Quantity disagreement is the part caused by simulating too much or too little of a class.
+Allocation disagreement is the rest: cells of the right classes in the wrong places.
 
-\strong{Kappa Simulation} (\code{ksim}) is Cohen's kappa of the same agreement, with the agreement
-expected by chance computed per initial class: as if, within each initial class, the
-observed and the simulated transitions, persistence included, were placed independently at
-random among its cells. The persistence that dominates most land use therefore does not
-inflate it, as it inflates Cohen's kappa. It is the product of \code{ktransition}, the agreement
-the simulated quantities of the transitions allow at most, and \code{ktransloc}, how much of that
-the simulated locations attain. \code{ktransition} is 1 where each initial class has the observed
-quantity of each of its transitions; \code{ksim} and \code{ktransloc} are 1 for a perfect simulation
-and around 0 for one that places its transitions at random within their initial class.
-
-A ratio is \code{NA} where its denominator is 0: all three where all cells of each initial class
-end in one class, the same in the observed and in the simulated land use, so that chance
-alone agrees everywhere; \code{ktransloc} also where, in each initial class, the observed or the
-simulated land use puts all cells in one class, such as where no change was observed.
+\strong{Kappa Simulation} is Cohen's kappa adapted to land use change.
+Most cells keep their class, so plain kappa is high for any simulation; Kappa Simulation
+corrects for this by taking the initial land use into account.
+It is 1 for a perfect simulation and around 0 for one that places its transitions at random.
+It is the product of two components: \code{ktransition} scores the simulated quantity of each
+transition, and \code{ktransloc} scores their locations.
 }
 \references{
 Pontius, R. G., & Millones, M. (2011). Death to Kappa: birth of quantity disagreement and
