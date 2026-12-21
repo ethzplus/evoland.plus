@@ -87,6 +87,7 @@ reference:
     desc: How much land changes in each period, and where.
     contents:
       - trans_rates_t
+      - trans_rates_v
       - trans_rates_solver
       - trans_rate_lp
       - alloc_params_t

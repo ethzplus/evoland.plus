@@ -161,6 +161,60 @@ observed_trans_rates <- function(db, id_run) {
   as_trans_rates_t(result)
 }
 
+#' Demanded and Realized Transition Rates
+#'
+#' @description
+#' The transition rates a run was given next to the ones its land use realizes, per period and
+#' transition, to compare allocation against its demand. The demanded rates are the rows of
+#' [trans_rates_t] the run reads through its lineage. The realized rates are counted from the
+#' land use of its lineage as [derive_trans_rates_t()] counts the observed rates, but in every
+#' period, including the ones the run allocated.
+#'
+#' @param db An [evoland_db] instance
+#' @param id_run Integer; the run whose rates and land use are read, through its lineage.
+#'
+#' @return A [data.table::data.table()] with `id_run`, `id_period`, `id_trans`,
+#'   `count_demanded`, `rate_demanded`, `count_realized` and `rate_realized`, one row per
+#'   period and transition that has a demanded or a realized rate. The demanded columns are
+#'   `count` and `rate` of [trans_rates_t], `NA` where it holds no row. The realized ones are 0
+#'   for a transition that did not happen, and `NA` where the land use has no cells of its
+#'   anterior class in the period before, or no land use in the period.
+#' @export
+trans_rates_v <- function(db, id_run = 0L) {
+  rates <-
+    db$get_query(
+      "select {id_run}::integer as id_run, id_period, id_trans, count, rate
+      from {db$get_read_expr('trans_rates_t', id_run = id_run)}"
+    ) |>
+    merge(
+      observed_trans_rates(db, id_run),
+      by = c("id_run", "id_period", "id_trans"),
+      all = TRUE,
+      suffixes = c("_demanded", "_realized")
+    )
+
+  # a transition that did not happen realized no cells, where its anterior class had any
+  countable <-
+    lulc_area_v(db, id_run)[
+      (id_period + 1L) %in% id_period,
+      .(id_period = id_period + 1L, id_lulc_anterior = id_lulc)
+    ][
+      db$trans_meta_t,
+      .(id_period, id_trans),
+      on = "id_lulc_anterior",
+      nomatch = NULL,
+      allow.cartesian = TRUE
+    ]
+  rates[
+    countable,
+    `:=`(
+      count_realized = data.table::fcoalesce(count_realized, 0L),
+      rate_realized = data.table::fcoalesce(rate_realized, 0)
+    ),
+    on = c("id_period", "id_trans")
+  ][]
+}
+
 # The rates of the extrapolated periods of `periods`, from a linear regression of each
 # id_run's and id_trans' `obs_rates` on the mid date of the period; see derive_trans_rates_t()
 extrapolate_trans_rates <- function(obs_rates, periods) {

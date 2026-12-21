@@ -496,6 +496,30 @@ ctx_21 <- evoland.plus:::allocation_context(db, 4L, 21L, 21L)
 expect_equal(ctx_21$quota[id_trans == 2L, quota], 2L)
 expect_equal(changes_by_trans(lulc_of(21L, 4L)), ctx_21$quota[, .(id_trans, N = quota)])
 
+# trans_rates_v(): the observed periods realize their demand; in period 4, run 20 realizes
+# its quota and none of the disallowed transition it still demands
+expect_equivalent(
+  trans_rates_v(db, 20L),
+  db$trans_rates_t[,
+    .(
+      id_run = 20L,
+      id_period,
+      id_trans,
+      count_demanded = count,
+      rate_demanded = rate,
+      count_realized = count,
+      rate_realized = rate
+    )
+  ][
+    ctx_20$quota[viable, on = "id_trans", .(id_period = 4L, id_trans, quota, n_anterior)],
+    `:=`(
+      count_realized = data.table::fcoalesce(i.quota, 0L),
+      rate_realized = data.table::fcoalesce(i.quota / i.n_anterior, 0)
+    ),
+    on = c("id_period", "id_trans")
+  ]
+)
+
 # a branch with its own overrides predicts its own potentials, where run 4 takes run 3's
 expect_equal(
   evoland.plus:::allocation_schedule(db, 4L, c(4L, 22L))[,

@@ -56,6 +56,7 @@ utils::globalVariables(c(
   "chunk",
   "class_name",
   "context_run",
+  "count_realized",
   "crossval_predictions",
   "data_path", # set on mirai daemons by map_evoland()
   "description",
@@ -127,6 +128,7 @@ utils::globalVariables(c(
   "rank_trans",
   "rate",
   "rate_annual",
+  "rate_realized",
   "rng_seed",
   "shape",
   "sources",
