@@ -135,9 +135,10 @@ instead of those that changed it.</p></dd>
     <p>A <code><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table::data.table()</a></code> with one row per <code>ensemble</code>,
 <code>id_period_post</code>, <code>id_coord</code>. <code>n_members</code> holds the runs of the ensemble
 that hold LULC data of their own for the cell. <code>share</code> holds the share of
-those runs that changed the cell, or put it in <code>id_lulc_posterior</code>. Cells
-with a share of 0 are left out, since in most land use is persistent. Cells
-missing from the reference run's anterior land use are ignored.</p>
+those runs that changed the cell, or put it in <code>id_lulc_posterior</code>; a share
+of 0 means that no run did. A cell has no row where the share cannot be
+computed: it is missing from the reference run's anterior land use, or no
+member holds it.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
