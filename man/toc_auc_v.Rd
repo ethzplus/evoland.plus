@@ -39,33 +39,35 @@ are scored on the same cells, even where members allow or disallow other transit
 at \code{id_period_anterior} or \code{id_period_post}, is one of them are ignored. Default none.}
 }
 \value{
-A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per ensemble (and anterior class):
-\code{ensemble}, \code{n_members}, (\code{id_lulc_anterior}), \code{n_cells}, \code{n_changed} (the scored cells
-whose land use changed in the reference run) and \code{auc}. The AUC is \code{NA} where no scored
-cell, or every one, changed.
+A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per ensemble, or per ensemble and anterior
+class if \code{by_anterior} is \code{TRUE}:
+\itemize{
+\item \code{ensemble}, \code{n_members}
+\item \code{id_lulc_anterior}: only if \code{by_anterior} is \code{TRUE}.
+\item \code{n_cells}: number of cells scored.
+\item \code{n_changed}: number of scored cells that changed in the reference run.
+\item \code{auc}: \code{NA} if none or all of the scored cells changed.
+}
 }
 \description{
-Scores how well ensembles of simulated land use rank the cells by where the observed land use
-changed. For each ensemble and each scored cell, the forecast of change is the share of the
-runs that put the cell in a class other than its anterior class, as \code{\link[=change_frequency_v]{change_frequency_v()}}
-reports it.
+Scores how well an ensemble of simulated land use ranks the cells by where change was
+observed.
+A cell's forecast of change is the share of the ensemble's runs that changed it, as
+reported by \code{\link[=change_frequency_v]{change_frequency_v()}}.
 
-The Total Operating Characteristic (TOC, Pontius and Si 2014) plots, as a threshold on that
-forecast moves from high to low, the observed change among the cells above the threshold
-(hits) against all cells above it (hits and false alarms). Its area, normalized by the area of
-the parallelogram that bounds the curve, equals the area under the ROC curve: the probability
-that a cell that changed has a higher forecast than one that did not, ties counted half, which
-is the Mann-Whitney statistic (Hanley and McNeil 1982). The AUC is 1 for a forecast that ranks
-every changed cell above every unchanged one, 0.5 for one no better than random, and below 0.5
-for one worse than random.
+The AUC is the probability that a cell that changed has a higher forecast than one that did
+not.
+It is 1 if every changed cell ranks above every unchanged one, and 0.5 for a random
+ranking.
+It is the area under the Total Operating Characteristic (Pontius and Si 2014), normalized
+to the range 0 to 1, and equals the area under the ROC curve (Hanley and McNeil 1982).
 
-The AUC depends only on the order of the forecasts, not on their values: it rewards an
-ensemble that places change where it happened, whatever the quantity of change it simulates.
-\code{\link[=brier_score_v]{brier_score_v()}} scores both.
+The AUC only looks at the order of the forecasts.
+An ensemble that simulates too much or too little change is not penalized for it;
+\code{\link[=brier_score_v]{brier_score_v()}} scores both location and quantity.
 
-The cells scored, and the requirements on the members' LULC data, are those of
-\code{\link[=brier_score_v]{brier_score_v()}}. Cells of a class that cannot change would add unchanged cells that every
-ensemble forecasts correctly, and raise the AUC; \code{changeable_only} leaves them out.
+The cells scored and the requirements on the ensemble's runs are those of
+\code{\link[=brier_score_v]{brier_score_v()}}.
 }
 \references{
 Hanley, J. A., & McNeil, B. J. (1982). The meaning and use of the area under a receiver
