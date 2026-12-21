@@ -28,8 +28,8 @@ period (currently only accepting years, e.g., "P5Y" for 5 years)}
 \item{end_observed}{End date of the observed data (YYYY-MM-DD); periods that start
 after \code{end_observed} are marked \code{is_extrapolated}.}
 
-\item{end_extrapolated}{End date for extrapolation time range (YYYY-MM-DD); only full
-periods \emph{before} this date are taken into account.}
+\item{end_extrapolated}{End date for extrapolation time range (YYYY-MM-DD); periods are
+added until one covers this date.}
 
 \item{nrow}{see \link[data.table:print.data.table]{data.table::print.data.table}}
 

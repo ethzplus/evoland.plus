@@ -210,7 +210,8 @@ convert_list_cols <- function(x, cols, fn) {
       warning(glue::glue("Column '{col}' not found in data; skipping conversion"))
       next
     }
-    data.table::set(x, j = col, value = lapply(x[[col]], fn))
+    # wrapped: set() takes a bare list of length 1 for the column itself
+    data.table::set(x, j = col, value = list(lapply(x[[col]], fn)))
   }
   invisible(x)
 }
