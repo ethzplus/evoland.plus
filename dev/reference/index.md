@@ -23,6 +23,8 @@ Observed land use and the predictors of its change.
 - [`as_lulc_data_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.md)
   [`print(`*`<lulc_data_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.md)
   : Create LULC Data Table
+- [`lulc_area_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_area_v.md)
+  : Land Use Area per Run and Period
 - [`as_pred_meta_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
   [`print(`*`<pred_meta_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
   : Create Predictor Metadata Table
