@@ -321,37 +321,20 @@ A convenient first summary is binary: for each cell we ask whether its simulated
 
 ```{r}
 #| label: summarize-change-frequency
-# id_run = NULL reads the rows of every run as stored, without following any run's lineage
-
-# 2500 locations x 1 observation = 2500 rows
-observed_last <- db$fetch("lulc_data_t", id_run = NULL, where = "id_run = 0 and id_period = 3")[,
-  .(id_coord, id_lulc_observed = id_lulc)
-]
-
-# 2500 locations * 30 runs = 75000 rows
-simulated_extrap <- db$fetch("lulc_data_t", id_run = NULL, where = "id_run > 0 and id_period = 4")[,
-  .(id_run, id_coord, id_lulc_simulated = id_lulc)
-]
-
-change_stats <-
-  simulated_extrap[
-    observed_last,
-    on = .(id_coord)
-  ][,
-    .(
-      n_changed = sum(id_lulc_simulated != id_lulc_observed),
-      p_changed = mean(id_lulc_simulated != id_lulc_observed),
-      observed = id_lulc_observed[1],
-      mode_simulated = id_lulc_simulated |> tabulate() |> which.max()
-    ),
-    by = .(id_coord)
-  ] |>
-  as_ducklake_db_t()
-
-change_frequency <- terra::rast(change_stats, coords = db$coords_t, value_col = "p_changed")
+change_frequency <-
+  change_frequency_v(
+    db,
+    id_period_anterior = 3,
+    id_period_post = 4,
+    id_run_reference = 0,
+    ensembles = run_ids
+  ) |>
+  as_ducklake_db_t() |>
+  terra::rast(coords = db$coords_t, value_col = "share")
 ```
 
-The chunk above computes four per-cell summaries and lays the share of runs in which a cell changes out on the grid of the coordinates, as a raster with one layer.
+`change_frequency_v()` compares each run's land use in period 4 to the land use of the base run in period 3.
+It returns the share of runs in which a cell changes, which we lay out on the grid of the coordinates as a raster with one layer.
 Below we plot it as a heatmap.
 
 ## Heatmap of stochastic change consistency
@@ -408,19 +391,23 @@ Even with identical calibration, transition rates, and allocation parameters, lo
 
 ## Optional: class-specific consistency maps
 
-The previous heatmap asked only whether a cell changes at all. You can build more targeted summaries in the same way. For example, the next chunk computes the frequency with which a cell becomes `urban`.
+The previous heatmap asked only whether a cell changes at all.
+You can build more targeted summaries in the same way.
+For example, with `id_lulc_posterior`, the next chunk computes the frequency with which a cell becomes `urban`.
 
 ```{r}
 #| label: urban-frequency
 urban_frequency <-
-  simulated_extrap[,
-    .(
-      p_urban = mean(id_lulc_simulated == 3L) # urban id
-    ),
-    by = .(id_coord)
-  ] |>
+  change_frequency_v(
+    db,
+    id_period_anterior = 3,
+    id_period_post = 4,
+    id_run_reference = 0,
+    ensembles = run_ids,
+    id_lulc_posterior = 3 # urban
+  ) |>
   as_ducklake_db_t() |>
-  terra::rast(coords = db$coords_t)
+  terra::rast(coords = db$coords_t, value_col = "share")
 
 plot(
   urban_frequency,
