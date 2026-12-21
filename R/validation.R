@@ -360,8 +360,8 @@ change_frequency_v <- function(
 #' @param ensembles Named list of integer vectors, or an integer vector for a single ensemble,
 #'   see [brier_score_v()]
 #'
-#' @return A list of three parallel vectors, one element per member run: `ensemble` (the name,
-#'   or the position of an unnamed ensemble), `ensemble_position` and `id_run`
+#' @return A data.table with one row per member run: `ensemble` (the name, or the position of
+#'   an unnamed ensemble), `ensemble_position` and `id_run`
 #' @keywords internal
 ensemble_members <- function(ensembles) {
   if (!is.list(ensembles)) {
@@ -378,7 +378,7 @@ ensemble_members <- function(ensembles) {
     "ensembles must have unique names" = !anyDuplicated(names(ensembles)),
     "an ensemble must not list a run twice" = !any(vapply(ensembles, anyDuplicated, integer(1)))
   )
-  list(
+  data.table::data.table(
     ensemble = rep(names(ensembles), lengths(ensembles)),
     ensemble_position = rep(seq_along(ensembles), lengths(ensembles)),
     id_run = unlist(ensembles, use.names = FALSE)

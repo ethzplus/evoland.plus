@@ -11,8 +11,8 @@ ensemble_members(ensembles)
 see \code{\link[=brier_score_v]{brier_score_v()}}}
 }
 \value{
-A list of three parallel vectors, one element per member run: \code{ensemble} (the name,
-or the position of an unnamed ensemble), \code{ensemble_position} and \code{id_run}
+A data.table with one row per member run: \code{ensemble} (the name, or the position of
+an unnamed ensemble), \code{ensemble_position} and \code{id_run}
 }
 \description{
 Members of ensembles of runs
