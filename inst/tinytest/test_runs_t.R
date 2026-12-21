@@ -65,3 +65,13 @@ expect_error(
   )),
   "all parent_id_run must be in id_run or NA"
 )
+
+# Cyclic lineage (1 <- 2 <- 1), which get_lineage() would follow forever
+expect_error(
+  as_runs_t(list(
+    id_run = 0:2,
+    parent_id_run = c(NA_integer_, 2L, 1L),
+    description = c("Base", "Cycle", "Cycle")
+  )),
+  "runs_t lineage has a cycle through id_run 1, 2"
+)

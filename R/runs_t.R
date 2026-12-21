@@ -63,6 +63,17 @@ validate.runs_t <- function(x, ...) {
     "no base (0) id_run" = 0L %in% x[["id_run"]]
   )
 
+  # after as many steps up the lineage as there are runs, every run has reached the base
+  # unless the lineage has a cycle; the ancestors left are then the runs in the cycle
+  ancestor <- x[["parent_id_run"]]
+  for (i in seq_len(nrow(x))) {
+    ancestor <- x[["parent_id_run"]][match(ancestor, x[["id_run"]])]
+  }
+  if (!all(is.na(ancestor))) {
+    in_cycle <- ancestor[!is.na(ancestor)] |> unique() |> sort() |> toString()
+    stop(glue::glue("runs_t lineage has a cycle through id_run {in_cycle}"), call. = FALSE)
+  }
+
   return(x)
 }
 
