@@ -16,9 +16,9 @@
 
 \S4method{rast}{ducklake_db_t}(x, coords, value_col = NULL, layer_cols = NULL, ...)
 
-\S4method{rast}{lulc_data_t}(x, coords, meta = NULL, ...)
+\S4method{rast}{lulc_data_t}(x, coords, meta = NULL, label_col = "pretty_name", ...)
 
-\S4method{rast}{pred_data_t}(x, coords, meta = NULL, ...)
+\S4method{rast}{pred_data_t}(x, coords, meta = NULL, label_col = "pretty_name", ...)
 
 \S4method{rast}{trans_pot_t}(x, coords, meta = NULL, ...)
 }
@@ -45,6 +45,10 @@ default, the key columns of \code{x} other than \code{id_coord}; \code{character
 
 \item{meta}{The metadata of \code{x}: a \link{lulc_meta_t}, \link{pred_meta_t} or \link{trans_meta_t}. \code{NULL}
 leaves the layers as they are without it.}
+
+\item{label_col}{Character scalar, the column of a \link{lulc_meta_t} or \link{pred_meta_t} that
+labels the classes or predictors: \code{"pretty_name"} (default) or \code{"name"}. Where it is
+\code{NA}, \code{name} is used.}
 }
 \value{
 \code{extract()}: a data.table, see above. \code{rast()}: a \link[terra:SpatRaster]{terra::SpatRaster}.
@@ -63,7 +67,7 @@ ordered by them. Without layer columns, the single layer is named after \code{va
 \link{lulc_data_t}, \link{pred_data_t} and \link{trans_pot_t} take their metadata as \code{meta}:
 \itemize{
 \item \link{lulc_meta_t} sets the land use classes as the categories of every layer;
-\item \link{pred_meta_t} names the layers after the predictors, \verb{pred_<name>}, in place of
+\item \link{pred_meta_t} names the layers after the predictors, \verb{pred_<label>}, in place of
 \verb{id_pred_<id>};
 \item \link{trans_meta_t} names the layers after the anterior and posterior classes,
 \verb{id_lulc_anterior_<id>_id_lulc_posterior_<id>}, in place of \verb{id_trans_<id>}.

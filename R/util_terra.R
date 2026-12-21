@@ -13,7 +13,7 @@
 #'   ordered by them. Without layer columns, the single layer is named after `value_col`.
 #'   [lulc_data_t], [pred_data_t] and [trans_pot_t] take their metadata as `meta`:
 #'   - [lulc_meta_t] sets the land use classes as the categories of every layer;
-#'   - [pred_meta_t] names the layers after the predictors, `pred_<name>`, in place of
+#'   - [pred_meta_t] names the layers after the predictors, `pred_<label>`, in place of
 #'     `id_pred_<id>`;
 #'   - [trans_meta_t] names the layers after the anterior and posterior classes,
 #'     `id_lulc_anterior_<id>_id_lulc_posterior_<id>`, in place of `id_trans_<id>`.
@@ -31,6 +31,9 @@
 #'   default, the key columns of `x` other than `id_coord`; `character()` makes one layer.
 #' @param meta The metadata of `x`: a [lulc_meta_t], [pred_meta_t] or [trans_meta_t]. `NULL`
 #'   leaves the layers as they are without it.
+#' @param label_col Character scalar, the column of a [lulc_meta_t] or [pred_meta_t] that
+#'   labels the classes or predictors: `"pretty_name"` (default) or `"name"`. Where it is
+#'   `NA`, `name` is used.
 #' @param na_omit Logical, whether to omit rows with `NA` values from the output.
 #' @param ... For `rast()` on [lulc_data_t], [pred_data_t] and [trans_pot_t], passed on to
 #'   the method for any table; otherwise not used.
@@ -166,26 +169,39 @@ methods::setMethod(
 
 #' @rdname terra_methods
 #' @export
-methods::setMethod("rast", "lulc_data_t", function(x, coords, meta = NULL, ...) {
+methods::setMethod("rast", "lulc_data_t", function(
+  x,
+  coords,
+  meta = NULL,
+  label_col = "pretty_name",
+  ...
+) {
   out <- methods::callNextMethod(x, coords, ...)
   if (is.null(meta)) {
     return(out)
   }
+  classes <- meta[, .(id_lulc, label = data.table::fcoalesce(meta[[label_col]], name))]
   # terra renames a layer after the label column ("name") when its levels are set, so the
   # layer names are put back afterwards
   layer_names <- names(out)
-  levels(out) <- rep(list(meta[, .(id_lulc, name)]), terra::nlyr(out))
+  levels(out) <- rep(list(classes), terra::nlyr(out))
   stats::setNames(out, layer_names)
 })
 
 #' @rdname terra_methods
 #' @export
-methods::setMethod("rast", "pred_data_t", function(x, coords, meta = NULL, ...) {
+methods::setMethod("rast", "pred_data_t", function(
+  x,
+  coords,
+  meta = NULL,
+  label_col = "pretty_name",
+  ...
+) {
   if (is.null(meta)) {
     return(methods::callNextMethod(x, coords, ...))
   }
   methods::callNextMethod(
-    meta[, .(id_pred, pred = name)][x, on = "id_pred"],
+    meta[, .(id_pred, pred = data.table::fcoalesce(meta[[label_col]], name))][x, on = "id_pred"],
     coords,
     value_col = "value",
     layer_cols = c("id_run", "id_period", "pred"),

@@ -179,14 +179,15 @@ expect_equal(
   c(100L, 10L)
 )
 expect_equal(class(terra::rast(lulc[id_period == 2L], coords = coords_t))[1], "SpatRaster")
-# land use metadata sets the classes as categories, keeping the layer names
-lulc_meta <- as_lulc_meta_t(list(forest = list(), urban = list()))
+# land use metadata sets the classes as categories, labelled with pretty_name, keeping the
+# layer names
+lulc_meta <- as_lulc_meta_t(list(forest = list(pretty_name = "Forest"), urban = list()))
 lulc_rast <- terra::rast(lulc, coords = coords_t, meta = lulc_meta)
 expect_equal(
   list(names(lulc_rast), terra::cats(lulc_rast)),
   list(
     c("id_run_0_id_period_2", "id_run_0_id_period_10"),
-    rep(list(data.frame(id_lulc = 1:2, name = c("forest", "urban"))), 2L)
+    rep(list(data.frame(id_lulc = 1:2, label = c("Forest", "urban"))), 2L)
   )
 )
 
@@ -207,11 +208,11 @@ expect_equal(
   c(11, 12, 13, 21, 22, 23)
 )
 pred_meta <- as_pred_meta_t(list(
-  slope = list(data_type = "float"),
+  slope = list(data_type = "float", pretty_name = "Slope"),
   elevation = list(data_type = "float")
 ))
 expect_equal(
-  names(terra::rast(preds, coords = coords_t, meta = pred_meta)),
+  names(terra::rast(preds, coords = coords_t, meta = pred_meta, label_col = "name")),
   c("id_run_0_id_period_0_pred_elevation", "id_run_0_id_period_0_pred_slope")
 )
 pots <- as_trans_pot_t(
