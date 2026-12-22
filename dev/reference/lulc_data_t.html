@@ -107,6 +107,11 @@ a raster, use <code>terra::rast(x, coords = db$coords_t)</code>, see <a href="te
 <li><p><code>id_lulc</code>: Foreign key to <a href="lulc_meta_t.html">lulc_meta_t</a></p></li>
 <li><p><code>id_period</code>: Foreign key to <a href="periods_t.html">periods_t</a></p></li>
 </ul></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>A run inherits LULC data per period, see <a href="runs_t.html">runs_t</a>. Its own rows for a period replace all of
+the ancestor's, so store each period with every coordinate point.</p>
+    </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

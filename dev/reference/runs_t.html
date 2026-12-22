@@ -4,12 +4,14 @@ runs. Defaults to a table with one row with the base id_run := 0. Runs are a
 feature that allows one to label data that is either overriding base data (e.g.
 predictors being used for forecasting) or produced by a specific model experiment
 (e.g. a given allocation of land use change given a set of transition potential
-models and allocation parameters)."><meta property="og:description" content="Creates a runs_t table that stores the identities, hierarchy, and description of
+models and allocation parameters). A run without a parent is a root run and is
+intended to hold observed LULC data; allocate() only writes to runs that have a parent."><meta property="og:description" content="Creates a runs_t table that stores the identities, hierarchy, and description of
 runs. Defaults to a table with one row with the base id_run := 0. Runs are a
 feature that allows one to label data that is either overriding base data (e.g.
 predictors being used for forecasting) or produced by a specific model experiment
 (e.g. a given allocation of land use change given a set of transition potential
-models and allocation parameters)."><meta name="robots" content="noindex"><style>pre.mermaid { hyphens: manual; }</style><script type="module">
+models and allocation parameters). A run without a parent is a root run and is
+intended to hold observed LULC data; allocate() only writes to runs that have a parent."><meta name="robots" content="noindex"><style>pre.mermaid { hyphens: manual; }</style><script type="module">
   const blocks = document.querySelectorAll("pre.mermaid > code");
   if (blocks.length > 0) {
     const { default: mermaid } = await import(
@@ -85,7 +87,8 @@ runs. Defaults to a table with one row with the base <code>id_run := 0</code>. R
 feature that allows one to label data that is either overriding base data (e.g.
 predictors being used for forecasting) or produced by a specific model experiment
 (e.g. a given allocation of land use change given a set of transition potential
-models and allocation parameters).</p>
+models and allocation parameters). A run without a parent is a root run and is
+intended to hold observed LULC data; <code><a href="allocate.html">allocate()</a></code> only writes to runs that have a parent.</p>
     </div>
 
     <div class="section level2">
@@ -115,7 +118,7 @@ models and allocation parameters).</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data.table of class "runs_t" with columns:</p><ul><li><p><code>id_run</code>: Unique ID for each run; 0 is the base run</p></li>
-<li><p><code>parent_id_run</code>: The run this run inherits data from; <code>NA</code> for the base run</p></li>
+<li><p><code>parent_id_run</code>: The run this run inherits data from; <code>NA</code> for a root run</p></li>
 <li><p><code>description</code>: Human-readable description of the run</p></li>
 <li><p><code>rng_seed</code>: Seed for the run's allocation, see <code><a href="allocate.html">allocate()</a></code>; <code>NA</code> for none</p></li>
 <li><p><code>id_period_eval_start</code>: First period the run allocates itself, i.e. where it branches off its parent, see <code><a href="allocate.html">allocate()</a></code>; <code>NA</code> for none</p></li>
@@ -131,6 +134,19 @@ you assign or commit.</p>
 
 <ul><li><p><code>print(runs_t)</code>: Print a runs_t object, passing params to data.table print</p></li>
 </ul></div>
+    <div class="section level2">
+    <h2 id="reading-through-the-lineage">Reading through the lineage<a class="anchor" aria-label="anchor" href="#reading-through-the-lineage"></a></h2>
+
+
+<p>The lineage of a run is the run itself, its parent, the parent's parent, and so on. Tables
+are inherited in slices, e.g. one period of <a href="lulc_data_t.html">lulc_data_t</a>. A run reads each slice from the
+closest run in its lineage that holds it.</p>
+<p>This includes the land use a run has allocated. A run that has allocated an observed period,
+as in a hindcast, reads its simulated land use for that period instead of the observations.
+Transitions, rates, allocation parameters, predictor scores and models derived for this run
+are then calibrated on simulated land use. To calibrate on the observations, derive them for
+the run that holds the observations.</p>
+    </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

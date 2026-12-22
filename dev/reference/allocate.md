@@ -51,7 +51,7 @@ allocate(
   allocator = alloc_clumpy_spec(),
   select_score,
   select_maximize,
-  id_run = 0L,
+  id_run,
   force_predict = FALSE,
   checkpoint = FALSE,
   compute = "default"
@@ -63,7 +63,7 @@ allocate_one_period(
   allocator = alloc_clumpy_spec(),
   select_score,
   select_maximize,
-  id_run = 0L,
+  id_run,
   potentials_ancestor = 0L,
   force_predict = FALSE
 )
@@ -97,10 +97,10 @@ allocate_one_period(
 
 - id_run:
 
-  Integer vector of distinct runs to allocate. Each reads its anterior
-  land use, demand and allocation parameters through its lineage, and
-  its allocated land use is written under it. For
-  `allocate_one_period()`, several runs must share their ancestor
+  Integer vector of distinct runs to allocate, none of them a root run.
+  Each reads its anterior land use, demand and allocation parameters
+  through its lineage, and its allocated land use is written under it.
+  For `allocate_one_period()`, several runs must share their ancestor
   `potentials_ancestor` generations up, and are all allocated on the
   context read under that ancestor: their own rates and allocation
   parameters are not read.
@@ -156,8 +156,10 @@ with the posterior land use of each run.
 ## Runs, branches and seeds
 
 `allocate()` takes a vector of runs, e.g. an ensemble of stochastic
-realizations, or runs that branch off one another. It reads two columns
-of
+realizations, or runs that branch off one another. Each must have a
+parent: a root run, such as the base run 0, is intended to hold observed
+LULC data, so allocating into it is an error. `allocate()` reads two
+columns of
 [runs_t](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md):
 
 - `id_period_eval_start`: the period a run *branches off* its parent.

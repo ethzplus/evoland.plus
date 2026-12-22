@@ -173,7 +173,9 @@ descriptors like "bed nights/year" as a proxy for touristic activity</p></dd>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>: Print a pred_data_t object, passing params to data.table print</p>
+    <p>A run inherits predictor data per predictor and period, see <a href="runs_t.html">runs_t</a>. Its own rows for a
+predictor in a period replace all of the ancestor's, so store them for every coordinate point.</p>
+<p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>: Print a pred_data_t object, passing params to data.table print</p>
 <p><code>pred_data_available_v()</code>: A diagnostic: check if predictor data is complete, i.e.
 each entry in <a href="pred_meta_t.html">pred_meta_t</a> is either present in period 0 or for all other periods for a
 given run. Neighbor predictors are left out, see <a href="neighbor_predictors.html">neighbor_predictors</a>.</p>

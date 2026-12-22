@@ -670,56 +670,71 @@ stochastic allocation that does not require the presence of
 [DinamicaEGO](https://ethzplus.github.io/evoland.plus/dev/articles/install-dinamica.md)
 as an external solver.
 
+The base run keeps the observed land use, so
+[`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
+refuses to write to it. Simulations live in [child
+runs](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md):
+here we register run 1, which inherits the data, models, rates and
+allocation parameters of run 0 and only holds what it simulates itself.
+
 ``` r
+
+db$runs_t <- as_runs_t(rbind(
+  db$runs_t,
+  list(id_run = 1L, parent_id_run = 0L, description = "CLUMPY, extrapolated trend"),
+  fill = TRUE
+))
 
 allocate(
   db,
   id_periods = db$periods_t[is_extrapolated == TRUE, id_period], # all extrapolation periods
   allocator = alloc_clumpy_spec(),
   select_score = "classif.auc",
-  select_maximize = TRUE
+  select_maximize = TRUE,
+  id_run = 1L
 )
 ```
 
 Messages
 
-    Allocating with CLUMPY: run 0, periods 4
+    Allocating with CLUMPY: run 1, periods 4
     Predicting transition potential for 4 transitions
     Predicting transition 1/4 (id_trans=1)
     Predicting transition 2/4 (id_trans=2)
     Predicting transition 3/4 (id_trans=3)
     Predicting transition 4/4 (id_trans=4)
-      CLUMPY: run 0, period 3 -> 4
+      CLUMPY: run 1, period 3 -> 4
       CLUMPY method: uPAM
       Changed 171 of 2500 cells
 
+Reading run 1 returns the observed periods it inherits together with the
+period it simulated.
 [`lulc_area_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_area_v.md)
-counts the cells of each class per period, observed and simulated, and
-their share of all cells:
+counts the cells of each class per period, and their share of all cells:
 
 ``` r
 
-lulc_area_v(db)
+lulc_area_v(db, id_run = 1L)
 ```
 
         id_run id_period id_lulc n_cells  share
          <int>     <int>   <int>   <int>  <num>
-     1:      0         1       1    1104 0.4416
-     2:      0         1       2    1026 0.4104
-     3:      0         1       3     300 0.1200
-     4:      0         1       4      70 0.0280
-     5:      0         2       1     959 0.3836
-     6:      0         2       2    1129 0.4516
-     7:      0         2       3     342 0.1368
-     8:      0         2       4      70 0.0280
-     9:      0         3       1     854 0.3416
-    10:      0         3       2    1189 0.4756
-    11:      0         3       3     387 0.1548
-    12:      0         3       4      70 0.0280
-    13:      0         4       1     785 0.3140
-    14:      0         4       2    1211 0.4844
-    15:      0         4       3     434 0.1736
-    16:      0         4       4      70 0.0280
+     1:      1         1       1    1104 0.4416
+     2:      1         1       2    1026 0.4104
+     3:      1         1       3     300 0.1200
+     4:      1         1       4      70 0.0280
+     5:      1         2       1     959 0.3836
+     6:      1         2       2    1129 0.4516
+     7:      1         2       3     342 0.1368
+     8:      1         2       4      70 0.0280
+     9:      1         3       1     854 0.3416
+    10:      1         3       2    1189 0.4756
+    11:      1         3       3     387 0.1548
+    12:      1         3       4      70 0.0280
+    13:      1         4       1     785 0.3140
+    14:      1         4       2    1211 0.4844
+    15:      1         4       3     434 0.1736
+    16:      1         4       4      70 0.0280
 
 [`trans_rates_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_v.md)
 compares the transition rates the allocation was given, here the
@@ -727,23 +742,23 @@ extrapolated trend, with the rates it realized:
 
 ``` r
 
-trans_rates_v(db)
+trans_rates_v(db, id_run = 1L)
 ```
 
         id_run id_period id_trans count_demanded rate_demanded count_realized
          <int>     <int>    <int>          <int>         <num>          <int>
-     1:      0         2        1            143    0.12952899            143
-     2:      0         2        2             15    0.01358696             15
-     3:      0         2        3             13    0.01267057             13
-     4:      0         2        4             27    0.02631579             27
-     5:      0         3        1            111    0.11574557            111
-     6:      0         3        2             16    0.01668405             16
-     7:      0         3        3             22    0.01948627             22
-     8:      0         3        4             29    0.02568645             29
-     9:      0         4        1             NA    0.10325164             88
-    10:      0         4        2             NA    0.02047360             17
-    11:      0         4        3             NA    0.02986086             36
-    12:      0         4        4             NA    0.02507160             30
+     1:      1         2        1            143    0.12952899            143
+     2:      1         2        2             15    0.01358696             15
+     3:      1         2        3             13    0.01267057             13
+     4:      1         2        4             27    0.02631579             27
+     5:      1         3        1            111    0.11574557            111
+     6:      1         3        2             16    0.01668405             16
+     7:      1         3        3             22    0.01948627             22
+     8:      1         3        4             29    0.02568645             29
+     9:      1         4        1             NA    0.10325164             88
+    10:      1         4        2             NA    0.02047360             17
+    11:      1         4        3             NA    0.02986086             36
+    12:      1         4        4             NA    0.02507160             30
         rate_realized
                 <num>
      1:    0.12952899
@@ -761,8 +776,8 @@ trans_rates_v(db)
 
 ### 4.1 Visualization
 
-Finally, we lay the simulated land use out as a `SpatRaster` to
-visualize it.
+Finally, we lay the observed and simulated land use of run 1 out as a
+`SpatRaster` to visualize it.
 
 ``` r
 
@@ -771,7 +786,9 @@ labels <- db$periods_t[
   paste0(year(start_date), " to ", year(end_date))
 ]
 plot_maps <-
-  rast(db$lulc_data_t, coords = db$coords_t, meta = db$lulc_meta_t) |>
+  db$fetch("lulc_data_t", id_run = 1L) |>
+  as_lulc_data_t() |>
+  rast(coords = db$coords_t, meta = db$lulc_meta_t) |>
   setNames(labels)
 
 plot(plot_maps)

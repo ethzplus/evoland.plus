@@ -7,8 +7,10 @@ selection
 Also used in to fetch the data needed for prediction
 ([`trans_pot_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)).
 A predictor is read from the most specific run that holds it for the
-anterior period, falling back to static data (`id_period = 0`). A point
-without a value gets the predictor's `fill_value`, see
+anterior period, falling back to static data (`id_period = 0`). A run's
+own static data therefore does not override an ancestor's data for the
+anterior period. A point without a value gets the predictor's
+`fill_value`, see
 [pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md).
 Neighbor predictors are counted in the LULC data of the anterior period,
 see

@@ -83,6 +83,11 @@ so the initial state carries the last observed period.
 
 ## Details
 
+A run inherits rates per period and transition, see
+[runs_t](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md).
+A transition without a row in the run takes the rate of the closest
+ancestor that has one. To demand no change, store a rate of 0.
+
 `rate` is the quantity of change:
 [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
 changes `round(rate * n_anterior)` cells of each transition, with
@@ -112,8 +117,10 @@ will be applied to.
 `derive_trans_rates_t()` returns the rates of a run, ready to commit.
 The observed rates are, per period and transition, the share of the
 cells of `id_lulc_anterior` that turned into `id_lulc_posterior`, in the
-observed periods of the run's land use. `method` chooses whether and how
-the extrapolated periods get rates too:
+observed periods of the run's land use, which is simulated where the run
+has allocated them, see
+[runs_t](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md).
+`method` chooses whether and how the extrapolated periods get rates too:
 
 - `"observed"`: the observed rates only.
 

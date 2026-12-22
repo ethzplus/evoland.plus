@@ -6,7 +6,10 @@ description of runs. Defaults to a table with one row with the base
 either overriding base data (e.g. predictors being used for forecasting)
 or produced by a specific model experiment (e.g. a given allocation of
 land use change given a set of transition potential models and
-allocation parameters).
+allocation parameters). A run without a parent is a root run and is
+intended to hold observed LULC data;
+[`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
+only writes to runs that have a parent.
 
 ## Usage
 
@@ -39,8 +42,8 @@ A data.table of class "runs_t" with columns:
 
 - `id_run`: Unique ID for each run; 0 is the base run
 
-- `parent_id_run`: The run this run inherits data from; `NA` for the
-  base run
+- `parent_id_run`: The run this run inherits data from; `NA` for a root
+  run
 
 - `description`: Human-readable description of the run
 
@@ -63,3 +66,18 @@ selection, ...): add them to the table you assign or commit.
 
 - `print(runs_t)`: Print a runs_t object, passing params to data.table
   print
+
+## Reading through the lineage
+
+The lineage of a run is the run itself, its parent, the parent's parent,
+and so on. Tables are inherited in slices, e.g. one period of
+[lulc_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_data_t.md).
+A run reads each slice from the closest run in its lineage that holds
+it.
+
+This includes the land use a run has allocated. A run that has allocated
+an observed period, as in a hindcast, reads its simulated land use for
+that period instead of the observations. Transitions, rates, allocation
+parameters, predictor scores and models derived for this run are then
+calibrated on simulated land use. To calibrate on the observations,
+derive them for the run that holds the observations.

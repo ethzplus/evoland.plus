@@ -123,6 +123,11 @@ A data.table of class "pred_data_t" with columns:
 
 ## Details
 
+A run inherits predictor data per predictor and period, see
+[runs_t](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md).
+Its own rows for a predictor in a period replace all of the ancestor's,
+so store them for every coordinate point.
+
 [`print()`](https://rdrr.io/r/base/print.html): Print a pred_data_t
 object, passing params to data.table print
 

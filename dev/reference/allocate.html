@@ -147,7 +147,7 @@ EGO's expander and patcher). It is not recorded: to document it, add a column to
 <span>  allocator <span class="op">=</span> <span class="fu"><a href="alloc_clumpy_spec.html">alloc_clumpy_spec</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">select_score</span>,</span>
 <span>  <span class="va">select_maximize</span>,</span>
-<span>  id_run <span class="op">=</span> <span class="fl">0L</span>,</span>
+<span>  <span class="va">id_run</span>,</span>
 <span>  force_predict <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  checkpoint <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  compute <span class="op">=</span> <span class="st">"default"</span></span>
@@ -159,7 +159,7 @@ EGO's expander and patcher). It is not recorded: to document it, add a column to
 <span>  allocator <span class="op">=</span> <span class="fu"><a href="alloc_clumpy_spec.html">alloc_clumpy_spec</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">select_score</span>,</span>
 <span>  <span class="va">select_maximize</span>,</span>
-<span>  id_run <span class="op">=</span> <span class="fl">0L</span>,</span>
+<span>  <span class="va">id_run</span>,</span>
 <span>  potentials_ancestor <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  force_predict <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -191,11 +191,11 @@ model for prediction, see <code><a href="trans_pot_t.html">predict_trans_pot()</
 
 
 <dt id="arg-id-run">id_run<a class="anchor" aria-label="anchor" href="#arg-id-run"></a></dt>
-<dd><p>Integer vector of distinct runs to allocate. Each reads its anterior land
-use, demand and allocation parameters through its lineage, and its allocated land use is
-written under it. For <code>allocate_one_period()</code>, several runs must share their ancestor
-<code>potentials_ancestor</code> generations up, and are all allocated on the context read under that
-ancestor: their own rates and allocation parameters are not read.</p></dd>
+<dd><p>Integer vector of distinct runs to allocate, none of them a root run. Each
+reads its anterior land use, demand and allocation parameters through its lineage, and its
+allocated land use is written under it. For <code>allocate_one_period()</code>, several runs must
+share their ancestor <code>potentials_ancestor</code> generations up, and are all allocated on the
+context read under that ancestor: their own rates and allocation parameters are not read.</p></dd>
 
 
 <dt id="arg-force-predict">force_predict<a class="anchor" aria-label="anchor" href="#arg-force-predict"></a></dt>
@@ -243,7 +243,9 @@ land use of each run.</p>
     <div class="section level2">
     <h2 id="runs-branches-and-seeds">Runs, branches and seeds<a class="anchor" aria-label="anchor" href="#runs-branches-and-seeds"></a></h2>
     <p><code>allocate()</code> takes a vector of runs, e.g. an ensemble of stochastic realizations, or runs
-that branch off one another. It reads two columns of <a href="runs_t.html">runs_t</a>:</p><ul><li><p><code>id_period_eval_start</code>: the period a run <em>branches off</em> its parent. The run allocates the
+that branch off one another. Each must have a parent: a root run, such as the base run 0,
+is intended to hold observed LULC data, so allocating into it is an error. <code>allocate()</code> reads
+two columns of <a href="runs_t.html">runs_t</a>:</p><ul><li><p><code>id_period_eval_start</code>: the period a run <em>branches off</em> its parent. The run allocates the
 periods of <code>id_periods</code> from this one on, and reads the earlier ones from its lineage.
 Without it, the run allocates every period of <code>id_periods</code>.</p></li>
 <li><p><code>rng_seed</code>: before allocating a period, R's default random number generator is seeded

@@ -7,7 +7,10 @@ disk.
 
 Inherits from
 [ducklake_db](https://ethzplus.github.io/evoland.plus/dev/reference/ducklake_db.md)
-for generic database operations.
+for generic database operations. A table's field, such as
+`db$lulc_data_t`, and `$fetch()` return the rows of every run as stored.
+To read a table as one run sees it, pass the run to `$fetch()`, e.g.
+`db$fetch("lulc_data_t", id_run = 1L)`.
 
 ## See also
 
@@ -222,8 +225,12 @@ A new `evoland_db` object
 
 ### `evoland_db$get_read_expr()`
 
-Get SQL expression to read a table, respecting the run hierarchy. For
-each data slice, returns data from the closest ancestor run that has it.
+Get SQL expression to read a table, as stored or as one run reads it
+through its lineage, see
+[runs_t](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md).
+Inherited rows keep the `id_run` of the ancestor that stores them. Set
+`id_run` to your run before committing them, or they overwrite the
+ancestor's.
 
 #### Usage
 
@@ -238,8 +245,8 @@ each data slice, returns data from the closest ancestor run that has it.
 - `id_run`:
 
   Integer, the run whose lineage is read. `NULL` (default) reads the
-  rows of every run as stored, which is what the table bindings and
-  `$fetch()` return.
+  rows of every run as stored. `$fetch()` passes its `id_run` on to this
+  method.
 
 #### Returns
 

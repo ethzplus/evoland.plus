@@ -142,7 +142,10 @@ carries the last observed period.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code>rate</code> is the quantity of change: <code><a href="allocate.html">allocate()</a></code> changes <code>round(rate * n_anterior)</code> cells of
+    <p>A run inherits rates per period and transition, see <a href="runs_t.html">runs_t</a>. A transition without a row in
+the run takes the rate of the closest ancestor that has one. To demand no change, store a
+rate of 0.</p>
+<p><code>rate</code> is the quantity of change: <code><a href="allocate.html">allocate()</a></code> changes <code>round(rate * n_anterior)</code> cells of
 each transition, with <code>n_anterior</code> taken from the anterior land use it allocates from.
 <code>count</code> is for reporting only: the observed number of transitioning cells for observed
 periods, the planned number for <code>method = "demand"</code>, and <code>NA</code> for <code>method = "trend"</code>, whose
@@ -169,8 +172,9 @@ allocation run actually realized.</p></li>
 
 <p><code>derive_trans_rates_t()</code> returns the rates of a run, ready to commit. The observed rates
 are, per period and transition, the share of the cells of <code>id_lulc_anterior</code> that turned
-into <code>id_lulc_posterior</code>, in the observed periods of the run's land use. <code>method</code> chooses
-whether and how the extrapolated periods get rates too:</p><ul><li><p><code>"observed"</code>: the observed rates only.</p></li>
+into <code>id_lulc_posterior</code>, in the observed periods of the run's land use, which is simulated
+where the run has allocated them, see <a href="runs_t.html">runs_t</a>. <code>method</code> chooses whether and how the
+extrapolated periods get rates too:</p><ul><li><p><code>"observed"</code>: the observed rates only.</p></li>
 <li><p><code>"trend"</code>: the observed rates, and a trend for the extrapolated periods.
 Per transition, the logit of the rate is regressed on the mid date of the period, which
 keeps the extrapolated rates between 0 and 1.

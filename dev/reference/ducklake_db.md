@@ -382,7 +382,9 @@ Fetch data from a table
 
 - `...`:
 
-  Passed to `$get_read_expr()`, e.g. a subclass's own filters.
+  Passed to `$get_read_expr()`, e.g. the `id_run` that
+  [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
+  takes.
 
 #### Returns
 

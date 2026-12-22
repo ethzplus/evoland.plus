@@ -46,3 +46,10 @@ A data.table of class "lulc_data_t" with columns:
 
 - `id_period`: Foreign key to
   [periods_t](https://ethzplus.github.io/evoland.plus/dev/reference/periods_t.md)
+
+## Details
+
+A run inherits LULC data per period, see
+[runs_t](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md).
+Its own rows for a period replace all of the ancestor's, so store each
+period with every coordinate point.

@@ -3,13 +3,15 @@
 design matrix for both transition model training and feature selection
 (trans_preds_t). Also used in to fetch the data needed for prediction
 (trans_pot_t()). A predictor is read from the most specific run that holds it for
-the anterior period, falling back to static data (id_period = 0). A point without a
+the anterior period, falling back to static data (id_period = 0). A run's own static data
+therefore does not override an ancestor's data for the anterior period. A point without a
 value gets the predictor's fill_value, see pred_meta_t. Neighbor predictors are
 counted in the LULC data of the anterior period, see neighbor_predictors."><meta property="og:description" content="Fetch the predictors in a wide table for transition modeling, used to create a
 design matrix for both transition model training and feature selection
 (trans_preds_t). Also used in to fetch the data needed for prediction
 (trans_pot_t()). A predictor is read from the most specific run that holds it for
-the anterior period, falling back to static data (id_period = 0). A point without a
+the anterior period, falling back to static data (id_period = 0). A run's own static data
+therefore does not override an ancestor's data for the anterior period. A point without a
 value gets the predictor's fill_value, see pred_meta_t. Neighbor predictors are
 counted in the LULC data of the anterior period, see neighbor_predictors."><meta name="robots" content="noindex"><style>pre.mermaid { hyphens: manual; }</style><script type="module">
   const blocks = document.querySelectorAll("pre.mermaid > code");
@@ -86,7 +88,8 @@ counted in the LULC data of the anterior period, see neighbor_predictors."><meta
 design matrix for both transition model training and feature selection
 (<a href="trans_preds_t.html">trans_preds_t</a>). Also used in to fetch the data needed for prediction
 (<code><a href="trans_pot_t.html">trans_pot_t()</a></code>). A predictor is read from the most specific run that holds it for
-the anterior period, falling back to static data (<code>id_period = 0</code>). A point without a
+the anterior period, falling back to static data (<code>id_period = 0</code>). A run's own static data
+therefore does not override an ancestor's data for the anterior period. A point without a
 value gets the predictor's <code>fill_value</code>, see <a href="pred_meta_t.html">pred_meta_t</a>. Neighbor predictors are
 counted in the LULC data of the anterior period, see <a href="neighbor_predictors.html">neighbor_predictors</a>.</p>
     </div>
