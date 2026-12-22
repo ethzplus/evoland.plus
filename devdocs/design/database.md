@@ -485,7 +485,11 @@ It is partitioned by `id_run`.
 ## Views
 
 Views are computed on demand and not stored.
-A view without parameters is an active binding of `evoland_db` (`db$lulc_meta_long_v`); a view with parameters is a function taking the database first (`trans_v(db, id_run)`), which reads through the lineage of the run it is given.
+A view without parameters is an active binding of `evoland_db` (`db$lulc_meta_long_v`); a view with parameters is a function taking the database first (`trans_v(db, id_run)`).
+These functions read each run through its lineage, except in two cases:
+
+- `brier_score_v()`, `toc_auc_v()` and `change_frequency_v()` read only the reference run through its lineage, and the members of an ensemble from their own rows.
+- `trans_models_v()`, `crossval_scores_v()` and `crossval_predictions_v()` return the models as stored, each under the run it was fitted for.
 
 | View                                            | Returns                                                                                                                                                                     |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
