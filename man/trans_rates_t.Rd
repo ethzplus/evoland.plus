@@ -106,7 +106,7 @@ from observed history, are attached to the result as the attribute \code{"diagno
 }
 
 Rates are per period, not per year. \code{"observed"} and \code{"trend"} do not rescale them,
-so rates of periods of unequal length are not comparable (see ethzplus/evoland.plus#152).
+so rates of periods of unequal length are not comparable.
 
 The \code{...} of \code{method = "demand"} carry the scenario, everything else comes from \code{db}:
 \itemize{

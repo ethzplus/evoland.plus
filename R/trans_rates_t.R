@@ -63,7 +63,7 @@ TRANS_RATES_T <- table_spec(
 #'   `diagnostics` in [trans_rate_lp]). Committing the rates discards them.
 #'
 #' Rates are per period, not per year. `"observed"` and `"trend"` do not rescale them,
-#' so rates of periods of unequal length are not comparable (see ethzplus/evoland.plus#152).
+#' so rates of periods of unequal length are not comparable.
 #'
 #' The `...` of `method = "demand"` carry the scenario, everything else comes from `db`:
 #'

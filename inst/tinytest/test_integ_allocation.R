@@ -103,7 +103,7 @@ expect_equal(
   data.table::data.table(n = n_potentials(lulc_of(0L, 3L)), in_range = TRUE)
 )
 
-# a run with its own models does not take an ancestor's potentials; run 3 predicts its own
+# run 3 does not branch off at a period, so it predicts its own potentials
 expect_message(
   allocate(
     db,
