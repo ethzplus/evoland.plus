@@ -36,7 +36,7 @@ Create and validate \code{coords_t} objects, describing the base set of coordina
 upon which your land use model is intended to run. Because the coordinates are
 declared as points, you can describe sparse domains (e.g. following polity
 boundaries) or with arbitrary distribution (e.g. square, hexagonal, voronoi, polygon
-tesselations).
+tessellations).
 }
 \details{
 \code{as_coords_t()} casts and validates a table. For a \link[terra:SpatRaster]{terra::SpatRaster} with an EPSG CRS,

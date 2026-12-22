@@ -18,7 +18,7 @@
 // the choice of axes, so callers may pass row/col or x/y coordinates, and it
 // does not matter whether the raster is stored row- or column-major.
 //
-// Arguments are raw (un-centred) moment accumulators over the cell set:
+// Arguments are raw (un-centered) moment accumulators over the cell set:
 //   m00 = number of cells
 //   s10 = sum of first-axis coordinates       (e.g. sum of row indices)
 //   s01 = sum of second-axis coordinates      (e.g. sum of col indices)
@@ -33,7 +33,7 @@ inline double elongation_from_raw_moments(double m00, double s10, double s01,
     return 0.0; // single cell or empty: isometric by convention
   }
 
-  // Second central moments about the centre of mass:
+  // Second central moments about the center of mass:
   //   mu_pq = (sum x^p y^q)/n - mean_x^p mean_y^q
   const double mean_1 = s10 / m00;
   const double mean_2 = s01 / m00;

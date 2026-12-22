@@ -16,7 +16,7 @@ COORDS_T <- table_spec(
 #' upon which your land use model is intended to run. Because the coordinates are
 #' declared as points, you can describe sparse domains (e.g. following polity
 #' boundaries) or with arbitrary distribution (e.g. square, hexagonal, voronoi, polygon
-#' tesselations).
+#' tessellations).
 #'
 #' `as_coords_t()` casts and validates a table. For a [terra::SpatRaster] with an EPSG CRS,
 #' it returns one coordinate point per cell, numbered row by row from the top left; the
