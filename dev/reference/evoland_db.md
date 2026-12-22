@@ -33,13 +33,15 @@ taking the database first, e.g.
 
 - `coords_t`:
 
-  Get or upsert
-  [coords_t](https://ethzplus.github.io/evoland.plus/dev/reference/coords_t.md)
+  Get
+  [coords_t](https://ethzplus.github.io/evoland.plus/dev/reference/coords_t.md),
+  or write it once
 
 - `periods_t`:
 
-  Get or upsert
-  [periods_t](https://ethzplus.github.io/evoland.plus/dev/reference/periods_t.md)
+  Get
+  [periods_t](https://ethzplus.github.io/evoland.plus/dev/reference/periods_t.md),
+  or write it once
 
 - `lulc_meta_t`:
 

@@ -39,7 +39,8 @@ map_evoland(items, worker_fun, parent_db, compute = "default", ...)
   An
   [evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
   instance: passed to the worker in the serial case, and giving the
-  catalog and data path the daemons connect to otherwise.
+  catalog and data path the daemons connect to otherwise, read-only if
+  it is.
 
 - compute:
 

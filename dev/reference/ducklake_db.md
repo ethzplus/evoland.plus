@@ -9,7 +9,8 @@ database classes.
 
 By default a database is one self-contained folder: the catalog lives in
 SQLite at `<path>/catalog.sqlite` and the parquet data files at
-`<path>/data/`. Passing `catalog` and/or `data_path` puts either half
+`<path>/data/`. The folder can be moved or copied while no connection to
+it is open. Passing `catalog` and/or `data_path` puts either half
 somewhere else, such as a shared PostgreSQL catalog or an S3 bucket.
 
 ## Public fields
@@ -369,7 +370,7 @@ Fetch data from a table
 
 - `cols`:
 
-  SQL column selection string (e.g., "col1, col2" or "\*")
+  Character vector of column names to read; `NULL` (default) reads all.
 
 - `where`:
 
@@ -444,8 +445,9 @@ from R attributes. The
 [ducklake_db_t](https://ethzplus.github.io/evoland.plus/dev/reference/as_ducklake_db_t.md)
 class is best for setting partitioning, key columns, map columns, and
 other attributes stored as table comments / metadata. "overwrite"
-replaces the table's metadata with that of `x`; on "append" and
-"upsert", stored metadata take precedence.
+replaces the table's metadata with that of `x`. "append" and "upsert"
+keep the stored metadata, but use the key and map columns that `x`
+declares for this commit.
 
 #### Usage
 

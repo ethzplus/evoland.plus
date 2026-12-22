@@ -58,9 +58,9 @@ A data.table of class "runs_t" with columns:
 
 ## Details
 
-Like any evoland.plus table, `runs_t` takes columns beyond the ones
-listed below, e.g. to document how a run was made (its allocator, model
-selection, ...): add them to the table you assign or commit.
+`runs_t` takes columns beyond the ones listed below, e.g. to document
+how a run was made (its allocator, model selection, ...): add them to
+the table you assign or commit.
 
 ## Methods (by generic)
 
