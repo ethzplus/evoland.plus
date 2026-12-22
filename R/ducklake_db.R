@@ -286,15 +286,9 @@ ducklake_db <- R6::R6Class(
 
       # Convert list columns containing data.frames to data.tables
       list_cols <- names(result)[vapply(result, is.list, logical(1))]
-      for (col in list_cols) {
-        data.table::set(
-          result,
-          j = col,
-          value = lapply(result[[col]], function(x) {
-            if (is.data.frame(x)) data.table::as.data.table(x) else x
-          })
-        )
-      }
+      convert_list_cols(result, list_cols, function(x) {
+        if (is.data.frame(x)) data.table::as.data.table(x) else x
+      })
 
       result
     },

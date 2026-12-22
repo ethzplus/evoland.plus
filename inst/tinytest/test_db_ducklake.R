@@ -341,6 +341,8 @@ db$commit(
 retrieved <- db$fetch("test_types")[order(id)]
 expect_equal(retrieved[["params"]][[2]], list(gamma = 3.5))
 expect_equal(retrieved[["payload"]][[2]], as.raw(9L))
+# a list column that is NULL in the only row is kept
+expect_equal(db$get_query("select null::blob as payload")[["payload"]], list(NULL))
 
 # snapshot isolation ####
 # a reader on its own connection keeps a consistent snapshot while
