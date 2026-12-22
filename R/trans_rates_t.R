@@ -16,8 +16,8 @@ TRANS_RATES_T <- table_spec(
       "where it depends on the land use the rates are applied to, see [derive_trans_rates_t()]"
     ),
     rate = paste(
-      "Transition rate: count of transitions in (id_trans, id_period) over count of cells of",
-      "id_lulc_anterior in id_period"
+      "Transition rate: count of transitions in (id_trans, id_period) over number of cells",
+      "of id_lulc_anterior at the start of id_period"
     )
   ),
   key_cols = c("id_run", "id_period", "id_trans"),
@@ -35,8 +35,9 @@ TRANS_RATES_T <- table_spec(
 #' the run takes the rate of the closest ancestor that has one. To demand no change, store a
 #' rate of 0.
 #'
-#' `rate` is the quantity of change: [allocate()] changes `round(rate * n_anterior)` cells of
+#' `rate` sets the quantity of change: [allocate()] demands `round(rate * n_anterior)` cells of
 #' each transition, with `n_anterior` taken from the anterior land use it allocates from.
+#' How closely the allocators meet this demand differs, see [allocate()].
 #' `count` is for reporting only: the observed number of transitioning cells for observed
 #' periods, the planned number for `method = "demand"`, and `NA` for `method = "trend"`, whose
 #' count depends on the land use the rates will be applied to.
