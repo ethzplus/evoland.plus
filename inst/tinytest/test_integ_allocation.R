@@ -90,6 +90,8 @@ expect_equal(nrow(lulc_of(1L, 4L)), 900L)
 expect_true(all(
   changes_of(lulc_of(1L, 4L))[!viable, on = .(id_lulc_anterior, id_lulc_posterior), .N] == 0L
 ))
+# the allocated period does not count as observed
+expect_equivalent(derive_trans_meta_t(db, id_run = 1L), db$trans_meta_t)
 # the potentials were predicted under the allocated run
 expect_equivalent(
   db$get_query("select id_run, count(*) as n from dl_db.trans_pot_t group by id_run"),

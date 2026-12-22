@@ -1,4 +1,4 @@
-# The observed transitions of a run as a subquery, see inst/trans_read.sql: a self-join of
+# The land use transitions of a run as a subquery, see inst/trans_read.sql: a self-join of
 # lulc_data_t over every period, so it reads one run's lineage rather than every run at once
 trans_read_expr <- function(self, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))

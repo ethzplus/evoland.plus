@@ -48,14 +48,18 @@ as_trans_meta_t <- function(x) {
   as_table_t(x, TRANS_META_T)
 }
 
-#' @describeIn trans_meta_t Calculate the transition metadata from the transitions observed
-#' in the land use data of a run (`trans_v(db, id_run)`). `id_trans` numbers the transitions in
-#' the order of their classes.
+#' @describeIn trans_meta_t Calculate the transition metadata from the land use transitions
+#' of a run (`trans_v(db, id_run)`) in the observed periods. `id_trans` numbers the transitions
+#' in the order of their classes.
 #' @export
 derive_trans_meta_t <- function(db, id_run = 0L) {
   db$get_query(
     r"{
-    with trans as (from {trans_read_expr(db, id_run)}),
+    with trans as (
+      from {trans_read_expr(db, id_run)}
+      -- a run's lineage also holds the land use it allocated, which is not history
+      semi join (from {db$get_read_expr('periods_t')} where not is_extrapolated) using (id_period)
+    ),
     counts as (
       select id_lulc_anterior, id_lulc_posterior, count(*) as cardinality
       from trans

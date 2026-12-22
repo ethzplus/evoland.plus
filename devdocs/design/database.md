@@ -327,7 +327,7 @@ The table is partitioned by `(id_run, id_period)`.
 ### `trans_meta_t`
 
 Relates _anterior_ and _posterior_ classes to each other as _transitions_, with statistics about their frequency in the observed data.
-`derive_trans_meta_t(db)` derives it from the observed transitions (`trans_v(db)`).
+`derive_trans_meta_t(db)` derives it from the transitions in the observed periods of `trans_v(db)`.
 The table is the same for every run: `id_trans` identifies a pair of classes everywhere it is referenced.
 
 <!-- BEGIN GENERATED COLUMNS trans_meta_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
@@ -489,7 +489,7 @@ A view without parameters is an active binding of `evoland_db` (`db$lulc_meta_lo
 
 | View                                            | Returns                                                                                                                                                                     |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `trans_v(db)`                                   | Observed transitions: one row per coordinate point and period, with the class in the preceding period as anterior. Input to `derive_trans_meta_t()` and the observed rates. |
+| `trans_v(db)`                                   | Land use transitions: one row per coordinate point and period, with the class in the preceding period as anterior. Input to `derive_trans_meta_t()` and the observed rates. |
 | `lulc_meta_long_v`                              | `lulc_meta_t` unrolled to one row per source class, for reclassifying source data.                                                                                          |
 | `pred_sources_v`                                | Distinct predictor source URLs and their MD5 checksums.                                                                                                                     |
 | `pred_wide_v(db, id_period_anterior, id_trans)` | Predictors in wide format, for fitting and prediction: per point of a transition's anterior class and anterior period, its class in the next period besides the predictors. |
