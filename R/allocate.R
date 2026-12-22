@@ -85,7 +85,9 @@
 #'   makes sense if the parent's siblings share the same transition potentials too. `allocate()`
 #'   takes the parent's potentials where a run branches off, see Description.
 #' @param force_predict Logical; if `TRUE`, predict the transition potentials even if
-#'   `trans_pot_t` already holds them for that run and the period.
+#'   `trans_pot_t` already holds them for that run and the period. With `FALSE`, allocating a
+#'   run's periods again reuses the potentials predicted from the land use of the earlier
+#'   allocation.
 #' @param checkpoint Logical; if `TRUE`, run the database's `$checkpoint()` once, after the
 #'   last period (default `FALSE`). Every allocated period adds a snapshot to the catalog,
 #'   and DuckLake neither expires snapshots nor merges small files on its own, so a study

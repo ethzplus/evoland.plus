@@ -68,7 +68,8 @@ potentials are per-transition MLR3 model probabilities; they are \strong{not} ye
 (not column-scaled to target rates, not row-closed to max probability of 1). Use
 \code{\link[=trans_pot_v]{trans_pot_v()}} to obtain allocation-ready values. The predictors of all viable transitions are
 read at once, so the neighbor predictors are counted once. Their potentials are committed
-together, so an interrupted prediction writes none. The learners have \code{parallel_predict}
+together, so an interrupted prediction writes none. With \code{force = TRUE}, they replace
+any potentials the run already holds for the period. The learners have \code{parallel_predict}
 enabled, see \link[mlr3:Learner]{mlr3::Learner}: the prediction task is automatically chunked out to any
 \href{https://future.futureverse.org/}{future} workers available.
 }
