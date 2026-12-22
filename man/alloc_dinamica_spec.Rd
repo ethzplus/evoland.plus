@@ -23,7 +23,8 @@ Allocation with \href{https://dinamicaego.com/}{Dinamica EGO}'s expander and pat
 Each period's inputs are written to a working directory: the anterior land use, one
 probability raster per viable transition (the adjusted potentials), the transition rates, and the
 expansion and patcher tables from \code{alloc_params_t} (\code{frac_expander}, \code{mean_patch_size},
-\code{patch_size_variance}, \code{patch_isometry}).
+\code{patch_size_variance}, \code{patch_elongation}). The elongation is converted to Dinamica's isometry
+parameter by the curve in Mazy (2022), fig. 3.10.
 
 \code{\link[=check_dinamica]{check_dinamica()}} runs before anything is predicted or written.
 
@@ -34,4 +35,7 @@ Together with running single-threaded (\code{-processors=1}, \code{-disable-para
 \code{-disable-parallel-map-load}, \code{-disable-parallel-steps}), it still does not make a run
 reproducible: as of Dinamica 8.14.1, the same inputs give a different allocation on each
 run. evoland.plus does not pass these options.
+}
+\references{
+Mazy, 2022 (\url{https://theses.hal.science/tel-04382012v1}), Ch. 3.
 }

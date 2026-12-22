@@ -30,7 +30,7 @@ dinamica_ctx <- list(
     id_trans = 1L,
     mean_patch_size = 2,
     patch_size_variance = 1,
-    patch_isometry = 1.5,
+    patch_elongation = 0.328,
     frac_expander = 0.5
   ),
   grid = evoland.plus:::coords_grid(grid_coords)
@@ -46,8 +46,15 @@ expect_equal(
   data.table::data.table(`From*` = 1L, `To*` = 2L, Rate = 0.2)
 )
 expect_equal(
-  data.table::fread(file.path(work_dir, "patcher_table.csv"))[["Mean_Patch_Size"]],
-  2
+  data.table::fread(file.path(work_dir, "patcher_table.csv")),
+  data.table::data.table(
+    `From*` = 1L,
+    `To*` = 2L,
+    Mean_Patch_Size = 2L,
+    Patch_Size_Variance = 1L,
+    # the isometry at this elongation on the curve in Mazy (2022), fig. 3.10
+    Patch_Isometry = 0.75
+  )
 )
 expect_equal(
   evoland.plus:::rast_to_grid(dinamica_ctx$grid, terra::rast(file.path(work_dir, "anterior.tif"))),
