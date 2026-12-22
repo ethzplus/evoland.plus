@@ -773,7 +773,8 @@ frequency_oracle <- function(is_counted) {
   ][,
     .(n_members = .N, share = mean(is_counted(id_lulc, anterior[id_coord]))),
     by = .(ensemble, id_period_post, id_coord)
-  ]
+  ] |>
+    as_ducklake_db_t(key_cols = c("ensemble", "id_period_post", "id_coord"))
 }
 expect_equal(
   change_frequency_v(db, 1L, 2L, 20L, ensembles = frequency_ensembles),

@@ -442,9 +442,9 @@ toc_auc_v <- function(
 #' @param id_lulc_posterior Integer, optional: count the runs that put a cell in this class,
 #'   instead of those that changed it.
 #'
-#' @return A [data.table::data.table()] with one row per `ensemble`,
-#'   `id_period_post`, `id_coord`. `n_members` holds the runs of the ensemble
-#'   that hold LULC data of their own for the cell. `share` holds the share of
+#' @return A [ducklake_db_t] table, so that [terra::rast()][terra_methods] can lay it out, with
+#'   one row per `ensemble`, `id_period_post`, `id_coord`. `n_members` holds the runs of the
+#'   ensemble that hold LULC data of their own for the cell. `share` holds the share of
 #'   those runs that changed the cell, or put it in `id_lulc_posterior`; a share
 #'   of 0 means that no run did. A cell has no row where the share cannot be
 #'   computed: it is missing from the reference run's anterior land use, or no
@@ -477,11 +477,11 @@ change_frequency_v <- function(
     # glue_sql() drops a statement with a NULL value, but writes NA as NULL
     id_lulc_posterior = id_lulc_posterior %||% NA_integer_,
     ensemble = members[["ensemble"]],
-    ensemble_position = members[["ensemble_position"]],
     id_run = members[["id_run"]],
     runs_read_expr = db$get_read_expr("runs_t"),
     lulc_data_read_expr = db$get_read_expr("lulc_data_t")
-  )
+  ) |>
+    as_ducklake_db_t(key_cols = c("ensemble", "id_period_post", "id_coord"))
 }
 
 #' Members of ensembles of runs
