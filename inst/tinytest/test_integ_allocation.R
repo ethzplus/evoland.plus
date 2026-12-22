@@ -493,7 +493,14 @@ expect_equal(
   ]
 )
 ctx_21 <- evoland.plus:::allocation_context(db, 4L, 21L, 21L)
-expect_equal(ctx_21$quota[id_trans == 2L, quota], 2L)
+# transition 2 (1 -> 3) gets its quota from run 0's rate again
+expect_equal(
+  ctx_21$quota[id_trans == 2L, quota],
+  as.integer(round(
+    db$trans_rates_t[id_run == 0L & id_period == 4L & id_trans == 2L, rate] *
+      lulc_of(0L, 3L)[id_lulc == 1L, .N]
+  ))
+)
 expect_equal(changes_by_trans(lulc_of(21L, 4L)), ctx_21$quota[, .(id_trans, N = quota)])
 
 # trans_rates_v(): the observed periods realize their demand; in period 4, both runs realize
