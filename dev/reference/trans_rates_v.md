@@ -30,7 +30,9 @@ trans_rates_v(db, id_run = NULL)
 
 A
 [`data.table::data.table()`](https://rdrr.io/pkg/data.table/man/data.table.html)
-with one row per run, period and transition:
+with one row per run, period and transition that was demanded or
+happened. In observed periods the run did not allocate, both rates are
+the observed ones.
 
 - `id_run`, `id_period`, `id_trans`
 

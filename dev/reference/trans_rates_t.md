@@ -129,8 +129,9 @@ has allocated them, see
 - `"trend"`: the observed rates, and a trend for the extrapolated
   periods. Per transition, the logit of the rate is regressed on the mid
   date of the period, which keeps the extrapolated rates between 0
-  and 1. If the extrapolated outflows of a class sum above 1, they are
-  scaled down to sum to 1. The regressions take no scenario.
+  and 1. Periods in which a transition did not happen are left out of
+  its regression. If the extrapolated outflows of a class sum above 1,
+  they are scaled down to sum to 1. The regressions take no scenario.
 
 - `"demand"`: the observed rates, and the rates a linear program finds
   to take the landscape from its last observed state to class `targets`
@@ -142,6 +143,9 @@ has allocated them, see
   `"diagnostics"` (see `diagnostics` in
   [trans_rate_lp](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rate_lp.md)).
   Committing the rates discards them.
+
+Rates are per period, not per year. `"observed"` and `"trend"` do not
+rescale them, so rates of periods of unequal length are not comparable.
 
 The `...` of `method = "demand"` carry the scenario, everything else
 comes from `db`:

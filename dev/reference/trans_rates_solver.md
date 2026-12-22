@@ -49,11 +49,11 @@ historic-preference term) and `is_viable`.
 The model works in three unit layers: scenario targets may be given as a
 share of the landscape (grid-independent), the LP itself is solved in
 shares and reported in cells (readable diagnostics), and the result is
-written to
+returned as a
 [trans_rates_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
-as both a `rate` (what
-[evoland_db](https://ethzplus.github.io/evoland.plus/dev/reference/evoland_db.md)
-`trans_pot_v` and the allocators consume) and a `count` of cells.
+for the caller to commit, with both a `rate` (what
+[`trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_v.md)
+and the allocators read) and a `count` of cells.
 
 The program is built and solved by the
 [trans_rate_lp](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rate_lp.md)

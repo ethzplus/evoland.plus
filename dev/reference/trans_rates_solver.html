@@ -117,8 +117,8 @@ diagonal), <code>id_lulc_anterior</code>, <code>id_lulc_posterior</code>, <code>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The model works in three unit layers: scenario targets may be given as a share of the landscape
 (grid-independent), the LP itself is solved in shares and reported in cells (readable
-diagnostics), and the result is written to <a href="trans_rates_t.html">trans_rates_t</a> as both a <code>rate</code> (what <a href="evoland_db.html">evoland_db</a>
-<code>trans_pot_v</code> and the allocators consume) and a <code>count</code> of cells.</p>
+diagnostics), and the result is returned as a <a href="trans_rates_t.html">trans_rates_t</a> for the caller to commit, with
+both a <code>rate</code> (what <code><a href="trans_pot_v.html">trans_pot_v()</a></code> and the allocators read) and a <code>count</code> of cells.</p>
 <p>The program is built and solved by the <a href="trans_rate_lp.html">trans_rate_lp</a> class; build one directly to inspect
 the program, or to solve from inputs that are not in a database. Decision variables are the
 per-period flows between classes and the per-period class areas. Constraints are the

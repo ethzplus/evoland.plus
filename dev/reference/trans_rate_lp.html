@@ -90,8 +90,8 @@ the same program as the solve, rather than a second implementation of it.</p>
     <h2 id="units">Units<a class="anchor" aria-label="anchor" href="#units"></a></h2>
     <p>The program is solved in shares of the landscape: shares and absolute areas are the same
 program up to a scalar, but the share version spans six fewer orders of magnitude.
-Everything the object returns is in cells, rehydrated against the number of cells
-<code>lulc_data</code> holds at the anchor period.</p>
+<code>values</code> and the columns named <code>share_*</code> are shares; the areas and flows the object returns
+are in cells, using the number of cells <code>lulc_data</code> holds at the anchor period.</p>
     </div>
     <div class="section level2">
     <h2 id="periods">Periods<a class="anchor" aria-label="anchor" href="#periods"></a></h2>
