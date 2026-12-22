@@ -38,7 +38,8 @@ Overall (\code{by_transition = FALSE}): \code{hits}, \code{wrong_hits}, \code{mi
 (\code{hits} over simulated change) and \code{figure_of_merit_null}. Per transition:
 \code{id_lulc_anterior}, \code{id_lulc_posterior}, the \code{observed} and \code{simulated} cell counts,
 \code{hits}, \code{figure_of_merit} (\code{hits} over the union of observed and simulated change) and
-\code{figure_of_merit_null}. Cells missing from any of the three are ignored.
+\code{figure_of_merit_null}. Cells missing from any of the three are ignored. The ratios are
+\code{NA} where they are undefined, for example where no change was observed or simulated.
 }
 \description{
 Compares simulated against observed change with Pontius' figure of merit (Pontius et al.

@@ -130,7 +130,8 @@ lulc_crosstab_v <- function(
 #'   (`hits` over simulated change) and `figure_of_merit_null`. Per transition:
 #'   `id_lulc_anterior`, `id_lulc_posterior`, the `observed` and `simulated` cell counts,
 #'   `hits`, `figure_of_merit` (`hits` over the union of observed and simulated change) and
-#'   `figure_of_merit_null`. Cells missing from any of the three are ignored.
+#'   `figure_of_merit_null`. Cells missing from any of the three are ignored. The ratios are
+#'   `NA` where they are undefined, for example where no change was observed or simulated.
 #'
 #' @references
 #' Pontius, R. G., Boersma, W., Castella, J.-C., et al. (2008). Comparing the input, output, and

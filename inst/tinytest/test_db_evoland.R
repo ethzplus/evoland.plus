@@ -473,18 +473,29 @@ expect_equal(
 )
 # the exclusion is decided on the reference run 10 alone: class 2 is the initial or observed
 # class of cells 1, 2, 5 and 6 there, which leaves cells 3 and 4 (1 -> 1 in run 10). Run 11
-# simulates cell 3 as 2, so what remains is one false alarm.
+# simulates cell 3 as 2, so what remains is one false alarm. Run 12 changes neither cell, which
+# leaves every ratio undefined.
 fom_excl <- figure_of_merit_v(
   db,
   1L,
   2L,
   id_run_reference = 10L,
-  id_run_simulated = 11L,
+  id_run_simulated = 11:12,
   exclude_id_lulc = 2L
 )
 expect_equal(
-  unlist(fom_excl[, .(hits, wrong_hits, misses, false_alarms, figure_of_merit)]),
-  c(hits = 0, wrong_hits = 0, misses = 0, false_alarms = 1, figure_of_merit = 0)
+  fom_excl,
+  data.table::data.table(
+    id_run = 11:12,
+    hits = 0L,
+    wrong_hits = 0L,
+    misses = 0L,
+    false_alarms = c(1L, 0L),
+    figure_of_merit = c(0, NA),
+    producers_accuracy = NA_real_,
+    users_accuracy = c(0, NA),
+    figure_of_merit_null = c(0, NA)
+  )
 )
 fom_excl <- figure_of_merit_v(
   db,

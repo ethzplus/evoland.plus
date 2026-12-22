@@ -227,9 +227,9 @@ with recursive
       c.wrong_hits::integer as wrong_hits,
       c.misses::integer as misses,
       c.false_alarms::integer as false_alarms,
-      c.hits / (c.hits + c.wrong_hits + c.misses + c.false_alarms) as figure_of_merit,
-      c.hits / (c.hits + c.wrong_hits + c.misses) as producers_accuracy,
-      c.hits / (c.hits + c.wrong_hits + c.false_alarms) as users_accuracy,
+      c.hits / nullif(c.hits + c.wrong_hits + c.misses + c.false_alarms, 0) as figure_of_merit,
+      c.hits / nullif(c.hits + c.wrong_hits + c.misses, 0) as producers_accuracy,
+      c.hits / nullif(c.hits + c.wrong_hits + c.false_alarms, 0) as users_accuracy,
       n.hits_null / n.union_null as figure_of_merit_null
     from
       components c
