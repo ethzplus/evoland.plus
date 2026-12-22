@@ -111,7 +111,7 @@ exec_dinamica <- function(
   require_dinamica(allow_fallback = FALSE, warn = FALSE)
   args <- character()
   if (!is.null(log_level)) {
-    args <- c(args, paste0("-log-level ", log_level))
+    args <- c(args, "-log-level", log_level)
   }
   if (!is.null(additional_args)) {
     args <- c(args, additional_args)
