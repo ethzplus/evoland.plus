@@ -6,7 +6,17 @@ patcher (`AllocateTransitions`), run as an external program, see the
 working directory: the anterior land use, one probability raster per
 viable transition (the adjusted potentials), the transition rates, and
 the expansion and patcher tables from `alloc_params_t` (`frac_expander`,
-`mean_patch_size`, `patch_size_variance`, `patch_isometry`).
+`mean_patch_size`, `patch_size_variance`, `patch_elongation`). The
+elongation is converted to Dinamica's isometry parameter by the curve in
+Mazy (2022), fig. 3.10.
+
+A transition without a mean patch size, or with 0 or less, gets patches
+of one cell; one without a variance, patches of exactly its mean size,
+as in
+[`alloc_clumpy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_clumpy_spec.md).
+One without an elongation gets an isometry of 1, the middle of
+Dinamica's range from 0 to 2; one without a `frac_expander` changes in
+new patches only.
 
 [`check_dinamica()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_dinamica.md)
 runs before anything is predicted or written.
@@ -44,3 +54,7 @@ alloc_dinamica_spec(work_dir = NULL, keep_intermediate = FALSE)
 
 An allocator specification for
 [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md).
+
+## References
+
+Mazy, 2022 (<https://theses.hal.science/tel-04382012v1>), Ch. 3.

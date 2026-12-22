@@ -4,7 +4,12 @@
 Each period's inputs are written to a working directory: the anterior land use, one
 probability raster per viable transition (the adjusted potentials), the transition rates, and the
 expansion and patcher tables from alloc_params_t (frac_expander, mean_patch_size,
-patch_size_variance, patch_isometry).
+patch_size_variance, patch_elongation). The elongation is converted to Dinamica's isometry
+parameter by the curve in Mazy (2022), fig. 3.10.
+A transition without a mean patch size, or with 0 or less, gets patches of one cell; one without
+a variance, patches of exactly its mean size, as in alloc_clumpy_spec(). One without an
+elongation gets an isometry of 1, the middle of Dinamica's range from 0 to 2; one without a
+frac_expander changes in new patches only.
 check_dinamica() runs before anything is predicted or written.
 Dinamica draws its own random seed, so its realizations cannot be replayed (see
 ethzplus/evoland.plus#104). DinamicaConsole cannot be given a seed value; its only seed
@@ -17,7 +22,12 @@ run. evoland.plus does not pass these options."><meta property="og:description" 
 Each period's inputs are written to a working directory: the anterior land use, one
 probability raster per viable transition (the adjusted potentials), the transition rates, and the
 expansion and patcher tables from alloc_params_t (frac_expander, mean_patch_size,
-patch_size_variance, patch_isometry).
+patch_size_variance, patch_elongation). The elongation is converted to Dinamica's isometry
+parameter by the curve in Mazy (2022), fig. 3.10.
+A transition without a mean patch size, or with 0 or less, gets patches of one cell; one without
+a variance, patches of exactly its mean size, as in alloc_clumpy_spec(). One without an
+elongation gets an isometry of 1, the middle of Dinamica's range from 0 to 2; one without a
+frac_expander changes in new patches only.
 check_dinamica() runs before anything is predicted or written.
 Dinamica draws its own random seed, so its realizations cannot be replayed (see
 ethzplus/evoland.plus#104). DinamicaConsole cannot be given a seed value; its only seed
@@ -101,7 +111,12 @@ run. evoland.plus does not pass these options."><meta name="robots" content="noi
 Each period's inputs are written to a working directory: the anterior land use, one
 probability raster per viable transition (the adjusted potentials), the transition rates, and the
 expansion and patcher tables from <code>alloc_params_t</code> (<code>frac_expander</code>, <code>mean_patch_size</code>,
-<code>patch_size_variance</code>, <code>patch_isometry</code>).</p>
+<code>patch_size_variance</code>, <code>patch_elongation</code>). The elongation is converted to Dinamica's isometry
+parameter by the curve in Mazy (2022), fig. 3.10.</p>
+<p>A transition without a mean patch size, or with 0 or less, gets patches of one cell; one without
+a variance, patches of exactly its mean size, as in <code><a href="alloc_clumpy_spec.html">alloc_clumpy_spec()</a></code>. One without an
+elongation gets an isometry of 1, the middle of Dinamica's range from 0 to 2; one without a
+<code>frac_expander</code> changes in new patches only.</p>
 <p><code><a href="util_dinamica.html">check_dinamica()</a></code> runs before anything is predicted or written.</p>
 <p>Dinamica draws its own random seed, so its realizations cannot be replayed (see
 ethzplus/evoland.plus#104). DinamicaConsole cannot be given a seed value; its only seed
@@ -135,6 +150,10 @@ directory.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An allocator specification for <code><a href="allocate.html">allocate()</a></code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Mazy, 2022 (<a href="https://theses.hal.science/tel-04382012v1" class="external-link">https://theses.hal.science/tel-04382012v1</a>), Ch. 3.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

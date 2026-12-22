@@ -102,9 +102,9 @@ uPAM reads the patch parameters of each transition from
 `alloc_params_t`: `mean_patch_size` and `patch_size_variance` give the
 distribution of patch areas in cells (see `area_dist`), and
 `patch_elongation` the shape that patches grow towards, from 0 (compact)
-to 1 (linear). A transition without a mean patch size gets patches of
-one cell; one without a variance, patches of exactly its mean size; one
-without an elongation, `default_elongation`.
+to 1 (linear). A transition without a mean patch size, or with 0 or
+less, gets patches of one cell; one without a variance, patches of
+exactly its mean size; one without an elongation, `default_elongation`.
 
 The starting cells follow the potentials; the other cells of a patch are
 chosen among its neighbors by potential and shape. The changed cells as

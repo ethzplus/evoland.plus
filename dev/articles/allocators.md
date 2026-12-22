@@ -42,7 +42,7 @@ depends on the question:
 |  | CLUMPY | Greedy | Dinamica EGO |
 |----|----|----|----|
 | Quantity of change | met on average where every transition changes single cells, otherwise to within one patch | met exactly, unless a transition runs out of cells with a positive potential | computed by Dinamica EGO from the rates |
-| Patch parameters read from `alloc_params_t` | `mean_patch_size`, `patch_size_variance`, `patch_elongation` | none | `frac_expander`, `mean_patch_size`, `patch_size_variance`, `patch_isometry` |
+| Patch parameters read from `alloc_params_t` | `mean_patch_size`, `patch_size_variance`, `patch_elongation` | none | `frac_expander`, `mean_patch_size`, `patch_size_variance`, `patch_elongation` |
 | Replay | from the run’s `rng_seed` | not needed | not possible, Dinamica EGO draws its own seed |
 | Needs | nothing beyond the package | nothing beyond the package | [Dinamica EGO](https://ethzplus.github.io/evoland.plus/dev/articles/install-dinamica.md) on Linux x86-64 |
 

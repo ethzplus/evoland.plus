@@ -127,9 +127,7 @@ its lineage, and whose <code>id_run</code> they carry.</p></dd>
 <li><p><code>mean_patch_size</code>: Mean area of new patches (in cell units); a patch is a set of cells connected by their edges (rook adjacency)</p></li>
 <li><p><code>patch_size_variance</code>: Variance of patch area (in cell units)</p></li>
 <li><p><code>patch_elongation</code>: Mean patch elongation, <code>1 - sqrt(lambda_2 / lambda_1)</code> from the eigenvalues of the patch's covariance, from 0 (isometric) to 1 (linear); the raw shape summary from <code><a href="calculate_class_stats_cpp.html">calculate_class_stats_cpp()</a></code></p></li>
-<li><p><code>patch_isometry</code>: Dinamica-specific isometry parameter derived from <code>patch_elongation</code> via <code>isometry_from_elongation()</code></p></li>
-<li><p><code>frac_expander</code>: Fraction of transition cells adjacent to existing patches, in [0, 1]</p></li>
-<li><p><code>frac_patcher</code>: Fraction of transition cells forming new patches, in [0, 1]</p></li>
+<li><p><code>frac_expander</code>: Fraction of transition cells that touch a patch of the posterior class from before the transition, by an edge or a corner, in [0, 1]; the others form new patches</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="methods-by-generic-">Methods (by generic)<a class="anchor" aria-label="anchor" href="#methods-by-generic-"></a></h2>
@@ -140,7 +138,10 @@ its lineage, and whose <code>id_run</code> they carry.</p></dd>
     <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a></h2>
 
 <ul><li><p><code>derive_alloc_params_t()</code>: Estimate allocation parameters for each viable transition from
-the observed periods, averaged across period pairs, and return them for <code>id_run</code>.
+the observed periods, averaged across period pairs, and return them for <code>id_run</code>. A
+transition's average leaves out the period pairs in which it was not observed; a transition
+observed in none of them gets <code>NA</code> for all parameters, which <code><a href="alloc_clumpy_spec.html">alloc_clumpy_spec()</a></code> and
+<code><a href="alloc_dinamica_spec.html">alloc_dinamica_spec()</a></code> replace with defaults.
 Only the best estimate is returned: how to perturb it, e.g. to probe the sensitivity of an
 allocation to patch geometry, is left to the caller, who writes the perturbed sets onto
 runs of their own.</p></li>
