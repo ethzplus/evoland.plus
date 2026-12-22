@@ -167,7 +167,10 @@ for (spec in evoland.plus:::EVOLAND_SCHEMA) {
   doubled <- lapply(empty, \(col) if (is.integer(col)) as.double(col) else col)
   expect_identical(lapply(as_fn(doubled), class), lapply(empty, class), info = spec[["name"]])
   if (!spec[["allow_extra_cols"]]) {
-    expect_error(as_fn(c(as.list(empty), note = list(character(0)))), "drop note")
+    expect_error(
+      as_fn(c(as.list(empty), note = list(character(0)))),
+      paste0(spec[["name"]], " holds only .*drop note")
+    )
   }
   # inherit_by is what get_evoland_db_read_expr() used to guess from the column names; for
   # trans_preds_t each (id_pred, id_trans) pair, on which deselection by is_selected relies
