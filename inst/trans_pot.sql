@@ -49,6 +49,8 @@ with recursive
           id_period_post
         from
           {trans_pot_read_expr}
+          -- keeps the scan from reading every run's files
+          semi join lineage using (id_run)
         where
           id_period_post = {id_period_post}
       ) s using (id_run)

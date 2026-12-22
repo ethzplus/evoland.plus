@@ -46,6 +46,8 @@ Data sources:
             id_period
           from
             {lulc_data_read_expr}
+            -- keeps the scan from reading every run's files
+            semi join lineage using (id_run)
         ) s using (id_run)
       group by
         s.id_period

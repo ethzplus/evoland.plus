@@ -244,6 +244,7 @@ Which columns form a slice is declared per table, as the `inherit_by` of its spe
 A slice that holds `id_period` falls back to the static period 0 where the period itself is missing.
 An expensive query resolves the lineage once, at its top, in SQL: a recursive `lineage` CTE over `runs_t` pairs each requested run (`id_run_origin`) with itself and its ancestors (`id_run`) at their `inheritance_distance`, and for each run-scoped table it reads, a `nearest_<table>` CTE picks per slice the run with the smallest distance that holds it, with `arg_min()`; the table's rows are then read with a `semi join` on that CTE.
 `inst/pred_wide.sql` is the pattern to copy, with the query's own filters written into the slice scan so that they reach the stored data; the canonical `lineage` CTE is the same text in every file.
+The slice scan of a table partitioned by `id_run` also takes a `semi join lineage using (id_run)`: without it, DuckLake reads every run's files, and the scan grows with the number of runs stored.
 A single table read through one run's lineage, `$get_read_expr(table_name, id_run)` and with it `$fetch(table_name, id_run = )`, is the same pattern as a subquery, `inst/lineage_read.sql`, and reads a run without ancestors directly; a small lookup may combine several of these, each resolving the lineage again.
 
 Users add columns to `runs_t` to document how a run was made (allocator, model selection, anything else); the package does not record these itself.

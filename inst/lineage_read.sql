@@ -53,6 +53,8 @@ Output: the columns of the table
             {`inherit_by`*}
           from
             {table_read_expr}
+            -- keeps the scan from reading every run's files
+            semi join lineage using (id_run)
         ) s using (id_run)
       group by all
     )
