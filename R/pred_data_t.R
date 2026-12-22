@@ -224,9 +224,12 @@ set_pred_coltypes <- function(result, pred_meta_t) {
       data.table::setattr(result[[col]], "class", c("ordered", "factor"))
     }
 
-    # if col is factor, fill_value being a character is safe
-    # dt set() can add a new level if it's not already present
-    fill_value <- meta_row$fill_value |> utils::type.convert(as.is = TRUE)
+    # in a factor, set() takes a character as a label, adding a level if there is none, but a
+    # number as the index of a level, so a label like "1" must stay a character
+    fill_value <- meta_row$fill_value
+    if (!is.factor(result[[col]])) {
+      fill_value <- utils::type.convert(fill_value, as.is = TRUE)
+    }
     if (!is.na(fill_value)) {
       data.table::set(
         result,
