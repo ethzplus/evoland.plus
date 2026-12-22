@@ -12,10 +12,10 @@
 #' The program is built and solved by the [trans_rate_lp] class; build one directly to inspect
 #' the program, or to solve from inputs that are not in a database. Decision variables are the
 #' per-period flows between classes and the per-period class areas. Constraints are the
-#' initial condition, row and column closure, total-area conservation, softly penalised
+#' initial condition, row and column closure, total-area conservation, softly penalized
 #' per-transition rate bounds derived from observed history, an optional hard monotonic
 #' direction per class, and optional soft trajectory-shape and smoothness terms. The
-#' objective is a weighted sum of slack penalties, normalised per class so that small classes
+#' objective is a weighted sum of slack penalties, normalized per class so that small classes
 #' are not ignored.
 #'
 #' @section Reachability:
@@ -43,7 +43,7 @@ NULL
 
 #' @describeIn trans_rates_solver Derive per-transition minimum and maximum rate bounds
 #' from the observed rates of a run, for the transitions of [trans_meta_v()] with the run's
-#' viability. Rates are annualised before the minimum and maximum are taken and then
+#' viability. Rates are annualized before the minimum and maximum are taken and then
 #' re-inflated to the length of an extrapolated period, because observed periods are
 #' typically irregular. Transitions without a rate in a given period count as a rate of 0
 #' for that period, not as missing -- otherwise `min_rate` is biased upward.
@@ -104,7 +104,7 @@ anchor_lulc_data <- function(db, id_run, periods) {
 
 #' Preparing the inputs of the transition rate solver
 #'
-#' Unit conversion and label normalisation that happen before any program is built. The
+#' Unit conversion and label normalization that happen before any program is built. The
 #' program itself is in [trans_rate_lp].
 #'
 #' @name trans_rate_inputs
@@ -231,7 +231,7 @@ rescale_trans_rate <- function(rate, from_years, to_years, is_persistence = FALS
   )
 }
 
-#' @describeIn trans_rate_inputs Normalise elicited trajectory shape labels.
+#' @describeIn trans_rate_inputs Normalize elicited trajectory shape labels.
 #'
 #' @param shapes A data.table with `id_lulc` and `shape`.
 #' @return `canonical_shapes()` returns `shapes` with canonical labels, `NA` where unset.

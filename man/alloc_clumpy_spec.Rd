@@ -30,7 +30,7 @@ that had the target class before the period. Ignored for uSAM.}
 
 \item{batch_size}{Integer; how many patches uPAM grows before it updates the probabilities of
 the cells left. All values are unbiased; the fewer patches share an update, the closer a
-single realisation comes to the potentials in every range of potential, at the cost of more
+single realization comes to the potentials in every range of potential, at the cost of more
 passes over the cells. \code{0} (default) grows as many patches per update as 1 \% of the cells of
 the anterior class, so that large landscapes take few passes; \code{1} updates after every patch,
 the slowest; a negative value grows all patches drawn in one pass, the fastest. Ignored for
@@ -50,9 +50,9 @@ An allocator specification for \code{\link[=allocate]{allocate()}}.
 \description{
 Allocates land use change stochastically and without bias, after Mazy (2022, Ch. 3) and
 Mazy & Longaretti (2023), reimplemented in C++ from \href{https://github.com/mmyrte/clumpy}{CLUMPY}.
-Each allocation is one random realisation: over many realisations, e.g. runs that differ only
+Each allocation is one random realization: over many realizations, e.g. runs that differ only
 in their seed, every cell changes as often as its transition potential prescribes. A single
-realisation is one plausible land use, not the most likely one; \code{\link[=alloc_greedy_spec]{alloc_greedy_spec()}} puts change
+realization is one plausible land use, not the most likely one; \code{\link[=alloc_greedy_spec]{alloc_greedy_spec()}} puts change
 on the highest potentials instead.
 }
 \section{Methods}{
@@ -61,7 +61,7 @@ The method is chosen per period from the patch parameters in \code{alloc_params_
 \item \strong{uSAM} (unbiased simple allocation method) where every transition changes single cells,
 with a \code{mean_patch_size} of 1 and a \code{patch_size_variance} of 0 or missing. Every cell of an
 anterior class changes with its potential. The quantity of change, \code{round(rate * n_anterior)} cells (see \code{\link[=allocate]{allocate()}}), is met on average: the number of changed cells
-varies between realisations.
+varies between realizations.
 \item \strong{uPAM} (unbiased patch allocation method) otherwise. Change is allocated in patches, each
 grown from a starting cell drawn at random in proportion to the potentials, until each
 transition's quantity of change is reached. The changed cells reach it and exceed it by less
@@ -100,7 +100,7 @@ enough cells for its quantity of change and patch size.
 
 \section{Reproducibility}{
 The allocator draws only from R's random number generator, so a seed set with \code{\link[=set.seed]{set.seed()}},
-or a run's \code{rng_seed} (see \code{\link[=allocate]{allocate()}}), replays a realisation.
+or a run's \code{rng_seed} (see \code{\link[=allocate]{allocate()}}), replays a realization.
 }
 
 \references{

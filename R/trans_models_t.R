@@ -386,7 +386,7 @@ check_fit_args <- function(
 #'   transitions from these periods are trained on or held out, e.g. to leave out the latest
 #'   period for a backcast. `NULL` (default) uses every observed period.
 #' @param id_run Integer; the run to fit for. Its predictor selection is read through its
-#'   lineage, and the models are labelled with it.
+#'   lineage, and the models are labeled with it.
 #' @export
 fit_partial_models <- function(
   db,

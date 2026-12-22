@@ -41,7 +41,7 @@ given in \link{pred_meta_t}
 }
 }
 \description{
-Fetch the predictors in a wide table for transition modelling, used to create a
+Fetch the predictors in a wide table for transition modeling, used to create a
 design matrix for both transition model training and feature selection
 (\link{trans_preds_t}). Also used in to fetch the data needed for prediction
 (\code{\link[=trans_pot_t]{trans_pot_t()}}). A predictor is read from the most specific run that holds it for

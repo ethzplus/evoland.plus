@@ -42,7 +42,7 @@ expect_equal(
 )
 
 # area samplers ####
-# both are parameterised by the mean E and variance V of the patch area in cells, rounded to
+# both are parameterized by the mean E and variance V of the patch area in cells, rounded to
 # whole cells and at least 1; the draws below are reproduced with R's own samplers
 set.seed(1L)
 lognorm_drawn <- vapply(1:50, \(i) evoland.plus:::sample_lognorm_area_cpp(4, 2), integer(1))
@@ -261,7 +261,7 @@ rook_patches <- function(posterior, n_side) {
 
 ## uSAM ####
 # Mazy sec. 3.4.1: every cell of an anterior class is tested once with MuST, anterior classes
-# in ascending order, cells in raster order. The posterior map follows from the uniforms.
+# in ascending order, cells in raster order. The posterior land use follows from the uniforms.
 # `potential` is a cells x transitions matrix.
 usam_oracle <- function(landscape, trans_from, trans_to, potential) {
   posterior <- landscape
@@ -527,7 +527,7 @@ expect_equal(
   vapply(seeds, n_changed, numeric(1), n_side = 20L, potential = 0.001, rate = 0.001),
   rep(0, 20L)
 )
-# log-normal areas: the bound holds with the largest patch of the realisation
+# log-normal areas: the bound holds with the largest patch of the realization
 expect_true(all(vapply(
   seeds,
   function(seed) {
@@ -546,7 +546,7 @@ expect_true(all(vapply(
 ## uPAM: patches ####
 # Mazy sec. 3.2.4 and App. 3.D.1.2: patches of one period must not merge, or the patch sizes
 # shift towards larger patches. With avoid_aggregation and patches of exactly 6 cells at a
-# density where patches crowd (a tenth of the map), every rook-connected patch has 6 cells.
+# density where patches crowd (a tenth of the landscape), every rook-connected patch has 6 cells.
 set.seed(3L)
 crowded <- allocate_square(40L, 0.1, 0.1, area_mean = 6)
 expect_equal(
@@ -593,7 +593,7 @@ for (seed in 1:5) {
 expect_silent(allocate_square(40L, 0.05, 0.05, area_mean = 6))
 
 ## relabeling ####
-# the realisation depends on the classes only through which cells belong to which transition:
+# the realization depends on the classes only through which cells belong to which transition:
 # another id for the posterior class, or a further transition without potential or demand,
 # leaves the allocated cells the same under one seed
 set.seed(5L)
@@ -671,9 +671,9 @@ expect_message(
   "CLUMPY method: uSAM"
 )
 set.seed(3L)
-# one row per row of the anterior map, in its order
+# one row per row of the anterior land use, in its order
 expect_identical(clumpy_posterior, ctx_oracle(clumpy_ctx))
-# uSAM meets the quota of 20 cells on average only (Mazy sec. 3.4.1); this realisation has 19
+# uSAM meets the quota of 20 cells on average only (Mazy sec. 3.4.1); this realization has 19
 expect_equal(sum(clumpy_posterior[["id_lulc"]] == 2L), 19L)
 
 # a viable transition at a rate of 0 has no positive potential anywhere; it still gets its

@@ -26,7 +26,7 @@ A data.table of class "lulc_meta_t" with columns:
 \item \code{id_lulc}: Unique ID for each land use class
 \item \code{name}: Concise name for use in code and queries, e.g. \code{forest_dense}
 \item \code{pretty_name}: Long name for plots and output, e.g. \emph{Dense/Old Growth Forest}
-\item \code{description}: Long description / operationalisation
+\item \code{description}: Long description / operationalization
 \item \code{src_classes}: List of the source class IDs that are aggregated into this class
 }
 }

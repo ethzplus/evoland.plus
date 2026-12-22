@@ -25,7 +25,7 @@ TRANS_META_T <- table_spec(
 #' Creates a trans_meta_t table based on observed land use transitions in the
 #' LULC data: one row per observed transition type, with how often it was observed.
 #' The table is the same for all runs: `id_trans` identifies a pair of anterior and
-#' posterior classes in every run. Whether a transition is viable for modelling is
+#' posterior classes in every run. Whether a transition is viable for modeling is
 #' stored per run in [trans_viability_t]; `trans_meta_v(db, id_run)` returns this table
 #' with the viability resolved for a run, in a column `is_viable`.
 #'
@@ -108,7 +108,7 @@ print.trans_meta_t <- function(x, nrow = 10, ...) {
       "Transition Metadata Table\n",
       "Total transition types: {nrow(x)}\n",
       # only as returned by trans_meta_v(db), resolved for a run
-      if ("is_viable" %in% names(x)) "Viable for modelling: {sum(x[['is_viable']])}\n" else "",
+      if ("is_viable" %in% names(x)) "Viable for modeling: {sum(x[['is_viable']])}\n" else "",
       "Total observed transitions: {sum(x[['cardinality']])}\n\n"
     ))
   } else {

@@ -11,7 +11,7 @@ LULC_META_T <- table_spec(
     id_lulc = "Unique ID for each land use class",
     name = "Concise name for use in code and queries, e.g. `forest_dense`",
     pretty_name = "Long name for plots and output, e.g. _Dense/Old Growth Forest_",
-    description = "Long description / operationalisation",
+    description = "Long description / operationalization",
     src_classes = "List of the source class IDs that are aggregated into this class"
   ),
   key_cols = "name",

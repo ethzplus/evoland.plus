@@ -1,13 +1,14 @@
 /*
 Pontius' figure of merit of simulated against observed land use change, per simulated run and,
-optionally, per transition. Cells missing from any of the three maps are ignored. Each run reads
-lulc_data_t through its lineage: per period, the rows of the nearest run that holds it.
+optionally, per transition. Cells without land use in any of the three LULC datasets are ignored.
+Each run reads lulc_data_t through its lineage: per period, the rows of the nearest run that
+holds it.
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
 - {id_period_anterior}
 - {id_period_post}
-- {id_run_reference}: the run holding the initial and observed map
+- {id_run_reference}: the run holding the initial and observed land use
 - {id_run_simulated*}: the simulated runs
 - {exclude_filter}: empty, or `and` conditions on a (initial) and o (observed) classes
 Data sources:

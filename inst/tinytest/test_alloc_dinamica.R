@@ -5,8 +5,8 @@ if (!at_home()) {
 }
 
 # alloc_dinamica_spec() on a hand-built allocation context, without a database. Where
-# Dinamica is not installed, the test fallback copies the anterior map, which still exercises
-# writing the inputs and reading the posterior back; tinytest resets the option after this
+# Dinamica is not installed, the test fallback copies the anterior land use, which still
+# exercises writing the inputs and reading the posterior back; tinytest resets the option after this
 # file
 options(evoland.plus.dinamica_fallback = !nzchar(Sys.which("DinamicaConsole")))
 
@@ -36,8 +36,8 @@ dinamica_ctx <- list(
   grid = evoland.plus:::coords_grid(grid_coords)
 )
 
-# the inputs: tables in transition order, the anterior map and one probability map per
-# transition, all on the grid
+# the inputs: tables in transition order, the anterior land use and one probability map
+# per transition, all on the grid
 work_dir <- tempfile("dinamica_inputs_")
 dir.create(work_dir)
 evoland.plus:::write_dinamica_inputs(dinamica_ctx, work_dir)
@@ -73,7 +73,7 @@ if (getOption("evoland.plus.dinamica_fallback")) {
 expect_equal(dinamica_posterior$id_coord, 1:100)
 expect_true(all(dinamica_posterior$id_lulc %in% 1:2))
 # Dinamica changes the rate's share of the anterior class, 0.2 * 100 cells; the fallback
-# copies the anterior map
+# copies the anterior land use
 expect_equal(
   sum(dinamica_posterior$id_lulc == 2L),
   if (getOption("evoland.plus.dinamica_fallback")) 0L else 20L

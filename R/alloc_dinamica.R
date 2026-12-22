@@ -10,7 +10,7 @@
 #'
 #' [check_dinamica()] runs before anything is predicted or written.
 #'
-#' Dinamica draws its own random seed, so its realisations cannot be replayed (see
+#' Dinamica draws its own random seed, so its realizations cannot be replayed (see
 #' ethzplus/evoland.plus#104). DinamicaConsole cannot be given a seed value; its only seed
 #' option, `-predefined-seed`, makes it use a built-in seed instead of a time-based one.
 #' Together with running single-threaded (`-processors=1`, `-disable-parallel-functors`,
@@ -69,7 +69,7 @@ alloc_dinamica_one_period <- function(ctx, args) {
 }
 
 # Write the input files for one Dinamica allocation into work_dir: rates, expansion and
-# patcher tables, anterior map and one probability map per viable transition. The tables
+# patcher tables, anterior land use and one probability map per viable transition. The tables
 # and the probability maps follow the same order of transitions, which is how Dinamica
 # matches them up.
 write_dinamica_inputs <- function(ctx, work_dir) {

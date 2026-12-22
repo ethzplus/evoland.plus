@@ -43,7 +43,7 @@ A data.table of class "trans_meta_t" with columns:
 Creates a trans_meta_t table based on observed land use transitions in the
 LULC data: one row per observed transition type, with how often it was observed.
 The table is the same for all runs: \code{id_trans} identifies a pair of anterior and
-posterior classes in every run. Whether a transition is viable for modelling is
+posterior classes in every run. Whether a transition is viable for modeling is
 stored per run in \link{trans_viability_t}; \code{trans_meta_v(db, id_run)} returns this table
 with the viability resolved for a run, in a column \code{is_viable}.
 }

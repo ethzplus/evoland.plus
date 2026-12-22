@@ -5,7 +5,7 @@ if (!at_home()) {
 }
 
 # The allocation loop around the allocators: prediction, the allocation context, committing
-# the map and the neighbor predictors, runs and their lineage. It is the same for every
+# the land use and the neighbor predictors, runs and their lineage. It is the same for every
 # allocator, so the deterministic greedy allocator stands in for all of them; the allocators
 # themselves are tested on hand-built contexts in test_alloc_*.R
 
@@ -38,7 +38,7 @@ expect_message(
   "Fitting full models for"
 )
 
-# helpers: the rows of a run's map in a period, read through the run's lineage
+# helpers: the rows of a run's LULC data in a period, read through the run's lineage
 lulc_of <- function(id_run, id_period) {
   db$get_query(
     "select id_coord, id_lulc from {db$get_read_expr('lulc_data_t', id_run = id_run)}
@@ -46,8 +46,8 @@ lulc_of <- function(id_run, id_period) {
   )
 }
 viable <- trans_meta_v(db)[is_viable == TRUE]
-# the cells that changed between an anterior and a posterior map, by transition; the anterior
-# map is the observed period 3 unless given
+# the cells that changed between the anterior and the posterior land use, by transition; the
+# anterior land use is the observed period 3 unless given
 changes_of <- function(posterior, anterior = lulc_of(0L, 3L)) {
   anterior[posterior, on = "id_coord"][
     id_lulc != i.id_lulc,
@@ -55,8 +55,8 @@ changes_of <- function(posterior, anterior = lulc_of(0L, 3L)) {
     by = .(id_lulc_anterior = id_lulc, id_lulc_posterior = i.id_lulc)
   ]
 }
-# the number of potentials predicted from an anterior map: one per viable transition and cell
-# of its anterior class
+# the number of potentials predicted from the anterior land use: one per viable transition and
+# cell of its anterior class
 n_potentials <- function(anterior) {
   nrow(anterior[viable, on = .(id_lulc = id_lulc_anterior), nomatch = NULL, allow.cartesian = TRUE])
 }
@@ -146,7 +146,7 @@ expect_message(
   ),
   "periods 3 -> 4"
 )
-# period 4 starts from the run's own allocation of period 3, not from the observed map
+# period 4 starts from the run's own allocation of period 3, not from the observed land use
 ctx_4 <- evoland.plus:::allocation_context(db, 4L, 2L, 2L)
 expect_identical(ctx_4$anterior, lulc_of(2L, 3L))
 expect_false(isTRUE(all.equal(lulc_of(2L, 3L), lulc_of(0L, 3L))))
@@ -204,7 +204,7 @@ expect_equal(
 )
 
 # --------------------------------------------------------------------------
-# allocate_one_period(): returns the map without committing it
+# allocate_one_period(): returns the land use without committing it
 # --------------------------------------------------------------------------
 n_lulc_before <- db$row_count("lulc_data_t")
 expect_message(
@@ -332,7 +332,7 @@ expect_error(
 )
 
 # --------------------------------------------------------------------------
-# rng_seed: a seeded run replays its maps whichever runs it is allocated with, and the
+# rng_seed: a seeded run replays its land use whichever runs it is allocated with, and the
 # caller's generator is left alone
 # --------------------------------------------------------------------------
 db$runs_t <- as_runs_t(rbind(
@@ -340,7 +340,7 @@ db$runs_t <- as_runs_t(rbind(
   data.table::data.table(
     id_run = 8:11,
     parent_id_run = 3L,
-    description = "clumpy realisation",
+    description = "clumpy realization",
     rng_seed = c(42L, 42L, 43L, 42L),
     id_period_eval_start = 4L
   ),
@@ -360,10 +360,10 @@ set.seed(1)
 caller_state <- .Random.seed
 alloc_clumpy(8:10)
 expect_identical(.Random.seed, caller_state)
-# the same seed gives the same map, a different one another map
+# the same seed gives the same land use, a different one another
 expect_equal(lulc_of(9L, 4L), lulc_of(8L, 4L))
 expect_false(isTRUE(all.equal(lulc_of(10L, 4L), lulc_of(8L, 4L))))
-# on its own, a run replays the map it got within the batch
+# on its own, a run replays the land use it got within the batch
 alloc_clumpy(11L)
 expect_equal(lulc_of(11L, 4L), lulc_of(8L, 4L))
 
@@ -398,13 +398,13 @@ expect_error(
   "if allocating for multiple runs, they must share their ancestor"
 )
 
-# on mirai daemons, a seeded run gets the same map as on the calling process
+# on mirai daemons, a seeded run gets the same land use as on the calling process
 db$runs_t <- as_runs_t(rbind(
   db$runs_t,
   data.table::data.table(
     id_run = 12:13,
     parent_id_run = 3L,
-    description = "clumpy realisation on daemons",
+    description = "clumpy realization on daemons",
     rng_seed = c(42L, 43L),
     id_period_eval_start = 4L
   ),

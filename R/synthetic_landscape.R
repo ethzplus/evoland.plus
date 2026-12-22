@@ -15,7 +15,7 @@
 #' In the initial land use, urban land clusters where accessibility is high, the lake sits in a
 #' random patch, arable land takes the better sites and forest the rest. Each later
 #' period applies four transitions, whose per-period probabilities depend on the drivers and
-#' on the share of each class in the 5 x 5 cell neighbourhood:
+#' on the share of each class in the 5 x 5 cell neighborhood:
 #'
 #' | transition       | logit of the per-period probability                                    |
 #' | ---------------- | ---------------------------------------------------------------------- |
@@ -34,7 +34,7 @@
 #'
 #' The grid lies at the origin of Web Mercator (EPSG:3857) by default: a coordinate system
 #' that belongs to no country, with coordinates that start near zero and, at the equator,
-#' units of true metres.
+#' units of true meters.
 #'
 #' @param n_periods Integer, the number of periods: the initial land use and `n_periods - 1`
 #'   steps of the process.

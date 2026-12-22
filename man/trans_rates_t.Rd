@@ -75,7 +75,7 @@ forward from its last observed land use, to recover the class areas they imply.
 Transitions without a rate, or not viable for the run, are implied to be zero, so the
 residual \code{1 - sum(rate)} of each class persists. This is what makes a solved trajectory
 recoverable from a \link{trans_rates_t} alone, and therefore comparable against the areas an
-allocation run actually realised.
+allocation run actually realized.
 
 }}
 \section{Deriving rates}{

@@ -98,7 +98,7 @@ print.trans_preds_t <- function(x, nrow = 10, ...) {
 
 # The selected predictors of each viable transition, one row per transition with its id_pred as
 # a list, optionally narrowed to `id_trans`. Selection and viability are read through the
-# lineage of `id_run`; the rows are labelled with it, as the models fitted from them belong to
+# lineage of `id_run`; the rows are labeled with it, as the models fitted from them belong to
 # that run.
 selected_trans_preds_nested <- function(self, id_trans = NULL, id_run = 0L) {
   self$get_query(
@@ -198,7 +198,7 @@ derive_trans_preds_t <- function(
   }
 
   # the scores are for id_run; the pairs may be inherited from an ancestor, so they are
-  # labelled with id_run here. Only the key columns: scores of earlier filters are not passed
+  # labeled with id_run here. Only the key columns: scores of earlier filters are not passed
   # on to the workers. A run's own pairs cover its viable transitions only, but it may
   # inherit the pairs of transitions it disallows from an ancestor, which are skipped
   stored <- if (db$row_count("trans_preds_t") > 0L) {

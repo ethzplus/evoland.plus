@@ -8,7 +8,7 @@
 check_dinamica(quiet = FALSE)
 }
 \arguments{
-\item{quiet}{bool, suppress the message summarising the result?}
+\item{quiet}{bool, suppress the message summarizing the result?}
 }
 \value{
 \code{check_dinamica()}: a list with character vectors \code{required} and \code{recommended}

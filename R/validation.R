@@ -250,8 +250,8 @@ lulc_agreement_v <- function(
 #' @description
 #' Scores ensembles of simulated land use as probabilistic forecasts of the observed land use.
 #' The figure of merit ([figure_of_merit_v()]) scores one run at a time and rewards allocators
-#' that concentrate change on the most probable cells; an ensemble of realisations of a stochastic
-#' allocator is better judged by how well the share of its realisations that put a cell in a
+#' that concentrate change on the most probable cells; an ensemble of realizations of a stochastic
+#' allocator is better judged by how well the share of its realizations that put a cell in a
 #' class forecasts where change happens.
 #'
 #' For each ensemble of `m` runs and each scored cell, the forecast probability of class `k` is
@@ -264,7 +264,7 @@ lulc_agreement_v <- function(
 #' size rather than its skill. The **fair Brier score** (Ferro 2014) subtracts that expected
 #' penalty, `sum_k p_k (1 - p_k) / (m - 1)` per cell, and estimates the score of the ensemble
 #' with infinitely many members. It equals the Brier score for `m = 1`, and assumes
-#' exchangeable members: realisations of one allocator from one set of potentials, not a mix of
+#' exchangeable members: realizations of one allocator from one set of potentials, not a mix of
 #' learners or parameters.
 #'
 #' The **skill scores** compare against a reference forecast, `1 - brier / brier_reference`:
@@ -751,7 +751,7 @@ trans_similarity <- function(
 #' @param decay_divisor Numeric, attenuation factor
 #'
 #' @return Matrix of weights: `exp(-d / decay_divisor)` for Euclidean distance `d` from the
-#'   centre cell, or 1 throughout without decay
+#'   center cell, or 1 throughout without decay
 #' @keywords internal
 .build_weight_matrix <- function(window_size, use_exp_decay, decay_divisor) {
   offsets <- seq_len(window_size) - (window_size + 1) / 2
