@@ -756,6 +756,7 @@ expect_error(
   brier_score_v(db, 1L, 2L, 20L, ensembles = list(a = 21L, b = c(22L, 26L))),
   "runs 26 have no LULC data of their own for period 2"
 )
+expect_error(brier_score_v(db, 1L, 2L, 20L, ensembles = c(21L, 99L)), "not in runs_t: 99")
 # the reference run needs land use for both periods
 expect_error(
   brier_score_v(db, 1L, 5L, 20L, ensembles = 21L),

@@ -331,6 +331,7 @@ brier_score_v <- function(
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
   members <- ensemble_members(ensembles)
+  assert_runs_exist(db, members[["id_run"]])
   assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
 
   query <- function(result) {
@@ -413,6 +414,7 @@ toc_auc_v <- function(
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
   members <- ensemble_members(ensembles)
+  assert_runs_exist(db, members[["id_run"]])
   assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
 
   query <- function(result) {
