@@ -11,6 +11,9 @@ the same land use:
   Pontius' figure of merit and its components, cell by cell, with the
   value expected from random allocation for comparison;
 
+- [`lulc_agreement_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_agreement_v.md):
+  quantity and allocation disagreement, and Kappa Simulation;
+
 - [`brier_score_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/brier_score_v.md):
   ensembles of simulated land use scored as probabilistic forecasts of
   the observed land use, with the Brier score, its fair variant for

@@ -126,6 +126,8 @@ Simulated against observed change, and summaries of ensembles.
 
 - [`figure_of_merit_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/figure_of_merit_v.md)
   : Figure of merit of simulated land use change
+- [`lulc_agreement_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_agreement_v.md)
+  : Agreement of simulated and observed land use
 - [`brier_score_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/brier_score_v.md)
   : Brier score of ensembles of simulated land use
 - [`toc_auc_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/toc_auc_v.md)
