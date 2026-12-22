@@ -42,7 +42,8 @@ add_predictor(
 
 \item{name}{Character scalar, unique name of predictor. If already present in
 \code{pred_meta_t}, the predictor keeps its \code{id_pred}: its metadata is updated, and its data
-is upserted, so values at coordinates and periods not in \code{pred_data_raw} remain.}
+is upserted, so values at coordinates and periods not in \code{pred_data_raw} remain. A factor
+must keep the levels of the stored data.}
 
 \item{fill_value}{Value to use for coordinates registered in \link{coords_t} but not in
 the provided \code{pred_data_raw}. e.g. where no known population is registered,

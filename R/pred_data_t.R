@@ -248,7 +248,8 @@ set_pred_coltypes <- function(result, pred_meta_t) {
 #' (predictor value); the data type of the value is stored in [pred_meta_t]
 #' @param name Character scalar, unique name of predictor. If already present in
 #' `pred_meta_t`, the predictor keeps its `id_pred`: its metadata is updated, and its data
-#' is upserted, so values at coordinates and periods not in `pred_data_raw` remain.
+#' is upserted, so values at coordinates and periods not in `pred_data_raw` remain. A factor
+#' must keep the levels of the stored data.
 #' @param fill_value Value to use for coordinates registered in [coords_t] but not in
 #' the provided `pred_data_raw`. e.g. where no known population is registered,
 #' assume pop. 0. For a factor variable, this could be a base case, e.g. for
@@ -316,6 +317,24 @@ add_predictor <- function(
         }
       }
     )
+
+    # factors are stored as the indices of their levels, so new levels would relabel stored rows
+    if (db$row_count("pred_data_t", where = glue::glue("id_pred = {id_pred}")) > 0L) {
+      stored_levels <- db$get_query(
+        "select unnest(factor_levels) from dl_db.pred_meta_t where id_pred = {id_pred}",
+        as_atomic = TRUE
+      )
+      new_levels <- new_meta_row[["factor_levels"]][[1L]]
+      if (!identical(stored_levels, new_levels)) {
+        stop(
+          glue::glue(
+            "The stored data of predictor '{name}' has the factor levels ",
+            "({toString(stored_levels)}), the new data ({toString(new_levels)})"
+          ),
+          call. = FALSE
+        )
+      }
+    }
 
     # upsert
     db$pred_meta_t <- as_pred_meta_t(new_meta_row)
