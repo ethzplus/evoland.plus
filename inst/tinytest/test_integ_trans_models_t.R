@@ -626,3 +626,22 @@ expect_equal(
   ]],
   child_partial[id_trans == 1L][["crossval_score"]]
 )
+
+# a candidate that fails to refit does not keep its scores
+db$trans_models_t <- data.table::copy(child_partial[id_trans == 1L])[,
+  `:=`(
+    learner_id = "failing",
+    learner_spec = list(qs2::qs_serialize(
+      mlr3::lrn("classif.debug", error_train = 1, predict_type = "prob")
+    )),
+    crossval_score = list(list(classif.auc = 1))
+  )
+]
+expect_warning(
+  failed_refit <- suppressMessages(
+    fit_full_models(db, select_score = "classif.auc", id_trans = 1L, id_run = 2L)
+  ),
+  "Error from classif.debug->train()",
+  fixed = TRUE
+)
+expect_equal(failed_refit[["crossval_score"]], list(list()))

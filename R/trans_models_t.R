@@ -532,9 +532,10 @@ fit_full_models <- function(
     data.table::rbindlist()
 
   if (!is.null(select_score)) {
-    # a refitted candidate keeps its scores
+    # a refitted candidate keeps its scores; a failed refit has none
+    refitted <- models[["id_trans"]][lengths(models[["learner_full"]]) > 0L]
     models[
-      candidates,
+      candidates[id_trans %in% refitted],
       on = "id_trans",
       `:=`(crossval_score = i.crossval_score, crossval_predictions = i.crossval_predictions)
     ]
