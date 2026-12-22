@@ -23,7 +23,7 @@ change_frequency_v(
 \item{id_run_reference}{Integer, run holding the initial and observed LULC data}
 
 \item{ensembles}{Named list of integer vectors, the runs of each ensemble, each listed once;
-or an integer vector for a single ensemble. Unnamed ensembles are numbered.}
+or an integer vector for a single ensemble. Unnamed ensembles are named by their position.}
 
 \item{id_lulc_posterior}{Integer, optional: count the runs that put a cell in this class,
 instead of those that changed it.}

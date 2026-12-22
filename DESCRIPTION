@@ -39,7 +39,6 @@ Suggests:
     rpart,
     tinytest
 VignetteBuilder: quarto
-Config/testthat/edition: 3
 LinkingTo:
     Rcpp
 Collate:

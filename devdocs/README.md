@@ -27,7 +27,7 @@ The documentation structure is inspired by the [Diátaxis](https://diataxis.fr/)
 The vignettes and reference are rendered to a [pkgdown site](https://ethzplus.github.io/evoland.plus/).
 
 Keep each fact in a single place:
-a design document explains why a table has the keys/relations it has; the full column list belongs in the table's roxygen `@return`, and the design document links to it or repeats it only where the explanation needs it.
+a design document explains why a table has the keys/relations it has; the column lists in the help pages and in [database.md](design/database.md) are both generated from the table's `table_spec()`.
 When a change makes a design document wrong, fix the document in the same pull request.
 
 Design documents answer questions such as "Why do we represent climate data in a tabular format?" or "Why is model coupling approached through a database instead of an [FFI](https://en.wikipedia.org/wiki/Foreign_function_interface) or a messaging queue?".

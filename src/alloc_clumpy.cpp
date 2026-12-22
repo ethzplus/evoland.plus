@@ -17,7 +17,7 @@
 //    cells of u that are to change, round(rate * cells of u), computed in R.
 //    The allocator draws one posterior land use.  It is unbiased when every cell
 //    changes with a probability proportional to its potential, so that, over
-//    realisations, change falls where the potentials put it.  A cell changes
+//    realizations, change falls where the potentials put it.  A cell changes
 //    at most once per period, along a transition of its class.  R guarantees
 //    finite, positive potentials and valid patch parameters;
 //    allocate_clumpy_cpp() checks this contract once, on entry.
@@ -211,8 +211,8 @@ struct Landscape {
   // edge.
   // TODO neighbors: Can we also look at queen neighbors, does that make
   // sense for the elongation calculus? Should we expand to triangle or hexagon
-  // tesselations (Mazy 3.I.2)? Can 60 or 45 degree relationships be easily
-  // summarised to primary and secondary moments, which are assumed to be
+  // tessellations (Mazy 3.I.2)? Can 60 or 45 degree relationships be easily
+  // summarized to primary and secondary moments, which are assumed to be
   // orthogonal here? Just take minimum and maximum of the 60deg moments?
   // CLUMPY implements the moment accumulation in Patcher.allocate
   std::array<int, 4> neighbors(int cell) const {

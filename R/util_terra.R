@@ -30,7 +30,8 @@
 #' @param layer_cols Character vector, the columns whose combinations make up the layers. By
 #'   default, the key columns of `x` other than `id_coord`; `character()` makes one layer.
 #' @param meta The metadata of `x`: a [lulc_meta_t], [pred_meta_t] or [trans_meta_t]. `NULL`
-#'   leaves the layers as they are without it.
+#'   leaves the layers as they are without it. For [pred_data_t] and [trans_pot_t], `meta`
+#'   cannot be combined with `value_col` or `layer_cols`.
 #' @param label_col Character scalar, the column of a [lulc_meta_t] or [pred_meta_t] that
 #'   labels the classes or predictors: `"pretty_name"` (default) or `"name"`. Where it is
 #'   `NA`, `name` is used.

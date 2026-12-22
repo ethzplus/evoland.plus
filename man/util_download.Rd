@@ -21,8 +21,13 @@ retrieved from the \code{sources} column of \link{pred_meta_t}.}
 \item{overwrite}{Whether to overwrite existing files (default: FALSE)}
 }
 \value{
-df_out, Same as df_in but with added column "local_filename", the full path
-of which can be constructed
+\code{df_in} as a data.table, with the added columns:
+\itemize{
+\item \code{md5sum_actual}: MD5 checksum of the downloaded file; for a file already in \code{target_dir},
+which is not checked again, the given \code{md5sum}
+\item \code{local_filename}: name of the file
+\item \code{local_path}: path to the file, including \code{target_dir}
+}
 }
 \description{
 In order to maintain a clean set of raw data files, these functions help with

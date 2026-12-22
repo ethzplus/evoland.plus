@@ -22,7 +22,7 @@ DataFrame containing class-level statistics.
 This function identifies connected components (patches) and calculates:
 \itemize{
 \item Mean patch area
-\item Standard deviation of patch area
+\item Variance of patch area
 \item Mean patch elongation (based on moments of inertia)
 NA values in the input matrix are treated as background and ignored.
 }

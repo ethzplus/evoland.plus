@@ -80,7 +80,7 @@ struct UnionFind {
 //'
 //' This function identifies connected components (patches) and calculates:
 //' - Mean patch area
-//' - Standard deviation of patch area
+//' - Variance of patch area
 //' - Mean patch elongation (based on moments of inertia)
 //' NA values in the input matrix are treated as background and ignored.
 //'
@@ -200,7 +200,7 @@ DataFrame calculate_class_stats_cpp(IntegerMatrix mat, double cellsize,
   for (auto const &[cls, areas] : class_patch_areas) {
     out_class.push_back(cls);
 
-    // Mean and SD Area
+    // Mean and Variance of Area
     double sum_area = 0;
     double sq_sum_area = 0;
     int n = areas.size();

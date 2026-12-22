@@ -25,7 +25,7 @@ toc_auc_v(
 \item{id_run_reference}{Integer, run holding the initial and observed LULC data}
 
 \item{ensembles}{Named list of integer vectors, the runs of each ensemble, each listed once;
-or an integer vector for a single ensemble. Unnamed ensembles are numbered.}
+or an integer vector for a single ensemble. Unnamed ensembles are named by their position.}
 
 \item{by_anterior}{Logical; if \code{TRUE}, report per anterior class instead of overall.}
 

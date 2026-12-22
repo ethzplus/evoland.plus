@@ -1,7 +1,7 @@
 # Modeling workflow
 
 The fundamental function of `evoland.plus` is to use a statistically calibrated, constrained model predicting locations for future land use / land cover change (LULCC), see the graph below.
-Further features, such as one- or two-way coupling to other models, build on this core.
+Other models can be coupled through the database.
 
 ```mermaid
 ---
@@ -10,7 +10,7 @@ config:
 ---
 flowchart LR
     setup["<b>i. Setup</b><br>LULC categorization<br>Spatial domain<br>Temporal domain"]
-    data["<b>ii. Data</b><br>LULC observations<br>Predictors<br>Quantization"]
+    data["<b>ii. Data</b><br>LULC observations<br>Predictors"]
     calibration["<b>iii. Calibration</b><br>Feature selection<br>Transition potential models"]
     allocation["<b>iv. Allocation</b><br>Demand<br>Allocation parameters<br>Stochastic allocation"]
     projection@{shape: doc, label: "LULC data @ t+1"}

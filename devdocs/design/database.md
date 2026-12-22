@@ -13,7 +13,7 @@ Each table is declared once, as a `table_spec()` next to its `as_*_t()` construc
 The constructor, the reads through the lineage, the column lists in the help pages and the tables in this document are derived from that declaration; the registry of all of them is `EVOLAND_SCHEMA`.
 The keys, partitioning, map columns and inheritance of each table are also stored in the catalog as the table's comment, one `key: "value1", "value2"` line each, so that other tools can read them.
 An append or upsert that brings columns a table does not have adds them (`alter table ... add column`, which only touches the catalog; existing rows read `NULL`).
-The validators of the large per-coordinate tables (`coords_t`, `lulc_data_t`, `pred_data_t`, `trans_pot_t`) reject columns they do not declare, to keep those tables lean.
+For the large per-coordinate tables (`coords_t`, `lulc_data_t`, `pred_data_t`, `trans_pot_t`), `as_table_t()` rejects undeclared columns, to keep those tables lean.
 DuckLake also does not support ENUMs, so R factors are stored as strings and cast back by the `as_*_t()` constructors.
 
 Because other tools may read and write the catalog, the schema should be considered to be part of the package's API; see [../style/r.md](../style/r.md#schema-names).
@@ -239,9 +239,11 @@ A run without a parent is a root run; there can be several, and run 0, the base 
 A root run is intended to hold observed LULC data, so `allocate()` stops on one and writes simulated land use to child runs only.
 A child run inherits every slice of data it does not override: reading a run-dependent table under a run returns, for each slice, the data of the closest run in its lineage that has it.
 For instance, a run that only overrides one predictor reads all other predictors from its parent, and so on up to the base run.
-A run's own rows replace the whole slice, so a slice has to be stored complete.
+A run's own rows replace the ancestor's whole slice, so store all of its rows, not only the ones that change.
+Predictor data is sparse: a point left out of the run's slice of `pred_data_t` gets the predictor's `fill_value`, not the ancestor's value.
 Which columns form a slice is declared per table, as the `inherit_by` of its specification: `id_period` for `lulc_data_t`, the pair of `id_period` and `id_pred` for `pred_data_t`, and so on.
-A slice that holds `id_period` falls back to the static period 0 where the period itself is missing.
+Where a predictor has no data for a period, `pred_wide_v()` uses its static period 0, and `pred_data_available_v()` counts it as present.
+`$fetch()` does not fall back to period 0, and neither do reads of other tables.
 An expensive query resolves the lineage once, at its top, in SQL: a recursive `lineage` CTE over `runs_t` pairs each requested run (`id_run_origin`) with itself and its ancestors (`id_run`) at their `inheritance_distance`, and for each run-scoped table it reads, a `nearest_<table>` CTE picks per slice the run with the smallest distance that holds it, with `arg_min()`; the table's rows are then read with a `semi join` on that CTE.
 `inst/pred_wide.sql` is the pattern to copy, with the query's own filters written into the slice scan so that they reach the stored data; the canonical `lineage` CTE is the same text in every file.
 The slice scan of a table partitioned by `id_run` also takes a `semi join lineage using (id_run)`: without it, DuckLake reads every run's files, and the scan grows with the number of runs stored.
@@ -320,7 +322,7 @@ All predictor types share one `value` column stored as float; `data_type` and `f
 
 Unlike `lulc_data_t`, `pred_data_t` need not hold a row for every coordinate point.
 Neighbor predictors, those with a `neighbor_relation`, have no rows at all: they are counted in the LULC data of the anterior period wherever they are used, see [Neighbor predictors](#neighbor-predictors).
-Values may be stored only where they are informative; reads join against `coords_t` and fill the remaining points with the predictor's `fill_value`.
+Values may be stored only where they are informative; `pred_wide_v()` gives the remaining points the predictor's `fill_value`.
 A population predictor, for instance, only needs rows where the population is greater than 0, with a `fill_value` of 0.
 
 The table is partitioned by `(id_run, id_period)`.
@@ -332,14 +334,14 @@ Relates _anterior_ and _posterior_ classes to each other as _transitions_, with 
 The table is the same for every run: `id_trans` identifies a pair of classes everywhere it is referenced.
 
 <!-- BEGIN GENERATED COLUMNS trans_meta_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
-| uniqueness | colname           | type  | description                                                   |
-| ---------- | ----------------- | ----- | ------------------------------------------------------------- |
-| alternate  | id_trans          | int   | Unique ID for each transition                                 |
-| \*         | id_lulc_anterior  | int   | Foreign key to `lulc_meta_t`, the class before the transition |
-| \*         | id_lulc_posterior | int   | Foreign key to `lulc_meta_t`, the class after the transition  |
-|            | cardinality       | int   | How many times this transition was observed                   |
-|            | frequency_rel     | float | Frequency relative to all observed transitions                |
-|            | frequency_abs     | float | Frequency relative to all coordinate points                   |
+| uniqueness | colname           | type  | description                                                                 |
+| ---------- | ----------------- | ----- | --------------------------------------------------------------------------- |
+| alternate  | id_trans          | int   | Unique ID for each transition                                               |
+| \*         | id_lulc_anterior  | int   | Foreign key to `lulc_meta_t`, the class before the transition               |
+| \*         | id_lulc_posterior | int   | Foreign key to `lulc_meta_t`, the class after the transition                |
+|            | cardinality       | int   | How many times this transition was observed                                 |
+|            | frequency_rel     | float | Frequency relative to all observed transitions                              |
+|            | frequency_abs     | float | Frequency relative to all pairs of consecutive observations, changed or not |
 <!-- END GENERATED COLUMNS trans_meta_t -->
 
 ### `trans_viability_t`
@@ -390,11 +392,11 @@ Rates are not probabilities: for observed periods they describe the change that 
 | \*         | id_period | int   | Foreign key to `periods_t`                                                                                                                                                |
 | \*         | id_trans  | int   | Foreign key to `trans_meta_t`                                                                                                                                             |
 |            | count     | int   | Number of transitioning cells for (id_trans, id_period), for reporting only; `NA` where it depends on the land use the rates are applied to, see `derive_trans_rates_t()` |
-|            | rate      | float | Transition rate: count of transitions in (id_trans, id_period) over count of cells of id_lulc_anterior in id_period                                                       |
+|            | rate      | float | Transition rate: count of transitions in (id_trans, id_period) over number of cells of id_lulc_anterior at the start of id_period                                         |
 <!-- END GENERATED COLUMNS trans_rates_t -->
 
 `derive_trans_rates_t()` returns the observed rates of a run.
-With `method = "trend"` it adds rates for the extrapolated periods from a linear regression on the logit of the observed ones, and with `method = "demand"` from a linear program that takes target class shares or areas and yields a constrained optimal set of rates (see `trans_rates_lp`).
+With `method = "trend"` it adds rates for the extrapolated periods from a linear regression on the logit of the observed ones, and with `method = "demand"` from a linear program that takes target class shares or areas and yields a constrained optimal set of rates (see `trans_rate_lp`).
 
 ### `trans_models_t`
 
@@ -426,7 +428,7 @@ The blob columns are the only part of the database that depends on R: they hold 
 Every other table is plain data that any DuckLake client can read and write.
 
 Each model is currently a two-class model of a single transition, so the potentials of a cell's transitions are not constrained to sum to 1.
-Multiclass learners (ethzplus/evoland.plus#58) would fit one model per anterior class; they could be stored here under `id_trans = 0` or `NULL`.
+Multiclass learners (ethzplus/evoland.plus#58) would fit one model per anterior class; the table, keyed by `id_trans`, has no place for them yet.
 
 ### `alloc_params_t`
 
@@ -442,7 +444,7 @@ Multiclass learners (ethzplus/evoland.plus#58) would fit one model per anterior 
 <!-- END GENERATED COLUMNS alloc_params_t -->
 
 Patch statistics measured on the observed transitions, used to parameterize allocation.
-`derive_alloc_params_t()` estimates one set per viable transition on the active run; perturbed variants for sensitivity analysis go on child runs.
+`derive_alloc_params_t()` estimates one set per viable transition for the run `id_run`; perturbed variants for sensitivity analysis go on child runs.
 
 The CLUMPY and Dinamica allocators read `mean_patch_size`, `patch_size_variance` and `patch_elongation`, which the Dinamica allocator converts to Dinamica's isometry parameter.
 Only the Dinamica allocator reads `frac_expander`; whether CLUMPY should split allocation into expansion and new patches too is open in ethzplus/evoland.plus#78.
@@ -467,7 +469,7 @@ Raw potentials are not calibrated to the demanded rates, and the potentials of a
 The `trans_pot_v` view makes them allocation-ready (see [Views](#views)).
 
 The table is written by `predict_trans_pot()`.
-It carries `id_run` so that each run can use its own potentials; with `allocate(..., potentials_ancestor = 1)`, sibling runs (e.g. a Monte Carlo ensemble) share the potentials predicted under their parent run.
+It carries `id_run` so that each run can use its own potentials; with `allocate_one_period(..., potentials_ancestor = 1)`, sibling runs (e.g. a Monte Carlo ensemble) share the potentials predicted under their parent run.
 Potentials can also be computed outside the package and written to the table directly.
 It is partitioned by `id_run`.
 
