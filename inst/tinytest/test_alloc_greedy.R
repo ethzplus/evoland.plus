@@ -115,3 +115,6 @@ contested <- list(
 lulc_by <- function(spec) spec$one_period(contested)[order(id_coord), id_lulc]
 expect_equal(lulc_by(alloc_greedy_spec()), c(3L, 2L))
 expect_equal(lulc_by(alloc_greedy_spec("ordered", order = 1L)), c(2L, 3L))
+# a transition that demands nothing and gets nothing is not reported as short of cells
+contested$quota[id_trans == 1L, quota := 0L]
+expect_silent(alloc_greedy_spec()$one_period(contested))

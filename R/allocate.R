@@ -44,21 +44,24 @@
 #'   Runs without a seed draw from the caller's generator. Seeding does not change the state
 #'   of the caller's generator.
 #'
-#' Periods are allocated one after the other, and each for all runs that have reached it, so
-#' that a branch finds the land use of the run it branches off. In the period it branches off, a
-#' run allocates on its parent's transition potentials, unless it holds its own: predictors
-#' before that period, the anterior land use, potentials or overrides of which transitions are
-#' viable ([trans_viability_t]). Branches that also hold no
-#' rates or allocation parameters of their own share their parent's allocation context: it is
-#' built once, and each of them allocated on it in turn. The runs of a period are spread over
-#' the mirai daemons of `compute`, see [map_evoland()], and their land use committed once all are
-#' done; transition potentials are predicted beforehand, on the calling process.
+#' Periods are allocated one after the other. Within a period, all runs that have reached it are
+#' allocated, spread over the mirai daemons of `compute` (see [map_evoland()]), and their land
+#' use is committed once all are done. This way a branch finds the land use of the run it
+#' branches off. Transition potentials are predicted beforehand, on the calling process.
 #'
-#' The demanded quantity of change is the same for every allocator: for each transition viable
-#' in the run (see [trans_viability_t]), `round(rate * n_anterior)` cells, where `rate` is the
-#' transition's rate in `trans_rates_t` for the posterior period and `n_anterior` the number of
-#' cells of its anterior class in the anterior land use. Transitions without a rate change no
-#' cells.
+#' In the period it branches off, a run reuses what its parent already has:
+#'
+#' - It allocates on its parent's transition potentials, unless it holds one of their inputs
+#'   itself: anterior land use, predictors before that period, models ([trans_models_t]),
+#'   potentials, or transition viability ([trans_viability_t]).
+#' - If it also holds no rates or allocation parameters, it shares its parent's allocation
+#'   context, which is built once for all such branches.
+#'
+#' The demanded quantity of change is, for each transition viable in the run (see
+#' [trans_viability_t]), `round(rate * n_anterior)` cells, where `rate` is the transition's
+#' rate in `trans_rates_t` for the posterior period and `n_anterior` the number of cells of its
+#' anterior class in the anterior land use. Transitions without a rate change no cells.
+#' Dinamica EGO is given the rates and computes the quantity itself.
 #'
 #' Allocation stops with an error if the potentials of a transition cannot meet its demand.
 #' This happens if no cell has a positive potential, or if the potentials are concentrated on
@@ -79,7 +82,8 @@
 #'   reads its anterior land use, demand and allocation parameters through its lineage, and its
 #'   allocated land use is written under it. For `allocate_one_period()`, several runs must
 #'   share their ancestor `potentials_ancestor` generations up, and are all allocated on the
-#'   context read under that ancestor: their own rates and allocation parameters are not read.
+#'   context read under that ancestor: their own anterior land use, transition viability, rates
+#'   and allocation parameters are not read.
 #' @param potentials_ancestor Integer; how many generations up the lineage of `id_run` to
 #'   take the transition potentials from: `0` (default) the run itself, `1` its parent, `2` its
 #'   grandparent. They are predicted under that run if missing. Use `1` to let sibling runs
@@ -311,6 +315,7 @@ allocation_schedule <- function(db, id_periods, id_run) {
     runs_read_expr = db$get_read_expr("runs_t"),
     lulc_read_expr = own_rows_read_expr(db, "lulc_data_t"),
     pred_read_expr = own_rows_read_expr(db, "pred_data_t"),
+    models_read_expr = own_rows_read_expr(db, "trans_models_t"),
     pot_read_expr = own_rows_read_expr(db, "trans_pot_t"),
     rates_read_expr = own_rows_read_expr(db, "trans_rates_t"),
     params_read_expr = own_rows_read_expr(db, "alloc_params_t"),

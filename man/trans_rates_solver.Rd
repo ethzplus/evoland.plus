@@ -36,8 +36,8 @@ functions here are its diagnostics, which take their inputs from a run in the sa
 \details{
 The model works in three unit layers: scenario targets may be given as a share of the landscape
 (grid-independent), the LP itself is solved in shares and reported in cells (readable
-diagnostics), and the result is written to \link{trans_rates_t} as both a \code{rate} (what \link{evoland_db}
-\code{trans_pot_v} and the allocators consume) and a \code{count} of cells.
+diagnostics), and the result is returned as a \link{trans_rates_t} for the caller to commit, with
+both a \code{rate} (what \code{\link[=trans_pot_v]{trans_pot_v()}} and the allocators read) and a \code{count} of cells.
 
 The program is built and solved by the \link{trans_rate_lp} class; build one directly to inspect
 the program, or to solve from inputs that are not in a database. Decision variables are the

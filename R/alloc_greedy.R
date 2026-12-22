@@ -104,7 +104,12 @@ alloc_greedy_one_period <- function(ctx, arbitration, order) {
   # a transition falls short of its quota when it runs out of candidate cells, e.g. because
   # other transitions took them first
   short <-
-    candidates[accepted, .N, by = id_trans][ctx$quota, on = "id_trans"][is.na(N) | N < quota]
+    candidates[accepted, .N, by = id_trans][
+      ctx$quota,
+      on = "id_trans"
+    ][
+      data.table::fcoalesce(N, 0L) < quota
+    ]
   if (nrow(short) > 0L) {
     warning(glue::glue(
       "Not enough candidate cells to meet the demand of id_trans ",

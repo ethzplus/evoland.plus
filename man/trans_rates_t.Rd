@@ -95,6 +95,7 @@ extrapolated periods get rates too:
 \item \code{"trend"}: the observed rates, and a trend for the extrapolated periods.
 Per transition, the logit of the rate is regressed on the mid date of the period, which
 keeps the extrapolated rates between 0 and 1.
+Periods in which a transition did not happen are left out of its regression.
 If the extrapolated outflows of a class sum above 1, they are scaled down to sum to 1.
 The regressions take no scenario.
 \item \code{"demand"}: the observed rates, and the rates a linear program finds to take the
@@ -104,6 +105,9 @@ periods, staying within the envelope of observed rates where the targets allow; 
 from observed history, are attached to the result as the attribute \code{"diagnostics"} (see
 \code{diagnostics} in \link{trans_rate_lp}). Committing the rates discards them.
 }
+
+Rates are per period, not per year. \code{"observed"} and \code{"trend"} do not rescale them,
+so rates of periods of unequal length are not comparable.
 
 The \code{...} of \code{method = "demand"} carry the scenario, everything else comes from \code{db}:
 \itemize{

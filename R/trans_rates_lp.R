@@ -12,8 +12,8 @@
 #'
 #' The program is solved in shares of the landscape: shares and absolute areas are the same
 #' program up to a scalar, but the share version spans six fewer orders of magnitude.
-#' Everything the object returns is in cells, rehydrated against the number of cells
-#' `lulc_data` holds at the anchor period.
+#' `values` and the columns named `share_*` are shares; the areas and flows the object returns
+#' are in cells, using the number of cells `lulc_data` holds at the anchor period.
 #'
 #' # Periods
 #'

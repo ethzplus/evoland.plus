@@ -53,6 +53,7 @@ TRANS_RATES_T <- table_spec(
 #' - `"trend"`: the observed rates, and a trend for the extrapolated periods.
 #'   Per transition, the logit of the rate is regressed on the mid date of the period, which
 #'   keeps the extrapolated rates between 0 and 1.
+#'   Periods in which a transition did not happen are left out of its regression.
 #'   If the extrapolated outflows of a class sum above 1, they are scaled down to sum to 1.
 #'   The regressions take no scenario.
 #' - `"demand"`: the observed rates, and the rates a linear program finds to take the
@@ -61,6 +62,9 @@ TRANS_RATES_T <- table_spec(
 #'   [trans_rates_solver]. The solver's diagnostics, how far it departed from the targets and
 #'   from observed history, are attached to the result as the attribute `"diagnostics"` (see
 #'   `diagnostics` in [trans_rate_lp]). Committing the rates discards them.
+#'
+#' Rates are per period, not per year. `"observed"` and `"trend"` do not rescale them,
+#' so rates of periods of unequal length are not comparable.
 #'
 #' The `...` of `method = "demand"` carry the scenario, everything else comes from `db`:
 #'
@@ -183,7 +187,9 @@ observed_trans_rates <- function(db, id_run) {
 #' @param id_run Optional integer vector of run IDs; `NULL` (default) reads every run.
 #'   The rates and land use of each run are read through its lineage.
 #'
-#' @return A [data.table::data.table()] with one row per run, period and transition:
+#' @return A [data.table::data.table()] with one row per run, period and transition that was
+#' demanded or happened. In observed periods the run did not allocate, both rates are the
+#' observed ones.
 #' - `id_run`, `id_period`, `id_trans`
 #' - `count_demanded`, `rate_demanded`: `count` and `rate` from [trans_rates_t], `NA` if the
 #'   run has no demand for the transition in that period.
@@ -343,12 +349,19 @@ replay_trans_rates <- function(lulc_data, rates, trans_meta) {
     }
   )
 
-  state <-
-    lulc_data[
-      id_period == max(id_period),
-      .(area = as.numeric(.N)),
-      by = .(id_lulc, id_period)
-    ][order(id_lulc)]
+  anchor <- lulc_data[id_period == max(id_period)]
+  # a class without cells at the anchor can still gain some
+  classes <- unique(c(
+    anchor[["id_lulc"]],
+    transitions[["id_lulc_anterior"]],
+    transitions[["id_lulc_posterior"]]
+  ))
+  state <- data.table::data.table(
+    id_lulc = sort(classes),
+    id_period = anchor[["id_period"]][1L]
+  )[,
+    area := as.numeric(tabulate(match(anchor[["id_lulc"]], id_lulc), .N))
+  ]
 
   step_periods <- sort(unique(transitions[["id_period"]]))
   trajectory <- vector("list", length(step_periods) + 1L)
