@@ -11,7 +11,7 @@ allocate(
   allocator = alloc_clumpy_spec(),
   select_score,
   select_maximize,
-  id_run = 0L,
+  id_run,
   force_predict = FALSE,
   checkpoint = FALSE,
   compute = "default"
@@ -23,7 +23,7 @@ allocate_one_period(
   allocator = alloc_clumpy_spec(),
   select_score,
   select_maximize,
-  id_run = 0L,
+  id_run,
   potentials_ancestor = 0L,
   force_predict = FALSE
 )
@@ -40,11 +40,11 @@ model for prediction, see \code{\link[=predict_trans_pot]{predict_trans_pot()}}.
 
 \item{select_maximize}{Logical; maximize (\code{TRUE}) or minimize (\code{FALSE}) \code{select_score}.}
 
-\item{id_run}{Integer vector of distinct runs to allocate. Each reads its anterior land
-use, demand and allocation parameters through its lineage, and its allocated land use is
-written under it. For \code{allocate_one_period()}, several runs must share their ancestor
-\code{potentials_ancestor} generations up, and are all allocated on the context read under that
-ancestor: their own rates and allocation parameters are not read.}
+\item{id_run}{Integer vector of distinct runs to allocate, none of them a root run. Each
+reads its anterior land use, demand and allocation parameters through its lineage, and its
+allocated land use is written under it. For \code{allocate_one_period()}, several runs must
+share their ancestor \code{potentials_ancestor} generations up, and are all allocated on the
+context read under that ancestor: their own rates and allocation parameters are not read.}
 
 \item{force_predict}{Logical; if \code{TRUE}, predict the transition potentials even if
 \code{trans_pot_t} already holds them for that run and the period. With \code{FALSE}, allocating a
@@ -108,7 +108,9 @@ EGO's expander and patcher). It is not recorded: to document it, add a column to
 }
 \section{Runs, branches and seeds}{
 \code{allocate()} takes a vector of runs, e.g. an ensemble of stochastic realisations, or runs
-that branch off one another. It reads two columns of \link{runs_t}:
+that branch off one another. Each must have a parent: a root run, such as the base run 0,
+holds the observed LULC data, so allocating into it is an error. \code{allocate()} reads two
+columns of \link{runs_t}:
 \itemize{
 \item \code{id_period_eval_start}: the period a run \emph{branches off} its parent. The run allocates the
 periods of \code{id_periods} from this one on, and reads the earlier ones from its lineage.

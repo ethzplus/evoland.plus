@@ -27,7 +27,8 @@ RUNS_T <- table_spec(
 #' feature that allows one to label data that is either overriding base data (e.g.
 #' predictors being used for forecasting) or produced by a specific model experiment
 #' (e.g. a given allocation of land use change given a set of transition potential
-#' models and allocation parameters).
+#' models and allocation parameters). The base run holds the observed LULC data;
+#' [allocate()] only writes to runs that have a parent.
 #'
 #' Like any evoland.plus table, `runs_t` takes columns beyond the ones listed below, e.g. to
 #' document how a run was made (its allocator, model selection, ...): add them to the table

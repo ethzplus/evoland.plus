@@ -33,7 +33,8 @@ runs. Defaults to a table with one row with the base \code{id_run := 0}. Runs ar
 feature that allows one to label data that is either overriding base data (e.g.
 predictors being used for forecasting) or produced by a specific model experiment
 (e.g. a given allocation of land use change given a set of transition potential
-models and allocation parameters).
+models and allocation parameters). The base run holds the observed LULC data;
+\code{\link[=allocate]{allocate()}} only writes to runs that have a parent.
 }
 \details{
 Like any evoland.plus table, \code{runs_t} takes columns beyond the ones listed below, e.g. to
