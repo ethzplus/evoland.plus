@@ -88,10 +88,10 @@ print.trans_pot_t <- function(x, nrow = 10, ...) {
 #'   potentials are per-transition MLR3 model probabilities; they are **not** yet allocation-ready
 #'   (not column-scaled to target rates, not row-closed to max probability of 1). Use
 #'   [trans_pot_v()] to obtain allocation-ready values. The predictors of all viable transitions are
-#'   read at once, so the neighbor predictors are counted once. Their potentials replace those
-#'   the run holds for the period, and are committed together, so that an interrupted prediction
-#'   writes none. The learners have `parallel_predict` enabled, see [mlr3::Learner]: the
-#'   prediction task is automatically chunked out to any
+#'   read at once, so the neighbor predictors are counted once. Their potentials are committed
+#'   together, so an interrupted prediction writes none. With `force = TRUE`, they replace
+#'   any potentials the run already holds for the period. The learners have `parallel_predict`
+#'   enabled, see [mlr3::Learner]: the prediction task is automatically chunked out to any
 #'   [future](https://future.futureverse.org/) workers available.
 #' @param db An [evoland_db] instance
 #' @param id_period_post scalar integerish, the period to predict for, see [pred_wide_v()]

@@ -499,16 +499,13 @@ expect_silent(
 expect_silent(
   predict_trans_pot(db, id_period_post = 4, select_score = "classif.bogus", select_maximize = TRUE)
 )
-# a re-prediction replaces the potentials, so that one of a cell outside the anterior class
-# (e.g. left over from a prediction on other land use) does not stay; see the row count below
+# forced, a prediction replaces the stored potentials: a stale row does not survive it
+n_potentials <- db$row_count("trans_pot_t")
 db$trans_pot_t <- as_trans_pot_t(data.table::data.table(
   id_run = 0L,
   id_trans = 1L,
   id_period_post = 4L,
-  id_coord = db$lulc_data_t[
-    id_period == 3L & id_lulc != trans_meta_v(db)[id_trans == 1L, id_lulc_anterior],
-    id_coord[[1L]]
-  ],
+  id_coord = setdiff(db$coords_t[["id_coord"]], db$trans_pot_t[id_trans == 1L, id_coord])[1L],
   value = 0.5
 ))
 expect_message(
@@ -522,6 +519,7 @@ expect_message(
   "Predicting transition 4/4 (id_trans=4)",
   fixed = TRUE
 )
+expect_equal(db$row_count("trans_pot_t"), n_potentials)
 # the solver's diagnostics come with the demand rates, but are not committed with them
 demand_rates <- derive_trans_rates_t(
   db,
