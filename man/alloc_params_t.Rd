@@ -53,7 +53,10 @@ empty one if \code{x} is missing.
 \section{Functions}{
 \itemize{
 \item \code{derive_alloc_params_t()}: Estimate allocation parameters for each viable transition from
-the observed periods, averaged across period pairs, and return them for \code{id_run}.
+the observed periods, averaged across period pairs, and return them for \code{id_run}. A
+transition's average leaves out the period pairs in which it was not observed; a transition
+observed in none of them gets \code{NA} for all parameters, which \code{\link[=alloc_clumpy_spec]{alloc_clumpy_spec()}} and
+\code{\link[=alloc_dinamica_spec]{alloc_dinamica_spec()}} replace with defaults.
 Only the best estimate is returned: how to perturb it, e.g. to probe the sensitivity of an
 allocation to patch geometry, is left to the caller, who writes the perturbed sets onto
 runs of their own.

@@ -108,12 +108,12 @@ compute_alloc_params_single <- function(
     as.integer()
 
   if (is.na(n_trans_cells) || n_trans_cells == 0) {
-    # No transitions occurred - return default values
+    # nothing to estimate from; NA keeps this period out of the average over the periods
     return(list(
-      mean_patch_size = 0,
-      patch_size_variance = 0,
+      mean_patch_size = NA_real_,
+      patch_size_variance = NA_real_,
       patch_elongation = NA_real_,
-      frac_expander = 0
+      frac_expander = NA_real_
     ))
   }
 
@@ -160,7 +160,10 @@ compute_alloc_params_single <- function(
 }
 
 #' @describeIn alloc_params_t Estimate allocation parameters for each viable transition from
-#' the observed periods, averaged across period pairs, and return them for `id_run`.
+#' the observed periods, averaged across period pairs, and return them for `id_run`. A
+#' transition's average leaves out the period pairs in which it was not observed; a transition
+#' observed in none of them gets `NA` for all parameters, which [alloc_clumpy_spec()] and
+#' [alloc_dinamica_spec()] replace with defaults.
 #' Only the best estimate is returned: how to perturb it, e.g. to probe the sensitivity of an
 #' allocation to patch geometry, is left to the caller, who writes the perturbed sets onto
 #' runs of their own.

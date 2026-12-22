@@ -66,7 +66,8 @@ expect_equal(
   tolerance = 1e-06
 )
 
-# Test with no transitions
+# A transition that was not observed has no parameters, so that the period does not enter the
+# average over the periods
 params_empty <- evoland.plus:::compute_alloc_params_single(
   lulc_ant = lulc_ant,
   lulc_post = lulc_ant, # Same raster, no transitions
@@ -74,9 +75,7 @@ params_empty <- evoland.plus:::compute_alloc_params_single(
   id_lulc_post = 2L
 )
 
-expect_equal(params_empty$mean_patch_size, 0)
-expect_equal(params_empty$frac_expander, 0)
-expect_true(is.na(params_empty$patch_elongation))
+expect_true(all(is.na(params_empty)))
 
 # Patches are sets of cells connected by their edges (rook adjacency), as the CLUMPY patch
 # grower builds them: two new cells in a row and a third touching them by a corner only are a
