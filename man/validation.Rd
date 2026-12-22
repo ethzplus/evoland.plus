@@ -10,6 +10,7 @@ Compare simulated land use against the observed one, both starting from the same
 two;
 \item \code{\link[=figure_of_merit_v]{figure_of_merit_v()}}: Pontius' figure of merit and its components, cell by cell, with the
 value expected from random allocation for comparison;
+\item \code{\link[=lulc_agreement_v]{lulc_agreement_v()}}: quantity and allocation disagreement, and Kappa Simulation;
 \item \code{\link[=brier_score_v]{brier_score_v()}}: ensembles of simulated land use scored as probabilistic forecasts of
 the observed land use, with the Brier score, its fair variant for finite ensembles, and
 the skill against random allocation of the observed quantities;

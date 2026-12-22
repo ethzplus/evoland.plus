@@ -7,6 +7,7 @@
 #'   two;
 #' - [figure_of_merit_v()]: Pontius' figure of merit and its components, cell by cell, with the
 #'   value expected from random allocation for comparison;
+#' - [lulc_agreement_v()]: quantity and allocation disagreement, and Kappa Simulation;
 #' - [brier_score_v()]: ensembles of simulated land use scored as probabilistic forecasts of
 #'   the observed land use, with the Brier score, its fair variant for finite ensembles, and
 #'   the skill against random allocation of the observed quantities;
@@ -171,6 +172,76 @@ figure_of_merit_v <- function(
     runs_read_expr = db$get_read_expr("runs_t"),
     lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
     result = if (by_transition) "per_transition" else "overall"
+  )
+}
+
+#' Agreement of simulated and observed land use
+#'
+#' @description
+#' Compares the simulated with the observed land use at `id_period_post`, using the
+#' disagreement components of Pontius & Millones (2011) and Kappa Simulation (van Vliet et al.
+#' 2011).
+#' The runs are read as in [figure_of_merit_v()].
+#'
+#' The two **disagreements** split the share of cells whose simulated class differs from the
+#' observed one.
+#' Quantity disagreement is the part caused by simulating too much or too little of a class.
+#' Allocation disagreement is the rest: cells of the right classes in the wrong places.
+#'
+#' **Kappa Simulation** is Cohen's kappa adapted to land use change.
+#' Most cells keep their class, so plain kappa is high for any simulation; Kappa Simulation
+#' corrects for this by taking the initial land use into account.
+#' It is 1 for a perfect simulation and around 0 for one that places its transitions at random.
+#' It is the product of two components: `ktransition` scores the simulated quantity of each
+#' transition, and `ktransloc` scores their locations.
+#'
+#' @inheritParams figure_of_merit_v
+#'
+#' @return A [data.table::data.table()] with one row per simulated run:
+#' - `id_run`
+#' - `quantity_disagreement`, `allocation_disagreement`: shares of the cells, between 0 and 1.
+#' - `ksim`: Kappa Simulation, `ktransition * ktransloc`.
+#' - `ktransition`: 1 if every transition is simulated in its observed quantity.
+#' - `ktransloc`: 1 if the simulated transitions are placed as well as their quantities allow.
+#'
+#' The kappa values are `NA` where they are undefined, for example where no change was
+#' observed.
+#' Cells without land use in any of the three LULC datasets are ignored.
+#'
+#' @references
+#' Pontius, R. G., & Millones, M. (2011). Death to Kappa: birth of quantity disagreement and
+#' allocation disagreement for accuracy assessment. International Journal of Remote Sensing,
+#' 32(15), 4407-4429. https://doi.org/10.1080/01431161.2011.552923
+#'
+#' van Vliet, J., Bregt, A. K., & Hagen-Zanker, A. (2011). Revisiting Kappa to account for change
+#' in the accuracy assessment of land-use change models. Ecological Modelling, 222(8),
+#' 1367-1375. https://doi.org/10.1016/j.ecolmodel.2011.01.017
+#'
+#' @export
+lulc_agreement_v <- function(
+  db,
+  id_period_anterior,
+  id_period_post,
+  id_run_reference,
+  id_run_simulated = 0L,
+  exclude_id_lulc = integer(0)
+) {
+  stopifnot(
+    "id_period_anterior must be a single integer" = is_scalar_integerish(id_period_anterior),
+    "id_period_post must be a single integer" = is_scalar_integerish(id_period_post),
+    "id_run_reference must be a single integer" = is_scalar_integerish(id_run_reference),
+    "id_run_simulated must be a non-empty vector of integers" = {
+      length(id_run_simulated) >= 1L && is_integerish(id_run_simulated)
+    },
+    "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
+  )
+
+  id_run_simulated <- unique(as.integer(id_run_simulated))
+  assert_runs_exist(db, c(id_run_reference, id_run_simulated))
+  db$get_query(
+    read_sql("lulc_agreement.sql"),
+    runs_read_expr = db$get_read_expr("runs_t"),
+    lulc_data_read_expr = db$get_read_expr("lulc_data_t")
   )
 }
 
