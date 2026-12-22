@@ -3,9 +3,9 @@
 Allocates land use change stochastically and without bias, after Mazy
 (2022, Ch. 3) and Mazy & Longaretti (2023), reimplemented in C++ from
 [CLUMPY](https://github.com/mmyrte/clumpy). Each allocation is one
-random realisation: over many realisations, e.g. runs that differ only
+random realization: over many realizations, e.g. runs that differ only
 in their seed, every cell changes as often as its transition potential
-prescribes. A single realisation is one plausible land use, not the most
+prescribes. A single realization is one plausible land use, not the most
 likely one;
 [`alloc_greedy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_greedy_spec.md)
 puts change on the highest potentials instead.
@@ -50,7 +50,7 @@ alloc_clumpy_spec(
 
   Integer; how many patches uPAM grows before it updates the
   probabilities of the cells left. All values are unbiased; the fewer
-  patches share an update, the closer a single realisation comes to the
+  patches share an update, the closer a single realization comes to the
   potentials in every range of potential, at the cost of more passes
   over the cells. `0` (default) grows as many patches per update as 1 %
   of the cells of the anterior class, so that large landscapes take few
@@ -88,7 +88,7 @@ The method is chosen per period from the patch parameters in
   `round(rate * n_anterior)` cells (see
   [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)),
   is met on average: the number of changed cells varies between
-  realisations.
+  realizations.
 
 - **uPAM** (unbiased patch allocation method) otherwise. Change is
   allocated in patches, each grown from a starting cell drawn at random
@@ -137,7 +137,7 @@ The allocator draws only from R's random number generator, so a seed set
 with [`set.seed()`](https://rdrr.io/r/base/Random.html), or a run's
 `rng_seed` (see
 [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)),
-replays a realisation.
+replays a realization.
 
 ## References
 

@@ -1,7 +1,7 @@
 # `evoland.plus` tutorial
 
 *Note: This tutorial expects that you already know about geodata and
-some central principles of pattern-based land use change modelling.*
+some central principles of pattern-based land use change modeling.*
 
 This file introduces the `evoland.plus` R package, or `evoland.plus` for
 short. `evoland.plus` builds on the idea that land use change can be
@@ -107,7 +107,7 @@ db <- evoland_db$new(path = "firstmodel.evolanddb")
 ```
 
 Go ahead and print the `db` object. There is already a `runs_t` table,
-which holds the base run and will track our [modelling
+which holds the base run and will track our [modeling
 runs](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md).
 
 ``` r
@@ -241,7 +241,7 @@ db$coords_minimal[1:2]
 #### 1.2.3 Temporal domain
 
 We also define our temporal domain. Note that an additional “0th” period
-is added at the end of the observed range; this is used for labelling
+is added at the end of the observed range; this is used for labeling
 predictor data as static.
 
 ``` r
@@ -457,7 +457,7 @@ trans_meta_v(db)
 
     Transition Metadata Table
     Total transition types: 4
-    Viable for modelling: 4
+    Viable for modeling: 4
     Total observed transitions: 376
     Key: <id_lulc_anterior, id_lulc_posterior>
        id_trans id_lulc_anterior id_lulc_posterior cardinality frequency_rel
@@ -473,7 +473,7 @@ trans_meta_v(db)
     3:        0.0070      TRUE
     4:        0.0112      TRUE
 
-Because each transition may be modelled using different predictors (aka
+Because each transition may be modeled using different predictors (aka
 *features*), we start out by setting the `trans_preds_t` table to the
 full cross product of viable transitions and predictors. We then carry
 out a feature selection step:

@@ -29,7 +29,7 @@ For each period it
 land use without committing it. Use it to write your own loop: edit
 `trans_pot_t` between prediction and allocation (e.g. theory-driven
 shifts in potential due to policy interventions), edit the allocated
-land use afterwards, or draw an ensemble of single-period realisations.
+land use afterwards, or draw an ensemble of single-period realizations.
 Commit it with `db$commit(x, "lulc_data_t", method = "upsert")`.
 
 The allocator is one of
@@ -117,7 +117,7 @@ allocate_one_period(
   Logical; if `TRUE`, run the database's `$checkpoint()` once, after the
   last period (default `FALSE`). Every allocated period adds a snapshot
   to the catalog, and DuckLake neither expires snapshots nor merges
-  small files on its own, so a study that runs many realisations grows
+  small files on its own, so a study that runs many realizations grows
   until it is checkpointed. Set it on the last call of a batch, or call
   `db$checkpoint()` once the batch is done. Leave it off when other
   processes allocate into the same database at the same time: a
@@ -156,7 +156,7 @@ with the posterior land use of each run.
 ## Runs, branches and seeds
 
 `allocate()` takes a vector of runs, e.g. an ensemble of stochastic
-realisations, or runs that branch off one another. It reads two columns
+realizations, or runs that branch off one another. It reads two columns
 of
 [runs_t](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md):
 

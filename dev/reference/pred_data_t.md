@@ -78,7 +78,7 @@ add_predictor(
 
 - description:
 
-  opt. Character scalar. Long description / operationalisation
+  opt. Character scalar. Long description / operationalization
 
 - orig_format:
 

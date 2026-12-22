@@ -1,6 +1,6 @@
 # Predictors in Wide Format
 
-Fetch the predictors in a wide table for transition modelling, used to
+Fetch the predictors in a wide table for transition modeling, used to
 create a design matrix for both transition model training and feature
 selection
 ([trans_preds_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_preds_t.md)).

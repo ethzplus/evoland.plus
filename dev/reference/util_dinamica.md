@@ -12,7 +12,7 @@ check_dinamica(quiet = FALSE)
 
 - quiet:
 
-  bool, suppress the message summarising the result?
+  bool, suppress the message summarizing the result?
 
 ## Value
 

@@ -4,8 +4,8 @@ Scores ensembles of simulated land use as probabilistic forecasts of the
 observed land use. The figure of merit
 ([`figure_of_merit_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/figure_of_merit_v.md))
 scores one run at a time and rewards allocators that concentrate change
-on the most probable cells; an ensemble of realisations of a stochastic
-allocator is better judged by how well the share of its realisations
+on the most probable cells; an ensemble of realizations of a stochastic
+allocator is better judged by how well the share of its realizations
 that put a cell in a class forecasts where change happens.
 
 For each ensemble of `m` runs and each scored cell, the forecast
@@ -21,7 +21,7 @@ ensemble for its size rather than its skill. The **fair Brier score**
 (Ferro 2014) subtracts that expected penalty,
 `sum_k p_k (1 - p_k) / (m - 1)` per cell, and estimates the score of the
 ensemble with infinitely many members. It equals the Brier score for
-`m = 1`, and assumes exchangeable members: realisations of one allocator
+`m = 1`, and assumes exchangeable members: realizations of one allocator
 from one set of potentials, not a mix of learners or parameters.
 
 The **skill scores** compare against a reference forecast,

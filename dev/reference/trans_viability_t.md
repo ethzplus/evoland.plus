@@ -2,7 +2,7 @@
 
 Says whether a transition of
 [trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
-is viable for modelling in a run. A transition can be excluded for
+is viable for modeling in a run. A transition can be excluded for
 conceptual reasons (`exclude_anterior`, `exclude_posterior`), because it
 is observed too rarely (`min_cardinality_abs`, `min_frequency_rel`), or
 to compare runs with and without it.
@@ -77,8 +77,8 @@ A data.table of class "trans_viability_t" with columns:
 - `id_trans`: Foreign key to
   [trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
 
-- `is_viable`: Whether the transition is viable for modelling in this
-  run (and the runs inheriting from it)
+- `is_viable`: Whether the transition is viable for modeling in this run
+  (and the runs inheriting from it)
 
 ## Details
 

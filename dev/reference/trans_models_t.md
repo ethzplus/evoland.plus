@@ -167,7 +167,7 @@ print(x, ...)
 - id_run:
 
   Integer; the run to fit for. Its predictor selection is read through
-  its lineage, and the models are labelled with it.
+  its lineage, and the models are labeled with it.
 
 - select_score:
 

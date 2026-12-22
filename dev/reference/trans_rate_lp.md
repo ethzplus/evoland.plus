@@ -244,7 +244,7 @@ solve.
 
 - `margin`:
 
-  Slack around the rate bounds before a violation is penalised.
+  Slack around the rate bounds before a violation is penalized.
 
 - `terminal_band`:
 
@@ -278,7 +278,7 @@ solve.
   marks as non-viable. Such flows have no
   [trans_pot_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)
   rows and would be silently dropped at allocation time, so the
-  trajectory would not materialise.
+  trajectory would not materialize.
 
 - `max_reachability_ratio`:
 
@@ -379,7 +379,7 @@ No transition moves faster than it ever has, as a *hard* bound with no
 slack and no margin, and with persistence left free. This is the loosest
 honest question about what a class can reach, and it is the block
 `reachability` solves over. It is deliberately absent from a solve,
-where the same statement appears as the softly penalised `rate_bounds`.
+where the same statement appears as the softly penalized `rate_bounds`.
 
 #### Usage
 
@@ -394,7 +394,7 @@ The `trans_rate_lp` object, invisibly
 ### `trans_rate_lp$add_rate_bounds()`
 
 No transition moves much faster or much slower than it historically has,
-as a softly penalised bound widened by `margin`. Soft because elicited
+as a softly penalized bound widened by `margin`. Soft because elicited
 targets routinely require flows outside the observed envelope; how far
 outside is reported in `diagnostics` rather than suppressed.
 
@@ -457,7 +457,7 @@ The `trans_rate_lp` object, invisibly
 ### `trans_rate_lp$add_shape()`
 
 Each class trajectory curves the way its elicited shape says, as a
-softly penalised one-sided constraint on the change in the per-year rate
+softly penalized one-sided constraint on the change in the per-year rate
 of change. `"instant"` front-loads the change and `"delayed"` back-loads
 it; `"constant change"` asks for both at once, which is what makes it an
 equality.
@@ -475,8 +475,8 @@ The `trans_rate_lp` object, invisibly
 ### `trans_rate_lp$add_smoothness()`
 
 Each class trajectory prefers a small second difference. A tie-breaker
-among the many trajectories that satisfy everything else, not a
-modelling statement.
+among the many trajectories that satisfy everything else, not a modeling
+statement.
 
 #### Usage
 

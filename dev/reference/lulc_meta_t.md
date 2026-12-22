@@ -44,7 +44,7 @@ A data.table of class "lulc_meta_t" with columns:
 - `pretty_name`: Long name for plots and output, e.g. *Dense/Old Growth
   Forest*
 
-- `description`: Long description / operationalisation
+- `description`: Long description / operationalization
 
 - `src_classes`: List of the source class IDs that are aggregated into
   this class

@@ -1,6 +1,6 @@
 # Preparing the inputs of the transition rate solver
 
-Unit conversion and label normalisation that happen before any program
+Unit conversion and label normalization that happen before any program
 is built. The program itself is in
 [trans_rate_lp](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rate_lp.md).
 
@@ -78,4 +78,4 @@ unset.
   staying itself) is the complement of the total outflow and therefore
   compounds directly.
 
-- `canonical_shapes()`: Normalise elicited trajectory shape labels.
+- `canonical_shapes()`: Normalize elicited trajectory shape labels.

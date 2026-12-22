@@ -12,7 +12,7 @@ site_quality, high towards the north and east, plus a smooth random field.
 In the initial land use, urban land clusters where accessibility is high, the lake sits in a
 random patch, arable land takes the better sites and forest the rest. Each later
 period applies four transitions, whose per-period probabilities depend on the drivers and
-on the share of each class in the 5 x 5 cell neighbourhood:
+on the share of each class in the 5 x 5 cell neighborhood:
 transitionlogit of the per-period probability
 arable -&amp;gt; urban-5.5 + 7 * share_urban + 3 * accessibility
 forest -&amp;gt; urban-7 + 6 * share_urban + 3 * accessibility
@@ -30,7 +30,7 @@ abandoned to forest on poor, remote ones. All random draws go through R's random
 number generator, so set.seed() makes a landscape reproducible.
 The grid lies at the origin of Web Mercator (EPSG:3857) by default: a coordinate system
 that belongs to no country, with coordinates that start near zero and, at the equator,
-units of true metres."><meta property="og:description" content="Simulates a square landscape and its land use over several periods, driven by a stated
+units of true meters."><meta property="og:description" content="Simulates a square landscape and its land use over several periods, driven by a stated
 change process. It is meant for tutorials, examples and tests: unlike real data or random
 noise, the change has a signal a model can learn, and the process that generated it is
 known.
@@ -43,7 +43,7 @@ site_quality, high towards the north and east, plus a smooth random field.
 In the initial land use, urban land clusters where accessibility is high, the lake sits in a
 random patch, arable land takes the better sites and forest the rest. Each later
 period applies four transitions, whose per-period probabilities depend on the drivers and
-on the share of each class in the 5 x 5 cell neighbourhood:
+on the share of each class in the 5 x 5 cell neighborhood:
 transitionlogit of the per-period probability
 arable -&amp;gt; urban-5.5 + 7 * share_urban + 3 * accessibility
 forest -&amp;gt; urban-7 + 6 * share_urban + 3 * accessibility
@@ -61,7 +61,7 @@ abandoned to forest on poor, remote ones. All random draws go through R's random
 number generator, so set.seed() makes a landscape reproducible.
 The grid lies at the origin of Web Mercator (EPSG:3857) by default: a coordinate system
 that belongs to no country, with coordinates that start near zero and, at the equator,
-units of true metres."><meta name="robots" content="noindex"><style>pre.mermaid { hyphens: manual; }</style><script type="module">
+units of true meters."><meta name="robots" content="noindex"><style>pre.mermaid { hyphens: manual; }</style><script type="module">
   const blocks = document.querySelectorAll("pre.mermaid > code");
   if (blocks.length > 0) {
     const { default: mermaid } = await import(
@@ -142,7 +142,7 @@ changes. Two latent drivers shape both the initial land use and its change:</p><
 </ul><p>In the initial land use, urban land clusters where accessibility is high, the lake sits in a
 random patch, arable land takes the better sites and forest the rest. Each later
 period applies four transitions, whose per-period probabilities depend on the drivers and
-on the share of each class in the 5 x 5 cell neighbourhood:</p><table class="table table"><tr><td>transition</td><td>logit of the per-period probability</td></tr><tr><td>arable -&gt; urban</td><td>-5.5 + 7 * share_urban + 3 * accessibility</td></tr><tr><td>forest -&gt; urban</td><td>-7 + 6 * share_urban + 3 * accessibility</td></tr><tr><td>forest -&gt; arable</td><td>-5 + 4 * site_quality + 3 * share_arable</td></tr><tr><td>arable -&gt; forest</td><td>-6 + 4 * (1 - site_quality) * (1 - accessibility) + 3 * share_forest</td></tr></table><p>A cell undergoes at most one transition per period; the transitions are drawn in the
+on the share of each class in the 5 x 5 cell neighborhood:</p><table class="table table"><tr><td>transition</td><td>logit of the per-period probability</td></tr><tr><td>arable -&gt; urban</td><td>-5.5 + 7 * share_urban + 3 * accessibility</td></tr><tr><td>forest -&gt; urban</td><td>-7 + 6 * share_urban + 3 * accessibility</td></tr><tr><td>forest -&gt; arable</td><td>-5 + 4 * site_quality + 3 * share_arable</td></tr><tr><td>arable -&gt; forest</td><td>-6 + 4 * (1 - site_quality) * (1 - accessibility) + 3 * share_forest</td></tr></table><p>A cell undergoes at most one transition per period; the transitions are drawn in the
 order of the table. A third, <code>random_nuisance</code> field has no influence on the change; it is
 returned as a predictor a model should learn to ignore.</p>
 <p>Arable land, with its higher economic input and output, is cleared on good sites and
@@ -150,7 +150,7 @@ abandoned to forest on poor, remote ones. All random draws go through R's random
 number generator, so <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> makes a landscape reproducible.</p>
 <p>The grid lies at the origin of Web Mercator (EPSG:3857) by default: a coordinate system
 that belongs to no country, with coordinates that start near zero and, at the equator,
-units of true metres.</p>
+units of true meters.</p>
     </div>
 
     <div class="section level2">

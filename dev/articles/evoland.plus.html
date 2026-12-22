@@ -106,7 +106,7 @@
 
 
 
-    <p><em>Note: This tutorial expects that you already know about geodata and some central principles of pattern-based land use change modelling.</em></p>
+    <p><em>Note: This tutorial expects that you already know about geodata and some central principles of pattern-based land use change modeling.</em></p>
 <p>This file introduces the <code>evoland.plus</code> R package, or <code>evoland.plus</code> for short. <code>evoland.plus</code> builds on the idea that land use change can be predicted from observed change patterns. The likelihood that a location and its neighbors will change state is called <em>transition potential</em> and is estimated per location. A concrete realization of all possible transitions (e.g. forest-&gt;grass, grass-&gt;forest, etc.) is realized in an <em>allocation</em> across all locations and classes. Because the transition potential is spatially and temporally autocorrelated, an extrapolation must be autoregressive.</p>
 <section class="section level2"><h2 class="unnumbered" id="workflow">Workflow<a class="anchor" aria-label="anchor" href="#workflow"></a>
 </h2>
@@ -202,7 +202,7 @@ flowchart TD
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">db</span> <span class="op">&lt;-</span> <span class="va"><a href="../reference/evoland_db.html">evoland_db</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span>path <span class="op">=</span> <span class="st">"firstmodel.evolanddb"</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>Go ahead and print the <code>db</code> object. There is already a <code>runs_t</code> table, which holds the base run and will track our <a href="../reference/runs_t.html">modelling runs</a>.</p>
+<p>Go ahead and print the <code>db</code> object. There is already a <code>runs_t</code> table, which holds the base run and will track our <a href="../reference/runs_t.html">modeling runs</a>.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">db</span></span></code></pre></div>
@@ -316,7 +316,7 @@ Key: &lt;id_coord&gt;
 </section><section class="level3" data-number="1.2.3"><h4 data-number="1.2.3" id="temporal-domain">
 <span class="header-section-number">1.2.3</span> Temporal domain<a class="anchor" aria-label="anchor" href="#temporal-domain"></a>
 </h4>
-<p>We also define our temporal domain. Note that an additional “0th” period is added at the end of the observed range; this is used for labelling predictor data as static.</p>
+<p>We also define our temporal domain. Note that an additional “0th” period is added at the end of the observed range; this is used for labeling predictor data as static.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">periods_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/periods_t.html">periods_t</a></span><span class="op">(</span></span>
@@ -469,7 +469,7 @@ Key: &lt;name&gt;
 <div class="cell-output cell-output-stdout">
 <pre><code>Transition Metadata Table
 Total transition types: 4
-Viable for modelling: 4
+Viable for modeling: 4
 Total observed transitions: 376
 Key: &lt;id_lulc_anterior, id_lulc_posterior&gt;
    id_trans id_lulc_anterior id_lulc_posterior cardinality frequency_rel
@@ -486,7 +486,7 @@ Key: &lt;id_lulc_anterior, id_lulc_posterior&gt;
 4:        0.0112      TRUE</code></pre>
 </div>
 </div>
-<p>Because each transition may be modelled using different predictors (aka <em>features</em>), we start out by setting the <code>trans_preds_t</code> table to the full cross product of viable transitions and predictors. We then carry out a feature selection step: <code><a href="../reference/trans_preds_t.html">derive_trans_preds_t()</a></code> with a <code>filter</code> scores the selected pairs, here with a variable <a href="https://mlr3filters.mlr-org.com/reference/mlr_filters_importance.html" class="external-link">importance filter</a> - an <a href="https://mlr3.mlr-org.com/reference/Learner.html" class="external-link">mlr3 Learner</a> is passed that returns an importance score for each predictor. We then set <code>is_selected</code> from the score and assign the scored table back to <code>db$trans_preds_t</code>. The assignment is an upsert: it updates the <code>is_selected</code> fields and adds the score column to the DB table for reporting purposes.</p>
+<p>Because each transition may be modeled using different predictors (aka <em>features</em>), we start out by setting the <code>trans_preds_t</code> table to the full cross product of viable transitions and predictors. We then carry out a feature selection step: <code><a href="../reference/trans_preds_t.html">derive_trans_preds_t()</a></code> with a <code>filter</code> scores the selected pairs, here with a variable <a href="https://mlr3filters.mlr-org.com/reference/mlr_filters_importance.html" class="external-link">importance filter</a> - an <a href="https://mlr3.mlr-org.com/reference/Learner.html" class="external-link">mlr3 Learner</a> is passed that returns an importance score for each predictor. We then set <code>is_selected</code> from the score and assign the scored table back to <code>db$trans_preds_t</code>. The assignment is an upsert: it updates the <code>is_selected</code> fields and adds the score column to the DB table for reporting purposes.</p>
 <div class="cell" data-seed="666">
 <div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># set full crossproduct of transitions - predictors</span></span>

@@ -24,7 +24,7 @@ print(x, nrow = 10, ...)
 
   A table that can be coerced to a valid `coords_t` object, or a
   [terra::SpatRaster](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
-  whose cell centres become the coordinate points.
+  whose cell centers become the coordinate points.
 
 - ...:
 

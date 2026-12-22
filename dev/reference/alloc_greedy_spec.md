@@ -12,7 +12,7 @@ This is the allocator behind lulcc's Ordered model (Fuchs et al. 2013)
 and SEALS' rank-and-fill, and a useful comparator for the stochastic
 allocators: it concentrates change on the most probable cells, which a
 single-run score such as the figure of merit rewards, whereas an
-ensemble of unbiased realisations
+ensemble of unbiased realizations
 ([`alloc_clumpy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_clumpy_spec.md))
 reproduces where change occurs.
 

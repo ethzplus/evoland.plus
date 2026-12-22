@@ -17,7 +17,7 @@ next period are counted, see neighbor_predictors.
 allocate_one_period() runs steps 1-3 for one period and returns the land use without
 committing it. Use it to write your own loop: edit trans_pot_t between prediction and
 allocation (e.g. theory-driven shifts in potential due to policy interventions), edit the
-allocated land use afterwards, or draw an ensemble of single-period realisations. Commit it
+allocated land use afterwards, or draw an ensemble of single-period realizations. Commit it
 with db$commit(x, &quot;lulc_data_t&quot;, method = &quot;upsert&quot;).
 The allocator is one of alloc_clumpy_spec() (stochastic, unbiased; the default),
 alloc_greedy_spec() (deterministic rank-and-fill) or alloc_dinamica_spec() (Dinamica
@@ -40,7 +40,7 @@ next period are counted, see neighbor_predictors.
 allocate_one_period() runs steps 1-3 for one period and returns the land use without
 committing it. Use it to write your own loop: edit trans_pot_t between prediction and
 allocation (e.g. theory-driven shifts in potential due to policy interventions), edit the
-allocated land use afterwards, or draw an ensemble of single-period realisations. Commit it
+allocated land use afterwards, or draw an ensemble of single-period realizations. Commit it
 with db$commit(x, &quot;lulc_data_t&quot;, method = &quot;upsert&quot;).
 The allocator is one of alloc_clumpy_spec() (stochastic, unbiased; the default),
 alloc_greedy_spec() (deterministic rank-and-fill) or alloc_dinamica_spec() (Dinamica
@@ -131,7 +131,7 @@ next period are counted, see <a href="neighbor_predictors.html">neighbor_predict
 </ol><p><code>allocate_one_period()</code> runs steps 1-3 for one period and returns the land use without
 committing it. Use it to write your own loop: edit <code>trans_pot_t</code> between prediction and
 allocation (e.g. theory-driven shifts in potential due to policy interventions), edit the
-allocated land use afterwards, or draw an ensemble of single-period realisations. Commit it
+allocated land use afterwards, or draw an ensemble of single-period realizations. Commit it
 with <code>db$commit(x, "lulc_data_t", method = "upsert")</code>.</p>
 <p>The allocator is one of <code><a href="alloc_clumpy_spec.html">alloc_clumpy_spec()</a></code> (stochastic, unbiased; the default),
 <code><a href="alloc_greedy_spec.html">alloc_greedy_spec()</a></code> (deterministic rank-and-fill) or <code><a href="alloc_dinamica_spec.html">alloc_dinamica_spec()</a></code> (Dinamica
@@ -209,7 +209,7 @@ allocation.</p></dd>
 <dd><p>Logical; if <code>TRUE</code>, run the database's <code>$checkpoint()</code> once, after the
 last period (default <code>FALSE</code>). Every allocated period adds a snapshot to the catalog,
 and DuckLake neither expires snapshots nor merges small files on its own, so a study
-that runs many realisations grows until it is checkpointed. Set it on the last call of
+that runs many realizations grows until it is checkpointed. Set it on the last call of
 a batch, or call <code>db$checkpoint()</code> once the batch is done. Leave it off when other
 processes allocate into the same database at the same time: a checkpoint rewrites files
 they may be reading. How many snapshots it expires depends on the retention set on the
@@ -242,7 +242,7 @@ land use of each run.</p>
     </div>
     <div class="section level2">
     <h2 id="runs-branches-and-seeds">Runs, branches and seeds<a class="anchor" aria-label="anchor" href="#runs-branches-and-seeds"></a></h2>
-    <p><code>allocate()</code> takes a vector of runs, e.g. an ensemble of stochastic realisations, or runs
+    <p><code>allocate()</code> takes a vector of runs, e.g. an ensemble of stochastic realizations, or runs
 that branch off one another. It reads two columns of <a href="runs_t.html">runs_t</a>:</p><ul><li><p><code>id_period_eval_start</code>: the period a run <em>branches off</em> its parent. The run allocates the
 periods of <code>id_periods</code> from this one on, and reads the earlier ones from its lineage.
 Without it, the run allocates every period of <code>id_periods</code>.</p></li>

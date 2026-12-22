@@ -61,10 +61,10 @@ class; build one directly to inspect the program, or to solve from
 inputs that are not in a database. Decision variables are the per-period
 flows between classes and the per-period class areas. Constraints are
 the initial condition, row and column closure, total-area conservation,
-softly penalised per-transition rate bounds derived from observed
+softly penalized per-transition rate bounds derived from observed
 history, an optional hard monotonic direction per class, and optional
 soft trajectory-shape and smoothness terms. The objective is a weighted
-sum of slack penalties, normalised per class so that small classes are
+sum of slack penalties, normalized per class so that small classes are
 not ignored.
 
 ## Functions
@@ -72,7 +72,7 @@ not ignored.
 - `trans_rate_bounds()`: Derive per-transition minimum and maximum rate
   bounds from the observed rates of a run, for the transitions of
   [`trans_meta_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
-  with the run's viability. Rates are annualised before the minimum and
+  with the run's viability. Rates are annualized before the minimum and
   maximum are taken and then re-inflated to the length of an
   extrapolated period, because observed periods are typically irregular.
   Transitions without a rate in a given period count as a rate of 0 for

@@ -45,7 +45,7 @@ A data.table of class "pred_meta_t" with columns:
 - `pretty_name`: Name for plots and output, e.g. *Distance To Closest
   Road*
 
-- `description`: Long description / operationalisation
+- `description`: Long description / operationalization
 
 - `orig_format`: Original format, e.g. "100m raster, daily"
 

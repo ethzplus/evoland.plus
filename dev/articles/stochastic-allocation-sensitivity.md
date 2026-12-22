@@ -422,25 +422,25 @@ realizations into a short looping animation – one frame per run.
 
 ``` r
 
-realisation_rasters <-
+realization_rasters <-
   db$fetch("lulc_data_t", id_run = NULL, where = "id_run > 0 and id_period = 4") |>
   as_lulc_data_t() |>
   terra::rast(coords = db$coords_t)
 
 # one plot per layer -> one GIF frame per realization
-for (i in seq_len(terra::nlyr(realisation_rasters))) {
+for (i in seq_len(terra::nlyr(realization_rasters))) {
   plot(
-    realisation_rasters[[i]],
+    realization_rasters[[i]],
     legend = FALSE,
     axes = FALSE,
     mar = c(0.1, 0.1, 0.1, 0.1),
-    main = paste0("Realisation ", i, " / ", terra::nlyr(realisation_rasters)),
+    main = paste0("Realization ", i, " / ", terra::nlyr(realization_rasters)),
     col = lulc_palette
   )
 }
 ```
 
-![](stochastic-allocation-sensitivity_files/figure-html/animate-realisations-.gif)
+![](stochastic-allocation-sensitivity_files/figure-html/animate-realizations-.gif)
 
 Each frame is one stochastic allocation of the single extrapolated
 period.

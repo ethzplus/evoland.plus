@@ -11,7 +11,7 @@ the expansion and patcher tables from `alloc_params_t` (`frac_expander`,
 [`check_dinamica()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_dinamica.md)
 runs before anything is predicted or written.
 
-Dinamica draws its own random seed, so its realisations cannot be
+Dinamica draws its own random seed, so its realizations cannot be
 replayed (see ethzplus/evoland.plus#104). DinamicaConsole cannot be
 given a seed value; its only seed option, `-predefined-seed`, makes it
 use a built-in seed instead of a time-based one. Together with running

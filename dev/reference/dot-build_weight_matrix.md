@@ -25,4 +25,4 @@ Build distance weight matrix for the fuzzy similarity window
 ## Value
 
 Matrix of weights: `exp(-d / decay_divisor)` for Euclidean distance `d`
-from the centre cell, or 1 throughout without decay
+from the center cell, or 1 throughout without decay

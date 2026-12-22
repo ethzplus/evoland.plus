@@ -259,7 +259,7 @@ outflow pattern (<code>ref_rate</code>). Zero by default; raising it keeps flows
 observed pattern where the target does not force otherwise.</p></dd>
 
       <dt><code>margin</code></dt>
-<dd><p>Slack around the rate bounds before a violation is penalised.</p></dd>
+<dd><p>Slack around the rate bounds before a violation is penalized.</p></dd>
 
       <dt><code>terminal_band</code></dt>
 <dd><p>Relative half-width of a <em>hard</em> band around the terminal
@@ -284,7 +284,7 @@ uses <code>lambda_bounds</code> as its weight; a number sets the weight explicit
       <dt><code>forbid_non_viable</code></dt>
 <dd><p>Whether to hard-zero flows on transitions that
 <a href="trans_meta_t.html">trans_meta_t</a> marks as non-viable. Such flows have no <a href="trans_pot_t.html">trans_pot_t</a> rows and would
-be silently dropped at allocation time, so the trajectory would not materialise.</p></dd>
+be silently dropped at allocation time, so the trajectory would not materialize.</p></dd>
 
       <dt><code>max_reachability_ratio</code></dt>
 <dd><p>Refuse to solve if a target asks for more than this
@@ -374,7 +374,7 @@ scaling to fail on it numerically.</p><div class="section">
 slack and no margin, and with persistence left free. This is the loosest honest
 question about what a class can reach, and it is the block <code>reachability</code> solves
 over. It is deliberately absent from a solve, where the same statement appears as
-the softly penalised <code>rate_bounds</code>.</p><div class="section">
+the softly penalized <code>rate_bounds</code>.</p><div class="section">
 <h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">trans_rate_lp</span><span class="op">$</span><span class="fu">add_rate_limits</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
@@ -387,7 +387,7 @@ the softly penalised <code>rate_bounds</code>.</p><div class="section">
 <p></p><hr><a id="method-trans_rate_lp-add_rate_bounds"></a><div class="section">
 <h3 id="trans-rate-lp-add-rate-bounds-"><code>trans_rate_lp$add_rate_bounds()</code><a class="anchor" aria-label="anchor" href="#trans-rate-lp-add-rate-bounds-"></a></h3>
 <p>No transition moves much faster or much slower than it historically
-has, as a softly penalised bound widened by <code>margin</code>. Soft because elicited targets
+has, as a softly penalized bound widened by <code>margin</code>. Soft because elicited targets
 routinely require flows outside the observed envelope; how far outside is reported
 in <code>diagnostics</code> rather than suppressed.</p><div class="section">
 <h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
@@ -442,7 +442,7 @@ as a hard constraint with no tolerance.</p><div class="section">
 <p></p><hr><a id="method-trans_rate_lp-add_shape"></a><div class="section">
 <h3 id="trans-rate-lp-add-shape-"><code>trans_rate_lp$add_shape()</code><a class="anchor" aria-label="anchor" href="#trans-rate-lp-add-shape-"></a></h3>
 <p>Each class trajectory curves the way its elicited shape says, as a
-softly penalised one-sided constraint on the change in the per-year rate of change.
+softly penalized one-sided constraint on the change in the per-year rate of change.
 <code>"instant"</code> front-loads the change and <code>"delayed"</code> back-loads it; <code>"constant change"</code> asks for both at once, which is what makes it an equality.</p><div class="section">
 <h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">trans_rate_lp</span><span class="op">$</span><span class="fu">add_shape</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
@@ -456,7 +456,7 @@ softly penalised one-sided constraint on the change in the per-year rate of chan
 <p></p><hr><a id="method-trans_rate_lp-add_smoothness"></a><div class="section">
 <h3 id="trans-rate-lp-add-smoothness-"><code>trans_rate_lp$add_smoothness()</code><a class="anchor" aria-label="anchor" href="#trans-rate-lp-add-smoothness-"></a></h3>
 <p>Each class trajectory prefers a small second difference. A tie-breaker
-among the many trajectories that satisfy everything else, not a modelling statement.</p><div class="section">
+among the many trajectories that satisfy everything else, not a modeling statement.</p><div class="section">
 <h4 id="usage-12">Usage<a class="anchor" aria-label="anchor" href="#usage-12"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">trans_rate_lp</span><span class="op">$</span><span class="fu">add_smoothness</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">

@@ -413,25 +413,25 @@ Computed allocation parameters for 4 transitions (id_run=0)
 <p>The aggregate heatmap compresses 30 runs into a single surface. It is also worth looking at the individual realizations to get an intuition for how much the allocator actually moves things around from one run to the next. Rather than printing 30 static panels, we stitch the realizations into a short looping animation – one frame per run.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">realisation_rasters</span> <span class="op">&lt;-</span></span>
+<code class="sourceCode R"><span><span class="va">realization_rasters</span> <span class="op">&lt;-</span></span>
 <span>  <span class="va">db</span><span class="op">$</span><span class="fu">fetch</span><span class="op">(</span><span class="st">"lulc_data_t"</span>, id_run <span class="op">=</span> <span class="cn">NULL</span>, where <span class="op">=</span> <span class="st">"id_run &gt; 0 and id_period = 4"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/lulc_data_t.html">as_lulc_data_t</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span>coords <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># one plot per layer -&gt; one GIF frame per realization</span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">nlyr</a></span><span class="op">(</span><span class="va">realisation_rasters</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">nlyr</a></span><span class="op">(</span><span class="va">realization_rasters</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span></span>
-<span>    <span class="va">realisation_rasters</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>    <span class="va">realization_rasters</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>    legend <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>    axes <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>    mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span>, <span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>,</span>
-<span>    main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Realisation "</span>, <span class="va">i</span>, <span class="st">" / "</span>, <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">nlyr</a></span><span class="op">(</span><span class="va">realisation_rasters</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Realization "</span>, <span class="va">i</span>, <span class="st">" / "</span>, <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/dimensions.html" class="external-link">nlyr</a></span><span class="op">(</span><span class="va">realization_rasters</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    col <span class="op">=</span> <span class="va">lulc_palette</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
-<figure><p><img src="stochastic-allocation-sensitivity_files/figure-html/animate-realisations-.gif" width="288"></p>
+<figure><p><img src="stochastic-allocation-sensitivity_files/figure-html/animate-realizations-.gif" width="288"></p>
 <figcaption>Each frame is one stochastic allocation of the single extrapolated period.</figcaption></figure>
 </div>
 </div>

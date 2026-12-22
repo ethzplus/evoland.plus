@@ -105,7 +105,7 @@ will be applied to.
   implied to be zero, so the residual `1 - sum(rate)` of each class
   persists. This is what makes a solved trajectory recoverable from a
   trans_rates_t alone, and therefore comparable against the areas an
-  allocation run actually realised.
+  allocation run actually realized.
 
 ## Deriving rates
 
