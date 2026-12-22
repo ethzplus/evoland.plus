@@ -37,9 +37,8 @@ models and allocation parameters). A run without a parent is a root run and is
 intended to hold observed LULC data; \code{\link[=allocate]{allocate()}} only writes to runs that have a parent.
 }
 \details{
-Like any evoland.plus table, \code{runs_t} takes columns beyond the ones listed below, e.g. to
-document how a run was made (its allocator, model selection, ...): add them to the table
-you assign or commit.
+\code{runs_t} takes columns beyond the ones listed below, e.g. to document how a run was made
+(its allocator, model selection, ...): add them to the table you assign or commit.
 }
 \section{Methods (by generic)}{
 \itemize{

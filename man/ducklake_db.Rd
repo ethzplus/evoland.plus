@@ -10,8 +10,9 @@ catalog, so that writes are atomic and readers see snapshot-isolated data even w
 processes are writing. This class can be inherited by domain-specific database classes.
 
 By default a database is one self-contained folder: the catalog lives in SQLite at
-\verb{<path>/catalog.sqlite} and the parquet data files at \verb{<path>/data/}. Passing \code{catalog} and/or
-\code{data_path} puts either half somewhere else, such as a shared PostgreSQL catalog or an S3 bucket.
+\verb{<path>/catalog.sqlite} and the parquet data files at \verb{<path>/data/}. The folder can be moved or
+copied while no connection to it is open. Passing \code{catalog} and/or \code{data_path} puts either half
+somewhere else, such as a shared PostgreSQL catalog or an S3 bucket.
 }
 \examples{
 # needs a reachable PostgreSQL catalog and bucket credentials, so not run
@@ -294,7 +295,7 @@ constructs.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{table_name}}{Character string. Name of the table to query.}
-      \item{\code{cols}}{SQL column selection string (e.g., "col1, col2" or "*")}
+      \item{\code{cols}}{Character vector of column names to read; \code{NULL} (default) reads all.}
       \item{\code{where}}{Character string. Optional WHERE clause for the SQL query (e.g.
 \verb{id_pred in (0,4,5)})}
       \item{\code{limit}}{Integer. Optional limit on number of rows to return.}
@@ -361,7 +362,8 @@ metadata, and one that does not exist, both return an empty list
 metadata from R attributes. The \link{ducklake_db_t} class is best for setting
 partitioning, key columns, map columns, and other attributes stored as
 table comments / metadata. "overwrite" replaces the table's metadata with
-that of \code{x}; on "append" and "upsert", stored metadata take precedence.
+that of \code{x}. "append" and "upsert" keep the stored metadata, but use the key and
+map columns that \code{x} declares for this commit.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ducklake_db$commit(x, table_name, method = c("overwrite", "append", "upsert"))}

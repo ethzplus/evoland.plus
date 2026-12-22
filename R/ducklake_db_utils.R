@@ -422,7 +422,7 @@ as_table_t <- function(x, spec, derive = NULL) {
     derive(x)
   }
   if (!spec[["allow_extra_cols"]]) {
-    stop_on_extra_cols(x, names(all_cols))
+    stop_on_extra_cols(x, names(all_cols), spec[["name"]])
   }
   data.table::setcolorder(x, intersect(names(all_cols), names(x)))
   data.table::setattr(x, "inherit_by", spec[["inherit_by"]])

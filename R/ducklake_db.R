@@ -61,8 +61,9 @@ touches_tables <- function(changes, tables, table_ids) {
 #' processes are writing. This class can be inherited by domain-specific database classes.
 #'
 #' By default a database is one self-contained folder: the catalog lives in SQLite at
-#' `<path>/catalog.sqlite` and the parquet data files at `<path>/data/`. Passing `catalog` and/or
-#' `data_path` puts either half somewhere else, such as a shared PostgreSQL catalog or an S3 bucket.
+#' `<path>/catalog.sqlite` and the parquet data files at `<path>/data/`. The folder can be moved or
+#' copied while no connection to it is open. Passing `catalog` and/or `data_path` puts either half
+#' somewhere else, such as a shared PostgreSQL catalog or an S3 bucket.
 #'
 #' @examples
 #' # needs a reachable PostgreSQL catalog and bucket credentials, so not run
@@ -172,8 +173,13 @@ ducklake_db <- R6::R6Class(
         catalog %||% glue::glue("sqlite:{file.path(path, 'catalog.sqlite')}")
       )
       self$data_path <- collapse_path_separators(
-        data_path %||% paste0(ensure_dir(file.path(path, "data")), "/")
+        data_path %||% paste0(file.path(path, "data"), "/")
       )
+      # DuckLake stores the data path as it was first given and refuses any other. The files
+      # are stored relative to it, so a self-contained folder can be opened under any path.
+      # If it has no `data/`, the database keeps its data elsewhere: leave that to DuckLake.
+      data_in_folder <- dir.exists(self$data_path) &&
+        self$catalog == paste0("sqlite:", sub("data/$", "catalog.sqlite", self$data_path))
 
       self$read_only <- read_only
 
@@ -197,6 +203,7 @@ ducklake_db <- R6::R6Class(
       attach_options <- glue::glue_sql_collapse(
         c(
           self$interpolate_sql("DATA_PATH {self$data_path}"),
+          if (data_in_folder) DBI::SQL("OVERRIDE_DATA_PATH true"),
           journal_option,
           if (read_only) DBI::SQL("READ_ONLY")
         ),
@@ -205,6 +212,11 @@ ducklake_db <- R6::R6Class(
       self$execute(
         "attach {paste0('ducklake:', self$catalog)} as dl_db ({attach_options})"
       )
+
+      # only now, as `data/` marks a self-contained folder
+      if (is.null(data_path)) {
+        ensure_dir(self$data_path)
+      }
 
       # options are persisted, but easiest just in case to set like this
       if (!read_only) {
@@ -286,15 +298,9 @@ ducklake_db <- R6::R6Class(
 
       # Convert list columns containing data.frames to data.tables
       list_cols <- names(result)[vapply(result, is.list, logical(1))]
-      for (col in list_cols) {
-        data.table::set(
-          result,
-          j = col,
-          value = lapply(result[[col]], function(x) {
-            if (is.data.frame(x)) data.table::as.data.table(x) else x
-          })
-        )
-      }
+      convert_list_cols(result, list_cols, function(x) {
+        if (is.data.frame(x)) data.table::as.data.table(x) else x
+      })
 
       result
     },
@@ -379,7 +385,7 @@ ducklake_db <- R6::R6Class(
     #' @description
     #' Fetch data from a table
     #' @param table_name Character string. Name of the table to query.
-    #' @param cols SQL column selection string (e.g., "col1, col2" or "*")
+    #' @param cols Character vector of column names to read; `NULL` (default) reads all.
     #' @param where Character string. Optional WHERE clause for the SQL query (e.g.
     #' `id_pred in (0,4,5)`)
     #' @param limit Integer. Optional limit on number of rows to return.
@@ -459,7 +465,8 @@ ducklake_db <- R6::R6Class(
     #' metadata from R attributes. The [ducklake_db_t] class is best for setting
     #' partitioning, key columns, map columns, and other attributes stored as
     #' table comments / metadata. "overwrite" replaces the table's metadata with
-    #' that of `x`; on "append" and "upsert", stored metadata take precedence.
+    #' that of `x`. "append" and "upsert" keep the stored metadata, but use the key and
+    #' map columns that `x` declares for this commit.
     #'
     #' @param x Any data.frame; use [as_ducklake_db_t] for setting constraints. If
     #' character, treated as an in-DuckDB-memory table or view name.
@@ -604,7 +611,7 @@ ducklake_db <- R6::R6Class(
     #' @param tables Character vector of the tables `compute` reads, or `NULL` for any table
     #' @return The stored or computed value
     cached = function(key, compute, tables = NULL) {
-      stopifnot("key must be a single string" = is.character(key) && length(key) == 1L)
+      stopifnot("key must be a single string" = is_scalar_character(key))
       if (private$in_transaction) {
         return(compute)
       }
@@ -943,8 +950,6 @@ ducklake_db <- R6::R6Class(
     },
 
     ### Commit Methods ----
-
-    # commit_append is now a one-line clause in commit()
 
     # commit_overwrite also used if table is missing
     commit_overwrite = function(table_name, specs, replace = TRUE) {

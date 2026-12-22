@@ -85,7 +85,7 @@ run_hierarchy <- function(db) {
 #' db, ...)`.
 #' @param items A list of items to iterate over
 #' @param parent_db An [evoland_db] instance: passed to the worker in the serial case, and
-#' giving the catalog and data path the daemons connect to otherwise.
+#' giving the catalog and data path the daemons connect to otherwise, read-only if it is.
 #' @param compute Name of the mirai compute profile to run on, see [mirai::daemons()]. The
 #' default profile, `"default"`, runs serially while it has no daemons; any other profile
 #' must have daemons set. `NULL` always runs serially.
@@ -121,11 +121,16 @@ map_evoland <- function(
   mirai::everywhere(
     {
       connected <- exists(".evoland_worker_db", envir = globalenv()) &&
-        identical(.evoland_worker_db$catalog, catalog)
+        identical(.evoland_worker_db$catalog, catalog) &&
+        identical(.evoland_worker_db$read_only, read_only)
       if (!connected) {
         assign(
           ".evoland_worker_db",
-          evoland.plus::evoland_db$new(catalog = catalog, data_path = data_path),
+          evoland.plus::evoland_db$new(
+            catalog = catalog,
+            data_path = data_path,
+            read_only = read_only
+          ),
           envir = globalenv()
         )
       }
@@ -140,6 +145,7 @@ map_evoland <- function(
     },
     catalog = parent_db$catalog,
     data_path = parent_db$data_path,
+    read_only = parent_db$read_only,
     n_daemons = mirai::info(.compute = compute)[["connections"]],
     .compute = compute
   )

@@ -5,7 +5,7 @@ library(tinytest)
 source(file.path(system.file("tinytest", package = "evoland.plus"), "helper_testdb.R"))
 expect_silent(db <- make_test_db())
 expect_inherits(db, c("evoland_db", "ducklake_db"))
-expect_stdout(print(db), "<evoland_db> Object")
+expect_stdout(print(db, subheaders = "a subheader"), "<evoland_db> Object(.|\n)*a subheader")
 expect_identical(
   db$list_tables(),
   c(

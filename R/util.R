@@ -160,13 +160,13 @@ is_scalar_logical <- function(x) {
   is.logical(x) && length(x) == 1L && !is.na(x)
 }
 
-# ducklake_db$commit() adds the columns a table does not have yet; the validators of the
-# large per-coordinate tables reject undeclared columns instead, to keep those tables lean
-stop_on_extra_cols <- function(x, cols) {
+# ducklake_db$commit() adds the columns a table does not have yet; as_table_t() rejects
+# undeclared columns of the large per-coordinate tables instead, to keep those tables lean
+stop_on_extra_cols <- function(x, cols, table_name) {
   extra_cols <- setdiff(names(x), cols)
   if (length(extra_cols) > 0L) {
     stop(glue::glue(
-      "{class(x)[1]} holds only {toString(cols)}; drop {toString(extra_cols)}"
+      "{table_name} holds only {toString(cols)}; drop {toString(extra_cols)}"
     ))
   }
   invisible(x)
@@ -196,7 +196,6 @@ print_rowwise_yaml <- function(df) {
 #' @param type one of "int", "float", "bool", "char", "date", "factor"
 #' @param levels Optional character vector of factor levels (only used when type = "factor")
 cast_dt_col <- function(x, colname, type, levels = NULL) {
-  # TODO rename predicates to R types
   predicate_fn <- switch(
     type,
     float = is.double,
