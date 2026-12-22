@@ -123,15 +123,19 @@ Runs without a seed draw from the caller's generator. Seeding does not change th
 of the caller's generator.
 }
 
-Periods are allocated one after the other, and each for all runs that have reached it, so
-that a branch finds the land use of the run it branches off. In the period it branches off, a
-run allocates on its parent's transition potentials, unless it holds its own anterior land
-use, predictors before that period, models (\link{trans_models_t}), potentials or overrides of
-which transitions are viable (\link{trans_viability_t}). Branches that also hold no
-rates or allocation parameters of their own share their parent's allocation context: it is
-built once, and each of them allocated on it in turn. The runs of a period are spread over
-the mirai daemons of \code{compute}, see \code{\link[=map_evoland]{map_evoland()}}, and their land use committed once all are
-done; transition potentials are predicted beforehand, on the calling process.
+Periods are allocated one after the other. Within a period, all runs that have reached it are
+allocated, spread over the mirai daemons of \code{compute} (see \code{\link[=map_evoland]{map_evoland()}}), and their land
+use is committed once all are done. This way a branch finds the land use of the run it
+branches off. Transition potentials are predicted beforehand, on the calling process.
+
+In the period it branches off, a run reuses what its parent already has:
+\itemize{
+\item It allocates on its parent's transition potentials, unless it holds one of their inputs
+itself: anterior land use, predictors before that period, models (\link{trans_models_t}),
+potentials, or transition viability (\link{trans_viability_t}).
+\item If it also holds no rates or allocation parameters, it shares its parent's allocation
+context, which is built once for all such branches.
+}
 
 The demanded quantity of change is, for each transition viable in the run (see
 \link{trans_viability_t}), \code{round(rate * n_anterior)} cells, where \code{rate} is the transition's
