@@ -6,10 +6,9 @@ class; and the coverage of the scored cells by each member run, which the scores
 Per cell, an ensemble of m runs forecasts change with the share of its runs that put the cell
 in a class other than its anterior class. The AUC is the Mann-Whitney statistic of that
 forecast against the observed change: the share of pairs of a changed and an unchanged cell in
-which the changed cell has the higher forecast, ties counted half. From the sum of the ranks of
-the changed cells, with tied forecasts sharing the mean of their ranks, it is
-(rank_sum - n_changed (n_changed + 1) / 2) / (n_changed n_unchanged). It is undefined where
-no cell or every cell changed.
+which the changed cell has the higher forecast, ties counted half. Forecasts take few distinct
+values (0 to m of the m runs), so the pairs are counted per value rather than by ranking the
+cells. The AUC is undefined where no cell or every cell changed.
 
 The reference run reads its maps and transition viability through its lineage. Members are
 read from their own rows of lulc_data_t, not through their lineage, as in brier_score.sql. The
@@ -103,22 +102,34 @@ with recursive
           id_period
         from
           {lulc_data_read_expr}
+          -- keeps the scan, and that of reference_maps, from reading every run's files
+          semi join lineage using (id_run)
         where
           id_period in ({id_period_anterior}, {id_period_post})
       ) s using (id_run)
     group by
       s.id_period
   ),
-  -- the anterior and observed map of the reference run
+  -- the anterior and observed class of each cell in the reference run
   reference_maps as (
     select
-      t.*
+      t.id_coord,
+      any_value(t.id_lulc) filter (
+        where
+          t.id_period = {id_period_anterior}
+      ) as anterior,
+      any_value(t.id_lulc) filter (
+        where
+          t.id_period = {id_period_post}
+      ) as observed
     from
       {lulc_data_read_expr} t
       semi join nearest_lulc using (id_run, id_period)
     where
       -- restated, so that the scan reads these periods only
       t.id_period in ({id_period_anterior}, {id_period_post})
+    group by
+      t.id_coord
   ),
   members as (
     select
@@ -138,18 +149,17 @@ with recursive
   ),
   cells as (
     select
-      a.id_coord,
-      a.id_lulc as anterior,
-      o.id_lulc as observed
+      id_coord,
+      anterior,
+      observed
     from
-      reference_maps a
-      inner join reference_maps o using (id_coord)
+      reference_maps
     where
-      a.id_period = {id_period_anterior}
-      and o.id_period = {id_period_post}
+      anterior is not null
+      and observed is not null
       and (
         not {changeable_only}
-        or a.id_lulc in (
+        or anterior in (
           select
             id_lulc_anterior
           from
@@ -157,8 +167,8 @@ with recursive
         )
       )
       -- an empty exclusion arrives as [NULL], which contains no class
-      and not list_contains([{exclude_id_lulc*}]::integer[], a.id_lulc)
-      and not list_contains([{exclude_id_lulc*}]::integer[], o.id_lulc)
+      and not list_contains([{exclude_id_lulc*}]::integer[], anterior)
+      and not list_contains([{exclude_id_lulc*}]::integer[], observed)
   ),
   simulated as (
     -- each member's own map at id_period_post
@@ -199,106 +209,72 @@ with recursive
       r.id_run
   ),
   forecast as (
-    -- the share of an ensemble's runs that changed each scored cell, and whether it changed in
-    -- the reference run
+    -- how many of an ensemble's runs changed each scored cell, which orders the cells as the
+    -- share of the runs does, and whether the cell changed in the reference run
     select
       s.ensemble,
-      c.id_coord,
+      id_coord,
       c.anterior,
       c.observed != c.anterior as is_changed,
-      count(*) filter (
-        where
-          s.id_lulc != c.anterior
-      ) / any_value(e.m) as p_change
+      count_if(s.id_lulc != c.anterior) as n_runs_changed
     from
       simulated s
       inner join cells c using (id_coord)
-      inner join ensembles e using (ensemble)
     group by
-      s.ensemble,
-      c.id_coord,
-      c.anterior,
-      c.observed
+      all
   ),
-  ranks as (
-    -- the rank of each cell's forecast among all scored cells and among those of its anterior
-    -- class; tied forecasts share the mean of their ranks
-    select
-      ensemble,
-      anterior,
-      is_changed,
-      rank() over (
-        partition by
-          ensemble
-        order by
-          p_change
-      ) + (
-        count(*) over (
-          partition by
-            ensemble,
-            p_change
-        ) - 1
-      ) / 2 as rank_overall,
-      rank() over (
-        partition by
-          ensemble,
-          anterior
-        order by
-          p_change
-      ) + (
-        count(*) over (
-          partition by
-            ensemble,
-            anterior,
-            p_change
-        ) - 1
-      ) / 2 as rank_anterior
-    from
-      forecast
-  ),
-  rank_sums as (
-    -- per ensemble, and per ensemble and anterior class, each with the ranks of its own cells
+  tied_cells as (
+    -- the changed and unchanged cells with the same forecast, per ensemble, and per ensemble
+    -- and anterior class
     select
       ensemble,
       anterior as id_lulc_anterior,
       grouping(anterior) = 1 as is_overall,
-      count(*) as n_cells,
-      count(*) filter (
-        where
-          is_changed
-      ) as n_changed,
-      case
-        when grouping(anterior) = 1 then sum(rank_overall) filter (
-          where
-            is_changed
-        )
-        else sum(rank_anterior) filter (
-          where
-            is_changed
-        )
-      end as rank_sum
+      n_runs_changed,
+      count_if(is_changed) as n_changed,
+      count_if(not is_changed) as n_unchanged
     from
-      ranks
+      forecast
     group by
-      grouping sets ((ensemble), (ensemble, anterior))
+      grouping sets (
+        (ensemble, n_runs_changed),
+        (ensemble, anterior, n_runs_changed)
+      )
+  ),
+  outranked as (
+    -- the unchanged cells that a changed cell with this forecast outranks: those with a lower
+    -- forecast, and half of those with the same one
+    select
+      *,
+      sum(n_unchanged) over (
+        partition by
+          ensemble,
+          is_overall,
+          id_lulc_anterior
+        order by
+          n_runs_changed
+      ) - n_unchanged / 2 as n_outranked
+    from
+      tied_cells
   ),
   scores as (
-    -- undefined where no cell or every cell changed
+    -- the share of pairs that are ranked correctly; undefined without any pair
     select
-      r.ensemble,
-      e.ensemble_position,
-      e.m::integer as n_members,
-      r.id_lulc_anterior,
-      r.is_overall,
-      r.n_cells::integer as n_cells,
-      r.n_changed::integer as n_changed,
-      (r.rank_sum - r.n_changed * (r.n_changed + 1) / 2) / nullif(
-        r.n_changed * (r.n_cells - r.n_changed),
-        0
-      ) as auc
+      ensemble,
+      any_value(e.ensemble_position) as ensemble_position,
+      any_value(e.m)::integer as n_members,
+      o.id_lulc_anterior,
+      o.is_overall,
+      sum(o.n_changed + o.n_unchanged)::integer as n_cells,
+      sum(o.n_changed)::integer as n_changed,
+      sum(o.n_changed * o.n_outranked) / nullif(sum(o.n_changed) * sum(o.n_unchanged), 0) as auc
     from
-      rank_sums r
+      outranked o
       inner join ensembles e using (ensemble)
+    group by
+      ensemble,
+      o.id_lulc_anterior,
+      o.is_overall
   ),
   overall as (
     select
