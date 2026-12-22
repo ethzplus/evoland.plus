@@ -28,7 +28,8 @@ viable transitions are compared}
 \item{id_run_simulated}{Integer vector, runs holding the simulated land use of
 \code{id_period_post}; defaults to the root run, 0}
 
-\item{window_size}{Integer, size of the moving window in cells (must be odd). Default 11.}
+\item{window_size}{Integer, size of the moving window in cells (must be odd). Default 11.
+It must not exceed twice the number of rows or columns of the grid.}
 
 \item{use_exp_decay}{Logical, use exponential decay? Default TRUE.}
 

@@ -574,6 +574,7 @@ assert_members_cover <- function(coverage, id_period_post) {
 #' @param id_run_simulated Integer vector, runs holding the simulated land use of
 #'   `id_period_post`; defaults to the root run, 0
 #' @param window_size Integer, size of the moving window in cells (must be odd). Default 11.
+#'   It must not exceed twice the number of rows or columns of the grid.
 #' @param use_exp_decay Logical, use exponential decay? Default TRUE.
 #' @param decay_divisor Numeric, attenuation factor. Default 2.
 #'
@@ -599,7 +600,7 @@ trans_similarity_v <- function(
   id_period_post,
   id_run_reference,
   id_run_simulated = 0L,
-  window_size = 11L, # TODO insert warning if domain is too small for window
+  window_size = 11L,
   use_exp_decay = TRUE,
   decay_divisor = 2.0
 ) {
