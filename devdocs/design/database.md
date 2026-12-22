@@ -438,7 +438,7 @@ Multiclass learners (ethzplus/evoland.plus#58) would fit one model per anterior 
 |            | mean_patch_size     | float | Mean area of new patches (in cell units); a patch is a set of cells connected by their edges (rook adjacency)                                                                                     |
 |            | patch_size_variance | float | Variance of patch area (in cell units)                                                                                                                                                            |
 |            | patch_elongation    | float | Mean patch elongation, `1 - sqrt(lambda_2 / lambda_1)` from the eigenvalues of the patch's covariance, from 0 (isometric) to 1 (linear); the raw shape summary from `calculate_class_stats_cpp()` |
-|            | frac_expander       | float | Fraction of transition cells adjacent to existing patches, in [0, 1]; the others form new patches                                                                                                 |
+|            | frac_expander       | float | Fraction of transition cells that touch a patch of the posterior class from before the transition, by an edge or a corner, in [0, 1]; the others form new patches                                 |
 <!-- END GENERATED COLUMNS alloc_params_t -->
 
 Patch statistics measured on the observed transitions, used to parameterize allocation.

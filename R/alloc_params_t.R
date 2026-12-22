@@ -22,8 +22,8 @@ ALLOC_PARAMS_T <- table_spec(
       "`calculate_class_stats_cpp()`"
     ),
     frac_expander = paste(
-      "Fraction of transition cells adjacent to existing patches, in \\[0, 1\\]; the others form",
-      "new patches"
+      "Fraction of transition cells that touch a patch of the posterior class from before the",
+      "transition, by an edge or a corner, in \\[0, 1\\]; the others form new patches"
     )
   ),
   key_cols = c("id_run", "id_trans"),
@@ -117,18 +117,13 @@ compute_alloc_params_single <- function(
     ))
   }
 
-  # Identify patches in the anterior period for the posterior LULC class
-  # Then identify transitioned cells that we want to know if they were expanded to as NA
-  post_class_patches <- lulc_ant == id_lulc_post
-  post_class_patches[post_class_patches == 0 & trans_cells == 1] <- NA
-
-  # For each cell that was not yet id_lulc_post, count the neighbors that were already id_lulc_post
+  # For each cell, count the neighbors that were already id_lulc_post. Transition cells count as 0,
+  # not NA: a cell surrounded by them would have no count, and the new patch a hole
   neighbor_count <- terra::focal(
-    post_class_patches,
+    lulc_ant == id_lulc_post,
     w = matrix(1, nrow = 3, ncol = 3), # 3x3 window (8-neighborhood)
     fun = "sum",
-    na.rm = TRUE,
-    na.policy = "only"
+    na.rm = TRUE
   )
 
   # Classify transition cells as expanders or patchers

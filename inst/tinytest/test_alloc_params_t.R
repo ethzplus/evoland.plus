@@ -99,6 +99,24 @@ expect_equal(
   list(mean_patch_size = 1.5, patch_size_variance = 0.5, frac_expander = 0)
 )
 
+# A new patch counts whole, including the cells whose neighbors all changed too
+lulc_post_block <- lulc_ant
+lulc_post_block[2:4, 8:10] <- 2
+expect_equal(
+  evoland.plus:::compute_alloc_params_single(
+    lulc_ant = lulc_ant,
+    lulc_post = lulc_post_block,
+    id_lulc_ant = 1L,
+    id_lulc_post = 2L
+  ),
+  list(
+    mean_patch_size = 9,
+    patch_size_variance = NA_real_,
+    patch_elongation = 0,
+    frac_expander = 0
+  )
+)
+
 # Square cells with floating point noise in the resolution, as when a raster is rebuilt from
 # coords_t on a grid with a non-integer origin, are accepted
 lulc_ant_noisy <- lulc_ant
