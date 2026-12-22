@@ -10,6 +10,7 @@
 #' - [brier_score_v()]: ensembles of simulated land use scored as probabilistic forecasts of
 #'   the observed land use, with the Brier score, its fair variant for finite ensembles, and
 #'   the skill against random allocation of the observed quantities;
+#' - [toc_auc_v()]: how well the same ensembles rank the cells by where change was observed;
 #' - [change_frequency_v()]: per cell, the share of an ensemble's runs that changed its land
 #'   use;
 #' - [trans_similarity_v()]: fuzzy similarity of differences per transition, which tolerates
@@ -275,27 +276,89 @@ brier_score_v <- function(
     )
   }
 
-  coverage <- query("coverage")
-  without_map <- coverage[n_rows == 0L, id_run]
-  if (length(without_map) > 0L) {
-    stop(
-      glue::glue(
-        "runs {toString(without_map)} have no map of their own for period {id_period_post}"
-      ),
-      call. = FALSE
-    )
-  }
-  with_gaps <- coverage[n_cells_covered < n_cells, id_run]
-  if (length(with_gaps) > 0L) {
-    stop(
-      glue::glue(
-        "the maps of runs {toString(with_gaps)} for period {id_period_post} do not cover ",
-        "all {coverage[['n_cells']][1L]} scored cells"
-      ),
-      call. = FALSE
+  assert_members_cover(query("coverage"), id_period_post)
+  query(if (by_anterior) "per_anterior" else "overall")
+}
+
+#' AUC of the Total Operating Characteristic of ensembles of simulated land use
+#'
+#' @description
+#' Scores how well an ensemble of simulated land use ranks the cells by where change was
+#' observed.
+#' A cell's forecast of change is the share of the ensemble's runs that changed it, as
+#' reported by [change_frequency_v()].
+#'
+#' The AUC is the probability that a cell that changed has a higher forecast than one that did
+#' not.
+#' It is 1 if every changed cell ranks above every unchanged one, and 0.5 for a random
+#' ranking.
+#' It is the area under the Total Operating Characteristic (Pontius and Si 2014), normalized
+#' to the range 0 to 1, and equals the area under the ROC curve (Hanley and McNeil 1982).
+#'
+#' The AUC only looks at the order of the forecasts, and hence at where an ensemble places
+#' change, not at how much it places.
+#' An ensemble that simulates too much or too little change is not penalized for it;
+#' [brier_score_v()] scores both location and quantity.
+#'
+#' The cells scored and the requirements on the ensemble's runs are those of
+#' [brier_score_v()].
+#'
+#' @inheritParams brier_score_v
+#'
+#' @return A [data.table::data.table()] with one row per ensemble, or per ensemble and anterior
+#'   class if `by_anterior` is `TRUE`:
+#' - `ensemble`, `n_members`
+#' - `id_lulc_anterior`: only if `by_anterior` is `TRUE`.
+#' - `n_cells`: number of cells scored.
+#' - `n_changed`: number of scored cells that changed in the reference run.
+#' - `auc`: `NA` if none or all of the scored cells changed.
+#'
+#' @references
+#' Hanley, J. A., & McNeil, B. J. (1982). The meaning and use of the area under a receiver
+#' operating characteristic (ROC) curve. Radiology, 143(1), 29-36.
+#' https://doi.org/10.1148/radiology.143.1.7063747
+#'
+#' Pontius, R. G., & Si, K. (2014). The total operating characteristic to measure diagnostic
+#' ability for multiple thresholds. International Journal of Geographical Information Science,
+#' 28(3), 570-583. https://doi.org/10.1080/13658816.2013.862623
+#'
+#' @export
+toc_auc_v <- function(
+  db,
+  id_period_anterior,
+  id_period_post,
+  id_run_reference,
+  ensembles,
+  by_anterior = FALSE,
+  changeable_only = TRUE,
+  exclude_id_lulc = integer(0)
+) {
+  stopifnot(
+    "id_period_anterior must be a single integer" = is_scalar_integerish(id_period_anterior),
+    "id_period_post must be a single integer" = is_scalar_integerish(id_period_post),
+    "id_run_reference must be a single integer" = is_scalar_integerish(id_run_reference),
+    "by_anterior must be TRUE or FALSE" = is_scalar_logical(by_anterior),
+    "changeable_only must be TRUE or FALSE" = is_scalar_logical(changeable_only),
+    "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
+  )
+  members <- ensemble_members(ensembles)
+  assert_runs_exist(db, id_run_reference)
+
+  query <- function(result) {
+    db$get_query(
+      read_sql("toc_auc.sql"),
+      ensemble = members[["ensemble"]],
+      ensemble_position = members[["ensemble_position"]],
+      id_run = members[["id_run"]],
+      runs_read_expr = db$get_read_expr("runs_t"),
+      trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
+      trans_viability_read_expr = trans_viability_read_expr(db),
+      lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
+      result = result
     )
   }
 
+  assert_members_cover(query("coverage"), id_period_post)
   query(if (by_anterior) "per_anterior" else "overall")
 }
 
@@ -384,6 +447,39 @@ ensemble_members <- function(ensembles) {
     ensemble_position = rep(seq_along(ensembles), lengths(ensembles)),
     id_run = unlist(ensembles, use.names = FALSE)
   )
+}
+
+#' Check that every member run covers every scored cell
+#'
+#' Errors if a run has no LULC data of its own for `id_period_post`, or misses scored cells.
+#'
+#' @param coverage The "coverage" result of `brier_score.sql` or `toc_auc.sql`
+#' @param id_period_post Integer, the period of the simulated LULC data
+#'
+#' @return `coverage`, invisibly
+#' @keywords internal
+assert_members_cover <- function(coverage, id_period_post) {
+  without_lulc <- coverage[n_rows == 0L, id_run]
+  if (length(without_lulc) > 0L) {
+    stop(
+      glue::glue(
+        "runs {toString(without_lulc)} have no LULC data of their own for period ",
+        "{id_period_post}"
+      ),
+      call. = FALSE
+    )
+  }
+  with_gaps <- coverage[n_cells_covered < n_cells, id_run]
+  if (length(with_gaps) > 0L) {
+    stop(
+      glue::glue(
+        "the LULC data of runs {toString(with_gaps)} for period {id_period_post} does not ",
+        "cover all {coverage[['n_cells']][1L]} scored cells"
+      ),
+      call. = FALSE
+    )
+  }
+  invisible(coverage)
 }
 
 #' Fuzzy similarity of simulated and observed transitions
