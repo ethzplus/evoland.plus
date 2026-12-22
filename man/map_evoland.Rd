@@ -12,7 +12,7 @@ map_evoland(items, worker_fun, parent_db, compute = "default", ...)
 \item{worker_fun}{A function to apply to each item, with signature \code{worker_fun(item, db, ...)}.}
 
 \item{parent_db}{An \link{evoland_db} instance: passed to the worker in the serial case, and
-giving the catalog and data path the daemons connect to otherwise.}
+giving the catalog and data path the daemons connect to otherwise, read-only if it is.}
 
 \item{compute}{Name of the mirai compute profile to run on, see \code{\link[mirai:daemons]{mirai::daemons()}}. The
 default profile, \code{"default"}, runs serially while it has no daemons; any other profile

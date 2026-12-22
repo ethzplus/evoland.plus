@@ -30,9 +30,8 @@ RUNS_T <- table_spec(
 #' models and allocation parameters). A run without a parent is a root run and is
 #' intended to hold observed LULC data; [allocate()] only writes to runs that have a parent.
 #'
-#' Like any evoland.plus table, `runs_t` takes columns beyond the ones listed below, e.g. to
-#' document how a run was made (its allocator, model selection, ...): add them to the table
-#' you assign or commit.
+#' `runs_t` takes columns beyond the ones listed below, e.g. to document how a run was made
+#' (its allocator, model selection, ...): add them to the table you assign or commit.
 #'
 #' @section Reading through the lineage:
 #' The lineage of a run is the run itself, its parent, the parent's parent, and so on. Tables

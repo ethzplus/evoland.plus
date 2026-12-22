@@ -12,7 +12,7 @@
 }
 
 .onUnload <- function(libpath) {
-  .Options$evoland.plus.cachedir <- NULL
+  options(evoland.plus.cachedir = NULL)
 }
 
 #' @importFrom data.table :=
@@ -72,7 +72,6 @@ utils::globalVariables(c(
   "frequency_rel",
   "i.area",
   "i.block",
-  "i.cell",
   "i.crossval_predictions",
   "i.crossval_score",
   "i.gain",
@@ -117,7 +116,6 @@ utils::globalVariables(c(
   "name",
   "neighbor_relation",
   "no_found_files",
-  "parent_id_run",
   "patch_elongation",
   "patch_isometry",
   "patch_size_variance",
@@ -131,6 +129,7 @@ utils::globalVariables(c(
   "rate",
   "rate_annual",
   "reachable",
+  "read_only", # set on mirai daemons by map_evoland()
   "rng_seed",
   "shape",
   "sources",
