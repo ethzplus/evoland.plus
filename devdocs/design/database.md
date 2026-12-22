@@ -393,7 +393,7 @@ Rates are not probabilities: for observed periods they describe the change that 
 <!-- END GENERATED COLUMNS trans_rates_t -->
 
 `derive_trans_rates_t()` returns the observed rates of a run.
-With `method = "trend"` it adds rates for the extrapolated periods from a linear regression on the observed ones, and with `method = "demand"` from a linear program that takes target class shares or areas and yields a constrained optimal set of rates (see `trans_rates_lp`).
+With `method = "trend"` it adds rates for the extrapolated periods from a linear regression on the logit of the observed ones, and with `method = "demand"` from a linear program that takes target class shares or areas and yields a constrained optimal set of rates (see `trans_rates_lp`).
 
 ### `trans_models_t`
 

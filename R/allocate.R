@@ -56,7 +56,13 @@
 #' in the run (see [trans_viability_t]), `round(rate * n_anterior)` cells, where `rate` is the
 #' transition's rate in `trans_rates_t` for the posterior period and `n_anterior` the number of
 #' cells of its anterior class in the anterior land use. Transitions without a rate change no
-#' cells. How closely the allocated land use meets the demand depends on the allocator: the
+#' cells.
+#'
+#' Allocation stops with an error if the potentials of a transition cannot meet its demand.
+#' This happens if no cell has a positive potential, or if the potentials are concentrated on
+#' fewer cells than the transition demands; see [trans_pot_v()].
+#'
+#' How closely the allocated land use meets the demand depends on the allocator: the
 #' greedy allocator meets it exactly where enough candidate cells exist, CLUMPY's uSAM on
 #' average and its uPAM to within a patch, see [alloc_clumpy_spec()].
 #'
@@ -79,7 +85,9 @@
 #'   makes sense if the parent's siblings share the same transition potentials too. `allocate()`
 #'   takes the parent's potentials where a run branches off, see Description.
 #' @param force_predict Logical; if `TRUE`, predict the transition potentials even if
-#'   `trans_pot_t` already holds them for that run and the period.
+#'   `trans_pot_t` already holds them for that run and the period. With `FALSE`, allocating a
+#'   run's periods again reuses the potentials predicted from the land use of the earlier
+#'   allocation.
 #' @param checkpoint Logical; if `TRUE`, run the database's `$checkpoint()` once, after the
 #'   last period (default `FALSE`). Every allocated period adds a snapshot to the catalog,
 #'   and DuckLake neither expires snapshots nor merges small files on its own, so a study
@@ -400,6 +408,36 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
     id_run = id_run,
     id_run_trans_pot = potentials_run
   )
+
+  # The expected change of a transition is the sum of its potentials. Closing a cell's
+  # potentials to at most 1 lowers it below the demand where they are concentrated on few cells,
+  # and it is 0 where no cell has a positive potential: the allocators would then place less
+  # change than demanded, or distort its distribution. Half a cell is within the rounding of
+  # the quota.
+  unreachable <-
+    potentials[, .(reachable = sum(value)), by = id_trans][
+      quota,
+      on = "id_trans"
+    ][,
+      reachable := data.table::fcoalesce(reachable, 0)
+    ][
+      rate * n_anterior - reachable > 0.5
+    ]
+  if (nrow(unreachable) > 0L) {
+    shortfalls <- glue::glue_data(
+      unreachable,
+      "  id_trans {id_trans}: {quota} cells demanded, {round(reachable, 1)} reachable"
+    )
+    stop(
+      glue::glue(
+        "The potentials of period {id_period_post} cannot meet the demand of run {id_run}:\n",
+        "{paste(shortfalls, collapse = '\n')}\n",
+        "  Lower the rates in trans_rates_t, or check the potentials with trans_pot_v()",
+        .trim = FALSE
+      ),
+      call. = FALSE
+    )
+  }
 
   alloc_params <- db$get_query(
     "from {db$get_read_expr('alloc_params_t', id_run = id_run)}"

@@ -87,6 +87,7 @@ reference:
     desc: How much land changes in each period, and where.
     contents:
       - trans_rates_t
+      - trans_rates_v
       - trans_rates_solver
       - trans_rate_lp
       - alloc_params_t
@@ -103,6 +104,7 @@ reference:
       - figure_of_merit_v
       - lulc_agreement_v
       - brier_score_v
+      - toc_auc_v
       - change_frequency_v
       - lulc_crosstab_v
       - validation

@@ -31,4 +31,8 @@ section 2.5):
 than 1, all of its values are divided by that sum. The implicit "no-change" probability
 is 1 minus the sum of the stored values.
 }
+
+The second step can lower a transition's mean potential below its rate, if its potentials
+are concentrated on few cells.
+The view returns such values as they are; \code{\link[=allocate]{allocate()}} stops with an error.
 }

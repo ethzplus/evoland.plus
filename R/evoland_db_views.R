@@ -44,6 +44,10 @@ trans_v <- function(db, id_run = 0L) {
 #'    than 1, all of its values are divided by that sum. The implicit "no-change" probability
 #'    is 1 minus the sum of the stored values.
 #'
+#' The second step can lower a transition's mean potential below its rate, if its potentials
+#' are concentrated on few cells.
+#' The view returns such values as they are; [allocate()] stops with an error.
+#'
 #' @param db An [evoland_db] instance
 #' @param id_period_post Integer posterior period ID.
 #' @param id_run Integer; the run whose demand (`trans_rates_t`) the potentials are scaled to.

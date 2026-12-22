@@ -474,6 +474,13 @@ allocate(
 lulc_area_v(db)
 ```
 
+`trans_rates_v()` compares the transition rates the allocation was given, here the extrapolated trend, with the rates it realized:
+
+```{r}
+#| label: trans-rates-realized
+trans_rates_v(db)
+```
+
 ## Visualization
 
 Finally, we lay the simulated land use out as a `SpatRaster` to visualize it.

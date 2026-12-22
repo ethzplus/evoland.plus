@@ -65,8 +65,8 @@ as_periods_t <- function(x) {
 #' @param start_observed Start date of the observed data (YYYY-MM-DD)
 #' @param end_observed End date of the observed data (YYYY-MM-DD); periods that start
 #' after `end_observed` are marked `is_extrapolated`.
-#' @param end_extrapolated End date for extrapolation time range (YYYY-MM-DD); only full
-#' periods _before_ this date are taken into account.
+#' @param end_extrapolated End date for extrapolation time range (YYYY-MM-DD); periods are
+#' added until one covers this date.
 #' @export
 periods_t <- function(
   period_length_str = "P10Y",

@@ -47,7 +47,9 @@ written under it. For \code{allocate_one_period()}, several runs must share thei
 ancestor: their own rates and allocation parameters are not read.}
 
 \item{force_predict}{Logical; if \code{TRUE}, predict the transition potentials even if
-\code{trans_pot_t} already holds them for that run and the period.}
+\code{trans_pot_t} already holds them for that run and the period. With \code{FALSE}, allocating a
+run's periods again reuses the potentials predicted from the land use of the earlier
+allocation.}
 
 \item{checkpoint}{Logical; if \code{TRUE}, run the database's \verb{$checkpoint()} once, after the
 last period (default \code{FALSE}). Every allocated period adds a snapshot to the catalog,
@@ -132,7 +134,13 @@ The demanded quantity of change is the same for every allocator: for each transi
 in the run (see \link{trans_viability_t}), \code{round(rate * n_anterior)} cells, where \code{rate} is the
 transition's rate in \code{trans_rates_t} for the posterior period and \code{n_anterior} the number of
 cells of its anterior class in the anterior land use. Transitions without a rate change no
-cells. How closely the allocated land use meets the demand depends on the allocator: the
+cells.
+
+Allocation stops with an error if the potentials of a transition cannot meet its demand.
+This happens if no cell has a positive potential, or if the potentials are concentrated on
+fewer cells than the transition demands; see \code{\link[=trans_pot_v]{trans_pot_v()}}.
+
+How closely the allocated land use meets the demand depends on the allocator: the
 greedy allocator meets it exactly where enough candidate cells exist, CLUMPY's uSAM on
 average and its uPAM to within a patch, see \code{\link[=alloc_clumpy_spec]{alloc_clumpy_spec()}}.
 }

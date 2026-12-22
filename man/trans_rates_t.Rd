@@ -85,9 +85,11 @@ into \code{id_lulc_posterior}, in the observed periods of the run's land use. \c
 whether and how the extrapolated periods get rates too:
 \itemize{
 \item \code{"observed"}: the observed rates only.
-\item \code{"trend"}: the observed rates, and per transition a linear regression of the rate on the
-mid date of the period, extrapolated to the extrapolated periods. Negative predictions
-are set to 0. The regressions are independent of each other and take no scenario.
+\item \code{"trend"}: the observed rates, and a trend for the extrapolated periods.
+Per transition, the logit of the rate is regressed on the mid date of the period, which
+keeps the extrapolated rates between 0 and 1.
+If the extrapolated outflows of a class sum above 1, they are scaled down to sum to 1.
+The regressions take no scenario.
 \item \code{"demand"}: the observed rates, and the rates a linear program finds to take the
 landscape from its last observed state to class \code{targets} over the extrapolated
 periods, staying within the envelope of observed rates where the targets allow; see

@@ -493,8 +493,42 @@ expect_equal(
   ]
 )
 ctx_21 <- evoland.plus:::allocation_context(db, 4L, 21L, 21L)
-expect_equal(ctx_21$quota[id_trans == 2L, quota], 2L)
+# transition 2 (1 -> 3) gets its quota from run 0's rate again
+expect_equal(
+  ctx_21$quota[id_trans == 2L, quota],
+  as.integer(round(
+    db$trans_rates_t[id_run == 0L & id_period == 4L & id_trans == 2L, rate] *
+      lulc_of(0L, 3L)[id_lulc == 1L, .N]
+  ))
+)
 expect_equal(changes_by_trans(lulc_of(21L, 4L)), ctx_21$quota[, .(id_trans, N = quota)])
+
+# trans_rates_v(): the observed periods realize their demand; in period 4, both runs realize
+# their quota, and run 20 none of the disallowed transition it still demands
+expected_rates <- function(id_run, quota) {
+  db$trans_rates_t[,
+    .(
+      id_run = ..id_run,
+      id_period,
+      id_trans,
+      count_demanded = count,
+      rate_demanded = rate,
+      count_realized = count,
+      rate_realized = rate
+    )
+  ][
+    quota[viable, on = "id_trans", .(id_period = 4L, id_trans, quota, n_anterior)],
+    `:=`(
+      count_realized = data.table::fcoalesce(i.quota, 0L),
+      rate_realized = data.table::fcoalesce(i.quota / i.n_anterior, 0)
+    ),
+    on = c("id_period", "id_trans")
+  ]
+}
+expect_equivalent(
+  trans_rates_v(db, 20:21),
+  rbind(expected_rates(20L, ctx_20$quota), expected_rates(21L, ctx_21$quota))
+)
 
 # a branch with its own overrides predicts its own potentials, where run 4 takes run 3's
 expect_equal(
@@ -507,6 +541,40 @@ expect_equal(
     context_run = c(3L, 22L)
   )
 )
+
+# --------------------------------------------------------------------------
+# potentials that cannot meet the demand: run 30 holds its own potentials of period 4, those of
+# transition 1 (quota 34) first on 10 cells only, then on none
+# --------------------------------------------------------------------------
+db$runs_t <- as_runs_t(rbind(
+  db$runs_t,
+  data.table::data.table(id_run = 30L, parent_id_run = 1L, description = "unreachable demand"),
+  fill = TRUE
+))
+potentials_30 <- db$get_query(
+  "select 30 as id_run, id_trans, id_period_post, id_coord, value from dl_db.trans_pot_t
+   where id_run = 1 and id_period_post = 4"
+)
+trans_1_cells <- potentials_30[id_trans == 1L, id_coord]
+alloc_unreachable <- function() {
+  allocate_one_period(
+    db,
+    id_period_post = 4L,
+    allocator = alloc_greedy_spec(),
+    select_score = "classif.auc",
+    select_maximize = TRUE,
+    id_run = 30L
+  )
+}
+# closing the cells' potentials to at most 1 leaves about 10 cells of expected change
+db$trans_pot_t <- as_trans_pot_t(potentials_30[
+  id_trans == 1L,
+  value := as.numeric(id_coord %in% trans_1_cells[1:10])
+])
+expect_error(alloc_unreachable(), "id_trans 1: 34 cells demanded, 10 reachable")
+# no cell with a positive potential reaches nothing
+db$trans_pot_t <- as_trans_pot_t(potentials_30[id_trans == 1L, value := 0])
+expect_error(alloc_unreachable(), "id_trans 1: 34 cells demanded, 0 reachable")
 
 # --------------------------------------------------------------------------
 # Argument checks

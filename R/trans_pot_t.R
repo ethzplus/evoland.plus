@@ -89,7 +89,8 @@ print.trans_pot_t <- function(x, nrow = 10, ...) {
 #'   (not column-scaled to target rates, not row-closed to max probability of 1). Use
 #'   [trans_pot_v()] to obtain allocation-ready values. The predictors of all viable transitions are
 #'   read at once, so the neighbor predictors are counted once. Their potentials are committed
-#'   together, so an interrupted prediction writes none. The learners have `parallel_predict`
+#'   together, so an interrupted prediction writes none. With `force = TRUE`, they replace
+#'   any potentials the run already holds for the period. The learners have `parallel_predict`
 #'   enabled, see [mlr3::Learner]: the prediction task is automatically chunked out to any
 #'   [future](https://future.futureverse.org/) workers available.
 #' @param db An [evoland_db] instance
@@ -151,7 +152,7 @@ predict_trans_pot <- function(
       from {db$get_read_expr("trans_models_t", id_run = id_run)}
       where id_trans = {id_trans}
         and learner_full is not null
-      order by crossval_score[{select_score}]::double {sort_direction}
+      order by crossval_score[{select_score}]::double {sort_direction}, learner_id
       limit 1
       ]",
       sort_direction = DBI::SQL(if (select_maximize) "desc" else "asc"),
@@ -187,9 +188,20 @@ predict_trans_pot <- function(
     )
   }
 
-  if (length(potentials)) {
-    db$trans_pot_t <- as_trans_pot_t(data.table::rbindlist(potentials))
-  }
+  # replaced, not upserted: rows of cells that have left the anterior class since an earlier
+  # prediction would otherwise stay and enter the transition's mean potential
+  db$transaction({
+    db$delete_from(
+      "trans_pot_t",
+      where = glue::glue(
+        "id_run = {id_run} and id_period_post = {id_period_post} ",
+        "and id_trans in ({toString(to_predict)})"
+      )
+    )
+    if (length(potentials)) {
+      db$trans_pot_t <- as_trans_pot_t(data.table::rbindlist(potentials))
+    }
+  })
 }
 
 # called for side effect: error if a viable transition does either not have a full model available

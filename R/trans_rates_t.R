@@ -44,9 +44,11 @@ TRANS_RATES_T <- table_spec(
 #' whether and how the extrapolated periods get rates too:
 #'
 #' - `"observed"`: the observed rates only.
-#' - `"trend"`: the observed rates, and per transition a linear regression of the rate on the
-#'   mid date of the period, extrapolated to the extrapolated periods. Negative predictions
-#'   are set to 0. The regressions are independent of each other and take no scenario.
+#' - `"trend"`: the observed rates, and a trend for the extrapolated periods.
+#'   Per transition, the logit of the rate is regressed on the mid date of the period, which
+#'   keeps the extrapolated rates between 0 and 1.
+#'   If the extrapolated outflows of a class sum above 1, they are scaled down to sum to 1.
+#'   The regressions take no scenario.
 #' - `"demand"`: the observed rates, and the rates a linear program finds to take the
 #'   landscape from its last observed state to class `targets` over the extrapolated
 #'   periods, staying within the envelope of observed rates where the targets allow; see
@@ -100,7 +102,8 @@ derive_trans_rates_t <- function(
   switch(
     method,
     observed = observed,
-    trend = rbind(observed, extrapolate_trans_rates(observed, periods)) |> as_trans_rates_t(),
+    trend = rbind(observed, extrapolate_trans_rates(observed, periods, db$trans_meta_t)) |>
+      as_trans_rates_t(),
     demand = {
       solver <- trans_rate_program(db, id_run, periods, observed, ...)
       solver$solve()
@@ -161,9 +164,44 @@ observed_trans_rates <- function(db, id_run) {
   as_trans_rates_t(result)
 }
 
-# The rates of the extrapolated periods of `periods`, from a linear regression of each
-# id_run's and id_trans' `obs_rates` on the mid date of the period; see derive_trans_rates_t()
-extrapolate_trans_rates <- function(obs_rates, periods) {
+#' Demanded and Realized Transition Rates
+#'
+#' @description
+#' Compares the transition rates a run was asked to allocate with the rates found
+#' in its actually allocated land use. Useful to diagnose where allocators cannot
+#' meet a given demand. The realized rates are counted like the observed rates in
+#' [derive_trans_rates_t()], but for every period, including the ones the run
+#' allocated.
+#'
+#' @param db An [evoland_db] instance
+#' @param id_run Optional integer vector of run IDs; `NULL` (default) reads every run.
+#'   The rates and land use of each run are read through its lineage.
+#'
+#' @return A [data.table::data.table()] with one row per run, period and transition:
+#' - `id_run`, `id_period`, `id_trans`
+#' - `count_demanded`, `rate_demanded`: `count` and `rate` from [trans_rates_t], `NA` if the
+#'   run has no demand for the transition in that period.
+#' - `count_realized`, `rate_realized`: counted from the land use.
+#'   0 if the transition did not happen, `NA` if it cannot be counted because the anterior
+#'   class has no cells or the period has no land use.
+#' @export
+trans_rates_v <- function(db, id_run = NULL) {
+  stopifnot("id_run must be NULL or integers" = is.null(id_run) || is_integerish(id_run))
+  assert_runs_exist(db, id_run)
+  db$get_query(
+    read_sql("trans_rates.sql"),
+    runs_read_expr = db$get_read_expr("runs_t"),
+    trans_rates_read_expr = db$get_read_expr("trans_rates_t"),
+    lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
+    trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
+    all_runs = is.null(id_run)
+  )
+}
+
+# The rates of the extrapolated periods of `periods`, from a linear regression of the logit of
+# each id_run's and id_trans' `obs_rates` on the mid date of the period, with `trans_meta`
+# resolving id_trans to its anterior class; see derive_trans_rates_t()
+extrapolate_trans_rates <- function(obs_rates, periods, trans_meta) {
   stopifnot(
     inherits(obs_rates, "trans_rates_t"),
     inherits(periods, "periods_t"),
@@ -182,7 +220,11 @@ extrapolate_trans_rates <- function(obs_rates, periods) {
     merge(periods, by = "id_period") |>
     split(by = c("id_run", "id_trans")) |>
     lapply(FUN = \(subtable) {
-      mod <- stats::lm(rate ~ mean_date, data = subtable)
+      # a whole class changing has an infinite logit; with `count` cells out of `count`,
+      # (count + 0.5) / (count + 1) is the usual finite stand-in. No observed rate is 0,
+      # because a transition without cells has no row
+      subtable[, rate := data.table::fifelse(rate < 1, rate, (count + 0.5) / (count + 1))]
+      mod <- stats::lm(stats::qlogis(rate) ~ mean_date, data = subtable)
 
       predictions <-
         suppressWarnings(stats::predict(
@@ -193,20 +235,23 @@ extrapolate_trans_rates <- function(obs_rates, periods) {
         unname() |> # drop names
         c() # concatenation drops attrs (e.g. `non-estim` from predict)
 
-      # no negative rates (can only positively describe a->b transition)
-      # there is no evident reason for transferring negative rates to b->a
-      predictions[predictions < 0] <- 0
-
       data.table::data.table(
         # run and trans are constants
         id_run = subtable$id_run[1],
         id_trans = subtable$id_trans[1],
         id_period = extrap_id_periods,
         count = NA_integer_,
-        rate = predictions
+        rate = stats::plogis(predictions)
       )
     }) |>
     data.table::rbindlist() |>
+    # each rate is below 1, but the outflows of a class may not sum above 1 either
+    _[trans_meta, id_lulc_anterior := i.id_lulc_anterior, on = "id_trans"][,
+      rate := rate / max(1, sum(rate)),
+      by = .(id_run, id_period, id_lulc_anterior)
+    ][,
+      id_lulc_anterior := NULL
+    ] |>
     as_trans_rates_t()
 }
 
@@ -215,7 +260,8 @@ validate.trans_rates_t <- function(x, ...) {
   NextMethod()
 
   stopifnot(
-    "rate is negative" = all(x[["rate"]] >= 0, na.rm = TRUE)
+    # the tolerance replay_trans_rates() allows, for rates a linear program solved for
+    "rate is not within [0, 1]" = all(x[["rate"]] >= 0 & x[["rate"]] <= 1 + 1e-9, na.rm = TRUE)
   )
 
   return(x)
