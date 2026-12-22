@@ -55,7 +55,9 @@ utils::globalVariables(c(
   "cells",
   "chunk",
   "class_name",
+  "classes",
   "context_run",
+  "count",
   "crossval_predictions",
   "data_path", # set on mirai daemons by map_evoland()
   "description",
@@ -75,6 +77,7 @@ utils::globalVariables(c(
   "i.crossval_score",
   "i.gain",
   "i.id_lulc",
+  "i.id_lulc_anterior",
   "i.id_lulc_posterior",
   "i.loss",
   "i.quota",
