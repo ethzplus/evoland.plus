@@ -691,7 +691,7 @@ Messages
     Predicting transition 4/4 (id_trans=4)
       CLUMPY: run 0, period 3 -> 4
       CLUMPY method: uPAM
-      Changed 165 of 2500 cells
+      Changed 171 of 2500 cells
 
 [`lulc_area_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_area_v.md)
 counts the cells of each class per period, observed and simulated, and
@@ -716,8 +716,8 @@ lulc_area_v(db)
     10:      0         3       2    1189 0.4756
     11:      0         3       3     387 0.1548
     12:      0         3       4      70 0.0280
-    13:      0         4       1     781 0.3124
-    14:      0         4       2    1215 0.4860
+    13:      0         4       1     785 0.3140
+    14:      0         4       2    1211 0.4844
     15:      0         4       3     434 0.1736
     16:      0         4       4      70 0.0280
 
@@ -740,10 +740,10 @@ trans_rates_v(db)
      6:      0         3        2             16    0.01668405             16
      7:      0         3        3             22    0.01948627             22
      8:      0         3        4             29    0.02568645             29
-     9:      0         4        1             NA    0.10195838             87
-    10:      0         4        2             NA    0.01978198             17
-    11:      0         4        3             NA    0.02630384             31
-    12:      0         4        4             NA    0.02505693             30
+     9:      0         4        1             NA    0.10325164             88
+    10:      0         4        2             NA    0.02047360             17
+    11:      0         4        3             NA    0.02986086             36
+    12:      0         4        4             NA    0.02507160             30
         rate_realized
                 <num>
      1:    0.12952899
@@ -754,9 +754,9 @@ trans_rates_v(db)
      6:    0.01668405
      7:    0.01948627
      8:    0.02568645
-     9:    0.10187354
+     9:    0.10304450
     10:    0.01990632
-    11:    0.02607233
+    11:    0.03027754
     12:    0.02523129
 
 ### 4.1 Visualization

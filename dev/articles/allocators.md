@@ -233,15 +233,15 @@ runs$id_run |>
     Key: <id_lulc_anterior, id_lulc_posterior>
        id_lulc_anterior id_lulc_posterior CLUMPY, patches of 8 cells CLUMPY, seed 1
                   <int>             <int>                      <int>          <int>
-    1:                1                 2                         90             87
-    2:                1                 3                         19             17
-    3:                2                 1                         36             31
-    4:                2                 3                         40             30
+    1:                1                 2                         88             88
+    2:                1                 3                         18             17
+    3:                2                 1                         40             36
+    4:                2                 3                         41             30
        CLUMPY, seed 2 Greedy demanded
                 <int>  <int>    <num>
-    1:             87     87       87
+    1:             88     88       88
     2:             17     17       17
-    3:             31     31       31
+    3:             36     36       36
     4:             30     30       30
 
 Greedy and the one-cell CLUMPY runs meet the demand exactly. With
@@ -273,10 +273,10 @@ as.list(changes) |>
 
                       description n_patches mean_cells max_cells
                            <char>     <int>      <num>     <num>
-    1:             CLUMPY, seed 1       160   1.031250         2
-    2:             CLUMPY, seed 2       164   1.006098         2
-    3: CLUMPY, patches of 8 cells        34   5.441176        21
-    4:                     Greedy        69   2.391304        20
+    1:             CLUMPY, seed 1       170   1.005882         2
+    2:             CLUMPY, seed 2       167   1.023952         2
+    3: CLUMPY, patches of 8 cells        34   5.500000        21
+    4:                     Greedy        70   2.442857        25
 
 With the tutorial’s parameters, CLUMPY grows patches of about one cell
 and keeps the patches of one transition apart
@@ -310,9 +310,9 @@ figure_of_merit_v(
 
        id_run  hits figure_of_merit figure_of_merit_null
         <int> <int>           <num>                <num>
-    1:      1    48       0.1714286           0.03426608
-    2:      2    46       0.1631206           0.03426608
-    3:      3    32       0.1006289           0.03453655
+    1:      1    48       0.1655172           0.03458001
+    2:      2    45       0.1520270           0.03458001
+    3:      3    36       0.1118012           0.03428138
 
 Each CLUMPY realization shares more change with greedy than random
 placement would, as CLUMPY changes cells of high potential most often
