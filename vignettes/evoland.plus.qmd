@@ -457,7 +457,7 @@ For this tutorial, we will use the CLUMPY backend for a self-contained stochasti
 does not require the presence of [DinamicaEGO](install-dinamica.html) as an external solver.
 
 The base run keeps the observed land use, so `allocate()` does not write to it.
-Simulations live in child runs: here we register run 1, which inherits the data, models, rates and allocation parameters of run 0 and only holds what it simulates itself.
+Simulations live in [child runs](../reference/runs_t.html): here we register run 1, which inherits the data, models, rates and allocation parameters of run 0 and only holds what it simulates itself.
 
 ```{r}
 #| label: allocation
