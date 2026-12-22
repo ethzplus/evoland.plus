@@ -530,6 +530,13 @@ expect_equivalent(
   rbind(expected_rates(20L, ctx_20$quota), expected_rates(21L, ctx_21$quota))
 )
 
+# trans_rate_areas() leaves out the disallowed transition as well: in run 20, class 3 grows by
+# transition 4 (2 -> 3) only
+expect_equal(
+  trans_rate_areas(db, 20L)[id_period == 4L & id_lulc == 3L, area],
+  lulc_of(0L, 3L)[id_lulc == 3L, .N] + ctx_20$quota[id_trans == 4L, rate * n_anterior]
+)
+
 # a branch with its own overrides predicts its own potentials, where run 4 takes run 3's
 expect_equal(
   evoland.plus:::allocation_schedule(db, 4L, c(4L, 22L))[,
