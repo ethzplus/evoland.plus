@@ -610,6 +610,17 @@ expect_error(
   "id_run must be distinct integers"
 )
 expect_error(
+  allocate(
+    db,
+    id_periods = 4L,
+    allocator = alloc_greedy_spec(),
+    select_score = "classif.auc",
+    select_maximize = TRUE,
+    id_run = 0:1
+  ),
+  "Cannot allocate into root runs: 0."
+)
+expect_error(
   allocate_one_period(
     db,
     id_period_post = 4L,

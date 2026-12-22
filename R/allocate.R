@@ -31,7 +31,9 @@
 #' # Runs, branches and seeds
 #'
 #' `allocate()` takes a vector of runs, e.g. an ensemble of stochastic realizations, or runs
-#' that branch off one another. It reads two columns of [runs_t]:
+#' that branch off one another. Each must have a parent: a root run, such as the base run 0,
+#' is intended to hold observed LULC data, so allocating into it is an error. `allocate()` reads
+#' two columns of [runs_t]:
 #'
 #' - `id_period_eval_start`: the period a run *branches off* its parent. The run allocates the
 #'   periods of `id_periods` from this one on, and reads the earlier ones from its lineage.
@@ -73,11 +75,11 @@
 #' @param select_score Character; mlr3 measure ID (e.g. `"classif.auc"`) used to select the
 #'   model for prediction, see [predict_trans_pot()].
 #' @param select_maximize Logical; maximize (`TRUE`) or minimize (`FALSE`) `select_score`.
-#' @param id_run Integer vector of distinct runs to allocate. Each reads its anterior land
-#'   use, demand and allocation parameters through its lineage, and its allocated land use is
-#'   written under it. For `allocate_one_period()`, several runs must share their ancestor
-#'   `potentials_ancestor` generations up, and are all allocated on the context read under that
-#'   ancestor: their own rates and allocation parameters are not read.
+#' @param id_run Integer vector of distinct runs to allocate, none of them a root run. Each
+#'   reads its anterior land use, demand and allocation parameters through its lineage, and its
+#'   allocated land use is written under it. For `allocate_one_period()`, several runs must
+#'   share their ancestor `potentials_ancestor` generations up, and are all allocated on the
+#'   context read under that ancestor: their own rates and allocation parameters are not read.
 #' @param potentials_ancestor Integer; how many generations up the lineage of `id_run` to
 #'   take the transition potentials from: `0` (default) the run itself, `1` its parent, `2` its
 #'   grandparent. They are predicted under that run if missing. Use `1` to let sibling runs
@@ -115,7 +117,7 @@ allocate <- function(
   allocator = alloc_clumpy_spec(),
   select_score,
   select_maximize,
-  id_run = 0L,
+  id_run,
   force_predict = FALSE,
   checkpoint = FALSE,
   compute = "default"
@@ -132,6 +134,7 @@ allocate <- function(
       length(id_run) > 0L && is_integerish(id_run) && !anyDuplicated(id_run)
     }
   )
+  assert_no_root_runs(db$runs_t, id_run)
   # e.g. Dinamica's setup, before anything is predicted or written
   allocator$check()
 
@@ -198,7 +201,7 @@ allocate_one_period <- function(
   allocator = alloc_clumpy_spec(),
   select_score,
   select_maximize,
-  id_run = 0L,
+  id_run,
   potentials_ancestor = 0L,
   force_predict = FALSE
 ) {
@@ -214,9 +217,10 @@ allocate_one_period <- function(
       is_scalar_integerish(potentials_ancestor) && potentials_ancestor >= 0L
     }
   )
+  runs <- db$runs_t
+  assert_no_root_runs(runs, id_run)
   allocator$check()
   id_run <- as.integer(id_run)
-  runs <- db$runs_t
 
   # the run potentials_ancestor generations up the lineage, the run itself for 0
   potentials_run <- vapply(
@@ -263,6 +267,21 @@ allocate_one_period <- function(
     id_period_post = id_period_post,
     allocator = allocator
   )
+}
+
+# Errors on root runs, which are intended to hold observed LULC data: allocating an observed
+# period would overwrite it, and an extrapolated one would mix simulated with observed land use
+assert_no_root_runs <- function(runs, id_run) {
+  roots <- intersect(id_run, runs[["id_run"]][is.na(runs[["parent_id_run"]])])
+  if (length(roots) > 0L) {
+    stop(
+      glue::glue(
+        "Cannot allocate into root runs: {toString(roots)}. A root run is intended to ",
+        "hold observed LULC data; allocate into a child run, see ?runs_t"
+      ),
+      call. = FALSE
+    )
+  }
 }
 
 # Which run allocates which period, on whose potentials and allocation context: one row per

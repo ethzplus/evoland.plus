@@ -456,34 +456,45 @@ db$alloc_params_t <- derive_alloc_params_t(db) # estimated for the active id_run
 For this tutorial, we will use the CLUMPY backend for a self-contained stochastic allocation that
 does not require the presence of [DinamicaEGO](install-dinamica.html) as an external solver.
 
+The base run keeps the observed land use, so `allocate()` refuses to write to it.
+Simulations live in [child runs](../reference/runs_t.html): here we register run 1, which inherits the data, models, rates and allocation parameters of run 0 and only holds what it simulates itself.
+
 ```{r}
 #| label: allocation
+db$runs_t <- as_runs_t(rbind(
+  db$runs_t,
+  list(id_run = 1L, parent_id_run = 0L, description = "CLUMPY, extrapolated trend"),
+  fill = TRUE
+))
+
 allocate(
   db,
   id_periods = db$periods_t[is_extrapolated == TRUE, id_period], # all extrapolation periods
   allocator = alloc_clumpy_spec(),
   select_score = "classif.auc",
-  select_maximize = TRUE
+  select_maximize = TRUE,
+  id_run = 1L
 )
 ```
 
-`lulc_area_v()` counts the cells of each class per period, observed and simulated, and their share of all cells:
+Reading run 1 returns the observed periods it inherits together with the period it simulated.
+`lulc_area_v()` counts the cells of each class per period, and their share of all cells:
 
 ```{r}
 #| label: lulc-area
-lulc_area_v(db)
+lulc_area_v(db, id_run = 1L)
 ```
 
 `trans_rates_v()` compares the transition rates the allocation was given, here the extrapolated trend, with the rates it realized:
 
 ```{r}
 #| label: trans-rates-realized
-trans_rates_v(db)
+trans_rates_v(db, id_run = 1L)
 ```
 
 ## Visualization
 
-Finally, we lay the simulated land use out as a `SpatRaster` to visualize it.
+Finally, we lay the observed and simulated land use of run 1 out as a `SpatRaster` to visualize it.
 
 ```{r}
 #| label: visualization-cats
@@ -492,7 +503,9 @@ labels <- db$periods_t[
   paste0(year(start_date), " to ", year(end_date))
 ]
 plot_maps <-
-  rast(db$lulc_data_t, coords = db$coords_t, meta = db$lulc_meta_t) |>
+  db$fetch("lulc_data_t", id_run = 1L) |>
+  as_lulc_data_t() |>
+  rast(coords = db$coords_t, meta = db$lulc_meta_t) |>
   setNames(labels)
 
 plot(plot_maps)
