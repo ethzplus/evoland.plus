@@ -2,21 +2,20 @@
 % Please edit documentation in R/validation.R
 \name{changed_cells}
 \alias{changed_cells}
-\title{Where land use changed between two rasters}
+\title{Where a transition happened between two rasters}
 \usage{
-changed_cells(initial, final, from_class = NULL, to_class = NULL)
+changed_cells(initial, final, from_class, to_class)
 }
 \arguments{
 \item{initial, final}{SpatRasters of land use on the same grid}
 
-\item{from_class, to_class}{Integer, optional: only count this transition. Give both or
-neither.}
+\item{from_class, to_class}{Integer, the classes before and after the transition}
 }
 \value{
-Logical SpatRaster: \code{TRUE} where the land use changed (from \code{from_class} to
-\code{to_class}, if given), \code{FALSE} where it did not, \code{NA} where either raster is \code{NA}.
+Logical SpatRaster: \code{TRUE} where the land use changed from \code{from_class} to
+\code{to_class}, otherwise \code{FALSE}, or possibly \code{NA} where either raster is \code{NA}.
 }
 \description{
-Where land use changed between two rasters
+Where a transition happened between two rasters
 }
 \keyword{internal}

@@ -20,24 +20,15 @@
 #' @name validation
 NULL
 
-#' Where land use changed between two rasters
+#' Where a transition happened between two rasters
 #'
 #' @param initial,final SpatRasters of land use on the same grid
-#' @param from_class,to_class Integer, optional: only count this transition. Give both or
-#'   neither.
+#' @param from_class,to_class Integer, the classes before and after the transition
 #'
-#' @return Logical SpatRaster: `TRUE` where the land use changed (from `from_class` to
-#'   `to_class`, if given), `FALSE` where it did not, `NA` where either raster is `NA`.
+#' @return Logical SpatRaster: `TRUE` where the land use changed from `from_class` to
+#'   `to_class`, otherwise `FALSE`, or possibly `NA` where either raster is `NA`.
 #' @keywords internal
-changed_cells <- function(initial, final, from_class = NULL, to_class = NULL) {
-  stopifnot(
-    "Both from_class and to_class must be specified, or both must be NULL" = {
-      is.null(from_class) == is.null(to_class)
-    }
-  )
-  if (is.null(from_class)) {
-    return(initial != final)
-  }
+changed_cells <- function(initial, final, from_class, to_class) {
   initial == from_class & final == to_class
 }
 
