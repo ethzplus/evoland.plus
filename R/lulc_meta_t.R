@@ -69,10 +69,10 @@ as_lulc_meta_t.list <- function(x, ...) {
   data.table::data.table(
     id_lulc = seq_along(class_names),
     name = class_names,
-    pretty_name = vapply(
+    pretty_name = mapply(
+      function(cls, name) cls[["pretty_name"]] %||% name,
       x,
-      function(cls) cls[["pretty_name"]] %||% cls[["name"]] %||% NA_character_,
-      character(1)
+      class_names
     ),
     description = vapply(
       x,

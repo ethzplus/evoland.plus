@@ -281,6 +281,17 @@ expect_equivalent(
   unique(db$pred_data_t[id_pred >= 13L, .(id_pred, value)]),
   data.table::data.table(id_pred = 13L, value = 5) # "e", the fifth level
 )
+# other levels would relabel the stored rows
+expect_error(
+  add_predictor(
+    db,
+    pred_data_raw = somethingelse_data[1L, .(id_coord, id_period, value = factor("e"))],
+    name = "somethingelse",
+    fill_value = "a"
+  ),
+  "The stored data of predictor 'somethingelse' has the factor levels (a, b, c, d, e)",
+  fixed = TRUE
+)
 
 # neighbor predictors are recognized by their persisted neighbor_relation
 expect_equal(

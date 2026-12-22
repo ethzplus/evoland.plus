@@ -5,7 +5,7 @@ This query is used to detect absences of predictor data.
 - id_period, the period
 - is_extrapolated, whether the period is extrapolated or not
 - id_run_origin, the requested run
-- id_run_actual, the run for which data is actually present; either id_run or an ancestor thereof
+- id_run_actual, the run in the lineage of id_run_origin that this row checks
 - actual_runperiod_has_data,
 whether data is present for the given predictor, period, and run
 true if data exists for the exact tuple, or if data exists for id_pred, id_run in period 0

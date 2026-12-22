@@ -104,6 +104,11 @@ expect_message(
   "Fitting full models for 1 transitions"
 )
 expect_equal(full_models_t1$id_trans, 1L)
+expect_error(
+  fit_full_models(db, select_score = "classif.bogus"),
+  "No candidate with a crossval_score 'classif.bogus' for transition(s): 1, 2, 3, 4",
+  fixed = TRUE
+)
 
 # fit_partial_models: restricted to id_trans == 1
 expect_message(
@@ -519,6 +524,14 @@ expect_message(
   "Predicting transition 4/4 (id_trans=4)",
   fixed = TRUE
 )
+# models are only needed for the transitions left to predict
+db$delete_from("trans_models_t", "id_trans = 2")
+db$delete_from("trans_pot_t", "id_trans = 4")
+expect_message(
+  predict_trans_pot(db, id_period_post = 4, select_score = "no.crossval", select_maximize = TRUE),
+  "Predicting transition 1/1 (id_trans=4)",
+  fixed = TRUE
+)
 expect_equal(db$row_count("trans_pot_t"), n_potentials)
 # the solver's diagnostics come with the demand rates, but are not committed with them
 demand_rates <- derive_trans_rates_t(
@@ -621,3 +634,22 @@ expect_equal(
   ]],
   child_partial[id_trans == 1L][["crossval_score"]]
 )
+
+# a candidate that fails to refit does not keep its scores
+db$trans_models_t <- data.table::copy(child_partial[id_trans == 1L])[,
+  `:=`(
+    learner_id = "failing",
+    learner_spec = list(qs2::qs_serialize(
+      mlr3::lrn("classif.debug", error_train = 1, predict_type = "prob")
+    )),
+    crossval_score = list(list(classif.auc = 1))
+  )
+]
+expect_warning(
+  failed_refit <- suppressMessages(
+    fit_full_models(db, select_score = "classif.auc", id_trans = 1L, id_run = 2L)
+  ),
+  "Error from classif.debug->train()",
+  fixed = TRUE
+)
+expect_equal(failed_refit[["crossval_score"]], list(list()))

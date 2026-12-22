@@ -138,9 +138,10 @@ Two functions fit the models, for the caller to assign to \code{db$trans_models_
 rows and scores it on the rows held out (the \emph{holdout}). Call it once per candidate.
 \item \code{fit_full_models()} trains the models used for prediction, on every row. With
 \code{select_score}, it refits the best-scoring candidate of each transition and keeps its
-scores. With \code{learner}, it fits that learner directly, scoring it first on a \code{holdout}
-if one is given; without, \code{crossval_score} holds \code{no.crossval = 1}, so that
-\code{\link[=predict_trans_pot]{predict_trans_pot()}} can still select the model by that score.
+scores; it stops if a transition has no candidate with that score. With \code{learner}, it
+fits that learner directly, scoring it first on a \code{holdout} if one is given; without,
+\code{crossval_score} holds \code{no.crossval = 1}, so that \code{\link[=predict_trans_pot]{predict_trans_pot()}} can still select
+the model by that score.
 }
 
 \code{as_trans_models_t()} coerces a table to \code{trans_models_t}.

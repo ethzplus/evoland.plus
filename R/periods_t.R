@@ -127,10 +127,10 @@ validate.periods_t <- function(x, ...) {
 
   overlapping <-
     x[
-      id_period > 1 # not meaningfully defined for periods 0 and 1
+      id_period > 0 # period 0 is for static data and may overlap any other
     ][
-      order(id_period) &
-        (data.table::shift(end_date, 1L, 0) - start_date) >= 0
+      # sorted by start_date, the key; the first period has no predecessor to overlap
+      data.table::shift(end_date) >= start_date
     ]
 
   # leap years may not deviate by more than 2 days

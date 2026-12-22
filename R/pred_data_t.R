@@ -25,8 +25,10 @@ PRED_DATA_T <- table_spec(
 #' Construct and validate `pred_data_t` objects, which store predictor data. Neighbor
 #' predictors are not stored, see [neighbor_predictors].
 #'
+#' A coordinate point without a row takes the predictor's `fill_value`, see [pred_meta_t].
 #' A run inherits predictor data per predictor and period, see [runs_t]. Its own rows for a
-#' predictor in a period replace all of the ancestor's, so store them for every coordinate point.
+#' predictor in a period replace all of the ancestor's: a point they leave out takes the
+#' `fill_value`, not the ancestor's value.
 #'
 #' @name pred_data_t
 #' @aliases pred_data_t-class
@@ -141,7 +143,11 @@ pred_wide_v <- function(db, id_period_anterior, id_trans = NULL, id_pred = NULL,
     intersect(x = pred_meta_t[["id_pred"]]) |>
     sort()
   if (length(id_pred) == 0L) {
-    stop("No predictor columns: none of the requested id_pred is in pred_meta_t", call. = FALSE)
+    stop(
+      "No predictor columns: none of the requested id_pred is in pred_meta_t, ",
+      "or trans_preds_t selects none",
+      call. = FALSE
+    )
   }
 
   neighbors <- neighbor_pred_meta(pred_meta_t, id_pred)
@@ -224,9 +230,12 @@ set_pred_coltypes <- function(result, pred_meta_t) {
       data.table::setattr(result[[col]], "class", c("ordered", "factor"))
     }
 
-    # if col is factor, fill_value being a character is safe
-    # dt set() can add a new level if it's not already present
-    fill_value <- meta_row$fill_value |> utils::type.convert(as.is = TRUE)
+    # in a factor, set() takes a character as a label, adding a level if there is none, but a
+    # number as the index of a level, so a label like "1" must stay a character
+    fill_value <- meta_row$fill_value
+    if (!is.factor(result[[col]])) {
+      fill_value <- utils::type.convert(fill_value, as.is = TRUE)
+    }
     if (!is.na(fill_value)) {
       data.table::set(
         result,
@@ -245,7 +254,8 @@ set_pred_coltypes <- function(result, pred_meta_t) {
 #' (predictor value); the data type of the value is stored in [pred_meta_t]
 #' @param name Character scalar, unique name of predictor. If already present in
 #' `pred_meta_t`, the predictor keeps its `id_pred`: its metadata is updated, and its data
-#' is upserted, so values at coordinates and periods not in `pred_data_raw` remain.
+#' is upserted, so values at coordinates and periods not in `pred_data_raw` remain. A factor
+#' must keep the levels of the stored data.
 #' @param fill_value Value to use for coordinates registered in [coords_t] but not in
 #' the provided `pred_data_raw`. e.g. where no known population is registered,
 #' assume pop. 0. For a factor variable, this could be a base case, e.g. for
@@ -253,8 +263,8 @@ set_pred_coltypes <- function(result, pred_meta_t) {
 #' @param pretty_name opt. Character scalar, friendly name for plots/output
 #' @param description opt. Character scalar. Long description / operationalization
 #' @param orig_format opt. Character scalar. Original format description
-#' @param sources opt. list of lists: each list containing one `url` and a
-#' `md5sum` field, see [as_pred_meta_t()] and [download_and_verify()]
+#' @param sources opt. A table with the columns `url` and `md5sum`, or a list of lists with
+#' these two fields, see [as_pred_meta_t()] and [download_and_verify()]
 #' @param unit opt. Character scalar. SI unit for physical properties, or more complex
 #' descriptors like "bed nights/year" as a proxy for touristic activity
 #' @param id_run Integer; the run the predictor data are written under
@@ -313,6 +323,24 @@ add_predictor <- function(
         }
       }
     )
+
+    # factors are stored as the indices of their levels, so new levels would relabel stored rows
+    if (db$row_count("pred_data_t", where = glue::glue("id_pred = {id_pred}")) > 0L) {
+      stored_levels <- db$get_query(
+        "select unnest(factor_levels) from dl_db.pred_meta_t where id_pred = {id_pred}",
+        as_atomic = TRUE
+      )
+      new_levels <- new_meta_row[["factor_levels"]][[1L]]
+      if (!identical(stored_levels, new_levels)) {
+        stop(
+          glue::glue(
+            "The stored data of predictor '{name}' has the factor levels ",
+            "({toString(stored_levels)}), the new data ({toString(new_levels)})"
+          ),
+          call. = FALSE
+        )
+      }
+    }
 
     # upsert
     db$pred_meta_t <- as_pred_meta_t(new_meta_row)

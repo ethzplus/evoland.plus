@@ -24,7 +24,7 @@ TRANS_VIABILITY_T <- table_spec(
 #' it is observed too rarely (`min_cardinality_abs`, `min_frequency_rel`), or to compare runs
 #' with and without it.
 #'
-#' The defaults are the rows of the root run, 0; a run stores a row per transition it changes.
+#' The defaults are the rows of the base run, 0; a run stores a row per transition it changes.
 #' Each transition takes the row of the closest run in the lineage that has one and is viable
 #' without any. `trans_meta_v(db, id_run)` returns the resolved set, which the run's predictor
 #' selection, model fitting, prediction and allocation work on. A run that branches off its
@@ -45,7 +45,7 @@ TRANS_VIABILITY_T <- table_spec(
 #' @param min_frequency_rel Minimum relative frequency of transitions for viability (optional)
 #' @param exclude_anterior Vector of id_lulc values to exclude as anterior (source) classes
 #' @param exclude_posterior Vector of id_lulc values to exclude as posterior (target) classes
-#' @param id_run Integer, the run the rows are for; 0, the root run, for the defaults
+#' @param id_run Integer, the run the rows are for; 0, the base run, for the defaults
 #'
 #' @eval table_spec_rd(TRANS_VIABILITY_T)
 #' @export

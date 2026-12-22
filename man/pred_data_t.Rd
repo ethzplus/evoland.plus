@@ -42,7 +42,8 @@ add_predictor(
 
 \item{name}{Character scalar, unique name of predictor. If already present in
 \code{pred_meta_t}, the predictor keeps its \code{id_pred}: its metadata is updated, and its data
-is upserted, so values at coordinates and periods not in \code{pred_data_raw} remain.}
+is upserted, so values at coordinates and periods not in \code{pred_data_raw} remain. A factor
+must keep the levels of the stored data.}
 
 \item{fill_value}{Value to use for coordinates registered in \link{coords_t} but not in
 the provided \code{pred_data_raw}. e.g. where no known population is registered,
@@ -55,8 +56,8 @@ different nature reserve types, this could be the "not in a reserve" type.}
 
 \item{orig_format}{opt. Character scalar. Original format description}
 
-\item{sources}{opt. list of lists: each list containing one \code{url} and a
-\code{md5sum} field, see \code{\link[=as_pred_meta_t]{as_pred_meta_t()}} and \code{\link[=download_and_verify]{download_and_verify()}}}
+\item{sources}{opt. A table with the columns \code{url} and \code{md5sum}, or a list of lists with
+these two fields, see \code{\link[=as_pred_meta_t]{as_pred_meta_t()}} and \code{\link[=download_and_verify]{download_and_verify()}}}
 
 \item{unit}{opt. Character scalar. SI unit for physical properties, or more complex
 descriptors like "bed nights/year" as a proxy for touristic activity}
@@ -78,8 +79,10 @@ Construct and validate \code{pred_data_t} objects, which store predictor data. N
 predictors are not stored, see \link{neighbor_predictors}.
 }
 \details{
+A coordinate point without a row takes the predictor's \code{fill_value}, see \link{pred_meta_t}.
 A run inherits predictor data per predictor and period, see \link{runs_t}. Its own rows for a
-predictor in a period replace all of the ancestor's, so store them for every coordinate point.
+predictor in a period replace all of the ancestor's: a point they leave out takes the
+\code{fill_value}, not the ancestor's value.
 
 \code{print()}: Print a pred_data_t object, passing params to data.table print
 

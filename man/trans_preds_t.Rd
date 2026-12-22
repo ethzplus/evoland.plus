@@ -60,6 +60,10 @@ filter scores of \code{\link[=derive_trans_preds_t]{derive_trans_preds_t()}}, ar
 are for reporting only. When writing a selection back, assign the scored table with its
 flags rather than a subset of it: rows left out of the assignment keep the flags they had.
 }
+\details{
+A run that changes its selection must also refit its models: the models it inherits need the
+predictors they were fitted with, and \code{\link[=predict_trans_pot]{predict_trans_pot()}} stops if one is missing.
+}
 \section{Methods (by generic)}{
 \itemize{
 \item \code{print(trans_preds_t)}: Print a trans_preds_t object, passing params to data.table print
