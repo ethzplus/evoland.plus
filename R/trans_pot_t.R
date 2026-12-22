@@ -124,7 +124,7 @@ predict_trans_pot <- function(
   if (length(to_predict) == 0L) {
     return(invisible(NULL))
   }
-  .check_viable_trans_models(db, select_score, id_run) # error on missing models
+  .check_viable_trans_models(db, select_score, to_predict, id_run) # error on missing models
   message(glue::glue("Predicting transition potential for {length(to_predict)} transitions"))
 
   pred_data_all <- pred_wide_v(db, id_period_post - 1L, id_run = id_run)
@@ -202,15 +202,16 @@ predict_trans_pot <- function(
       db$trans_pot_t <- as_trans_pot_t(data.table::rbindlist(potentials))
     }
   })
+  invisible(NULL)
 }
 
-# called for side effect: error if a viable transition does either not have a full model available
-# OR it does not have the required crossvalidation score
-.check_viable_trans_models <- function(self, select_score, id_run = 0L) {
+# called for side effect: error if a viable transition in `id_trans` has no full model with the
+# required crossvalidation score
+.check_viable_trans_models <- function(self, select_score, id_trans, id_run = 0L) {
   missing_models <- self$get_query(
     r"[
     select id_trans
-    from {viable_trans_read_expr(self, id_run = id_run)}
+    from {viable_trans_read_expr(self, id_trans, id_run)}
     anti join (
       from {self$get_read_expr("trans_models_t", id_run = id_run)}
       where
@@ -267,7 +268,7 @@ predict_trans_pot <- function(
 # The transitions that already have potentials for the period under id_run itself. Not
 # through the lineage: a run with its own models must not take its ancestors' potentials for
 # its own. Sharing potentials is explicit, by predicting under the run that shares them (see
-# `potentials_ancestor` in allocate()).
+# `potentials_ancestor` in allocate_one_period()).
 .predicted_trans <- function(self, id_period_post, id_run) {
   if (!"trans_pot_t" %in% self$list_tables()) {
     return(integer(0))

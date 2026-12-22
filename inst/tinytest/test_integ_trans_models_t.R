@@ -524,6 +524,14 @@ expect_message(
   "Predicting transition 4/4 (id_trans=4)",
   fixed = TRUE
 )
+# models are only needed for the transitions left to predict
+db$delete_from("trans_models_t", "id_trans = 2")
+db$delete_from("trans_pot_t", "id_trans = 4")
+expect_message(
+  predict_trans_pot(db, id_period_post = 4, select_score = "no.crossval", select_maximize = TRUE),
+  "Predicting transition 1/1 (id_trans=4)",
+  fixed = TRUE
+)
 expect_equal(db$row_count("trans_pot_t"), n_potentials)
 # the solver's diagnostics come with the demand rates, but are not committed with them
 demand_rates <- derive_trans_rates_t(
