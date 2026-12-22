@@ -154,6 +154,19 @@ compute_alloc_params_single <- function(
   )
 }
 
+# Fill in missing patch sizes, by reference, in a table of transitions joined with
+# alloc_params_t: a transition without a mean patch size, or with 0 or less, changes single cells;
+# one observed as a single patch (no variance) has patches of exactly its mean size.
+fill_patch_size <- function(transitions) {
+  transitions[
+    is.na(mean_patch_size) | mean_patch_size <= 0,
+    `:=`(mean_patch_size = 1, patch_size_variance = 0)
+  ][
+    is.na(patch_size_variance),
+    patch_size_variance := 0
+  ]
+}
+
 #' @describeIn alloc_params_t Estimate allocation parameters for each viable transition from
 #' the observed periods, averaged across period pairs, and return them for `id_run`. A
 #' transition's average leaves out the period pairs in which it was not observed; a transition

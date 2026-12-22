@@ -64,6 +64,36 @@ expect_equal(
   list.files(file.path(work_dir, "probability_map_dir")),
   "001_id_trans_1.tif"
 )
+
+# transitions without parameters (2), or with a mean patch size of 0 (3), change single cells in
+# new patches, as with CLUMPY
+unobserved_ctx <- dinamica_ctx
+unobserved_ctx$viable_trans <- data.table::data.table(
+  id_trans = 2:3,
+  id_lulc_anterior = 1L,
+  id_lulc_posterior = 2:3
+)
+unobserved_ctx$quota <- data.table::data.table(id_trans = 2:3, rate = 0.1)
+unobserved_ctx$potentials <- data.table::CJ(id_trans = 2:3, id_coord = 1:100)[, value := 0.1]
+unobserved_ctx$alloc_params <- data.table::data.table(
+  id_trans = 3L,
+  mean_patch_size = 0,
+  patch_size_variance = 0,
+  patch_elongation = NA_real_,
+  frac_expander = 0
+)
+evoland.plus:::write_dinamica_inputs(unobserved_ctx, work_dir)
+expect_equal(
+  c("expansion_table.csv", "patcher_table.csv") |>
+    lapply(\(file) data.table::fread(file.path(work_dir, file))[, !c("From*", "To*")]) |>
+    do.call(what = cbind),
+  data.table::data.table(
+    Frac_expander = c(1e-6, 1e-6),
+    Mean_Patch_Size = 1L,
+    Patch_Size_Variance = 0L,
+    Patch_Isometry = 1L
+  )
+)
 unlink(work_dir, recursive = TRUE)
 
 # a whole period: one row per anterior row, only classes 1 and 2, and the temporary working

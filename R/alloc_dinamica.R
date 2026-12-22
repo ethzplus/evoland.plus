@@ -9,6 +9,11 @@
 #' `patch_size_variance`, `patch_elongation`). The elongation is converted to Dinamica's isometry
 #' parameter by the curve in Mazy (2022), fig. 3.10.
 #'
+#' A transition without a mean patch size, or with 0 or less, gets patches of one cell; one without
+#' a variance, patches of exactly its mean size, as in [alloc_clumpy_spec()]. One without an
+#' elongation gets an isometry of 1, the middle of Dinamica's range from 0 to 2; one without a
+#' `frac_expander` changes in new patches only.
+#'
 #' [check_dinamica()] runs before anything is predicted or written.
 #'
 #' Dinamica draws its own random seed, so its realizations cannot be replayed (see
@@ -121,6 +126,7 @@ write_dinamica_inputs <- function(ctx, work_dir) {
   # one row per viable transition, with its rate and patch parameters
   trans <-
     ctx$alloc_params[ctx$viable_trans[ctx$quota, on = "id_trans"], on = "id_trans"] |>
+    fill_patch_size() |>
     data.table::setorder(id_lulc_anterior, id_lulc_posterior)
 
   trans[, .(`From*` = id_lulc_anterior, `To*` = id_lulc_posterior, Rate = rate)] |>
@@ -130,15 +136,15 @@ write_dinamica_inputs <- function(ctx, work_dir) {
     `From*` = id_lulc_anterior,
     `To*` = id_lulc_posterior,
     # Dinamica cannot do full expansion or full patching, hence constrained to (0, 1)
-    Frac_expander = pmax(1e-6, pmin(1 - 1e-6, frac_expander))
+    Frac_expander = pmax(1e-6, pmin(1 - 1e-6, data.table::fcoalesce(frac_expander, 0)))
   )] |>
     data.table::fwrite(file.path(work_dir, "expansion_table.csv"))
 
   trans[, .(
     `From*` = id_lulc_anterior,
     `To*` = id_lulc_posterior,
-    Mean_Patch_Size = data.table::fcoalesce(mean_patch_size, 1),
-    Patch_Size_Variance = data.table::fcoalesce(patch_size_variance, 0),
+    Mean_Patch_Size = mean_patch_size,
+    Patch_Size_Variance = patch_size_variance,
     Patch_Isometry = data.table::fcoalesce(isometry_from_elongation(patch_elongation), 1)
   )] |>
     data.table::fwrite(file.path(work_dir, "patcher_table.csv"))

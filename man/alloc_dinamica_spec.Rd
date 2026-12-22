@@ -26,6 +26,11 @@ expansion and patcher tables from \code{alloc_params_t} (\code{frac_expander}, \
 \code{patch_size_variance}, \code{patch_elongation}). The elongation is converted to Dinamica's isometry
 parameter by the curve in Mazy (2022), fig. 3.10.
 
+A transition without a mean patch size, or with 0 or less, gets patches of one cell; one without
+a variance, patches of exactly its mean size, as in \code{\link[=alloc_clumpy_spec]{alloc_clumpy_spec()}}. One without an
+elongation gets an isometry of 1, the middle of Dinamica's range from 0 to 2; one without a
+\code{frac_expander} changes in new patches only.
+
 \code{\link[=check_dinamica]{check_dinamica()}} runs before anything is predicted or written.
 
 Dinamica draws its own random seed, so its realizations cannot be replayed (see
