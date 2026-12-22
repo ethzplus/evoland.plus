@@ -114,7 +114,7 @@ derive_trans_rates_t <- function(
   )
 }
 
-# The rates realised in the land use of a run's lineage, in every period it covers
+# The rates realized in the land use of a run's lineage, in every period it covers
 observed_trans_rates <- function(db, id_run) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
   meta_expr <- db$get_read_expr("trans_meta_t")
@@ -298,7 +298,7 @@ print.trans_rates_t <- function(x, nrow = 10, ...) {
 #' forward from its last observed land use, to recover the class areas they imply.
 #' Transitions without a rate are implied to be zero, so the residual `1 - sum(rate)` of each
 #' class persists. This is what makes a solved trajectory recoverable from a [trans_rates_t]
-#' alone, and therefore comparable against the areas an allocation run actually realised.
+#' alone, and therefore comparable against the areas an allocation run actually realized.
 #'
 #' @return `trans_rate_areas()` returns a data.table with `id_lulc`, `id_period` and
 #' `area`; `id_period` is the period whose *state* the area describes, so the initial state

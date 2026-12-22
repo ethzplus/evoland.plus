@@ -27,7 +27,7 @@ expansion and patcher tables from \code{alloc_params_t} (\code{frac_expander}, \
 
 \code{\link[=check_dinamica]{check_dinamica()}} runs before anything is predicted or written.
 
-Dinamica draws its own random seed, so its realisations cannot be replayed (see
+Dinamica draws its own random seed, so its realizations cannot be replayed (see
 ethzplus/evoland.plus#104). DinamicaConsole cannot be given a seed value; its only seed
 option, \code{-predefined-seed}, makes it use a built-in seed instead of a time-based one.
 Together with running single-threaded (\code{-processors=1}, \code{-disable-parallel-functors},

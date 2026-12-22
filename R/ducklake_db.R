@@ -874,7 +874,7 @@ ducklake_db <- R6::R6Class(
         sqlite = "sqlite",
         postgres = , # fallthrough
         postgresql = "postgres",
-        # duckdb-file catalogs and anything unrecognised need nothing extra;
+        # duckdb-file catalogs and anything unrecognized need nothing extra;
         # a caller wanting one of those can name it in `extensions`
         NULL
       )
