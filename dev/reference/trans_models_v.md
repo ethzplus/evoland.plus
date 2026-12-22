@@ -79,8 +79,8 @@ A
 - `crossval_predictions_v()`: `id_run`, `id_trans` and `learner_id`,
   followed by the columns of
   [`data.table::as.data.table()`](https://rdrr.io/pkg/data.table/man/as.data.table.html)
-  on a `PredictionClassif`: `row_ids`, `truth`, `response`, `prob.FALSE`
-  and `prob.TRUE`.
+  on a `PredictionClassif`: `row_ids`, `truth`, `response`, `prob.TRUE`
+  and `prob.FALSE`.
 
 ## Examples
 

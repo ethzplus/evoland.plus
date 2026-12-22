@@ -94,6 +94,13 @@ A data.table of class "trans_preds_t" with columns:
 
 - `is_selected`: Whether the models of the transition use the predictor
 
+## Details
+
+A run that changes its selection must also refit its models: the models
+it inherits need the predictors they were fitted with, and
+[`predict_trans_pot()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)
+stops if one is missing.
+
 ## Methods (by generic)
 
 - `print(trans_preds_t)`: Print a trans_preds_t object, passing params

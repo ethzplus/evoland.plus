@@ -7,9 +7,10 @@ fit_partial_models() trains a candidate learner for each transition on part of i
 rows and scores it on the rows held out (the holdout). Call it once per candidate.
 fit_full_models() trains the models used for prediction, on every row. With
 select_score, it refits the best-scoring candidate of each transition and keeps its
-scores. With learner, it fits that learner directly, scoring it first on a holdout
-if one is given; without, crossval_score holds no.crossval = 1, so that
-predict_trans_pot() can still select the model by that score.
+scores; it stops if a transition has no candidate with that score. With learner, it
+fits that learner directly, scoring it first on a holdout if one is given; without,
+crossval_score holds no.crossval = 1, so that predict_trans_pot() can still select
+the model by that score.
 
 
 as_trans_models_t() coerces a table to trans_models_t.
@@ -22,9 +23,10 @@ fit_partial_models() trains a candidate learner for each transition on part of i
 rows and scores it on the rows held out (the holdout). Call it once per candidate.
 fit_full_models() trains the models used for prediction, on every row. With
 select_score, it refits the best-scoring candidate of each transition and keeps its
-scores. With learner, it fits that learner directly, scoring it first on a holdout
-if one is given; without, crossval_score holds no.crossval = 1, so that
-predict_trans_pot() can still select the model by that score.
+scores; it stops if a transition has no candidate with that score. With learner, it
+fits that learner directly, scoring it first on a holdout if one is given; without,
+crossval_score holds no.crossval = 1, so that predict_trans_pot() can still select
+the model by that score.
 
 
 as_trans_models_t() coerces a table to trans_models_t.
@@ -107,9 +109,10 @@ and the model trained on every row (<code>learner_full</code>) that <code><a hre
 rows and scores it on the rows held out (the <em>holdout</em>). Call it once per candidate.</p></li>
 <li><p><code>fit_full_models()</code> trains the models used for prediction, on every row. With
 <code>select_score</code>, it refits the best-scoring candidate of each transition and keeps its
-scores. With <code>learner</code>, it fits that learner directly, scoring it first on a <code>holdout</code>
-if one is given; without, <code>crossval_score</code> holds <code>no.crossval = 1</code>, so that
-<code><a href="trans_pot_t.html">predict_trans_pot()</a></code> can still select the model by that score.</p></li>
+scores; it stops if a transition has no candidate with that score. With <code>learner</code>, it
+fits that learner directly, scoring it first on a <code>holdout</code> if one is given; without,
+<code>crossval_score</code> holds <code>no.crossval = 1</code>, so that <code><a href="trans_pot_t.html">predict_trans_pot()</a></code> can still select
+the model by that score.</p></li>
 </ul><p><code>as_trans_models_t()</code> coerces a table to <code>trans_models_t</code>.
 <code><a href="trans_models_v.html">trans_models_v()</a></code> reads the stored models as mlr3 objects, and their scores and
 predictions as tables.</p>

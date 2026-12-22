@@ -61,7 +61,8 @@ add_predictor(
   Character scalar, unique name of predictor. If already present in
   `pred_meta_t`, the predictor keeps its `id_pred`: its metadata is
   updated, and its data is upserted, so values at coordinates and
-  periods not in `pred_data_raw` remain.
+  periods not in `pred_data_raw` remain. A factor must keep the levels
+  of the stored data.
 
 - fill_value:
 
@@ -86,8 +87,8 @@ add_predictor(
 
 - sources:
 
-  opt. list of lists: each list containing one `url` and a `md5sum`
-  field, see
+  opt. A table with the columns `url` and `md5sum`, or a list of lists
+  with these two fields, see
   [`as_pred_meta_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
   and
   [`download_and_verify()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_download.md)
@@ -123,10 +124,12 @@ A data.table of class "pred_data_t" with columns:
 
 ## Details
 
+A coordinate point without a row takes the predictor's `fill_value`, see
+[pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md).
 A run inherits predictor data per predictor and period, see
 [runs_t](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md).
-Its own rows for a predictor in a period replace all of the ancestor's,
-so store them for every coordinate point.
+Its own rows for a predictor in a period replace all of the ancestor's:
+a point they leave out takes the `fill_value`, not the ancestor's value.
 
 [`print()`](https://rdrr.io/r/base/print.html): Print a pred_data_t
 object, passing params to data.table print

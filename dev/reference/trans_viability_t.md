@@ -55,7 +55,7 @@ print(x, nrow = 10, ...)
 
 - id_run:
 
-  Integer, the run the rows are for; 0, the root run, for the defaults
+  Integer, the run the rows are for; 0, the base run, for the defaults
 
 - nrow:
 
@@ -82,7 +82,7 @@ A data.table of class "trans_viability_t" with columns:
 
 ## Details
 
-The defaults are the rows of the root run, 0; a run stores a row per
+The defaults are the rows of the base run, 0; a run stores a row per
 transition it changes. Each transition takes the row of the closest run
 in the lineage that has one and is viable without any.
 `trans_meta_v(db, id_run)` returns the resolved set, which the run's

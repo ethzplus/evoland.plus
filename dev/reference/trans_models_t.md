@@ -16,7 +16,8 @@ Two functions fit the models, for the caller to assign to
 
 - `fit_full_models()` trains the models used for prediction, on every
   row. With `select_score`, it refits the best-scoring candidate of each
-  transition and keeps its scores. With `learner`, it fits that learner
+  transition and keeps its scores; it stops if a transition has no
+  candidate with that score. With `learner`, it fits that learner
   directly, scoring it first on a `holdout` if one is given; without,
   `crossval_score` holds `no.crossval = 1`, so that
   [`predict_trans_pot()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md)
