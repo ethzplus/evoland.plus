@@ -90,8 +90,11 @@ lulc_crosstab_v <- function(
 #' @description
 #' Compares simulated against observed change with Pontius' figure of merit (Pontius et al.
 #' 2008). The initial and observed land use is read from a reference run, the simulated land
-#' use from one or more other runs, each through its own run lineage. Every cell that changed in
-#' either the observed or a simulated run is one of:
+#' use from one or more other runs, each through its own run lineage. A simulated run without
+#' LULC data of its own for `id_period_post` inherits its parent's. If that is the observed land
+#' use, the run scores as perfect.
+#'
+#' Every cell that changed in either the observed or a simulated run is one of:
 #'
 #' - **hit**: observed change, simulated as change to the observed class;
 #' - **wrong hit**: observed change, simulated as change to another class;
@@ -118,8 +121,7 @@ lulc_crosstab_v <- function(
 #' @param id_period_anterior Integer, period of the initial LULC data
 #' @param id_period_post Integer, period of the observed and simulated LULC data
 #' @param id_run_reference Integer, run holding the initial and observed LULC data
-#' @param id_run_simulated Integer vector, runs holding the simulated LULC data; defaults to the
-#'   root run, 0
+#' @param id_run_simulated Integer vector, runs holding the simulated LULC data
 #' @param by_transition Logical; if `TRUE`, report per transition instead of overall.
 #' @param exclude_id_lulc Integer vector of classes; cells whose class in the reference run, at
 #'   `id_period_anterior` or `id_period_post`, is one of them are ignored. Default none.
@@ -144,7 +146,7 @@ figure_of_merit_v <- function(
   id_period_anterior,
   id_period_post,
   id_run_reference,
-  id_run_simulated = 0L,
+  id_run_simulated,
   by_transition = FALSE,
   exclude_id_lulc = integer(0)
 ) {
@@ -175,7 +177,8 @@ figure_of_merit_v <- function(
 #' Compares the simulated with the observed land use at `id_period_post`, using the
 #' disagreement components of Pontius & Millones (2011) and Kappa Simulation (van Vliet et al.
 #' 2011).
-#' The runs are read as in [figure_of_merit_v()].
+#' The runs are read as in [figure_of_merit_v()], so a simulated run that inherits the observed
+#' land use for `id_period_post` scores as perfect.
 #'
 #' The two **disagreements** split the share of cells whose simulated class differs from the
 #' observed one.
@@ -217,7 +220,7 @@ lulc_agreement_v <- function(
   id_period_anterior,
   id_period_post,
   id_run_reference,
-  id_run_simulated = 0L,
+  id_run_simulated,
   exclude_id_lulc = integer(0)
 ) {
   stopifnot(
@@ -556,6 +559,10 @@ assert_members_cover <- function(coverage, id_period_post) {
 #' near, rather than exactly on, the observed change.
 #'
 #' @details
+#' The land use of every run is read through its lineage. A simulated run without LULC data of
+#' its own for `id_period_post` inherits its parent's. If that is the observed land use, the run
+#' scores as perfect.
+#'
 #' Land use is laid out on the grid of [coords_t], and each period reduced to the cells where
 #' the transition happened. For each cell that changed in one period, its membership in the
 #' other's change is the distance decay to the nearest cell that changed there, within the
@@ -572,7 +579,7 @@ assert_members_cover <- function(coverage, id_period_post) {
 #' @param id_run_reference Integer, run holding the observed land use of both periods; its
 #'   viable transitions are compared
 #' @param id_run_simulated Integer vector, runs holding the simulated land use of
-#'   `id_period_post`; defaults to the root run, 0
+#'   `id_period_post`
 #' @param window_size Integer, size of the moving window in cells (must be odd). Default 11.
 #'   It must not exceed twice the number of rows or columns of the grid.
 #' @param use_exp_decay Logical, use exponential decay? Default TRUE.
@@ -599,7 +606,7 @@ trans_similarity_v <- function(
   id_period_anterior,
   id_period_post,
   id_run_reference,
-  id_run_simulated = 0L,
+  id_run_simulated,
   window_size = 11L,
   use_exp_decay = TRUE,
   decay_divisor = 2.0

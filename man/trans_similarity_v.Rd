@@ -9,7 +9,7 @@ trans_similarity_v(
   id_period_anterior,
   id_period_post,
   id_run_reference,
-  id_run_simulated = 0L,
+  id_run_simulated,
   window_size = 11L,
   use_exp_decay = TRUE,
   decay_divisor = 2
@@ -26,7 +26,7 @@ trans_similarity_v(
 viable transitions are compared}
 
 \item{id_run_simulated}{Integer vector, runs holding the simulated land use of
-\code{id_period_post}; defaults to the root run, 0}
+\code{id_period_post}}
 
 \item{window_size}{Integer, size of the moving window in cells (must be odd). Default 11.
 It must not exceed twice the number of rows or columns of the grid.}
@@ -50,6 +50,10 @@ cells a simulated run changed match the cells observed to change, tolerating cha
 near, rather than exactly on, the observed change.
 }
 \details{
+The land use of every run is read through its lineage. A simulated run without LULC data of
+its own for \code{id_period_post} inherits its parent's. If that is the observed land use, the run
+scores as perfect.
+
 Land use is laid out on the grid of \link{coords_t}, and each period reduced to the cells where
 the transition happened. For each cell that changed in one period, its membership in the
 other's change is the distance decay to the nearest cell that changed there, within the

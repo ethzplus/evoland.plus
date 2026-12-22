@@ -9,7 +9,7 @@ lulc_agreement_v(
   id_period_anterior,
   id_period_post,
   id_run_reference,
-  id_run_simulated = 0L,
+  id_run_simulated,
   exclude_id_lulc = integer(0)
 )
 }
@@ -22,8 +22,7 @@ lulc_agreement_v(
 
 \item{id_run_reference}{Integer, run holding the initial and observed LULC data}
 
-\item{id_run_simulated}{Integer vector, runs holding the simulated LULC data; defaults to the
-root run, 0}
+\item{id_run_simulated}{Integer vector, runs holding the simulated LULC data}
 
 \item{exclude_id_lulc}{Integer vector of classes; cells whose class in the reference run, at
 \code{id_period_anterior} or \code{id_period_post}, is one of them are ignored. Default none.}
@@ -46,7 +45,8 @@ Cells without land use in any of the three LULC datasets are ignored.
 Compares the simulated with the observed land use at \code{id_period_post}, using the
 disagreement components of Pontius & Millones (2011) and Kappa Simulation (van Vliet et al.
 2011).
-The runs are read as in \code{\link[=figure_of_merit_v]{figure_of_merit_v()}}.
+The runs are read as in \code{\link[=figure_of_merit_v]{figure_of_merit_v()}}, so a simulated run that inherits the observed
+land use for \code{id_period_post} scores as perfect.
 
 The two \strong{disagreements} split the share of cells whose simulated class differs from the
 observed one.
