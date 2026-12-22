@@ -627,12 +627,15 @@ trans_similarity_v <- function(
   assert_runs_exist(db, c(id_run_reference, id_run_simulated))
   coords <- db$coords_minimal
   lulc_rast <- function(id_run, id_period) {
-    db$fetch(
+    lulc <- db$fetch(
       "lulc_data_t",
       where = db$interpolate_sql("id_period = {id_period}"),
       id_run = id_run
-    ) |>
-      as_lulc_data_t() |>
+    )
+    if (nrow(lulc) == 0L) {
+      stop(glue::glue("run {id_run} has no LULC data for period {id_period}"), call. = FALSE)
+    }
+    as_lulc_data_t(lulc) |>
       terra::rast(coords = coords)
   }
   initial <- lulc_rast(id_run_reference, id_period_anterior)

@@ -573,6 +573,10 @@ expect_equal(
     similarity = c((1 + exp(-1 / 2)) / 2, 1)
   )
 )
+expect_error(
+  trans_similarity_v(db, 1L, 5L, id_run_reference = 10L, id_run_simulated = 11L),
+  "run 10 has no LULC data for period 5"
+)
 
 # brier_score_v on the same six cells. Run 11 alone has three wrong cells (2, 3, 5),
 # each scoring 2: Brier 1. Run 12 is exact: 0. Together (m = 2), cells 2, 3 and 5 are split
