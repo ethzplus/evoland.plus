@@ -94,6 +94,8 @@ with recursive
           id_period
         from
           {lulc_data_read_expr}
+          -- keeps the scan from reading every run's files
+          semi join lineage using (id_run)
         where
           id_period in ({id_period_anterior*}, {id_period_posterior*})
       ) s using (id_run)
@@ -125,6 +127,8 @@ with recursive
           id_period
         from
           {pred_data_read_expr}
+          -- keeps the scan from reading every run's files
+          semi join lineage using (id_run)
         where
           id_period in (0, {id_period_anterior*})
           and id_pred in ({id_pred*})
