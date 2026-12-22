@@ -108,7 +108,9 @@ Use
 to obtain allocation-ready values. The predictors of all viable
 transitions are read at once, so the neighbor predictors are counted
 once. Their potentials are committed together, so an interrupted
-prediction writes none. The learners have `parallel_predict` enabled,
-see [mlr3::Learner](https://mlr3.mlr-org.com/reference/Learner.html):
-the prediction task is automatically chunked out to any
+prediction writes none. With `force = TRUE`, they replace any potentials
+the run already holds for the period. The learners have
+`parallel_predict` enabled, see
+[mlr3::Learner](https://mlr3.mlr-org.com/reference/Learner.html): the
+prediction task is automatically chunked out to any
 [future](https://future.futureverse.org/) workers available.

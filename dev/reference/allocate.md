@@ -108,7 +108,9 @@ allocate_one_period(
 - force_predict:
 
   Logical; if `TRUE`, predict the transition potentials even if
-  `trans_pot_t` already holds them for that run and the period.
+  `trans_pot_t` already holds them for that run and the period. With
+  `FALSE`, allocating a run's periods again reuses the potentials
+  predicted from the land use of the earlier allocation.
 
 - checkpoint:
 

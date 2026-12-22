@@ -200,7 +200,9 @@ ancestor: their own rates and allocation parameters are not read.</p></dd>
 
 <dt id="arg-force-predict">force_predict<a class="anchor" aria-label="anchor" href="#arg-force-predict"></a></dt>
 <dd><p>Logical; if <code>TRUE</code>, predict the transition potentials even if
-<code>trans_pot_t</code> already holds them for that run and the period.</p></dd>
+<code>trans_pot_t</code> already holds them for that run and the period. With <code>FALSE</code>, allocating a
+run's periods again reuses the potentials predicted from the land use of the earlier
+allocation.</p></dd>
 
 
 <dt id="arg-checkpoint">checkpoint<a class="anchor" aria-label="anchor" href="#arg-checkpoint"></a></dt>
