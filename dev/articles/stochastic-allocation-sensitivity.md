@@ -378,7 +378,6 @@ change_frequency <-
     id_run_reference = 0,
     ensembles = run_ids
   ) |>
-  as_ducklake_db_t() |>
   terra::rast(coords = db$coords_t, value_col = "share")
 ```
 
@@ -467,7 +466,6 @@ urban_frequency <-
     ensembles = run_ids,
     id_lulc_posterior = 3 # urban
   ) |>
-  as_ducklake_db_t() |>
   terra::rast(coords = db$coords_t, value_col = "share")
 
 plot(

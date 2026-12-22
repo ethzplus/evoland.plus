@@ -3,7 +3,9 @@
 Compares the simulated with the observed land use at `id_period_post`,
 using the disagreement components of Pontius & Millones (2011) and Kappa
 Simulation (van Vliet et al. 2011). The runs are read as in
-[`figure_of_merit_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/figure_of_merit_v.md).
+[`figure_of_merit_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/figure_of_merit_v.md),
+so a simulated run that inherits the observed land use for
+`id_period_post` scores as perfect.
 
 The two **disagreements** split the share of cells whose simulated class
 differs from the observed one. Quantity disagreement is the part caused
@@ -26,7 +28,7 @@ lulc_agreement_v(
   id_period_anterior,
   id_period_post,
   id_run_reference,
-  id_run_simulated = 0L,
+  id_run_simulated,
   exclude_id_lulc = integer(0)
 )
 ```
@@ -53,8 +55,7 @@ lulc_agreement_v(
 
 - id_run_simulated:
 
-  Integer vector, runs holding the simulated LULC data; defaults to the
-  root run, 0
+  Integer vector, runs holding the simulated LULC data
 
 - exclude_id_lulc:
 

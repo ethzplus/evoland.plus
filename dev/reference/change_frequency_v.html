@@ -132,9 +132,9 @@ instead of those that changed it.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table::data.table()</a></code> with one row per <code>ensemble</code>,
-<code>id_period_post</code>, <code>id_coord</code>. <code>n_members</code> holds the runs of the ensemble
-that hold LULC data of their own for the cell. <code>share</code> holds the share of
+    <p>A <a href="as_ducklake_db_t.html">ducklake_db_t</a> table, so that <a href="terra_methods.html">terra::rast()</a> can lay it out, with
+one row per <code>ensemble</code>, <code>id_period_post</code>, <code>id_coord</code>. <code>n_members</code> holds the runs of the
+ensemble that hold LULC data of their own for the cell. <code>share</code> holds the share of
 those runs that changed the cell, or put it in <code>id_lulc_posterior</code>; a share
 of 0 means that no run did. A cell has no row where the share cannot be
 computed: it is missing from the reference run's anterior land use, or no

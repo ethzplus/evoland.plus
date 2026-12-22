@@ -377,7 +377,6 @@ Computed allocation parameters for 4 transitions (id_run=0)
 <span>    id_run_reference <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>    ensembles <span class="op">=</span> <span class="va">run_ids</span></span>
 <span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/as_ducklake_db_t.html">as_ducklake_db_t</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span>coords <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span>, value_col <span class="op">=</span> <span class="st">"share"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p><code><a href="../reference/change_frequency_v.html">change_frequency_v()</a></code> compares each run’s land use in period 4 to the land use of the base run in period 3. It returns the share of runs in which a cell changes, which we lay out on the grid of the coordinates as a raster with one layer. Below we plot it as a heatmap.</p>
@@ -452,7 +451,6 @@ Computed allocation parameters for 4 transitions (id_run=0)
 <span>    ensembles <span class="op">=</span> <span class="va">run_ids</span>,</span>
 <span>    id_lulc_posterior <span class="op">=</span> <span class="fl">3</span> <span class="co"># urban</span></span>
 <span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/as_ducklake_db_t.html">as_ducklake_db_t</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span>coords <span class="op">=</span> <span class="va">db</span><span class="op">$</span><span class="va">coords_t</span>, value_col <span class="op">=</span> <span class="st">"share"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span></span>

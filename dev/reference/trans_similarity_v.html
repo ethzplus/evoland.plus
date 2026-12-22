@@ -89,7 +89,7 @@ near, rather than exactly on, the observed change.</p>
 <span>  <span class="va">id_period_anterior</span>,</span>
 <span>  <span class="va">id_period_post</span>,</span>
 <span>  <span class="va">id_run_reference</span>,</span>
-<span>  id_run_simulated <span class="op">=</span> <span class="fl">0L</span>,</span>
+<span>  <span class="va">id_run_simulated</span>,</span>
 <span>  window_size <span class="op">=</span> <span class="fl">11L</span>,</span>
 <span>  use_exp_decay <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  decay_divisor <span class="op">=</span> <span class="fl">2</span></span>
@@ -119,11 +119,12 @@ viable transitions are compared</p></dd>
 
 <dt id="arg-id-run-simulated">id_run_simulated<a class="anchor" aria-label="anchor" href="#arg-id-run-simulated"></a></dt>
 <dd><p>Integer vector, runs holding the simulated land use of
-<code>id_period_post</code>; defaults to the root run, 0</p></dd>
+<code>id_period_post</code></p></dd>
 
 
 <dt id="arg-window-size">window_size<a class="anchor" aria-label="anchor" href="#arg-window-size"></a></dt>
-<dd><p>Integer, size of the moving window in cells (must be odd). Default 11.</p></dd>
+<dd><p>Integer, size of the moving window in cells (must be odd). Default 11.
+It must not exceed twice the number of rows or columns of the grid.</p></dd>
 
 
 <dt id="arg-use-exp-decay">use_exp_decay<a class="anchor" aria-label="anchor" href="#arg-use-exp-decay"></a></dt>
@@ -145,7 +146,10 @@ change of the other).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Land use is laid out on the grid of <a href="coords_t.html">coords_t</a>, and each period reduced to the cells where
+    <p>The land use of every run is read through its lineage. A simulated run without LULC data of
+its own for <code>id_period_post</code> inherits its parent's. If that is the observed land use, the run
+scores as perfect.</p>
+<p>Land use is laid out on the grid of <a href="coords_t.html">coords_t</a>, and each period reduced to the cells where
 the transition happened. For each cell that changed in one period, its membership in the
 other's change is the distance decay to the nearest cell that changed there, within the
 window: 1 for a change in the same cell, <code>exp(-d / decay_divisor)</code> for one <code>d</code> cells away (or

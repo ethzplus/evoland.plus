@@ -14,7 +14,7 @@ trans_similarity_v(
   id_period_anterior,
   id_period_post,
   id_run_reference,
-  id_run_simulated = 0L,
+  id_run_simulated,
   window_size = 11L,
   use_exp_decay = TRUE,
   decay_divisor = 2
@@ -45,11 +45,12 @@ trans_similarity_v(
 - id_run_simulated:
 
   Integer vector, runs holding the simulated land use of
-  `id_period_post`; defaults to the root run, 0
+  `id_period_post`
 
 - window_size:
 
   Integer, size of the moving window in cells (must be odd). Default 11.
+  It must not exceed twice the number of rows or columns of the grid.
 
 - use_exp_decay:
 
@@ -72,6 +73,10 @@ directions; `NA` if the transition happened in neither),
 cells of one in the change of the other).
 
 ## Details
+
+The land use of every run is read through its lineage. A simulated run
+without LULC data of its own for `id_period_post` inherits its parent's.
+If that is the observed land use, the run scores as perfect.
 
 Land use is laid out on the grid of
 [coords_t](https://ethzplus.github.io/evoland.plus/dev/reference/coords_t.md),

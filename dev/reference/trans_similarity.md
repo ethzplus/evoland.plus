@@ -31,6 +31,7 @@ trans_similarity(
 - window_size:
 
   Integer, size of the moving window in cells (must be odd). Default 11.
+  It must not exceed twice the number of rows or columns of the grid.
 
 - use_exp_decay:
 
