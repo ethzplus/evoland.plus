@@ -13,7 +13,9 @@ trans_rates_v(db, id_run = NULL)
 The rates and land use of each run are read through its lineage.}
 }
 \value{
-A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per run, period and transition:
+A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per run, period and transition that was
+demanded or happened. In observed periods the run did not allocate, both rates are the
+observed ones.
 \itemize{
 \item \code{id_run}, \code{id_period}, \code{id_trans}
 \item \code{count_demanded}, \code{rate_demanded}: \code{count} and \code{rate} from \link{trans_rates_t}, \code{NA} if the
