@@ -248,8 +248,8 @@ A single table read through one run's lineage, `$get_read_expr(table_name, id_ru
 
 Users add columns to `runs_t` to document how a run was made (allocator, model selection, anything else); the package does not record these itself.
 `rng_seed` and `id_period_eval_start`, `NA` where unset and not inherited, are read by `allocate()`.
-Given several runs, `allocate()` goes period by period, each for every run that has reached its `id_period_eval_start`, so that a branch finds the maps of the run it branches off.
-At its branching period, a run uses its parent's potentials unless it holds inputs of its own (predictors, the anterior map, potentials or `trans_viability_t` overrides), and shares its parent's allocation context if it also holds no rates or allocation parameters of its own.
+Given several runs, `allocate()` goes period by period, each for every run that has reached its `id_period_eval_start`, so that a branch finds the land use of the run it branches off.
+At its branching period, a run uses its parent's potentials unless it holds inputs of its own (predictors, the anterior land use, potentials or `trans_viability_t` overrides), and shares its parent's allocation context if it also holds no rates or allocation parameters of its own.
 
 ### `lulc_meta_t` + `lulc_data_t`
 

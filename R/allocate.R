@@ -252,7 +252,7 @@ allocate_one_period <- function(
   item <- data.table::data.table(
     id_run = id_run,
     rng_seed = runs[.(ids), on = "id_run", rng_seed, env = list(ids = I(id_run))],
-    # a single run reads its own anterior map, rates and allocation parameters
+    # a single run reads its own anterior land use, rates and allocation parameters
     context_run = if (length(id_run) == 1L) id_run else potentials_run,
     potentials_run = potentials_run
   )
@@ -313,7 +313,7 @@ own_rows_read_expr <- function(db, table_name) {
 
 # Allocate each run of `item` (a data.table with id_run, rng_seed, context_run and
 # potentials_run, the last two the same for all rows) on one allocation context; the worker
-# of allocate(). Returns the posterior maps of all runs as one lulc_data_t.
+# of allocate(). Returns the posterior land use of all runs as one lulc_data_t.
 allocate_on_context <- function(item, db, id_period_post, allocator) {
   ctx <- allocation_context(
     db,

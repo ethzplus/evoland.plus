@@ -69,7 +69,7 @@ alloc_dinamica_one_period <- function(ctx, args) {
 }
 
 # Write the input files for one Dinamica allocation into work_dir: rates, expansion and
-# patcher tables, anterior map and one probability map per viable transition. The tables
+# patcher tables, anterior land use and one probability map per viable transition. The tables
 # and the probability maps follow the same order of transitions, which is how Dinamica
 # matches them up.
 write_dinamica_inputs <- function(ctx, work_dir) {

@@ -113,7 +113,7 @@ alloc_greedy_one_period <- function(ctx, arbitration, order) {
     ))
   }
 
-  # the anterior map with the accepted transitions applied
+  # the anterior land use with the accepted transitions applied
   data.table::copy(ctx$anterior)[
     candidates[accepted, .(id_coord, id_lulc_posterior)],
     on = "id_coord",
