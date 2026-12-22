@@ -284,7 +284,7 @@ lulc_agreement_v <- function(
 #' @param id_period_post Integer, period of the observed and simulated LULC data
 #' @param id_run_reference Integer, run holding the initial and observed LULC data
 #' @param ensembles Named list of integer vectors, the runs of each ensemble, each listed once;
-#'   or an integer vector for a single ensemble. Unnamed ensembles are numbered.
+#'   or an integer vector for a single ensemble. Unnamed ensembles are named by their position.
 #' @param by_anterior Logical; if `TRUE`, report per anterior class instead of overall.
 #' @param changeable_only Logical; if `TRUE` (default), score only the cells whose anterior
 #'   class has a transition that is viable in the reference run, see [trans_viability_t]. The
@@ -505,8 +505,10 @@ ensemble_members <- function(ensembles) {
     ensembles <- list(ensembles)
   }
   if (is.null(names(ensembles))) {
-    names(ensembles) <- as.character(seq_along(ensembles))
+    names(ensembles) <- character(length(ensembles))
   }
+  unnamed <- which(names(ensembles) == "")
+  names(ensembles)[unnamed] <- unnamed
   stopifnot(
     "ensembles must be non-empty vectors of integers" = {
       length(ensembles) >= 1L &&

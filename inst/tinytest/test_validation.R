@@ -40,6 +40,12 @@ change_filtered <- evoland.plus:::changed_cells(lulc_mixed1, lulc_mixed2, 1, 2)
 expect_equal(terra::global(change_filtered, "sum")[1, 1], 30)
 expect_error(evoland.plus:::changed_cells(lulc_mixed1, lulc_mixed2, from_class = 1))
 
+# an unnamed ensemble is named by its position, also next to named ones
+expect_equal(
+  evoland.plus:::ensemble_members(list(a = 1:2, 3L, 4L))[["ensemble"]],
+  c("a", "a", "2", "3")
+)
+
 # trans_similarity ####
 # 1 -> 2 similarity on a 30 x 30 landscape that starts as class 1 everywhere and
 # changes to class 2 in the given cells
