@@ -109,8 +109,8 @@ EGO's expander and patcher). It is not recorded: to document it, add a column to
 \section{Runs, branches and seeds}{
 \code{allocate()} takes a vector of runs, e.g. an ensemble of stochastic realizations, or runs
 that branch off one another. Each must have a parent: a root run, such as the base run 0,
-holds the observed LULC data, so allocating into it is an error. \code{allocate()} reads two
-columns of \link{runs_t}:
+is intended to hold observed LULC data, so allocating into it is an error. \code{allocate()} reads
+two columns of \link{runs_t}:
 \itemize{
 \item \code{id_period_eval_start}: the period a run \emph{branches off} its parent. The run allocates the
 periods of \code{id_periods} from this one on, and reads the earlier ones from its lineage.

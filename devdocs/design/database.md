@@ -230,15 +230,15 @@ They can then be stored and joined like time-varying predictors.
 | uniqueness | colname              | type   | description                                                                                                   |
 | ---------- | -------------------- | ------ | ------------------------------------------------------------------------------------------------------------- |
 | \*         | id_run               | int    | Unique ID for each run; 0 is the base run                                                                     |
-|            | parent_id_run        | int    | The run this run inherits data from; `NA` for the base run                                                    |
+|            | parent_id_run        | int    | The run this run inherits data from; `NA` for a root run                                                      |
 |            | description          | string | Human-readable description of the run                                                                         |
 |            | rng_seed             | int    | Seed for the run's allocation, see `allocate()`; `NA` for none                                                |
 |            | id_period_eval_start | int    | First period the run allocates itself, i.e. where it branches off its parent, see `allocate()`; `NA` for none |
 <!-- END GENERATED COLUMNS runs_t -->
 
 Runs label data that either overrides base data (e.g. predictors for a scenario) or is produced by a specific experiment (e.g. one allocation in an ensemble).
-Run 0 is the base run, which holds the observed LULC data.
-`allocate()` writes simulated land use to child runs only and stops on a root run, i.e. one without a parent.
+A run without a parent is a root run; there can be several, and run 0, the base run, is the one every database starts with.
+A root run is intended to hold observed LULC data, so `allocate()` stops on one and writes simulated land use to child runs only.
 A child run inherits every slice of data it does not override: reading a run-dependent table under a run returns, for each slice, the data of the closest run in its lineage that has it.
 For instance, a run that only overrides one predictor reads all other predictors from its parent, and so on up to the base run.
 Which columns form a slice is declared per table, as the `inherit_by` of its specification: `id_period` for `lulc_data_t`, the pair of `id_period` and `id_pred` for `pred_data_t`, and so on.

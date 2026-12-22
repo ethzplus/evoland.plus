@@ -32,8 +32,8 @@
 #'
 #' `allocate()` takes a vector of runs, e.g. an ensemble of stochastic realizations, or runs
 #' that branch off one another. Each must have a parent: a root run, such as the base run 0,
-#' holds the observed LULC data, so allocating into it is an error. `allocate()` reads two
-#' columns of [runs_t]:
+#' is intended to hold observed LULC data, so allocating into it is an error. `allocate()` reads
+#' two columns of [runs_t]:
 #'
 #' - `id_period_eval_start`: the period a run *branches off* its parent. The run allocates the
 #'   periods of `id_periods` from this one on, and reads the earlier ones from its lineage.
@@ -269,15 +269,15 @@ allocate_one_period <- function(
   )
 }
 
-# Errors on root runs, which hold the observed LULC data: allocating an observed period would
-# overwrite it, and an extrapolated one would mix simulated with observed land use
+# Errors on root runs, which are intended to hold observed LULC data: allocating an observed
+# period would overwrite it, and an extrapolated one would mix simulated with observed land use
 assert_no_root_runs <- function(runs, id_run) {
   roots <- intersect(id_run, runs[["id_run"]][is.na(runs[["parent_id_run"]])])
   if (length(roots) > 0L) {
     stop(
       glue::glue(
-        "Cannot allocate into root runs: {toString(roots)}. A root run holds the observed ",
-        "LULC data; allocate into a child run, see ?runs_t"
+        "Cannot allocate into root runs: {toString(roots)}. A root run is intended to ",
+        "hold observed LULC data; allocate into a child run, see ?runs_t"
       ),
       call. = FALSE
     )

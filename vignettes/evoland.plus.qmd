@@ -456,7 +456,7 @@ db$alloc_params_t <- derive_alloc_params_t(db) # estimated for the active id_run
 For this tutorial, we will use the CLUMPY backend for a self-contained stochastic allocation that
 does not require the presence of [DinamicaEGO](install-dinamica.html) as an external solver.
 
-The base run keeps the observed land use, so `allocate()` does not write to it.
+The base run keeps the observed land use, so `allocate()` refuses to write to it.
 Simulations live in [child runs](../reference/runs_t.html): here we register run 1, which inherits the data, models, rates and allocation parameters of run 0 and only holds what it simulates itself.
 
 ```{r}

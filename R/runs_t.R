@@ -9,7 +9,7 @@ RUNS_T <- table_spec(
   ),
   descriptions = c(
     id_run = "Unique ID for each run; 0 is the base run",
-    parent_id_run = "The run this run inherits data from; `NA` for the base run",
+    parent_id_run = "The run this run inherits data from; `NA` for a root run",
     description = "Human-readable description of the run",
     rng_seed = "Seed for the run's allocation, see [allocate()]; `NA` for none",
     id_period_eval_start = paste(
@@ -27,8 +27,8 @@ RUNS_T <- table_spec(
 #' feature that allows one to label data that is either overriding base data (e.g.
 #' predictors being used for forecasting) or produced by a specific model experiment
 #' (e.g. a given allocation of land use change given a set of transition potential
-#' models and allocation parameters). The base run holds the observed LULC data;
-#' [allocate()] only writes to runs that have a parent.
+#' models and allocation parameters). A run without a parent is a root run and is
+#' intended to hold observed LULC data; [allocate()] only writes to runs that have a parent.
 #'
 #' Like any evoland.plus table, `runs_t` takes columns beyond the ones listed below, e.g. to
 #' document how a run was made (its allocator, model selection, ...): add them to the table
