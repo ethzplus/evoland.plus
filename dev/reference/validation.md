@@ -17,6 +17,10 @@ the same land use:
   finite ensembles, and the skill against random allocation of the
   observed quantities;
 
+- [`toc_auc_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/toc_auc_v.md):
+  how well the same ensembles rank the cells by where change was
+  observed;
+
 - [`change_frequency_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/change_frequency_v.md):
   per cell, the share of an ensemble's runs that changed its land use;
 

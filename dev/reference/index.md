@@ -128,6 +128,9 @@ Simulated against observed change, and summaries of ensembles.
   : Figure of merit of simulated land use change
 - [`brier_score_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/brier_score_v.md)
   : Brier score of ensembles of simulated land use
+- [`toc_auc_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/toc_auc_v.md)
+  : AUC of the Total Operating Characteristic of ensembles of simulated
+  land use
 - [`change_frequency_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/change_frequency_v.md)
   : Change frequency of ensembles of simulated land use
 - [`lulc_crosstab_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_crosstab_v.md)
