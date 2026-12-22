@@ -155,6 +155,7 @@ figure_of_merit_v <- function(
     "id_run_simulated must be a non-empty vector of integers" = {
       length(id_run_simulated) >= 1L && is_integerish(id_run_simulated)
     },
+    "by_transition must be TRUE or FALSE" = is_scalar_logical(by_transition),
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
 
@@ -608,8 +609,14 @@ trans_similarity_v <- function(
     "id_run_reference must be a single integer" = is_scalar_integerish(id_run_reference),
     "id_run_simulated must be a non-empty vector of integers" = {
       length(id_run_simulated) >= 1L && is_integerish(id_run_simulated)
-    }
+    },
+    "window_size must be a single integer" = is_scalar_integerish(window_size),
+    "use_exp_decay must be TRUE or FALSE" = is_scalar_logical(use_exp_decay),
+    "decay_divisor must be a single number" = is_scalar_numeric(decay_divisor)
   )
+
+  id_run_simulated <- unique(as.integer(id_run_simulated))
+  assert_runs_exist(db, c(id_run_reference, id_run_simulated))
   coords <- db$coords_minimal
   lulc_rast <- function(id_run, id_period) {
     db$fetch(
