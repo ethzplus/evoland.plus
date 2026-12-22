@@ -42,8 +42,16 @@ connections <- c(
   map_evoland(list(1), connection_of, parent_db = db, compute = "evoland_compute"),
   map_evoland(list(2), connection_of, parent_db = db, compute = "evoland_compute")
 )
+# a read-only parent gets a read-only worker, also on a daemon connected read-write before
+worker_read_only <- map_evoland(
+  list(1),
+  function(item, db) db$read_only,
+  parent_db = evoland_db$new(temp_dir, read_only = TRUE),
+  compute = "evoland_compute"
+)
 mirai::daemons(0, .compute = "evoland_compute")
 
+expect_true(worker_read_only[[1]])
 # should be exactly the same
 expect_equal(db$runs_t, res_parallel[[1]])
 expect_equal(db$runs_t, res_parallel[[2]])

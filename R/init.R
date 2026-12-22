@@ -126,6 +126,7 @@ utils::globalVariables(c(
   "quota",
   "rank_trans",
   "rate",
+  "read_only", # set on mirai daemons by map_evoland()
   "rate_annual",
   "reachable",
   "rng_seed",
