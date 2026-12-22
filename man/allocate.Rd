@@ -44,7 +44,8 @@ model for prediction, see \code{\link[=predict_trans_pot]{predict_trans_pot()}}.
 reads its anterior land use, demand and allocation parameters through its lineage, and its
 allocated land use is written under it. For \code{allocate_one_period()}, several runs must
 share their ancestor \code{potentials_ancestor} generations up, and are all allocated on the
-context read under that ancestor: their own rates and allocation parameters are not read.}
+context read under that ancestor: their own anterior land use, transition viability, rates
+and allocation parameters are not read.}
 
 \item{force_predict}{Logical; if \code{TRUE}, predict the transition potentials even if
 \code{trans_pot_t} already holds them for that run and the period. With \code{FALSE}, allocating a
@@ -132,11 +133,11 @@ built once, and each of them allocated on it in turn. The runs of a period are s
 the mirai daemons of \code{compute}, see \code{\link[=map_evoland]{map_evoland()}}, and their land use committed once all are
 done; transition potentials are predicted beforehand, on the calling process.
 
-The demanded quantity of change is the same for every allocator: for each transition viable
-in the run (see \link{trans_viability_t}), \code{round(rate * n_anterior)} cells, where \code{rate} is the
-transition's rate in \code{trans_rates_t} for the posterior period and \code{n_anterior} the number of
-cells of its anterior class in the anterior land use. Transitions without a rate change no
-cells.
+The demanded quantity of change is, for each transition viable in the run (see
+\link{trans_viability_t}), \code{round(rate * n_anterior)} cells, where \code{rate} is the transition's
+rate in \code{trans_rates_t} for the posterior period and \code{n_anterior} the number of cells of its
+anterior class in the anterior land use. Transitions without a rate change no cells.
+Dinamica EGO is given the rates and computes the quantity itself.
 
 Allocation stops with an error if the potentials of a transition cannot meet its demand.
 This happens if no cell has a positive potential, or if the potentials are concentrated on

@@ -54,11 +54,11 @@
 #' the mirai daemons of `compute`, see [map_evoland()], and their land use committed once all are
 #' done; transition potentials are predicted beforehand, on the calling process.
 #'
-#' The demanded quantity of change is the same for every allocator: for each transition viable
-#' in the run (see [trans_viability_t]), `round(rate * n_anterior)` cells, where `rate` is the
-#' transition's rate in `trans_rates_t` for the posterior period and `n_anterior` the number of
-#' cells of its anterior class in the anterior land use. Transitions without a rate change no
-#' cells.
+#' The demanded quantity of change is, for each transition viable in the run (see
+#' [trans_viability_t]), `round(rate * n_anterior)` cells, where `rate` is the transition's
+#' rate in `trans_rates_t` for the posterior period and `n_anterior` the number of cells of its
+#' anterior class in the anterior land use. Transitions without a rate change no cells.
+#' Dinamica EGO is given the rates and computes the quantity itself.
 #'
 #' Allocation stops with an error if the potentials of a transition cannot meet its demand.
 #' This happens if no cell has a positive potential, or if the potentials are concentrated on
@@ -79,7 +79,8 @@
 #'   reads its anterior land use, demand and allocation parameters through its lineage, and its
 #'   allocated land use is written under it. For `allocate_one_period()`, several runs must
 #'   share their ancestor `potentials_ancestor` generations up, and are all allocated on the
-#'   context read under that ancestor: their own rates and allocation parameters are not read.
+#'   context read under that ancestor: their own anterior land use, transition viability, rates
+#'   and allocation parameters are not read.
 #' @param potentials_ancestor Integer; how many generations up the lineage of `id_run` to
 #'   take the transition potentials from: `0` (default) the run itself, `1` its parent, `2` its
 #'   grandparent. They are predicted under that run if missing. Use `1` to let sibling runs
