@@ -261,7 +261,7 @@ rook_patches <- function(posterior, n_side) {
 
 ## uSAM ####
 # Mazy sec. 3.4.1: every cell of an anterior class is tested once with MuST, anterior classes
-# in ascending order, cells in raster order. The posterior map follows from the uniforms.
+# in ascending order, cells in raster order. The posterior land use follows from the uniforms.
 # `potential` is a cells x transitions matrix.
 usam_oracle <- function(landscape, trans_from, trans_to, potential) {
   posterior <- landscape
@@ -546,7 +546,7 @@ expect_true(all(vapply(
 ## uPAM: patches ####
 # Mazy sec. 3.2.4 and App. 3.D.1.2: patches of one period must not merge, or the patch sizes
 # shift towards larger patches. With avoid_aggregation and patches of exactly 6 cells at a
-# density where patches crowd (a tenth of the map), every rook-connected patch has 6 cells.
+# density where patches crowd (a tenth of the landscape), every rook-connected patch has 6 cells.
 set.seed(3L)
 crowded <- allocate_square(40L, 0.1, 0.1, area_mean = 6)
 expect_equal(
@@ -671,7 +671,7 @@ expect_message(
   "CLUMPY method: uSAM"
 )
 set.seed(3L)
-# one row per row of the anterior map, in its order
+# one row per row of the anterior land use, in its order
 expect_identical(clumpy_posterior, ctx_oracle(clumpy_ctx))
 # uSAM meets the quota of 20 cells on average only (Mazy sec. 3.4.1); this realisation has 19
 expect_equal(sum(clumpy_posterior[["id_lulc"]] == 2L), 19L)

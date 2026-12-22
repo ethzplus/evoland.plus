@@ -1,7 +1,7 @@
 /*
-Multi-category Brier score of ensembles of simulated maps, scored as probabilistic forecasts of
-the observed map, per ensemble and, optionally, per anterior class; and the coverage of the
-scored cells by each member run, which the scores rely on.
+Multi-category Brier score of ensembles of simulated land use, scored as probabilistic forecasts
+of the observed land use, per ensemble and, optionally, per anterior class; and the coverage of
+the scored cells by each member run, which the scores rely on.
 
 Per cell, an ensemble of m runs forecasts each class with the share of its runs that put the
 cell in that class. The Brier score of a cell is the squared distance between that forecast
@@ -12,14 +12,14 @@ The reference forecast is the uniform one: each cell of an anterior class foreca
 observed shares of that class's transitions, i.e. the observed quantity of change placed at
 random within the class.
 
-The reference run reads its maps and transition viability through its lineage. Members are
-read from their own rows of lulc_data_t, not through their lineage: a member without a map of
-its own for id_period_post would otherwise read the observed map. The scores are only valid if
-every member covers every scored cell, which "coverage" reports.
+The reference run reads its LULC data and transition viability through its lineage. Members are
+read from their own rows of lulc_data_t, not through their lineage: a member without LULC data
+of its own for id_period_post would otherwise read the observed land use. The scores are only
+valid if every member covers every scored cell, which "coverage" reports.
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
-- {id_run_reference}: the run holding the anterior and observed map
+- {id_run_reference}: the run holding the anterior and observed land use
 - {id_period_anterior}
 - {id_period_post}
 - {changeable_only}: if true, only cells whose anterior class has a viable transition
@@ -111,8 +111,8 @@ with recursive
     group by
       s.id_period
   ),
-  -- the anterior and observed map of the reference run
-  reference_maps as (
+  -- the anterior and observed land use of the reference run
+  reference_lulc as (
     select
       t.*
     from
@@ -144,8 +144,8 @@ with recursive
       a.id_lulc as anterior,
       o.id_lulc as observed
     from
-      reference_maps a
-      inner join reference_maps o using (id_coord)
+      reference_lulc a
+      inner join reference_lulc o using (id_coord)
     where
       a.id_period = {id_period_anterior}
       and o.id_period = {id_period_post}
@@ -163,7 +163,7 @@ with recursive
       and not list_contains([{exclude_id_lulc*}]::integer[], o.id_lulc)
   ),
   simulated as (
-    -- each member's own map at id_period_post
+    -- each member's own LULC data for id_period_post
     select
       m.ensemble,
       s.id_coord,
@@ -174,7 +174,7 @@ with recursive
       and s.id_period = {id_period_post}
   ),
   coverage as (
-    -- n_rows = 0: no map of its own; n_cells_covered < n_cells: a map with gaps
+    -- n_rows = 0: no LULC data of its own; n_cells_covered < n_cells: LULC data with gaps
     select
       r.id_run,
       count(s.id_coord) as n_rows,

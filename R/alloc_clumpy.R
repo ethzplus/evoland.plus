@@ -129,7 +129,8 @@ alloc_clumpy_one_period <- function(ctx, args) {
   cells <- grid[["cells"]]
   viable_trans <- ctx$viable_trans
 
-  # the anterior map as a raster in row-major cell order, NA where there is no coordinate point
+  # the anterior land use as a raster in row-major cell order, NA where there is no coordinate
+  # point
   landscape <- grid_values(grid, ctx$anterior, "id_lulc")
 
   # one row per viable transition, with its quota and patch parameters (NA where it has none)

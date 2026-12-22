@@ -209,8 +209,8 @@ run_alloc_dinamica <- function(
   work_dir = format(Sys.time(), "%Y-%m-%d_%Hh%Mm%Ss"),
   ...
 ) {
-  # Without Dinamica, copy the anterior map in place of an allocation, so that the plumbing
-  # around Dinamica can be tested where it is not installed. Opt in with
+  # Without Dinamica, copy the anterior land use in place of an allocation, so that the
+  # plumbing around Dinamica can be tested where it is not installed. Opt in with
   # options(evoland.plus.dinamica_fallback = TRUE); never for real use.
   if (
     isTRUE(getOption("evoland.plus.dinamica_fallback")) && !nzchar(Sys.which("DinamicaConsole"))
