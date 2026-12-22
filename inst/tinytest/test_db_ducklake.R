@@ -439,6 +439,21 @@ expect_equal(
   50L
 )
 
+# a default database is one self-contained folder, which can be moved
+folder <- tempfile("ducklake_db_folder_")
+moved_folder <- paste0(folder, "_moved")
+db_folder <- ducklake_db$new(folder)
+db_folder$commit(data.table::data.table(id = 1:50), "folder_t")
+rm(db_folder)
+gc()
+file.rename(folder, moved_folder)
+db_folder <- ducklake_db$new(moved_folder)
+db_folder$commit(data.table::data.table(id = 51:100), "folder_t", method = "append")
+expect_equal(sum(db_folder$fetch("folder_t")[["id"]]), 5050)
+rm(db_folder)
+gc()
+unlink(moved_folder, recursive = TRUE)
+
 # the extensions needed to open a database follow from where the
 # catalog and the data files were pointed
 backend_extensions <- db_split$.__enclos_env__$private$backend_extensions

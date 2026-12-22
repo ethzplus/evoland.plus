@@ -10,8 +10,9 @@ catalog, so that writes are atomic and readers see snapshot-isolated data even w
 processes are writing. This class can be inherited by domain-specific database classes.
 
 By default a database is one self-contained folder: the catalog lives in SQLite at
-\verb{<path>/catalog.sqlite} and the parquet data files at \verb{<path>/data/}. Passing \code{catalog} and/or
-\code{data_path} puts either half somewhere else, such as a shared PostgreSQL catalog or an S3 bucket.
+\verb{<path>/catalog.sqlite} and the parquet data files at \verb{<path>/data/}. The folder can be moved or
+copied while no connection to it is open. Passing \code{catalog} and/or \code{data_path} puts either half
+somewhere else, such as a shared PostgreSQL catalog or an S3 bucket.
 }
 \examples{
 # needs a reachable PostgreSQL catalog and bucket credentials, so not run

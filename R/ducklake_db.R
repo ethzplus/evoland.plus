@@ -61,8 +61,9 @@ touches_tables <- function(changes, tables, table_ids) {
 #' processes are writing. This class can be inherited by domain-specific database classes.
 #'
 #' By default a database is one self-contained folder: the catalog lives in SQLite at
-#' `<path>/catalog.sqlite` and the parquet data files at `<path>/data/`. Passing `catalog` and/or
-#' `data_path` puts either half somewhere else, such as a shared PostgreSQL catalog or an S3 bucket.
+#' `<path>/catalog.sqlite` and the parquet data files at `<path>/data/`. The folder can be moved or
+#' copied while no connection to it is open. Passing `catalog` and/or `data_path` puts either half
+#' somewhere else, such as a shared PostgreSQL catalog or an S3 bucket.
 #'
 #' @examples
 #' # needs a reachable PostgreSQL catalog and bucket credentials, so not run
@@ -172,8 +173,13 @@ ducklake_db <- R6::R6Class(
         catalog %||% glue::glue("sqlite:{file.path(path, 'catalog.sqlite')}")
       )
       self$data_path <- collapse_path_separators(
-        data_path %||% paste0(ensure_dir(file.path(path, "data")), "/")
+        data_path %||% paste0(file.path(path, "data"), "/")
       )
+      # DuckLake stores the data path as it was first given and refuses any other. The files
+      # are stored relative to it, so a self-contained folder can be opened under any path.
+      # If it has no `data/`, the database keeps its data elsewhere: leave that to DuckLake.
+      data_in_folder <- dir.exists(self$data_path) &&
+        self$catalog == paste0("sqlite:", sub("data/$", "catalog.sqlite", self$data_path))
 
       self$read_only <- read_only
 
@@ -197,6 +203,7 @@ ducklake_db <- R6::R6Class(
       attach_options <- glue::glue_sql_collapse(
         c(
           self$interpolate_sql("DATA_PATH {self$data_path}"),
+          if (data_in_folder) DBI::SQL("OVERRIDE_DATA_PATH true"),
           journal_option,
           if (read_only) DBI::SQL("READ_ONLY")
         ),
@@ -205,6 +212,11 @@ ducklake_db <- R6::R6Class(
       self$execute(
         "attach {paste0('ducklake:', self$catalog)} as dl_db ({attach_options})"
       )
+
+      # only now, as `data/` marks a self-contained folder
+      if (is.null(data_path)) {
+        ensure_dir(self$data_path)
+      }
 
       # options are persisted, but easiest just in case to set like this
       if (!read_only) {
