@@ -78,6 +78,9 @@ Construct and validate \code{pred_data_t} objects, which store predictor data. N
 predictors are not stored, see \link{neighbor_predictors}.
 }
 \details{
+A run inherits predictor data per predictor and period, see \link{runs_t}. Its own rows for a
+predictor in a period replace all of the ancestor's, so store them for every coordinate point.
+
 \code{print()}: Print a pred_data_t object, passing params to data.table print
 
 \code{pred_data_available_v()}: A diagnostic: check if predictor data is complete, i.e.

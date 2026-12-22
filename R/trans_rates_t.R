@@ -31,6 +31,10 @@ TRANS_RATES_T <- table_spec(
 #' extrapolated periods, they prescribe the change allocation has to produce.
 #' [derive_trans_rates_t()] finds both for a run.
 #'
+#' A run inherits rates per period and transition, see [runs_t]. A transition without a row in
+#' the run takes the rate of the closest ancestor that has one. To demand no change, store a
+#' rate of 0.
+#'
 #' `rate` is the quantity of change: [allocate()] changes `round(rate * n_anterior)` cells of
 #' each transition, with `n_anterior` taken from the anterior land use it allocates from.
 #' `count` is for reporting only: the observed number of transitioning cells for observed
@@ -40,8 +44,9 @@ TRANS_RATES_T <- table_spec(
 #' @section Deriving rates:
 #' `derive_trans_rates_t()` returns the rates of a run, ready to commit. The observed rates
 #' are, per period and transition, the share of the cells of `id_lulc_anterior` that turned
-#' into `id_lulc_posterior`, in the observed periods of the run's land use. `method` chooses
-#' whether and how the extrapolated periods get rates too:
+#' into `id_lulc_posterior`, in the observed periods of the run's land use, which is simulated
+#' where the run has allocated them, see [runs_t]. `method` chooses whether and how the
+#' extrapolated periods get rates too:
 #'
 #' - `"observed"`: the observed rates only.
 #' - `"trend"`: the observed rates, and a trend for the extrapolated periods.

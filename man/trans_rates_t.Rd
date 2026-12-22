@@ -57,6 +57,10 @@ extrapolated periods, they prescribe the change allocation has to produce.
 \code{\link[=derive_trans_rates_t]{derive_trans_rates_t()}} finds both for a run.
 }
 \details{
+A run inherits rates per period and transition, see \link{runs_t}. A transition without a row in
+the run takes the rate of the closest ancestor that has one. To demand no change, store a
+rate of 0.
+
 \code{rate} is the quantity of change: \code{\link[=allocate]{allocate()}} changes \code{round(rate * n_anterior)} cells of
 each transition, with \code{n_anterior} taken from the anterior land use it allocates from.
 \code{count} is for reporting only: the observed number of transitioning cells for observed
@@ -82,8 +86,9 @@ allocation run actually realized.
 
 \code{derive_trans_rates_t()} returns the rates of a run, ready to commit. The observed rates
 are, per period and transition, the share of the cells of \code{id_lulc_anterior} that turned
-into \code{id_lulc_posterior}, in the observed periods of the run's land use. \code{method} chooses
-whether and how the extrapolated periods get rates too:
+into \code{id_lulc_posterior}, in the observed periods of the run's land use, which is simulated
+where the run has allocated them, see \link{runs_t}. \code{method} chooses whether and how the
+extrapolated periods get rates too:
 \itemize{
 \item \code{"observed"}: the observed rates only.
 \item \code{"trend"}: the observed rates, and a trend for the extrapolated periods.

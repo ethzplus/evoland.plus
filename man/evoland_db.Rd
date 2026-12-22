@@ -8,7 +8,9 @@ An R6 class that provides an interface to a folder-based data storage system
 for the evoland.plus package. This class uses DuckDB for in-memory SQL operations
 while persisting data to a DuckLake catalog on disk.
 
-Inherits from \link{ducklake_db} for generic database operations.
+Inherits from \link{ducklake_db} for generic database operations. A table's field, such as
+\code{db$lulc_data_t}, and \verb{$fetch()} return the rows of every run as stored. To read a table as
+one run sees it, pass the run to \verb{$fetch()}, e.g. \code{db$fetch("lulc_data_t", id_run = 1L)}.
 }
 \seealso{
 The workflow steps and the views that take parameters are functions taking the database
@@ -134,8 +136,9 @@ is not created.}
 \if{html}{\out{<a id="method-evoland_db-get_read_expr"></a>}}
 \if{latex}{\out{\hypertarget{method-evoland_db-get_read_expr}{}}}
 \subsection{\code{evoland_db$get_read_expr()}}{
-  Get SQL expression to read a table, respecting the run hierarchy. For each
-data slice, returns data from the closest ancestor run that has it.
+  Get SQL expression to read a table, as stored or as one run reads it through its
+lineage, see \link{runs_t}. Inherited rows keep the \code{id_run} of the ancestor that stores
+them. Set \code{id_run} to your run before committing them, or they overwrite the ancestor's.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{evoland_db$get_read_expr(table_name, id_run = NULL)}
@@ -146,7 +149,7 @@ data slice, returns data from the closest ancestor run that has it.
     \describe{
       \item{\code{table_name}}{Character string table name}
       \item{\code{id_run}}{Integer, the run whose lineage is read. \code{NULL} (default) reads the rows
-of every run as stored, which is what the table bindings and \verb{$fetch()} return.}
+of every run as stored. \verb{$fetch()} passes its \code{id_run} on to this method.}
     }
     \if{html}{\out{</div>}}
   }

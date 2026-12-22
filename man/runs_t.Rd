@@ -46,3 +46,16 @@ you assign or commit.
 \item \code{print(runs_t)}: Print a runs_t object, passing params to data.table print
 
 }}
+\section{Reading through the lineage}{
+
+The lineage of a run is the run itself, its parent, the parent's parent, and so on. Tables
+are inherited in slices, e.g. one period of \link{lulc_data_t}. A run reads each slice from the
+closest run in its lineage that holds it.
+
+This includes the land use a run has allocated. A run that has allocated an observed period,
+as in a hindcast, reads its simulated land use for that period instead of the observations.
+Transitions, rates, allocation parameters, predictor scores and models derived for this run
+are then calibrated on simulated land use. To calibrate on the observations, derive them for
+the run that holds the observations.
+}
+

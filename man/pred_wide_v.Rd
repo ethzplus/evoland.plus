@@ -45,7 +45,8 @@ Fetch the predictors in a wide table for transition modeling, used to create a
 design matrix for both transition model training and feature selection
 (\link{trans_preds_t}). Also used in to fetch the data needed for prediction
 (\code{\link[=trans_pot_t]{trans_pot_t()}}). A predictor is read from the most specific run that holds it for
-the anterior period, falling back to static data (\code{id_period = 0}). A point without a
+the anterior period, falling back to static data (\code{id_period = 0}). A run's own static data
+therefore does not override an ancestor's data for the anterior period. A point without a
 value gets the predictor's \code{fill_value}, see \link{pred_meta_t}. Neighbor predictors are
 counted in the LULC data of the anterior period, see \link{neighbor_predictors}.
 }

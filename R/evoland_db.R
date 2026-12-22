@@ -5,7 +5,9 @@
 #' for the evoland.plus package. This class uses DuckDB for in-memory SQL operations
 #' while persisting data to a DuckLake catalog on disk.
 #'
-#' Inherits from [ducklake_db] for generic database operations.
+#' Inherits from [ducklake_db] for generic database operations. A table's field, such as
+#' `db$lulc_data_t`, and `$fetch()` return the rows of every run as stored. To read a table as
+#' one run sees it, pass the run to `$fetch()`, e.g. `db$fetch("lulc_data_t", id_run = 1L)`.
 #'
 #' @seealso
 #' The workflow steps and the views that take parameters are functions taking the database
@@ -66,11 +68,12 @@ evoland_db <- R6::R6Class(
     },
 
     #' @description
-    #' Get SQL expression to read a table, respecting the run hierarchy. For each
-    #' data slice, returns data from the closest ancestor run that has it.
+    #' Get SQL expression to read a table, as stored or as one run reads it through its
+    #' lineage, see [runs_t]. Inherited rows keep the `id_run` of the ancestor that stores
+    #' them. Set `id_run` to your run before committing them, or they overwrite the ancestor's.
     #' @param table_name Character string table name
     #' @param id_run Integer, the run whose lineage is read. `NULL` (default) reads the rows
-    #' of every run as stored, which is what the table bindings and `$fetch()` return.
+    #' of every run as stored. `$fetch()` passes its `id_run` on to this method.
     #' @return Character string SQL expression (a composable subquery)
     get_read_expr = function(table_name, id_run = NULL) {
       get_evoland_db_read_expr(self, super, table_name, id_run)
