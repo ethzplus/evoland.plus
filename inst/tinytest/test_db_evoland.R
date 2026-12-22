@@ -46,6 +46,16 @@ expect_error(
   suppressMessages(derive_alloc_params_t(db, id_period_post = -1L)),
   "No observed periods"
 )
+# a run holding its own copy of the anterior period 2 gets the estimate of run 0, although the
+# posterior period 3 it inherits is stored under a lower id_run
+db$lulc_data_t <- as_lulc_data_t(
+  db$fetch("lulc_data_t", where = "id_run = 0 and id_period = 2")[, id_run := 3L]
+)
+expect_equal(
+  suppressMessages(derive_alloc_params_t(db, id_period_post = 3L, id_run = 3L))[, !"id_run"],
+  suppressMessages(derive_alloc_params_t(db, id_period_post = 3L, id_run = 0L))[, !"id_run"]
+)
+db$delete_from("lulc_data_t", where = "id_run = 3")
 
 # active bindings without tables
 active_bindings <-
