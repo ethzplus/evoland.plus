@@ -3,7 +3,7 @@ Which run allocates which period, on whose potentials and allocation context: on
 per run and period. A run allocates from where it branches off (id_period_eval_start)
 from its parent and from the first of the requested periods otherwise. In
 id_period_eval_start, it takes its parent's potentials unless it holds inputs of its own
-(the anterior land use, predictors before the period, potentials or overrides of
+(the anterior land use, predictors before the period, models, potentials or overrides of
 transition viability), and its parent's whole allocation context unless it also holds
 its own rates or allocation parameters.
 
@@ -15,6 +15,7 @@ Data sources, each read as stored, i.e. every run's own rows:
 - {runs_read_expr}: runs_t
 - {lulc_read_expr}: lulc_data_t
 - {pred_read_expr}: pred_data_t
+- {models_read_expr}: trans_models_t
 - {pot_read_expr}: trans_pot_t
 - {rates_read_expr}: trans_rates_t
 - {params_read_expr}: alloc_params_t
@@ -69,6 +70,14 @@ with
           where
             p.id_run = s.id_run
             and p.id_period < s.id_period
+        )
+        or exists (
+          select
+            1
+          from
+            {models_read_expr} m
+          where
+            m.id_run = s.id_run
         )
         or exists (
           select

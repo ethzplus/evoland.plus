@@ -46,9 +46,9 @@
 #'
 #' Periods are allocated one after the other, and each for all runs that have reached it, so
 #' that a branch finds the land use of the run it branches off. In the period it branches off, a
-#' run allocates on its parent's transition potentials, unless it holds its own: predictors
-#' before that period, the anterior land use, potentials or overrides of which transitions are
-#' viable ([trans_viability_t]). Branches that also hold no
+#' run allocates on its parent's transition potentials, unless it holds its own anterior land
+#' use, predictors before that period, models ([trans_models_t]), potentials or overrides of
+#' which transitions are viable ([trans_viability_t]). Branches that also hold no
 #' rates or allocation parameters of their own share their parent's allocation context: it is
 #' built once, and each of them allocated on it in turn. The runs of a period are spread over
 #' the mirai daemons of `compute`, see [map_evoland()], and their land use committed once all are
@@ -311,6 +311,7 @@ allocation_schedule <- function(db, id_periods, id_run) {
     runs_read_expr = db$get_read_expr("runs_t"),
     lulc_read_expr = own_rows_read_expr(db, "lulc_data_t"),
     pred_read_expr = own_rows_read_expr(db, "pred_data_t"),
+    models_read_expr = own_rows_read_expr(db, "trans_models_t"),
     pot_read_expr = own_rows_read_expr(db, "trans_pot_t"),
     rates_read_expr = own_rows_read_expr(db, "trans_rates_t"),
     params_read_expr = own_rows_read_expr(db, "alloc_params_t"),

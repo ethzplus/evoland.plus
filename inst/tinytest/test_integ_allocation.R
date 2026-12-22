@@ -423,10 +423,15 @@ expect_equal(lulc_of(13L, 4L), lulc_of(10L, 4L))
 db$runs_t <- as_runs_t(rbind(
   db$runs_t,
   data.table::data.table(
-    id_run = 20:22,
-    parent_id_run = c(0L, 20L, 3L),
-    description = c("without 1 -> 3", "with 1 -> 3 again", "branch without 1 -> 3"),
-    id_period_eval_start = c(NA, NA, 4L)
+    id_run = 20:23,
+    parent_id_run = c(0L, 20L, 3L, 3L),
+    description = c(
+      "without 1 -> 3",
+      "with 1 -> 3 again",
+      "branch without 1 -> 3",
+      "branch with its own model"
+    ),
+    id_period_eval_start = c(NA, NA, 4L, 4L)
   ),
   fill = TRUE
 ))
@@ -539,15 +544,19 @@ expect_equal(
   lulc_of(0L, 3L)[id_lulc == 3L, .N] + ctx_20$quota[id_trans == 4L, rate * n_anterior]
 )
 
-# a branch with its own overrides predicts its own potentials, where run 4 takes run 3's
+# a branch with its own overrides or models predicts its own potentials, where run 4 takes
+# run 3's
+db$trans_models_t <- as_trans_models_t(
+  db$fetch("trans_models_t", where = "id_run = 0 and id_trans = 1")[, id_run := 23L]
+)
 expect_equal(
-  evoland.plus:::allocation_schedule(db, 4L, c(4L, 22L))[,
+  evoland.plus:::allocation_schedule(db, 4L, c(4L, 22L, 23L))[,
     .(id_run, potentials_run, context_run)
   ],
   data.table::data.table(
-    id_run = c(4L, 22L),
-    potentials_run = c(3L, 22L),
-    context_run = c(3L, 22L)
+    id_run = c(4L, 22L, 23L),
+    potentials_run = c(3L, 22L, 23L),
+    context_run = c(3L, 22L, 23L)
   )
 )
 

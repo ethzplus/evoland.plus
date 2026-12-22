@@ -124,9 +124,9 @@ of the caller's generator.
 
 Periods are allocated one after the other, and each for all runs that have reached it, so
 that a branch finds the land use of the run it branches off. In the period it branches off, a
-run allocates on its parent's transition potentials, unless it holds its own: predictors
-before that period, the anterior land use, potentials or overrides of which transitions are
-viable (\link{trans_viability_t}). Branches that also hold no
+run allocates on its parent's transition potentials, unless it holds its own anterior land
+use, predictors before that period, models (\link{trans_models_t}), potentials or overrides of
+which transitions are viable (\link{trans_viability_t}). Branches that also hold no
 rates or allocation parameters of their own share their parent's allocation context: it is
 built once, and each of them allocated on it in turn. The runs of a period are spread over
 the mirai daemons of \code{compute}, see \code{\link[=map_evoland]{map_evoland()}}, and their land use committed once all are
