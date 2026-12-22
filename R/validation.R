@@ -473,7 +473,7 @@ change_frequency_v <- function(
     }
   )
   members <- ensemble_members(ensembles)
-  assert_runs_exist(db, id_run_reference)
+  assert_runs_exist(db, c(id_run_reference, members[["id_run"]]))
 
   db$get_query(
     read_sql("change_frequency.sql"),

@@ -788,6 +788,7 @@ expect_equal(
   change_frequency_v(db, 1L, 2L, 20L, ensembles = frequency_ensembles, id_lulc_posterior = 3L),
   frequency_oracle(\(id_lulc, anterior) id_lulc == 3L)
 )
+expect_error(change_frequency_v(db, 1L, 2L, 20L, ensembles = c(21L, 99L)), "not in runs_t: 99")
 
 # toc_auc_v on the same fixture: the Mann-Whitney statistic of the change frequency of runs
 # 21-25 against run 20's observed change, tied frequencies at their average rank. Class 3 never
