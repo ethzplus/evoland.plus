@@ -92,7 +92,7 @@ lulc_crosstab_v <- function(
 #' 2008). The initial and observed land use is read from a reference run, the simulated land
 #' use from one or more other runs, each through its own run lineage. A simulated run without
 #' LULC data of its own for `id_period_post` inherits its parent's. If that is the observed land
-#' use, the run scores as perfect.
+#' use, the run scores as perfect. A run whose lineage has no LULC data for a period is an error.
 #'
 #' Every cell that changed in either the observed or a simulated run is one of:
 #'
@@ -162,7 +162,8 @@ figure_of_merit_v <- function(
   )
 
   id_run_simulated <- unique(as.integer(id_run_simulated))
-  assert_runs_exist(db, c(id_run_reference, id_run_simulated))
+  assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
+  assert_lulc_exists(db, id_run_simulated, id_period_post)
   db$get_query(
     read_sql("figure_of_merit.sql"),
     runs_read_expr = db$get_read_expr("runs_t"),
@@ -234,7 +235,8 @@ lulc_agreement_v <- function(
   )
 
   id_run_simulated <- unique(as.integer(id_run_simulated))
-  assert_runs_exist(db, c(id_run_reference, id_run_simulated))
+  assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
+  assert_lulc_exists(db, id_run_simulated, id_period_post)
   db$get_query(
     read_sql("lulc_agreement.sql"),
     runs_read_expr = db$get_read_expr("runs_t"),
@@ -328,7 +330,7 @@ brier_score_v <- function(
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
   members <- ensemble_members(ensembles)
-  assert_runs_exist(db, id_run_reference)
+  assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
 
   query <- function(result) {
     db$get_query(
@@ -410,7 +412,7 @@ toc_auc_v <- function(
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
   members <- ensemble_members(ensembles)
-  assert_runs_exist(db, id_run_reference)
+  assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
 
   query <- function(result) {
     db$get_query(
@@ -515,6 +517,38 @@ ensemble_members <- function(ensembles) {
     ensemble_position = rep(seq_along(ensembles), lengths(ensembles)),
     id_run = unlist(ensembles, use.names = FALSE)
   )
+}
+
+#' Check that runs have land use for the given periods
+#'
+#' Errors if a run is not in [runs_t], or if its lineage holds no LULC data for a period, which a
+#' query would silently leave out.
+#'
+#' @param db An [evoland_db] instance
+#' @param id_run Integer vector of runs, each read through its lineage
+#' @param id_period Integer vector, the periods that every run needs
+#'
+#' @return `NULL`, invisibly
+#' @keywords internal
+assert_lulc_exists <- function(db, id_run, id_period) {
+  runs <- assert_runs_exist(db, id_run)
+  lineages <- lapply(id_run, get_lineage, runs_t = runs)
+  lulc_periods <- db$get_query(
+    "select distinct id_run, id_period
+    from {db$get_read_expr('lulc_data_t')}
+    where id_run in ({unique(unlist(lineages))*}) and id_period in ({id_period*})"
+  )
+  for (period in id_period) {
+    holders <- lulc_periods[["id_run"]][lulc_periods[["id_period"]] == period]
+    without_lulc <- id_run[!vapply(lineages, \(lineage) any(lineage %in% holders), logical(1))]
+    if (length(without_lulc) > 0L) {
+      stop(
+        glue::glue("runs {toString(without_lulc)} have no LULC data for period {period}"),
+        call. = FALSE
+      )
+    }
+  }
+  invisible(NULL)
 }
 
 #' Check that every member run covers every scored cell
@@ -624,18 +658,16 @@ trans_similarity_v <- function(
   )
 
   id_run_simulated <- unique(as.integer(id_run_simulated))
-  assert_runs_exist(db, c(id_run_reference, id_run_simulated))
+  assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
+  assert_lulc_exists(db, id_run_simulated, id_period_post)
   coords <- db$coords_minimal
   lulc_rast <- function(id_run, id_period) {
-    lulc <- db$fetch(
+    db$fetch(
       "lulc_data_t",
       where = db$interpolate_sql("id_period = {id_period}"),
       id_run = id_run
-    )
-    if (nrow(lulc) == 0L) {
-      stop(glue::glue("run {id_run} has no LULC data for period {id_period}"), call. = FALSE)
-    }
-    as_lulc_data_t(lulc) |>
+    ) |>
+      as_lulc_data_t() |>
       terra::rast(coords = coords)
   }
   initial <- lulc_rast(id_run_reference, id_period_anterior)
