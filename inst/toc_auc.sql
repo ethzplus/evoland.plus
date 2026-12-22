@@ -10,13 +10,13 @@ which the changed cell has the higher forecast, ties counted half. Forecasts tak
 values (0 to m of the m runs), so the pairs are counted per value rather than by ranking the
 cells. The AUC is undefined where no cell or every cell changed.
 
-The reference run reads its maps and transition viability through its lineage. Members are
+The reference run reads its LULC data and transition viability through its lineage. Members are
 read from their own rows of lulc_data_t, not through their lineage, as in brier_score.sql. The
 scores are only valid if every member covers every scored cell, which "coverage" reports.
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
-- {id_run_reference}: the run holding the anterior and observed map
+- {id_run_reference}: the run holding the anterior and observed land use
 - {id_period_anterior}
 - {id_period_post}
 - {changeable_only}: if true, only cells whose anterior class has a viable transition
@@ -102,7 +102,7 @@ with recursive
           id_period
         from
           {lulc_data_read_expr}
-          -- keeps the scan, and that of reference_maps, from reading every run's files
+          -- keeps the scan, and that of reference_lulc, from reading every run's files
           semi join lineage using (id_run)
         where
           id_period in ({id_period_anterior}, {id_period_post})
@@ -111,7 +111,7 @@ with recursive
       s.id_period
   ),
   -- the anterior and observed class of each cell in the reference run
-  reference_maps as (
+  reference_lulc as (
     select
       t.id_coord,
       any_value(t.id_lulc) filter (
@@ -153,7 +153,7 @@ with recursive
       anterior,
       observed
     from
-      reference_maps
+      reference_lulc
     where
       anterior is not null
       and observed is not null
@@ -171,7 +171,7 @@ with recursive
       and not list_contains([{exclude_id_lulc*}]::integer[], observed)
   ),
   simulated as (
-    -- each member's own map at id_period_post
+    -- each member's own LULC data for id_period_post
     select
       m.ensemble,
       s.id_coord,
@@ -182,7 +182,7 @@ with recursive
       and s.id_period = {id_period_post}
   ),
   coverage as (
-    -- n_rows = 0: no map of its own; n_cells_covered < n_cells: a map with gaps
+    -- n_rows = 0: no LULC data of its own; n_cells_covered < n_cells: LULC data with gaps
     select
       r.id_run,
       count(s.id_coord) as n_rows,

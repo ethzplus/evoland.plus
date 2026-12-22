@@ -675,13 +675,13 @@ expect_error(
 # run 26 was never allocated: through its lineage it would read the observed map
 expect_error(
   brier_score_v(db, 1L, 2L, 20L, ensembles = list(a = 21L, b = c(22L, 26L))),
-  "runs 26 have no map of their own for period 2"
+  "runs 26 have no LULC data of their own for period 2"
 )
 # run 27 misses a cell
 db$lulc_data_t <- oracle_lulc(27L, 2L, simulated[-1L, 1L], id_coord = seq_len(n_oracle)[-1L])
 expect_error(
   brier_score_v(db, 1L, 2L, 20L, ensembles = c(21L, 27L), changeable_only = FALSE),
-  "runs 27 for period 2 do not cover all 300 scored cells"
+  "runs 27 for period 2 does not cover all 300 scored cells"
 )
 
 # change_frequency_v on the same fixture: per cell, the share of the members holding it that

@@ -458,11 +458,12 @@ ensemble_members <- function(ensembles) {
 #' @return `coverage`, invisibly
 #' @keywords internal
 assert_members_cover <- function(coverage, id_period_post) {
-  without_map <- coverage[n_rows == 0L, id_run]
-  if (length(without_map) > 0L) {
+  without_lulc <- coverage[n_rows == 0L, id_run]
+  if (length(without_lulc) > 0L) {
     stop(
       glue::glue(
-        "runs {toString(without_map)} have no map of their own for period {id_period_post}"
+        "runs {toString(without_lulc)} have no LULC data of their own for period ",
+        "{id_period_post}"
       ),
       call. = FALSE
     )
@@ -471,8 +472,8 @@ assert_members_cover <- function(coverage, id_period_post) {
   if (length(with_gaps) > 0L) {
     stop(
       glue::glue(
-        "the maps of runs {toString(with_gaps)} for period {id_period_post} do not cover ",
-        "all {coverage[['n_cells']][1L]} scored cells"
+        "the LULC data of runs {toString(with_gaps)} for period {id_period_post} does not ",
+        "cover all {coverage[['n_cells']][1L]} scored cells"
       ),
       call. = FALSE
     )
