@@ -82,7 +82,7 @@ evoland_db <- R6::R6Class(
     #' @description Print method for evoland_db
     #' @param ... passed to super$print
     print = function(...) {
-      super$print()
+      super$print(...)
     }
   ),
 
