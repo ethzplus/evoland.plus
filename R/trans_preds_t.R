@@ -22,6 +22,9 @@ TRANS_PREDS_T <- table_spec(
 #' are for reporting only. When writing a selection back, assign the scored table with its
 #' flags rather than a subset of it: rows left out of the assignment keep the flags they had.
 #'
+#' A run that changes its selection must also refit its models: the models it inherits need the
+#' predictors they were fitted with, and [predict_trans_pot()] stops if one is missing.
+#'
 #' @name trans_preds_t
 #' @include ducklake_db_utils.R
 #'

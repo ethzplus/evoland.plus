@@ -25,8 +25,10 @@ PRED_DATA_T <- table_spec(
 #' Construct and validate `pred_data_t` objects, which store predictor data. Neighbor
 #' predictors are not stored, see [neighbor_predictors].
 #'
+#' A coordinate point without a row takes the predictor's `fill_value`, see [pred_meta_t].
 #' A run inherits predictor data per predictor and period, see [runs_t]. Its own rows for a
-#' predictor in a period replace all of the ancestor's, so store them for every coordinate point.
+#' predictor in a period replace all of the ancestor's: a point they leave out takes the
+#' `fill_value`, not the ancestor's value.
 #'
 #' @name pred_data_t
 #' @aliases pred_data_t-class
@@ -261,8 +263,8 @@ set_pred_coltypes <- function(result, pred_meta_t) {
 #' @param pretty_name opt. Character scalar, friendly name for plots/output
 #' @param description opt. Character scalar. Long description / operationalization
 #' @param orig_format opt. Character scalar. Original format description
-#' @param sources opt. list of lists: each list containing one `url` and a
-#' `md5sum` field, see [as_pred_meta_t()] and [download_and_verify()]
+#' @param sources opt. A table with the columns `url` and `md5sum`, or a list of lists with
+#' these two fields, see [as_pred_meta_t()] and [download_and_verify()]
 #' @param unit opt. Character scalar. SI unit for physical properties, or more complex
 #' descriptors like "bed nights/year" as a proxy for touristic activity
 #' @param id_run Integer; the run the predictor data are written under

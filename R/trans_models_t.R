@@ -626,7 +626,7 @@ print.trans_models_t <- function(x, ...) {
 #'   `learner_id`, `measure` and `score`.
 #' - `crossval_predictions_v()`: `id_run`, `id_trans` and `learner_id`, followed by the
 #'   columns of `data.table::as.data.table()` on a `PredictionClassif`: `row_ids`, `truth`,
-#'   `response`, `prob.FALSE` and `prob.TRUE`.
+#'   `response`, `prob.TRUE` and `prob.FALSE`.
 #'
 #' @examples
 #' \dontrun{

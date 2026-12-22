@@ -33,7 +33,7 @@ vector of run IDs per model; or only the columns named in \code{cols}.
 \code{learner_id}, \code{measure} and \code{score}.
 \item \code{crossval_predictions_v()}: \code{id_run}, \code{id_trans} and \code{learner_id}, followed by the
 columns of \code{data.table::as.data.table()} on a \code{PredictionClassif}: \code{row_ids}, \code{truth},
-\code{response}, \code{prob.FALSE} and \code{prob.TRUE}.
+\code{response}, \code{prob.TRUE} and \code{prob.FALSE}.
 }
 }
 \description{
