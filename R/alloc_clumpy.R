@@ -3,9 +3,9 @@
 #' @description
 #' Allocates land use change stochastically and without bias, after Mazy (2022, Ch. 3) and
 #' Mazy & Longaretti (2023), reimplemented in C++ from [CLUMPY](https://github.com/mmyrte/clumpy).
-#' Each allocation is one random realisation: over many realisations, e.g. runs that differ only
+#' Each allocation is one random realization: over many realizations, e.g. runs that differ only
 #' in their seed, every cell changes as often as its transition potential prescribes. A single
-#' realisation is one plausible land use, not the most likely one; [alloc_greedy_spec()] puts change
+#' realization is one plausible land use, not the most likely one; [alloc_greedy_spec()] puts change
 #' on the highest potentials instead.
 #'
 #' @details
@@ -17,7 +17,7 @@
 #'   with a `mean_patch_size` of 1 and a `patch_size_variance` of 0 or missing. Every cell of an
 #'   anterior class changes with its potential. The quantity of change, `round(rate *
 #'   n_anterior)` cells (see [allocate()]), is met on average: the number of changed cells
-#'   varies between realisations.
+#'   varies between realizations.
 #' - **uPAM** (unbiased patch allocation method) otherwise. Change is allocated in patches, each
 #'   grown from a starting cell drawn at random in proportion to the potentials, until each
 #'   transition's quantity of change is reached. The changed cells reach it and exceed it by less
@@ -54,7 +54,7 @@
 #' # Reproducibility
 #'
 #' The allocator draws only from R's random number generator, so a seed set with [set.seed()],
-#' or a run's `rng_seed` (see [allocate()]), replays a realisation.
+#' or a run's `rng_seed` (see [allocate()]), replays a realization.
 #'
 #' @param area_dist Character; the distribution of patch areas, `"lognormal"` (default) or
 #'   `"normal"`, with the mean and variance of the transition. Areas are rounded to whole cells
@@ -71,7 +71,7 @@
 #'   that had the target class before the period. Ignored for uSAM.
 #' @param batch_size Integer; how many patches uPAM grows before it updates the probabilities of
 #'   the cells left. All values are unbiased; the fewer patches share an update, the closer a
-#'   single realisation comes to the potentials in every range of potential, at the cost of more
+#'   single realization comes to the potentials in every range of potential, at the cost of more
 #'   passes over the cells. `0` (default) grows as many patches per update as 1 % of the cells of
 #'   the anterior class, so that large landscapes take few passes; `1` updates after every patch,
 #'   the slowest; a negative value grows all patches drawn in one pass, the fastest. Ignored for
@@ -129,7 +129,8 @@ alloc_clumpy_one_period <- function(ctx, args) {
   cells <- grid[["cells"]]
   viable_trans <- ctx$viable_trans
 
-  # the anterior map as a raster in row-major cell order, NA where there is no coordinate point
+  # the anterior land use as a raster in row-major cell order, NA where there is no coordinate
+  # point
   landscape <- grid_values(grid, ctx$anterior, "id_lulc")
 
   # one row per viable transition, with its quota and patch parameters (NA where it has none)

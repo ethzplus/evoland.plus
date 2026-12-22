@@ -398,12 +398,13 @@ expect_equal(
   n_lulc_ant[id_trans == 3L, N] # all rows should be NA
 )
 
-# figure_of_merit_v: run 10 holds the initial (period 1) and observed (period 2) maps, runs 11
-# and 12 inherit the initial map and hold a simulated one. Run 11 has one cell of each kind:
+# figure_of_merit_v: run 10 holds the initial (period 1) and observed (period 2) land use,
+# runs 11 and 12 inherit the initial land use and hold a simulated one. Run 11 has one
+# cell of each kind:
 # 1: 1 -> 2 simulated as 2 (hit)           2: 1 -> 2 simulated as 1 (miss)
 # 3: 1 -> 1 simulated as 2 (false alarm)   4: 1 -> 1 simulated as 1 (correct persistence)
 # 5: 2 -> 1 simulated as 3 (wrong hit)     6: 2 -> 2 simulated as 2 (correct persistence)
-# Run 12 simulates the observed map exactly.
+# Run 12 simulates the observed land use exactly.
 db$runs_t <- as_runs_t(list(
   id_run = c(0L, 10L:12L),
   parent_id_run = c(NA_integer_, 0L, 10L, 10L),
@@ -562,8 +563,8 @@ expect_equal(
   )
 )
 
-# brier_score_v on the same six cells. Run 11 alone is one map with three wrong cells (2, 3,
-# 5), each scoring 2: Brier 1. Run 12 is exact: 0. Together (m = 2), cells 2, 3 and 5 are split
+# brier_score_v on the same six cells. Run 11 alone has three wrong cells (2, 3, 5),
+# each scoring 2: Brier 1. Run 12 is exact: 0. Together (m = 2), cells 2, 3 and 5 are split
 # between their observed class and another, (0.5^2 + 0.5^2) - 2 * 0.5 + 1 = 0.5 each, the rest
 # 0: Brier 0.25; the fair score removes exactly that split's finite-size penalty, 0.5 each.
 # The uniform reference forecasts 1 -> 2 and 1 -> 1 at 0.5 each (2 of 4 cells each), and
@@ -650,8 +651,8 @@ expect_equal(brier_cells(), 4L)
 db$delete_from("trans_viability_t", where = "id_run in (10, 11)")
 
 # brier_score_v against an independent computation in R, on a random fixture: run 20 holds the
-# initial and observed maps of 300 cells in 3 classes, runs 21-25 a simulated map each. Class 3
-# never changes, so its reference forecast is perfect and its skill undefined.
+# initial and observed land use of 300 cells in 3 classes, runs 21-25 a simulated one each. Class
+# 3 never changes, so its reference forecast is perfect and its skill undefined.
 set.seed(138)
 n_oracle <- 300L
 m_oracle <- 5L
@@ -721,7 +722,7 @@ expect_error(
   brier_score_v(db, 1L, 2L, 20L, ensembles = c(21L, 21L, 22L), changeable_only = FALSE),
   "must not list a run twice"
 )
-# run 26 was never allocated: through its lineage it would read the observed map
+# run 26 was never allocated: through its lineage it would read the observed land use
 expect_error(
   brier_score_v(db, 1L, 2L, 20L, ensembles = list(a = 21L, b = c(22L, 26L))),
   "runs 26 have no LULC data of their own for period 2"
@@ -805,8 +806,8 @@ expect_equal(
   list(auc_oracle(), auc_oracle("id_lulc_anterior"))
 )
 
-# lulc_crosstab_v: observed change within run 10, simulated change of run 11 from the initial map
-# it inherits, and observed against simulated at period 2
+# lulc_crosstab_v: observed change within run 10, simulated change of run 11 from the initial
+# land use it inherits, and observed against simulated at period 2
 expect_equal(
   lulc_crosstab_v(db, 1L, 2L, id_run_anterior = 10L),
   data.table::data.table(

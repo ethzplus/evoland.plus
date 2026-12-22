@@ -179,7 +179,7 @@ expect_equal(
   c(100L, 10L)
 )
 expect_equal(class(terra::rast(lulc[id_period == 2L], coords = coords_t))[1], "SpatRaster")
-# land use metadata sets the classes as categories, labelled with pretty_name, keeping the
+# land use metadata sets the classes as categories, labeled with pretty_name, keeping the
 # layer names
 lulc_meta <- as_lulc_meta_t(list(forest = list(pretty_name = "Forest"), urban = list()))
 lulc_rast <- terra::rast(lulc, coords = coords_t, meta = lulc_meta)

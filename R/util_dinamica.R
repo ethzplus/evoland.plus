@@ -12,7 +12,7 @@ NULL
 #' (configuration file, Dinamica's R package) are *recommended*. `DINAMICA_EGO_8_TEMP_DIR`
 #' is not checked: Dinamica sets it for each R process it starts, and a value set by the user
 #' breaks that coupling.
-#' @param quiet bool, suppress the message summarising the result?
+#' @param quiet bool, suppress the message summarizing the result?
 #' @return `check_dinamica()`: a list with character vectors `required` and `recommended`
 #' naming the problems found, invisibly; both are empty for a complete setup.
 #' @export
@@ -209,8 +209,8 @@ run_alloc_dinamica <- function(
   work_dir = format(Sys.time(), "%Y-%m-%d_%Hh%Mm%Ss"),
   ...
 ) {
-  # Without Dinamica, copy the anterior map in place of an allocation, so that the plumbing
-  # around Dinamica can be tested where it is not installed. Opt in with
+  # Without Dinamica, copy the anterior land use in place of an allocation, so that the
+  # plumbing around Dinamica can be tested where it is not installed. Opt in with
   # options(evoland.plus.dinamica_fallback = TRUE); never for real use.
   if (
     isTRUE(getOption("evoland.plus.dinamica_fallback")) && !nzchar(Sys.which("DinamicaConsole"))

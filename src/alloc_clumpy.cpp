@@ -11,11 +11,11 @@
 // lead through the problem and its solution, and the code follows them,
 // except that the uPAM loop (4) comes after the parts it uses.
 //
-// 1. The problem.  Every cell of the anterior map has a class.  A transition
+// 1. The problem.  Every cell has an anterior class.  A transition
 //    from class u to class v gives each cell of u a potential, the
 //    probability that the cell changes to v in the period, and a quota, the
 //    cells of u that are to change, round(rate * cells of u), computed in R.
-//    The allocator draws one posterior map.  It is unbiased when every cell
+//    The allocator draws one posterior land use.  It is unbiased when every cell
 //    changes with a probability proportional to its potential, so that, over
 //    realisations, change falls where the potentials put it.  A cell changes
 //    at most once per period, along a transition of its class.  R guarantees
@@ -117,7 +117,7 @@
 // notation, the potential is P(v|u,z) and the mean patch area E(sigma); the
 // pivot probability P(v|u,z) / E(sigma) is thesis Fig. 3.2, eq. 3.11.
 //   * MuST is clumpy's GART.  With clumpy's random numbers supplied through
-//     R's user-supplied generator (?RNGkind), uSAM draws the same map, see
+//     R's user-supplied generator (?RNGkind), uSAM draws the same land use, see
 //     https://github.com/mmyrte/evoland-experiments/blob/548cedf60340b3ab176b6637e97438702c9dc1b8/2026-09-paper-figures/010-verify-clumpy/replay_rng.c
 //     and
 //     https://github.com/mmyrte/evoland-experiments/blob/548cedf60340b3ab176b6637e97438702c9dc1b8/2026-09-paper-figures/010-verify-clumpy.r#L154-L159
@@ -194,7 +194,7 @@ static double expected_area(double area_mean) {
 // The raster the patches grow in, row-major.
 struct Landscape {
   std::vector<int> land; // working layer, written by committed patches
-  IntegerVector ant;     // anterior map, R's vector, never written
+  IntegerVector ant;     // anterior land use, R's vector, never written
   int nrow, ncol;
 
   Landscape(const IntegerVector &current, IntegerVector anterior, int nrow,

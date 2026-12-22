@@ -49,7 +49,7 @@ local({
 })
 ```
 
-*Note: This tutorial expects that you already know about geodata and some central principles of pattern-based land use change modelling.*
+*Note: This tutorial expects that you already know about geodata and some central principles of pattern-based land use change modeling.*
 
 This file introduces the `evoland.plus` R package, or `evoland.plus` for short.
 `evoland.plus` builds on the idea that land use change can be predicted from observed change patterns.
@@ -150,7 +150,7 @@ db <- evoland_db$new(path = "firstmodel.evolanddb")
 ```
 
 Go ahead and print the `db` object.
-There is already a `runs_t` table, which holds the base run and will track our [modelling runs](../reference/runs_t.html).
+There is already a `runs_t` table, which holds the base run and will track our [modeling runs](../reference/runs_t.html).
 
 ```{r}
 #| label: print-db
@@ -229,7 +229,7 @@ db$coords_minimal[1:2]
 ### Temporal domain
 
 We also define our temporal domain.
-Note that an additional "0th" period is added at the end of the observed range; this is used for labelling predictor data as static.
+Note that an additional "0th" period is added at the end of the observed range; this is used for labeling predictor data as static.
 
 ```{r}
 #| label: set-periods
@@ -362,7 +362,7 @@ db$trans_viability_t <- derive_trans_viability_t(
 trans_meta_v(db)
 ```
 
-Because each transition may be modelled using different predictors (aka *features*), we start out by setting the `trans_preds_t` table to the full cross product of viable transitions and predictors.
+Because each transition may be modeled using different predictors (aka *features*), we start out by setting the `trans_preds_t` table to the full cross product of viable transitions and predictors.
 We then carry out a feature selection step: `derive_trans_preds_t()` with a `filter` scores the selected pairs, here with a variable [importance filter](https://mlr3filters.mlr-org.com/reference/mlr_filters_importance.html) - an [mlr3 Learner](https://mlr3.mlr-org.com/reference/Learner.html) is passed that returns an importance score for each predictor.
 We then set `is_selected` from the score and assign the scored table back to `db$trans_preds_t`.
 The assignment is an upsert: it updates the `is_selected` fields and adds the score column to the DB table for reporting purposes.

@@ -23,7 +23,7 @@ COORDS_T <- table_spec(
 #' raster's values are ignored.
 #'
 #' @param x A table that can be coerced to a valid `coords_t` object, or a
-#'   [terra::SpatRaster] whose cell centres become the coordinate points.
+#'   [terra::SpatRaster] whose cell centers become the coordinate points.
 #' @param ... For `as_coords_t()`, passed on to its methods; for `print()`, passed to
 #'   [data.table::print.data.table]
 #'
@@ -58,12 +58,12 @@ as_coords_t.SpatRaster <- function(x, ...) {
   epsg <- as.integer(terra::crs(x, describe = TRUE)[["code"]])
   stopifnot("the raster's CRS must have an EPSG code" = !is.na(epsg))
   extent <- terra::ext(x)
-  cell_centres <- terra::crds(x, na.rm = FALSE)
+  cell_centers <- terra::crds(x, na.rm = FALSE)
 
   data.table::data.table(
-    id_coord = seq_len(nrow(cell_centres)),
-    lon = cell_centres[, "x"],
-    lat = cell_centres[, "y"]
+    id_coord = seq_len(nrow(cell_centers)),
+    lon = cell_centers[, "x"],
+    lat = cell_centers[, "y"]
   ) |>
     # the grid's description, read by the conversions to and from terra
     data.table::setattr("epsg", epsg) |>

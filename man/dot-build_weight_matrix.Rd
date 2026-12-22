@@ -15,7 +15,7 @@
 }
 \value{
 Matrix of weights: \code{exp(-d / decay_divisor)} for Euclidean distance \code{d} from the
-centre cell, or 1 throughout without decay
+center cell, or 1 throughout without decay
 }
 \description{
 Build distance weight matrix for the fuzzy similarity window

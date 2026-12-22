@@ -51,7 +51,7 @@ different nature reserve types, this could be the "not in a reserve" type.}
 
 \item{pretty_name}{opt. Character scalar, friendly name for plots/output}
 
-\item{description}{opt. Character scalar. Long description / operationalisation}
+\item{description}{opt. Character scalar. Long description / operationalization}
 
 \item{orig_format}{opt. Character scalar. Original format description}
 

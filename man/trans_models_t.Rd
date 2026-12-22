@@ -104,7 +104,7 @@ transitions from these periods are trained on or held out, e.g. to leave out the
 period for a backcast. \code{NULL} (default) uses every observed period.}
 
 \item{id_run}{Integer; the run to fit for. Its predictor selection is read through its
-lineage, and the models are labelled with it.}
+lineage, and the models are labeled with it.}
 
 \item{select_score}{Character string; mlr3 measure ID (e.g. \code{"classif.auc"}) by which the
 best candidate of each transition is selected for refitting. Only without \code{learner}.}
