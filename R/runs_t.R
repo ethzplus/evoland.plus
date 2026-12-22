@@ -33,6 +33,17 @@ RUNS_T <- table_spec(
 #' document how a run was made (its allocator, model selection, ...): add them to the table
 #' you assign or commit.
 #'
+#' @section Reading through the lineage:
+#' The lineage of a run is the run itself, its parent, the parent's parent, and so on. Tables
+#' are inherited in slices, e.g. one period of [lulc_data_t]. A run reads each slice from the
+#' closest run in its lineage that holds it.
+#'
+#' This includes the land use a run has allocated. A run that has allocated an observed period,
+#' as in a hindcast, reads its simulated land use for that period instead of the observations.
+#' Transitions, rates, allocation parameters, predictor scores and models derived for this run
+#' are then calibrated on simulated land use. To calibrate on the observations, derive them for
+#' the run that holds the observations.
+#'
 #' @name runs_t
 #' @include ducklake_db_utils.R
 #'

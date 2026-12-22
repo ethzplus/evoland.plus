@@ -81,8 +81,9 @@ alone, and therefore comparable against the areas an allocation run actually rea
 
 \code{derive_trans_rates_t()} returns the rates of a run, ready to commit. The observed rates
 are, per period and transition, the share of the cells of \code{id_lulc_anterior} that turned
-into \code{id_lulc_posterior}, in the observed periods of the run's land use. \code{method} chooses
-whether and how the extrapolated periods get rates too:
+into \code{id_lulc_posterior}, in the observed periods of the run's land use, which is simulated
+where the run has allocated them, see \link{runs_t}. \code{method} chooses whether and how the
+extrapolated periods get rates too:
 \itemize{
 \item \code{"observed"}: the observed rates only.
 \item \code{"trend"}: the observed rates, and a trend for the extrapolated periods.
