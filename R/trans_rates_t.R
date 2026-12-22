@@ -31,6 +31,10 @@ TRANS_RATES_T <- table_spec(
 #' extrapolated periods, they prescribe the change allocation has to produce.
 #' [derive_trans_rates_t()] finds both for a run.
 #'
+#' A run inherits rates per period and transition, see [runs_t]. A transition without a row in
+#' the run takes the rate of the closest ancestor that has one. To demand no change, store a
+#' rate of 0.
+#'
 #' `rate` is the quantity of change: [allocate()] changes `round(rate * n_anterior)` cells of
 #' each transition, with `n_anterior` taken from the anterior land use it allocates from.
 #' `count` is for reporting only: the observed number of transitioning cells for observed

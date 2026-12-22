@@ -31,3 +31,7 @@ A data.table of class "lulc_data_t" with columns:
 Creates an \code{lulc_data_t} table and validates that it matches the schema. To lay it out as
 a raster, use \code{terra::rast(x, coords = db$coords_t)}, see \link{terra_methods}.
 }
+\details{
+A run inherits LULC data per period, see \link{runs_t}. Its own rows for a period replace all of
+the ancestor's, so store each period with every coordinate point.
+}

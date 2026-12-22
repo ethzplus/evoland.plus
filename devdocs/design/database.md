@@ -240,6 +240,7 @@ Runs label data that either overrides base data (e.g. predictors for a scenario)
 Run 0 is the base run.
 A child run inherits every slice of data it does not override: reading a run-dependent table under a run returns, for each slice, the data of the closest run in its lineage that has it.
 For instance, a run that only overrides one predictor reads all other predictors from its parent, and so on up to the base run.
+A run's own rows replace the whole slice, so a slice has to be stored complete.
 Which columns form a slice is declared per table, as the `inherit_by` of its specification: `id_period` for `lulc_data_t`, the pair of `id_period` and `id_pred` for `pred_data_t`, and so on.
 A slice that holds `id_period` falls back to the static period 0 where the period itself is missing.
 An expensive query resolves the lineage once, at its top, in SQL: a recursive `lineage` CTE over `runs_t` pairs each requested run (`id_run_origin`) with itself and its ancestors (`id_run`) at their `inheritance_distance`, and for each run-scoped table it reads, a `nearest_<table>` CTE picks per slice the run with the smallest distance that holds it, with `arg_min()`; the table's rows are then read with a `semi join` on that CTE.

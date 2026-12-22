@@ -19,6 +19,9 @@ LULC_DATA_T <- table_spec(
 #' Creates an `lulc_data_t` table and validates that it matches the schema. To lay it out as
 #' a raster, use `terra::rast(x, coords = db$coords_t)`, see [terra_methods].
 #'
+#' A run inherits LULC data per period, see [runs_t]. Its own rows for a period replace all of
+#' the ancestor's, so store each period with every coordinate point.
+#'
 #' @name lulc_data_t
 #' @aliases lulc_data_t-class
 #' @include ducklake_db_utils.R

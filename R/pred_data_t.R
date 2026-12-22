@@ -25,6 +25,9 @@ PRED_DATA_T <- table_spec(
 #' Construct and validate `pred_data_t` objects, which store predictor data. Neighbor
 #' predictors are not stored, see [neighbor_predictors].
 #'
+#' A run inherits predictor data per predictor and period, see [runs_t]. Its own rows for a
+#' predictor in a period replace all of the ancestor's, so store them for every coordinate point.
+#'
 #' @name pred_data_t
 #' @aliases pred_data_t-class
 #' @include ducklake_db_utils.R
@@ -88,7 +91,8 @@ pred_data_available_v <- function(db) {
 #' design matrix for both transition model training and feature selection
 #' ([trans_preds_t]). Also used in to fetch the data needed for prediction
 #' ([trans_pot_t()]). A predictor is read from the most specific run that holds it for
-#' the anterior period, falling back to static data (`id_period = 0`). A point without a
+#' the anterior period, falling back to static data (`id_period = 0`). A run's own static data
+#' therefore does not override an ancestor's data for the anterior period. A point without a
 #' value gets the predictor's `fill_value`, see [pred_meta_t]. Neighbor predictors are
 #' counted in the LULC data of the anterior period, see [neighbor_predictors].
 #'

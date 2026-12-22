@@ -57,6 +57,10 @@ extrapolated periods, they prescribe the change allocation has to produce.
 \code{\link[=derive_trans_rates_t]{derive_trans_rates_t()}} finds both for a run.
 }
 \details{
+A run inherits rates per period and transition, see \link{runs_t}. A transition without a row in
+the run takes the rate of the closest ancestor that has one. To demand no change, store a
+rate of 0.
+
 \code{rate} is the quantity of change: \code{\link[=allocate]{allocate()}} changes \code{round(rate * n_anterior)} cells of
 each transition, with \code{n_anterior} taken from the anterior land use it allocates from.
 \code{count} is for reporting only: the observed number of transitioning cells for observed
