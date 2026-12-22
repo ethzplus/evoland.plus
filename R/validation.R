@@ -20,24 +20,15 @@
 #' @name validation
 NULL
 
-#' Where land use changed between two rasters
+#' Where a transition happened between two rasters
 #'
 #' @param initial,final SpatRasters of land use on the same grid
-#' @param from_class,to_class Integer, optional: only count this transition. Give both or
-#'   neither.
+#' @param from_class,to_class Integer, the classes before and after the transition
 #'
-#' @return Logical SpatRaster: `TRUE` where the land use changed (from `from_class` to
-#'   `to_class`, if given), `FALSE` where it did not, `NA` where either raster is `NA`.
+#' @return Logical SpatRaster: `TRUE` where the land use changed from `from_class` to
+#'   `to_class`, otherwise `FALSE`, or possibly `NA` where either raster is `NA`.
 #' @keywords internal
-changed_cells <- function(initial, final, from_class = NULL, to_class = NULL) {
-  stopifnot(
-    "Both from_class and to_class must be specified, or both must be NULL" = {
-      is.null(from_class) == is.null(to_class)
-    }
-  )
-  if (is.null(from_class)) {
-    return(initial != final)
-  }
+changed_cells <- function(initial, final, from_class, to_class) {
   initial == from_class & final == to_class
 }
 
@@ -77,7 +68,8 @@ lulc_crosstab_v <- function(
     "id_run_post must be a single integer" = is_scalar_integerish(id_run_post)
   )
 
-  assert_runs_exist(db, c(id_run_anterior, id_run_post))
+  assert_lulc_exists(db, id_run_anterior, id_period_anterior)
+  assert_lulc_exists(db, id_run_post, id_period_post)
   db$get_query(
     read_sql("lulc_crosstab.sql"),
     runs_read_expr = db$get_read_expr("runs_t"),
@@ -92,7 +84,7 @@ lulc_crosstab_v <- function(
 #' 2008). The initial and observed land use is read from a reference run, the simulated land
 #' use from one or more other runs, each through its own run lineage. A simulated run without
 #' LULC data of its own for `id_period_post` inherits its parent's. If that is the observed land
-#' use, the run scores as perfect.
+#' use, the run scores as perfect. A run whose lineage has no LULC data for a period is an error.
 #'
 #' Every cell that changed in either the observed or a simulated run is one of:
 #'
@@ -162,7 +154,8 @@ figure_of_merit_v <- function(
   )
 
   id_run_simulated <- unique(as.integer(id_run_simulated))
-  assert_runs_exist(db, c(id_run_reference, id_run_simulated))
+  assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
+  assert_lulc_exists(db, id_run_simulated, id_period_post)
   db$get_query(
     read_sql("figure_of_merit.sql"),
     runs_read_expr = db$get_read_expr("runs_t"),
@@ -201,8 +194,8 @@ figure_of_merit_v <- function(
 #' - `ktransition`: 1 if every transition is simulated in its observed quantity.
 #' - `ktransloc`: 1 if the simulated transitions are placed as well as their quantities allow.
 #'
-#' The kappa values are `NA` where they are undefined, for example where no change was
-#' observed.
+#' If neither the observed nor the simulated land use changed, all three kappa values are `NA`.
+#' If only one of them changed, `ktransloc` is `NA` and the other two are 0.
 #' Cells without land use in any of the three LULC datasets are ignored.
 #'
 #' @references
@@ -234,7 +227,8 @@ lulc_agreement_v <- function(
   )
 
   id_run_simulated <- unique(as.integer(id_run_simulated))
-  assert_runs_exist(db, c(id_run_reference, id_run_simulated))
+  assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
+  assert_lulc_exists(db, id_run_simulated, id_period_post)
   db$get_query(
     read_sql("lulc_agreement.sql"),
     runs_read_expr = db$get_read_expr("runs_t"),
@@ -268,7 +262,7 @@ lulc_agreement_v <- function(
 #' 0 for no better than the reference, 1 for perfect, negative for worse. The reference is the
 #' uniform forecast (Murphy 1988): each cell of an anterior class forecasts the observed shares
 #' of that class's transitions, the cell-wise expectation of placing the observed quantity of
-#' each transition at random within its class, as `figure_of_merit_null` does.
+#' each transition at random within its class.
 #'
 #' Every run of an ensemble must hold LULC data of its own for `id_period_post`, covering every
 #' scored cell; a run that does not is an error. The members are read from their own rows of
@@ -281,7 +275,7 @@ lulc_agreement_v <- function(
 #' @param id_period_post Integer, period of the observed and simulated LULC data
 #' @param id_run_reference Integer, run holding the initial and observed LULC data
 #' @param ensembles Named list of integer vectors, the runs of each ensemble, each listed once;
-#'   or an integer vector for a single ensemble. Unnamed ensembles are numbered.
+#'   or an integer vector for a single ensemble. Unnamed ensembles are named by their position.
 #' @param by_anterior Logical; if `TRUE`, report per anterior class instead of overall.
 #' @param changeable_only Logical; if `TRUE` (default), score only the cells whose anterior
 #'   class has a transition that is viable in the reference run, see [trans_viability_t]. The
@@ -328,7 +322,8 @@ brier_score_v <- function(
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
   members <- ensemble_members(ensembles)
-  assert_runs_exist(db, id_run_reference)
+  assert_runs_exist(db, members[["id_run"]])
+  assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
 
   query <- function(result) {
     db$get_query(
@@ -410,7 +405,8 @@ toc_auc_v <- function(
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
   members <- ensemble_members(ensembles)
-  assert_runs_exist(db, id_run_reference)
+  assert_runs_exist(db, members[["id_run"]])
+  assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
 
   query <- function(result) {
     db$get_query(
@@ -500,8 +496,10 @@ ensemble_members <- function(ensembles) {
     ensembles <- list(ensembles)
   }
   if (is.null(names(ensembles))) {
-    names(ensembles) <- as.character(seq_along(ensembles))
+    names(ensembles) <- character(length(ensembles))
   }
+  unnamed <- which(names(ensembles) == "")
+  names(ensembles)[unnamed] <- unnamed
   stopifnot(
     "ensembles must be non-empty vectors of integers" = {
       length(ensembles) >= 1L &&
@@ -515,6 +513,38 @@ ensemble_members <- function(ensembles) {
     ensemble_position = rep(seq_along(ensembles), lengths(ensembles)),
     id_run = unlist(ensembles, use.names = FALSE)
   )
+}
+
+#' Check that runs have land use for the given periods
+#'
+#' Errors if a run is not in [runs_t], or if its lineage holds no LULC data for a period, which a
+#' query would silently leave out.
+#'
+#' @param db An [evoland_db] instance
+#' @param id_run Integer vector of runs, each read through its lineage
+#' @param id_period Integer vector, the periods that every run needs
+#'
+#' @return `NULL`, invisibly
+#' @keywords internal
+assert_lulc_exists <- function(db, id_run, id_period) {
+  runs <- assert_runs_exist(db, id_run)
+  lineages <- lapply(id_run, get_lineage, runs_t = runs)
+  lulc_periods <- db$get_query(
+    "select distinct id_run, id_period
+    from {db$get_read_expr('lulc_data_t')}
+    where id_run in ({unique(unlist(lineages))*}) and id_period in ({id_period*})"
+  )
+  for (period in id_period) {
+    holders <- lulc_periods[["id_run"]][lulc_periods[["id_period"]] == period]
+    without_lulc <- id_run[!vapply(lineages, \(lineage) any(lineage %in% holders), logical(1))]
+    if (length(without_lulc) > 0L) {
+      stop(
+        glue::glue("runs {toString(without_lulc)} have no LULC data for period {period}"),
+        call. = FALSE
+      )
+    }
+  }
+  invisible(NULL)
 }
 
 #' Check that every member run covers every scored cell
@@ -624,18 +654,16 @@ trans_similarity_v <- function(
   )
 
   id_run_simulated <- unique(as.integer(id_run_simulated))
-  assert_runs_exist(db, c(id_run_reference, id_run_simulated))
+  assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
+  assert_lulc_exists(db, id_run_simulated, id_period_post)
   coords <- db$coords_minimal
   lulc_rast <- function(id_run, id_period) {
-    lulc <- db$fetch(
+    db$fetch(
       "lulc_data_t",
       where = db$interpolate_sql("id_period = {id_period}"),
       id_run = id_run
-    )
-    if (nrow(lulc) == 0L) {
-      stop(glue::glue("run {id_run} has no LULC data for period {id_period}"), call. = FALSE)
-    }
-    as_lulc_data_t(lulc) |>
+    ) |>
+      as_lulc_data_t() |>
       terra::rast(coords = coords)
   }
   initial <- lulc_rast(id_run_reference, id_period_anterior)

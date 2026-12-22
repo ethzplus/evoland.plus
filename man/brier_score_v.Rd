@@ -25,7 +25,7 @@ brier_score_v(
 \item{id_run_reference}{Integer, run holding the initial and observed LULC data}
 
 \item{ensembles}{Named list of integer vectors, the runs of each ensemble, each listed once;
-or an integer vector for a single ensemble. Unnamed ensembles are numbered.}
+or an integer vector for a single ensemble. Unnamed ensembles are named by their position.}
 
 \item{by_anterior}{Logical; if \code{TRUE}, report per anterior class instead of overall.}
 
@@ -69,7 +69,7 @@ The \strong{skill scores} compare against a reference forecast, \code{1 - brier 
 0 for no better than the reference, 1 for perfect, negative for worse. The reference is the
 uniform forecast (Murphy 1988): each cell of an anterior class forecasts the observed shares
 of that class's transitions, the cell-wise expectation of placing the observed quantity of
-each transition at random within its class, as \code{figure_of_merit_null} does.
+each transition at random within its class.
 
 Every run of an ensemble must hold LULC data of its own for \code{id_period_post}, covering every
 scored cell; a run that does not is an error. The members are read from their own rows of

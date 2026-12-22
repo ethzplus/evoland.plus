@@ -416,9 +416,9 @@ expect_equal(
 # 5: 2 -> 1 simulated as 3 (wrong hit)     6: 2 -> 2 simulated as 2 (correct persistence)
 # Run 12 simulates the observed land use exactly.
 db$runs_t <- as_runs_t(list(
-  id_run = c(0L, 10L:12L),
-  parent_id_run = c(NA_integer_, 0L, 10L, 10L),
-  description = c("Base", "Observed", "Simulated", "Simulated exactly")
+  id_run = c(0L, 10L:12L, 19L),
+  parent_id_run = c(NA_integer_, 0L, 10L, 10L, NA_integer_),
+  description = c("Base", "Observed", "Simulated", "Simulated exactly", "Root without LULC data")
 ))
 fom_lulc <- function(id_run, id_period, id_lulc) {
   as_lulc_data_t(data.table::data.table(id_run, id_period, id_coord = 1:6, id_lulc))
@@ -517,6 +517,10 @@ fom_excl <- figure_of_merit_v(
   exclude_id_lulc = 3L # absent: nothing is left out
 )
 expect_equal(fom_excl, fom[id_run == 11L])
+expect_error(
+  figure_of_merit_v(db, 1L, 2L, id_run_reference = 10L, id_run_simulated = c(11L, 19L)),
+  "runs 19 have no LULC data for period 2"
+)
 
 # lulc_agreement_v on the same cells, against the formulas of Pontius & Millones (2011) and van
 # Vliet et al. (2011) on the vectors. Leaving out class 2 leaves cells 3 and 4, whose observed
@@ -585,7 +589,7 @@ expect_equal(
 )
 expect_error(
   trans_similarity_v(db, 1L, 5L, id_run_reference = 10L, id_run_simulated = 11L),
-  "run 10 has no LULC data for period 5"
+  "runs 10 have no LULC data for period 5"
 )
 
 # brier_score_v on the same six cells. Run 11 alone has three wrong cells (2, 3, 5),
@@ -751,6 +755,12 @@ expect_error(
 expect_error(
   brier_score_v(db, 1L, 2L, 20L, ensembles = list(a = 21L, b = c(22L, 26L))),
   "runs 26 have no LULC data of their own for period 2"
+)
+expect_error(brier_score_v(db, 1L, 2L, 20L, ensembles = c(21L, 99L)), "not in runs_t: 99")
+# the reference run needs land use for both periods
+expect_error(
+  brier_score_v(db, 1L, 5L, 20L, ensembles = 21L),
+  "runs 20 have no LULC data for period 5"
 )
 # run 27 misses a cell
 db$lulc_data_t <- oracle_lulc(27L, 2L, simulated[-1L, 1L], id_coord = seq_len(n_oracle)[-1L])

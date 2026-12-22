@@ -37,8 +37,8 @@ A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per
 \item \code{ktransloc}: 1 if the simulated transitions are placed as well as their quantities allow.
 }
 
-The kappa values are \code{NA} where they are undefined, for example where no change was
-observed.
+If neither the observed nor the simulated land use changed, all three kappa values are \code{NA}.
+If only one of them changed, \code{ktransloc} is \code{NA} and the other two are 0.
 Cells without land use in any of the three LULC datasets are ignored.
 }
 \description{
