@@ -160,14 +160,6 @@ figure_of_merit_v <- function(
 
   id_run_simulated <- unique(as.integer(id_run_simulated))
   assert_runs_exist(db, c(id_run_reference, id_run_simulated))
-  exclude_filter <- if (length(exclude_id_lulc) > 0L) {
-    db$interpolate_sql(
-      "and a.id_lulc not in ({exclude_id_lulc*}) and o.id_lulc not in ({exclude_id_lulc*})"
-    )
-  } else {
-    DBI::SQL("")
-  }
-
   db$get_query(
     read_sql("figure_of_merit.sql"),
     runs_read_expr = db$get_read_expr("runs_t"),

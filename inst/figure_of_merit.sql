@@ -9,7 +9,7 @@ Filters:
 - {id_period_post}
 - {id_run_reference}: the run holding the initial and observed map
 - {id_run_simulated*}: the simulated runs
-- {exclude_filter}: empty, or `and` conditions on a (initial) and o (observed) classes
+- {exclude_id_lulc*}: classes whose cells, as initial or observed class, are left out
 Data sources:
 - {runs_read_expr}
 - {lulc_data_read_expr}: every run's own rows, as stored
@@ -97,7 +97,9 @@ with recursive
       inner join simulated s on s.id_coord = a.id_coord
     where
       a.id_period = {id_period_anterior}
-      {exclude_filter}
+      -- an empty exclusion arrives as [NULL], which contains no class
+      and not list_contains([{exclude_id_lulc*}]::integer[], a.id_lulc)
+      and not list_contains([{exclude_id_lulc*}]::integer[], o.id_lulc)
   ),
   n_initial as (
     select
