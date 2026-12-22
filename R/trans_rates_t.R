@@ -342,12 +342,19 @@ replay_trans_rates <- function(lulc_data, rates, trans_meta) {
     }
   )
 
-  state <-
-    lulc_data[
-      id_period == max(id_period),
-      .(area = as.numeric(.N)),
-      by = .(id_lulc, id_period)
-    ][order(id_lulc)]
+  anchor <- lulc_data[id_period == max(id_period)]
+  # a class without cells at the anchor can still gain some
+  classes <- unique(c(
+    anchor[["id_lulc"]],
+    transitions[["id_lulc_anterior"]],
+    transitions[["id_lulc_posterior"]]
+  ))
+  state <- data.table::data.table(
+    id_lulc = sort(classes),
+    id_period = anchor[["id_period"]][1L]
+  )[,
+    area := as.numeric(tabulate(match(anchor[["id_lulc"]], id_lulc), .N))
+  ]
 
   step_periods <- sort(unique(transitions[["id_period"]]))
   trajectory <- vector("list", length(step_periods) + 1L)

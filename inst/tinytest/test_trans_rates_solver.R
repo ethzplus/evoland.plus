@@ -223,6 +223,14 @@ expect_equal(
   area_solution[["areas"]],
   tolerance = 1e-6
 )
+# a class without cells at the anchor receives its gains, so the total area is kept
+expect_equal(
+  evoland.plus:::replay_trans_rates(lulc_data[id_lulc != 3L], rates_t, trans_meta)[,
+    sum(area),
+    by = id_period
+  ][["V1"]],
+  rep(lulc_data[id_lulc != 3L, as.numeric(.N)], 3)
+)
 
 # A straight line satisfies every one of the one-sided shape constraints, so shapes only
 # bend the trajectory once a minimum curvature is demanded.
