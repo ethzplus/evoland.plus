@@ -77,7 +77,8 @@ lulc_crosstab_v <- function(
     "id_run_post must be a single integer" = is_scalar_integerish(id_run_post)
   )
 
-  assert_runs_exist(db, c(id_run_anterior, id_run_post))
+  assert_lulc_exists(db, id_run_anterior, id_period_anterior)
+  assert_lulc_exists(db, id_run_post, id_period_post)
   db$get_query(
     read_sql("lulc_crosstab.sql"),
     runs_read_expr = db$get_read_expr("runs_t"),
