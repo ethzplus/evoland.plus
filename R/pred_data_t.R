@@ -141,7 +141,11 @@ pred_wide_v <- function(db, id_period_anterior, id_trans = NULL, id_pred = NULL,
     intersect(x = pred_meta_t[["id_pred"]]) |>
     sort()
   if (length(id_pred) == 0L) {
-    stop("No predictor columns: none of the requested id_pred is in pred_meta_t", call. = FALSE)
+    stop(
+      "No predictor columns: none of the requested id_pred is in pred_meta_t, ",
+      "or trans_preds_t selects none",
+      call. = FALSE
+    )
   }
 
   neighbors <- neighbor_pred_meta(pred_meta_t, id_pred)
