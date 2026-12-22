@@ -16,6 +16,12 @@ demand. This view applies two adjustments (c.f. Mazy, 2022, section
     The implicit "no-change" probability is 1 minus the sum of the
     stored values.
 
+The second step can lower a transition's mean potential below its rate,
+if its potentials are concentrated on few cells. The view returns such
+values as they are;
+[`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
+stops with an error.
+
 ## Usage
 
 ``` r

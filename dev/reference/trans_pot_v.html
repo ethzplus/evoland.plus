@@ -9,7 +9,10 @@ Row closure: where the column-scaled probabilities of a coordinate point sum to 
 than 1, all of its values are divided by that sum. The implicit &quot;no-change&quot; probability
 is 1 minus the sum of the stored values.
 
-"><meta property="og:description" content="The raw potentials stored in trans_pot_t are per-transition model probabilities, not
+
+The second step can lower a transition's mean potential below its rate, if its potentials
+are concentrated on few cells.
+The view returns such values as they are; allocate() stops with an error."><meta property="og:description" content="The raw potentials stored in trans_pot_t are per-transition model probabilities, not
 calibrated to the transition demand. This view applies two adjustments (c.f. Mazy, 2022,
 section 2.5):
 Column scaling: each transition's raw potentials are multiplied by
@@ -19,7 +22,10 @@ Row closure: where the column-scaled probabilities of a coordinate point sum to 
 than 1, all of its values are divided by that sum. The implicit &quot;no-change&quot; probability
 is 1 minus the sum of the stored values.
 
-"><meta name="robots" content="noindex"><style>pre.mermaid { hyphens: manual; }</style><script type="module">
+
+The second step can lower a transition's mean potential below its rate, if its potentials
+are concentrated on few cells.
+The view returns such values as they are; allocate() stops with an error."><meta name="robots" content="noindex"><style>pre.mermaid { hyphens: manual; }</style><script type="module">
   const blocks = document.querySelectorAll("pre.mermaid > code");
   if (blocks.length > 0) {
     const { default: mermaid } = await import(
@@ -98,7 +104,10 @@ section 2.5):</p><ol><li><p>Column scaling: each transition's raw potentials are
 <li><p>Row closure: where the column-scaled probabilities of a coordinate point sum to more
 than 1, all of its values are divided by that sum. The implicit "no-change" probability
 is 1 minus the sum of the stored values.</p></li>
-</ol></div>
+</ol><p>The second step can lower a transition's mean potential below its rate, if its potentials
+are concentrated on few cells.
+The view returns such values as they are; <code><a href="allocate.html">allocate()</a></code> stops with an error.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
