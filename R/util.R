@@ -196,7 +196,6 @@ print_rowwise_yaml <- function(df) {
 #' @param type one of "int", "float", "bool", "char", "date", "factor"
 #' @param levels Optional character vector of factor levels (only used when type = "factor")
 cast_dt_col <- function(x, colname, type, levels = NULL) {
-  # TODO rename predicates to R types
   predicate_fn <- switch(
     type,
     float = is.double,

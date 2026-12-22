@@ -605,7 +605,7 @@ ducklake_db <- R6::R6Class(
     #' @param tables Character vector of the tables `compute` reads, or `NULL` for any table
     #' @return The stored or computed value
     cached = function(key, compute, tables = NULL) {
-      stopifnot("key must be a single string" = is.character(key) && length(key) == 1L)
+      stopifnot("key must be a single string" = is_scalar_character(key))
       if (private$in_transaction) {
         return(compute)
       }
@@ -944,8 +944,6 @@ ducklake_db <- R6::R6Class(
     },
 
     ### Commit Methods ----
-
-    # commit_append is now a one-line clause in commit()
 
     # commit_overwrite also used if table is missing
     commit_overwrite = function(table_name, specs, replace = TRUE) {
