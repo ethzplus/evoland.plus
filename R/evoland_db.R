@@ -88,9 +88,9 @@ evoland_db <- R6::R6Class(
 
   # Active Bindings ----
   active = list(
-    #' @field coords_t Get or upsert [coords_t]
+    #' @field coords_t Get [coords_t], or write it once
     coords_t = create_table_binding("coords_t", "write_once"),
-    #' @field periods_t Get or upsert [periods_t]
+    #' @field periods_t Get [periods_t], or write it once
     periods_t = create_table_binding("periods_t", "write_once"),
     #' @field lulc_meta_t Get or upsert [lulc_meta_t]
     lulc_meta_t = create_table_binding("lulc_meta_t", "upsert"),

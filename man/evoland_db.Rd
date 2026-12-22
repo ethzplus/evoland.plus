@@ -23,9 +23,9 @@ first, e.g. \code{\link[=add_predictor]{add_predictor()}}, \code{\link[=derive_t
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
-    \item{\code{coords_t}}{Get or upsert \link{coords_t}}
+    \item{\code{coords_t}}{Get \link{coords_t}, or write it once}
 
-    \item{\code{periods_t}}{Get or upsert \link{periods_t}}
+    \item{\code{periods_t}}{Get \link{periods_t}, or write it once}
 
     \item{\code{lulc_meta_t}}{Get or upsert \link{lulc_meta_t}}
 

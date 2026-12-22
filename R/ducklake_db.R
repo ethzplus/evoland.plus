@@ -379,7 +379,7 @@ ducklake_db <- R6::R6Class(
     #' @description
     #' Fetch data from a table
     #' @param table_name Character string. Name of the table to query.
-    #' @param cols SQL column selection string (e.g., "col1, col2" or "*")
+    #' @param cols Character vector of column names to read; `NULL` (default) reads all.
     #' @param where Character string. Optional WHERE clause for the SQL query (e.g.
     #' `id_pred in (0,4,5)`)
     #' @param limit Integer. Optional limit on number of rows to return.
@@ -459,7 +459,8 @@ ducklake_db <- R6::R6Class(
     #' metadata from R attributes. The [ducklake_db_t] class is best for setting
     #' partitioning, key columns, map columns, and other attributes stored as
     #' table comments / metadata. "overwrite" replaces the table's metadata with
-    #' that of `x`; on "append" and "upsert", stored metadata take precedence.
+    #' that of `x`. "append" and "upsert" keep the stored metadata, but use the key and
+    #' map columns that `x` declares for this commit.
     #'
     #' @param x Any data.frame; use [as_ducklake_db_t] for setting constraints. If
     #' character, treated as an in-DuckDB-memory table or view name.

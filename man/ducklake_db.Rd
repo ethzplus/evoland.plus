@@ -294,7 +294,7 @@ constructs.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{table_name}}{Character string. Name of the table to query.}
-      \item{\code{cols}}{SQL column selection string (e.g., "col1, col2" or "*")}
+      \item{\code{cols}}{Character vector of column names to read; \code{NULL} (default) reads all.}
       \item{\code{where}}{Character string. Optional WHERE clause for the SQL query (e.g.
 \verb{id_pred in (0,4,5)})}
       \item{\code{limit}}{Integer. Optional limit on number of rows to return.}
@@ -361,7 +361,8 @@ metadata, and one that does not exist, both return an empty list
 metadata from R attributes. The \link{ducklake_db_t} class is best for setting
 partitioning, key columns, map columns, and other attributes stored as
 table comments / metadata. "overwrite" replaces the table's metadata with
-that of \code{x}; on "append" and "upsert", stored metadata take precedence.
+that of \code{x}. "append" and "upsert" keep the stored metadata, but use the key and
+map columns that \code{x} declares for this commit.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ducklake_db$commit(x, table_name, method = c("overwrite", "append", "upsert"))}
