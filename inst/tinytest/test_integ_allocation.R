@@ -536,6 +536,40 @@ expect_equal(
 )
 
 # --------------------------------------------------------------------------
+# potentials that cannot meet the demand: run 30 holds its own potentials of period 4, those of
+# transition 1 (quota 34) first on 10 cells only, then on none
+# --------------------------------------------------------------------------
+db$runs_t <- as_runs_t(rbind(
+  db$runs_t,
+  data.table::data.table(id_run = 30L, parent_id_run = 1L, description = "unreachable demand"),
+  fill = TRUE
+))
+potentials_30 <- db$get_query(
+  "select 30 as id_run, id_trans, id_period_post, id_coord, value from dl_db.trans_pot_t
+   where id_run = 1 and id_period_post = 4"
+)
+trans_1_cells <- potentials_30[id_trans == 1L, id_coord]
+alloc_unreachable <- function() {
+  allocate_one_period(
+    db,
+    id_period_post = 4L,
+    allocator = alloc_greedy_spec(),
+    select_score = "classif.auc",
+    select_maximize = TRUE,
+    id_run = 30L
+  )
+}
+# closing the cells' potentials to at most 1 leaves about 10 cells of expected change
+db$trans_pot_t <- as_trans_pot_t(potentials_30[
+  id_trans == 1L,
+  value := as.numeric(id_coord %in% trans_1_cells[1:10])
+])
+expect_error(alloc_unreachable(), "id_trans 1: 34 cells demanded, 10 reachable")
+# no cell with a positive potential reaches nothing
+db$trans_pot_t <- as_trans_pot_t(potentials_30[id_trans == 1L, value := 0])
+expect_error(alloc_unreachable(), "id_trans 1: 34 cells demanded, 0 reachable")
+
+# --------------------------------------------------------------------------
 # Argument checks
 # --------------------------------------------------------------------------
 expect_error(

@@ -85,10 +85,6 @@ from cell to cell and change is to follow them cell by cell, use patches of one 
 \section{Warnings}{
 At most one warning per period:
 \itemize{
-\item "the transition probabilities of N cell draws summed above 1" (uSAM): for these cells, the
-potentials of the transitions from their class sum to more than 1. They were scaled to sum
-to 1, so these transitions change fewer cells than their potentials prescribe. Check the
-rates and the potentials, see \code{\link[=trans_pot_v]{trans_pot_v()}}.
 \item "uPAM: up to N cells of expected change moved to cells of other potentials": the cells
 where this change was expected had all changed already or were blocked by patches that
 failed, so it was placed on the other cells of the transition, in proportion to their

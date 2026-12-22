@@ -127,6 +127,7 @@ utils::globalVariables(c(
   "rank_trans",
   "rate",
   "rate_annual",
+  "reachable",
   "rng_seed",
   "shape",
   "sources",
