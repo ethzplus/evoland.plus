@@ -55,15 +55,13 @@ expect_equal(
     "mean_patch_size",
     "patch_size_variance",
     "patch_elongation",
-    "frac_expander",
-    "frac_patcher"
+    "frac_expander"
   )],
   list(
     mean_patch_size = 3,
     patch_size_variance = NA_real_,
     patch_elongation = 1,
-    frac_expander = 0.72727272,
-    frac_patcher = 0.27272727
+    frac_expander = 0.72727272
   ),
   tolerance = 1e-06
 )
@@ -78,7 +76,6 @@ params_empty <- evoland.plus:::compute_alloc_params_single(
 
 expect_equal(params_empty$mean_patch_size, 0)
 expect_equal(params_empty$frac_expander, 0)
-expect_equal(params_empty$frac_patcher, 0)
 expect_true(is.na(params_empty$patch_elongation))
 
 # Patches are sets of cells connected by their edges (rook adjacency), as the CLUMPY patch
@@ -99,8 +96,8 @@ expect_equal(
     lulc_post = lulc_post_corner,
     id_lulc_ant = 1L,
     id_lulc_post = 2L
-  )[c("mean_patch_size", "patch_size_variance", "frac_patcher")],
-  list(mean_patch_size = 1.5, patch_size_variance = 0.5, frac_patcher = 1)
+  )[c("mean_patch_size", "patch_size_variance", "frac_expander")],
+  list(mean_patch_size = 1.5, patch_size_variance = 0.5, frac_expander = 0)
 )
 
 # Square cells with floating point noise in the resolution, as when a raster is rebuilt from

@@ -65,8 +65,7 @@ make_test_db <- function(
       jittered <- pmax(0, pmin(1, jittered))
       data.table::copy(best_estimate)[, `:=`(
         id_run = perturbed_run,
-        frac_expander = jittered,
-        frac_patcher = 1 - jittered
+        frac_expander = jittered
       )]
     })
     db$alloc_params_t <- as_alloc_params_t(data.table::rbindlist(

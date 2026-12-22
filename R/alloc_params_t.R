@@ -6,8 +6,7 @@ ALLOC_PARAMS_T <- table_spec(
     mean_patch_size = "float",
     patch_size_variance = "float",
     patch_elongation = "float",
-    frac_expander = "float",
-    frac_patcher = "float"
+    frac_expander = "float"
   ),
   descriptions = c(
     id_run = "Foreign key to [runs_t]",
@@ -22,8 +21,10 @@ ALLOC_PARAMS_T <- table_spec(
       "patch's covariance, from 0 (isometric) to 1 (linear); the raw shape summary from",
       "`calculate_class_stats_cpp()`"
     ),
-    frac_expander = "Fraction of transition cells adjacent to existing patches, in \\[0, 1\\]",
-    frac_patcher = "Fraction of transition cells forming new patches, in \\[0, 1\\]"
+    frac_expander = paste(
+      "Fraction of transition cells adjacent to existing patches, in \\[0, 1\\]; the others form",
+      "new patches"
+    )
   ),
   key_cols = c("id_run", "id_trans"),
   inherit_by = "id_trans"
@@ -83,7 +84,6 @@ print.alloc_params_t <- function(x, nrow = 10, ...) {
 #'   - patch_size_variance: Variance of patch area (cell units)
 #'   - patch_elongation: Mean patch elongation (raw, range 0–1)
 #'   - frac_expander: Fraction of transition cells adjacent to old patches in \[0, 1\]
-#'   - frac_patcher: Fraction of transition cells forming new patches in \[0, 1\]
 #'
 #' @noRd
 compute_alloc_params_single <- function(
@@ -113,8 +113,7 @@ compute_alloc_params_single <- function(
       mean_patch_size = 0,
       patch_size_variance = 0,
       patch_elongation = NA_real_,
-      frac_expander = 0,
-      frac_patcher = 0
+      frac_expander = 0
     ))
   }
 
@@ -139,16 +138,9 @@ compute_alloc_params_single <- function(
   is_patcher <- (trans_cells == 1) & (neighbor_count == 0)
   is_patcher[is_patcher == 0] <- NA # ignore expanders in calculate_class_stats_cpp
 
-  # Calculate percentages
   n_expanders <-
     terra::global(is_expander, "sum", na.rm = TRUE)[1, 1] |>
     as.numeric()
-  n_patchers <-
-    terra::global(is_patcher, "sum", na.rm = TRUE)[1, 1] |>
-    as.numeric()
-
-  frac_expander <- n_expanders / n_trans_cells
-  frac_patcher <- n_patchers / n_trans_cells
 
   # Assuming square cells: get properties/shape of new patches
   trans_patch_stats <-
@@ -163,8 +155,7 @@ compute_alloc_params_single <- function(
     mean_patch_size = trans_patch_stats$patch_area_mean[1],
     patch_size_variance = trans_patch_stats$patch_area_variance[1],
     patch_elongation = trans_patch_stats$patch_elongation_mean[1],
-    frac_expander = frac_expander,
-    frac_patcher = frac_patcher
+    frac_expander = n_expanders / n_trans_cells
   )
 }
 
@@ -262,8 +253,7 @@ derive_alloc_params_t <- function(db, id_period_post = NULL, id_run = 0L) {
           mean_patch_size = alloc_params$mean_patch_size,
           patch_size_variance = alloc_params$patch_size_variance,
           patch_elongation = alloc_params$patch_elongation,
-          frac_expander = alloc_params$frac_expander,
-          frac_patcher = alloc_params$frac_patcher
+          frac_expander = alloc_params$frac_expander
         )
       }
     }
@@ -287,8 +277,7 @@ derive_alloc_params_t <- function(db, id_period_post = NULL, id_run = 0L) {
       mean_patch_size = mean_na(mean_patch_size),
       patch_size_variance = mean_na(patch_size_variance),
       patch_elongation = mean_na(patch_elongation),
-      frac_expander = mean_na(frac_expander),
-      frac_patcher = mean_na(frac_patcher)
+      frac_expander = mean_na(frac_expander)
     ),
     by = id_trans
   ]

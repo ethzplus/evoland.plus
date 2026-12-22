@@ -51,7 +51,6 @@ erDiagram
         float patch_size_variance
         float patch_elongation
         float frac_expander
-        float frac_patcher
     }
     coords_t {
         int id_coord PK
@@ -439,15 +438,14 @@ Multiclass learners (ethzplus/evoland.plus#58) would fit one model per anterior 
 |            | mean_patch_size     | float | Mean area of new patches (in cell units); a patch is a set of cells connected by their edges (rook adjacency)                                                                                     |
 |            | patch_size_variance | float | Variance of patch area (in cell units)                                                                                                                                                            |
 |            | patch_elongation    | float | Mean patch elongation, `1 - sqrt(lambda_2 / lambda_1)` from the eigenvalues of the patch's covariance, from 0 (isometric) to 1 (linear); the raw shape summary from `calculate_class_stats_cpp()` |
-|            | frac_expander       | float | Fraction of transition cells adjacent to existing patches, in [0, 1]                                                                                                                              |
-|            | frac_patcher        | float | Fraction of transition cells forming new patches, in [0, 1]                                                                                                                                       |
+|            | frac_expander       | float | Fraction of transition cells adjacent to existing patches, in [0, 1]; the others form new patches                                                                                                 |
 <!-- END GENERATED COLUMNS alloc_params_t -->
 
 Patch statistics measured on the observed transitions, used to parameterize allocation.
 `derive_alloc_params_t()` estimates one set per viable transition on the active run; perturbed variants for sensitivity analysis go on child runs.
 
 The CLUMPY and Dinamica allocators read `mean_patch_size`, `patch_size_variance` and `patch_elongation`, which the Dinamica allocator converts to Dinamica's isometry parameter.
-`frac_expander` and `frac_patcher` are only used by the Dinamica allocator; whether CLUMPY should split allocation into expansion and new patches too is open in ethzplus/evoland.plus#78.
+Only the Dinamica allocator reads `frac_expander`; whether CLUMPY should split allocation into expansion and new patches too is open in ethzplus/evoland.plus#78.
 
 ### Neighbor predictors
 
