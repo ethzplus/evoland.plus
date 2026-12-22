@@ -27,7 +27,7 @@ template:
 # devdocs/ is rendered by GitHub, which keeps its relative links and Mermaid diagrams working
 navbar:
   structure:
-    left: [intro, reference, articles, devdocs, tutorials, news]
+    left: [intro, reference, articles, devdocs]
   components:
     devdocs:
       text: Developer documentation
@@ -36,7 +36,7 @@ navbar:
           href: https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md
         - text: -------
         - text: Design
-        - text: Modelling workflow
+        - text: Modeling workflow
           href: https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md
         - text: Data model
           href: https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md
