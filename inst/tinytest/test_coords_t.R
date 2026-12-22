@@ -9,7 +9,7 @@ coords_t <- as_coords_t(grid)
 
 expect_stdout(print(coords_t), "Coordinate Table")
 expect_equal(nrow(coords_t), 100L)
-# the first point is the centre of the top left cell
+# the first point is the center of the top left cell
 expect_equal(unlist(coords_t[1L, .(lon, lat)]), c(lon = 2697050, lat = 1252950))
 expect_equal(attr(coords_t, "epsg"), 2056L)
 expect_error(as_coords_t(terra::rast(terra::ext(grid), resolution = 100, crs = "")), "EPSG code")

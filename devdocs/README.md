@@ -4,7 +4,7 @@ Documentation for people (and agents) working _on_ `evoland.plus`, or those work
 It lives in the repository so that it is versioned and reviewed together with the code it describes; it replaces the former GitHub wiki.
 
 - [`design/`](design/): explanation and design rationale. How the package is put together and why.
-  - [workflow.md](design/workflow.md): the modelling workflow the package implements
+  - [workflow.md](design/workflow.md): the modeling workflow the package implements
   - [database.md](design/database.md): the data model, table by table
   - [package-structure.md](design/package-structure.md): classes, files and dependencies
 - [`style/`](style/): conventions for writing code and prose. Start at [style/README.md](style/README.md).

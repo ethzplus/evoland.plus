@@ -20,7 +20,7 @@ PRED_META_T <- table_spec(
     id_pred = "Unique ID for each predictor",
     name = "Concise name for use in code and queries, e.g. `distance_road`",
     pretty_name = "Name for plots and output, e.g. _Distance To Closest Road_",
-    description = "Long description / operationalisation",
+    description = "Long description / operationalization",
     orig_format = "Original format, e.g. \"100m raster, daily\"",
     sources = paste(
       "Where the data were fetched: list column of data.frames with columns `url` and",

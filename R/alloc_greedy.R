@@ -10,7 +10,7 @@
 #' This is the allocator behind lulcc's Ordered model (Fuchs et al. 2013) and SEALS'
 #' rank-and-fill, and a useful comparator for the stochastic allocators: it concentrates
 #' change on the most probable cells, which a single-run score such as the figure of merit
-#' rewards, whereas an ensemble of unbiased realisations ([alloc_clumpy_spec()]) reproduces
+#' rewards, whereas an ensemble of unbiased realizations ([alloc_clumpy_spec()]) reproduces
 #' where change occurs.
 #'
 #' Two ways to settle the competition for a cell between transitions (`arbitration`):
@@ -113,7 +113,7 @@ alloc_greedy_one_period <- function(ctx, arbitration, order) {
     ))
   }
 
-  # the anterior map with the accepted transitions applied
+  # the anterior land use with the accepted transitions applied
   data.table::copy(ctx$anterior)[
     candidates[accepted, .(id_coord, id_lulc_posterior)],
     on = "id_coord",
