@@ -57,9 +57,10 @@ TRANS_MODELS_T <- table_spec(
 #'   rows and scores it on the rows held out (the *holdout*). Call it once per candidate.
 #' - `fit_full_models()` trains the models used for prediction, on every row. With
 #'   `select_score`, it refits the best-scoring candidate of each transition and keeps its
-#'   scores. With `learner`, it fits that learner directly, scoring it first on a `holdout`
-#'   if one is given; without, `crossval_score` holds `no.crossval = 1`, so that
-#'   [predict_trans_pot()] can still select the model by that score.
+#'   scores; it stops if a transition has no candidate with that score. With `learner`, it
+#'   fits that learner directly, scoring it first on a `holdout` if one is given; without,
+#'   `crossval_score` holds `no.crossval = 1`, so that [predict_trans_pot()] can still select
+#'   the model by that score.
 #'
 #' `as_trans_models_t()` coerces a table to `trans_models_t`.
 #' [trans_models_v()] reads the stored models as mlr3 objects, and their scores and
@@ -480,6 +481,7 @@ fit_full_models <- function(
         "select id_trans, learner_spec, crossval_score, crossval_predictions
          from {db$get_read_expr('trans_models_t', id_run = id_run)}
          where learner_spec is not null
+           and crossval_score[{select_score}] is not null
          qualify row_number() over (
            partition by id_trans
            order by crossval_score[{select_score}]::double {sort_direction}, learner_id
@@ -487,7 +489,18 @@ fit_full_models <- function(
         sort_direction = DBI::SQL(if (select_maximize) "desc" else "asc")
       ) |>
       convert_list_cols("crossval_score", kv_df_to_list)
-    items <- selected_trans_preds_nested(db, id_trans, id_run)[
+    items <- selected_trans_preds_nested(db, id_trans, id_run)
+    unscored <- setdiff(items[["id_trans"]], candidates[["id_trans"]])
+    if (length(unscored) > 0L) {
+      stop(
+        glue::glue(
+          "No candidate with a crossval_score '{select_score}' for transition(s): ",
+          "{toString(unscored)}"
+        ),
+        call. = FALSE
+      )
+    }
+    items <- items[
       candidates,
       on = "id_trans",
       nomatch = NULL

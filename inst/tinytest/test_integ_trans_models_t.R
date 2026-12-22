@@ -104,6 +104,11 @@ expect_message(
   "Fitting full models for 1 transitions"
 )
 expect_equal(full_models_t1$id_trans, 1L)
+expect_error(
+  fit_full_models(db, select_score = "classif.bogus"),
+  "No candidate with a crossval_score 'classif.bogus' for transition(s): 1, 2, 3, 4",
+  fixed = TRUE
+)
 
 # fit_partial_models: restricted to id_trans == 1
 expect_message(
