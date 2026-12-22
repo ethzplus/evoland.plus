@@ -296,9 +296,10 @@ print.trans_rates_t <- function(x, nrow = 10, ...) {
 
 #' @describeIn trans_rates_t Replay the committed rates of a run's extrapolated periods
 #' forward from its last observed land use, to recover the class areas they imply.
-#' Transitions without a rate are implied to be zero, so the residual `1 - sum(rate)` of each
-#' class persists. This is what makes a solved trajectory recoverable from a [trans_rates_t]
-#' alone, and therefore comparable against the areas an allocation run actually realized.
+#' Transitions without a rate, or not viable for the run, are implied to be zero, so the
+#' residual `1 - sum(rate)` of each class persists. This is what makes a solved trajectory
+#' recoverable from a [trans_rates_t] alone, and therefore comparable against the areas an
+#' allocation run actually realized.
 #'
 #' @return `trans_rate_areas()` returns a data.table with `id_lulc`, `id_period` and
 #' `area`; `id_period` is the period whose *state* the area describes, so the initial state
@@ -312,7 +313,12 @@ trans_rate_areas <- function(db, id_run = 0L) {
       where id_period in ({periods[is_extrapolated == TRUE, id_period]*})"
     ) |>
     as_trans_rates_t()
-  replay_trans_rates(anchor_lulc_data(db, id_run, periods), rates, trans_meta_v(db, id_run))
+  # a run also inherits the rates of transitions it disallows, which allocate() skips
+  replay_trans_rates(
+    anchor_lulc_data(db, id_run, periods),
+    rates,
+    viable_trans_meta(db, id_run = id_run)
+  )
 }
 
 # The class areas `rates` imply, starting from the last period of `lulc_data`, with

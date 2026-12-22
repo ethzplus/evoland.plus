@@ -279,7 +279,8 @@ derive_alloc_params_t <- function(db, id_period_post = NULL, id_run = 0L) {
         id_run = id_run
       ) |>
       as_lulc_data_t() |>
-      terra::rast(coords = db$coords_minimal)
+      # layers by period only: the two periods may be stored under different runs of the lineage
+      terra::rast(coords = db$coords_minimal, value_col = "id_lulc", layer_cols = "id_period")
 
     # Loop over transitions
     for (j in seq_len(nrow(viable_trans))) {
@@ -291,8 +292,8 @@ derive_alloc_params_t <- function(db, id_period_post = NULL, id_run = 0L) {
         {
           stopifnot("Need data for at least 2 periods" = length(names(lulc_rast)) > 1L)
           compute_alloc_params_single(
-            lulc_ant = lulc_rast[[1]],
-            lulc_post = lulc_rast[[2]],
+            lulc_ant = lulc_rast[[paste0("id_period_", period_ant)]],
+            lulc_post = lulc_rast[[paste0("id_period_", period_post)]],
             id_lulc_ant = trans[["id_lulc_anterior"]],
             id_lulc_post = trans[["id_lulc_posterior"]]
           )

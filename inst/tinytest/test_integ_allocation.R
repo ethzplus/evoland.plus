@@ -90,6 +90,8 @@ expect_equal(nrow(lulc_of(1L, 4L)), 900L)
 expect_true(all(
   changes_of(lulc_of(1L, 4L))[!viable, on = .(id_lulc_anterior, id_lulc_posterior), .N] == 0L
 ))
+# the allocated period does not count as observed
+expect_equivalent(derive_trans_meta_t(db, id_run = 1L), db$trans_meta_t)
 # the potentials were predicted under the allocated run
 expect_equivalent(
   db$get_query("select id_run, count(*) as n from dl_db.trans_pot_t group by id_run"),
@@ -528,6 +530,13 @@ expected_rates <- function(id_run, quota) {
 expect_equivalent(
   trans_rates_v(db, 20:21),
   rbind(expected_rates(20L, ctx_20$quota), expected_rates(21L, ctx_21$quota))
+)
+
+# trans_rate_areas() leaves out the disallowed transition as well: in run 20, class 3 grows by
+# transition 4 (2 -> 3) only
+expect_equal(
+  trans_rate_areas(db, 20L)[id_period == 4L & id_lulc == 3L, area],
+  lulc_of(0L, 3L)[id_lulc == 3L, .N] + ctx_20$quota[id_trans == 4L, rate * n_anterior]
 )
 
 # a branch with its own overrides predicts its own potentials, where run 4 takes run 3's
