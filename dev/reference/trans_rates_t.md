@@ -101,11 +101,11 @@ will be applied to.
 
 - `trans_rate_areas()`: Replay the committed rates of a run's
   extrapolated periods forward from its last observed land use, to
-  recover the class areas they imply. Transitions without a rate are
-  implied to be zero, so the residual `1 - sum(rate)` of each class
-  persists. This is what makes a solved trajectory recoverable from a
-  trans_rates_t alone, and therefore comparable against the areas an
-  allocation run actually realized.
+  recover the class areas they imply. Transitions without a rate, or not
+  viable for the run, are implied to be zero, so the residual
+  `1 - sum(rate)` of each class persists. This is what makes a solved
+  trajectory recoverable from a trans_rates_t alone, and therefore
+  comparable against the areas an allocation run actually realized.
 
 ## Deriving rates
 

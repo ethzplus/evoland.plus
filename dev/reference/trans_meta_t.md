@@ -84,9 +84,9 @@ The usual workflow derives both tables from the observed transitions:
 ## Functions
 
 - `derive_trans_meta_t()`: Calculate the transition metadata from the
-  transitions observed in the land use data of a run
-  (`trans_v(db, id_run)`). `id_trans` numbers the transitions in the
-  order of their classes.
+  land use transitions of a run (`trans_v(db, id_run)`) in the observed
+  periods. `id_trans` numbers the transitions in the order of their
+  classes.
 
 - `trans_meta_v()`: The transition metadata with `is_viable` resolved
   for a run, see
