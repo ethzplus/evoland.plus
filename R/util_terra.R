@@ -107,7 +107,7 @@ methods::setMethod("extract", c("SpatVector", "coords_t"), function(x, y, ..., n
       by = "id.y"
     )
 
-  # id.y is based on position, drop in favour of id_coord
+  # id.y is based on position, drop in favor of id_coord
   data.table::set(tmp, j = "id.y", value = NULL)
 
   # y attributes dropped by terra::extract, add back

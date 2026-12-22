@@ -191,7 +191,7 @@ every class parks on a band edge.}
       \item{\code{mu_historic}}{Penalty weight on the L1 distance between flows and the historic
 outflow pattern (\code{ref_rate}). Zero by default; raising it keeps flows near the
 observed pattern where the target does not force otherwise.}
-      \item{\code{margin}}{Slack around the rate bounds before a violation is penalised.}
+      \item{\code{margin}}{Slack around the rate bounds before a violation is penalized.}
       \item{\code{terminal_band}}{Relative half-width of a \emph{hard} band around the terminal
 target, or \code{NA} (the default) to rely on \code{mu_target} alone. A hard band and
 \code{forbid_non_viable} together turn an out-of-reach target into an infeasible program
@@ -206,7 +206,7 @@ direction of \code{sign(target - init)}.}
 uses \code{lambda_bounds} as its weight; a number sets the weight explicitly.}
       \item{\code{forbid_non_viable}}{Whether to hard-zero flows on transitions that
 \link{trans_meta_t} marks as non-viable. Such flows have no \link{trans_pot_t} rows and would
-be silently dropped at allocation time, so the trajectory would not materialise.}
+be silently dropped at allocation time, so the trajectory would not materialize.}
       \item{\code{max_reachability_ratio}}{Refuse to solve if a target asks for more than this
 multiple of the historically achievable change. Everything below the threshold is
 reported, not gated.}
@@ -309,7 +309,7 @@ scaling to fail on it numerically.
 slack and no margin, and with persistence left free. This is the loosest honest
 question about what a class can reach, and it is the block \code{reachability} solves
 over. It is deliberately absent from a solve, where the same statement appears as
-the softly penalised \code{rate_bounds}.
+the softly penalized \code{rate_bounds}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{trans_rate_lp$add_rate_limits()}
@@ -325,7 +325,7 @@ the softly penalised \code{rate_bounds}.
 \if{latex}{\out{\hypertarget{method-trans_rate_lp-add_rate_bounds}{}}}
 \subsection{\code{trans_rate_lp$add_rate_bounds()}}{
   No transition moves much faster or much slower than it historically
-has, as a softly penalised bound widened by \code{margin}. Soft because elicited targets
+has, as a softly penalized bound widened by \code{margin}. Soft because elicited targets
 routinely require flows outside the observed envelope; how far outside is reported
 in \code{diagnostics} rather than suppressed.
   \subsection{Usage}{
@@ -392,7 +392,7 @@ as a hard constraint with no tolerance.
 \if{latex}{\out{\hypertarget{method-trans_rate_lp-add_shape}{}}}
 \subsection{\code{trans_rate_lp$add_shape()}}{
   Each class trajectory curves the way its elicited shape says, as a
-softly penalised one-sided constraint on the change in the per-year rate of change.
+softly penalized one-sided constraint on the change in the per-year rate of change.
 \code{"instant"} front-loads the change and \code{"delayed"} back-loads it; \code{"constant change"} asks for both at once, which is what makes it an equality.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -409,7 +409,7 @@ softly penalised one-sided constraint on the change in the per-year rate of chan
 \if{latex}{\out{\hypertarget{method-trans_rate_lp-add_smoothness}{}}}
 \subsection{\code{trans_rate_lp$add_smoothness()}}{
   Each class trajectory prefers a small second difference. A tie-breaker
-among the many trajectories that satisfy everything else, not a modelling statement.
+among the many trajectories that satisfy everything else, not a modeling statement.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{trans_rate_lp$add_smoothness()}

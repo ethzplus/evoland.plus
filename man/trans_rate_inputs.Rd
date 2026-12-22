@@ -39,7 +39,7 @@ transitions and their viability.}
 \code{canonical_shapes()} returns \code{shapes} with canonical labels, \code{NA} where unset.
 }
 \description{
-Unit conversion and label normalisation that happen before any program is built. The
+Unit conversion and label normalization that happen before any program is built. The
 program itself is in \link{trans_rate_lp}.
 }
 \section{Functions}{
@@ -52,7 +52,7 @@ multiplicatively, so a rate observed over 12 years is not comparable to one over
 Persistence (a class staying itself) is the complement of the total outflow and
 therefore compounds directly.
 
-\item \code{canonical_shapes()}: Normalise elicited trajectory shape labels.
+\item \code{canonical_shapes()}: Normalize elicited trajectory shape labels.
 
 }}
 \keyword{internal}

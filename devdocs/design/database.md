@@ -31,7 +31,7 @@ Grouped by the [workflow](workflow.md) phase that writes them:
   - `pred_meta_t` + `pred_data_t`: predictor metadata and values
 - Calibration
   - `trans_meta_t`: the transitions between classes and how often each was observed
-  - `trans_viability_t`: whether each transition is viable for modelling, per run
+  - `trans_viability_t`: whether each transition is viable for modeling, per run
   - `trans_preds_t`: which predictors each transition's model may use
   - `trans_models_t`: fitted transition potential models and their scores
 - Allocation
@@ -261,7 +261,7 @@ At its branching period, a run uses its parent's potentials unless it holds inpu
 | alternate  | id_lulc     | int    | Unique ID for each land use class                                |
 | \*         | name        | string | Concise name for use in code and queries, e.g. `forest_dense`    |
 |            | pretty_name | string | Long name for plots and output, e.g. _Dense/Old Growth Forest_   |
-|            | description | string | Long description / operationalisation                            |
+|            | description | string | Long description / operationalization                            |
 |            | src_classes | list   | List of the source class IDs that are aggregated into this class |
 <!-- END GENERATED COLUMNS lulc_meta_t -->
 
@@ -294,7 +294,7 @@ If they matter, add them as predictors, e.g. "number of years before or after th
 | alternate  | id_pred           | int    | Unique ID for each predictor                                                                                                                                 |
 | \*         | name              | string | Concise name for use in code and queries, e.g. `distance_road`                                                                                               |
 |            | pretty_name       | string | Name for plots and output, e.g. _Distance To Closest Road_                                                                                                   |
-|            | description       | string | Long description / operationalisation                                                                                                                        |
+|            | description       | string | Long description / operationalization                                                                                                                        |
 |            | orig_format       | string | Original format, e.g. "100m raster, daily"                                                                                                                   |
 |            | sources           | list   | Where the data were fetched: list column of data.frames with columns `url` and `md5sum`                                                                      |
 |            | unit              | string | SI units for physical properties, or more complex descriptors like "bed nights/year" as a proxy for touristic activity; `NA` for categorical values          |
@@ -344,16 +344,16 @@ The table is the same for every run: `id_trans` identifies a pair of classes eve
 ### `trans_viability_t`
 
 <!-- BEGIN GENERATED COLUMNS trans_viability_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
-| uniqueness | colname   | type | description                                                                                  |
-| ---------- | --------- | ---- | -------------------------------------------------------------------------------------------- |
-| \*         | id_run    | int  | Foreign key to `runs_t`                                                                      |
-| \*         | id_trans  | int  | Foreign key to `trans_meta_t`                                                                |
-|            | is_viable | bool | Whether the transition is viable for modelling in this run (and the runs inheriting from it) |
+| uniqueness | colname   | type | description                                                                                 |
+| ---------- | --------- | ---- | ------------------------------------------------------------------------------------------- |
+| \*         | id_run    | int  | Foreign key to `runs_t`                                                                     |
+| \*         | id_trans  | int  | Foreign key to `trans_meta_t`                                                               |
+|            | is_viable | bool | Whether the transition is viable for modeling in this run (and the runs inheriting from it) |
 <!-- END GENERATED COLUMNS trans_viability_t -->
 
-Viability for transition potential modelling.
+Viability for transition potential modeling.
 A transition can be non-viable for conceptual or statistical reasons.
-A model may contain an "other" class that simplifies what a class can turn into; since "other" says nothing about what comes next, transitions out of it cannot be modelled (`exclude_anterior`).
+A model may contain an "other" class that simplifies what a class can turn into; since "other" says nothing about what comes next, transitions out of it cannot be modeled (`exclude_anterior`).
 And a transition may be observed too rarely for statistical inference (`min_cardinality_abs`, `min_frequency_rel`).
 Including or excluding a transition is relevant for the path along which a certain land use share may be reached: if class `a->c` is not a directly permissible transition, it matters whether we can fill `c` only via `a->b1->c` or also via `a->b2->c`.
 

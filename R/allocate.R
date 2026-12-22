@@ -20,7 +20,7 @@
 #' `allocate_one_period()` runs steps 1-3 for one period and returns the land use without
 #' committing it. Use it to write your own loop: edit `trans_pot_t` between prediction and
 #' allocation (e.g. theory-driven shifts in potential due to policy interventions), edit the
-#' allocated land use afterwards, or draw an ensemble of single-period realisations. Commit it
+#' allocated land use afterwards, or draw an ensemble of single-period realizations. Commit it
 #' with `db$commit(x, "lulc_data_t", method = "upsert")`.
 #'
 #' The allocator is one of [alloc_clumpy_spec()] (stochastic, unbiased; the default),
@@ -30,7 +30,7 @@
 #'
 #' # Runs, branches and seeds
 #'
-#' `allocate()` takes a vector of runs, e.g. an ensemble of stochastic realisations, or runs
+#' `allocate()` takes a vector of runs, e.g. an ensemble of stochastic realizations, or runs
 #' that branch off one another. It reads two columns of [runs_t]:
 #'
 #' - `id_period_eval_start`: the period a run *branches off* its parent. The run allocates the
@@ -91,7 +91,7 @@
 #' @param checkpoint Logical; if `TRUE`, run the database's `$checkpoint()` once, after the
 #'   last period (default `FALSE`). Every allocated period adds a snapshot to the catalog,
 #'   and DuckLake neither expires snapshots nor merges small files on its own, so a study
-#'   that runs many realisations grows until it is checkpointed. Set it on the last call of
+#'   that runs many realizations grows until it is checkpointed. Set it on the last call of
 #'   a batch, or call `db$checkpoint()` once the batch is done. Leave it off when other
 #'   processes allocate into the same database at the same time: a checkpoint rewrites files
 #'   they may be reading. How many snapshots it expires depends on the retention set on the

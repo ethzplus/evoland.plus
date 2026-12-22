@@ -9,7 +9,7 @@ TRANS_VIABILITY_T <- table_spec(
     id_run = "Foreign key to [runs_t]",
     id_trans = "Foreign key to [trans_meta_t]",
     is_viable = paste(
-      "Whether the transition is viable for modelling in this run (and the runs inheriting",
+      "Whether the transition is viable for modeling in this run (and the runs inheriting",
       "from it)"
     )
   ),
@@ -19,7 +19,7 @@ TRANS_VIABILITY_T <- table_spec(
 
 #' Create Transition Viability Table
 #'
-#' Says whether a transition of [trans_meta_t] is viable for modelling in a run. A transition
+#' Says whether a transition of [trans_meta_t] is viable for modeling in a run. A transition
 #' can be excluded for conceptual reasons (`exclude_anterior`, `exclude_posterior`), because
 #' it is observed too rarely (`min_cardinality_abs`, `min_frequency_rel`), or to compare runs
 #' with and without it.

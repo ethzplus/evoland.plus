@@ -338,7 +338,7 @@ db$runs_t <- as_runs_t(rbind(
   data.table::data.table(
     id_run = 8:11,
     parent_id_run = 3L,
-    description = "clumpy realisation",
+    description = "clumpy realization",
     rng_seed = c(42L, 42L, 43L, 42L),
     id_period_eval_start = 4L
   ),
@@ -402,7 +402,7 @@ db$runs_t <- as_runs_t(rbind(
   data.table::data.table(
     id_run = 12:13,
     parent_id_run = 3L,
-    description = "clumpy realisation on daemons",
+    description = "clumpy realization on daemons",
     rng_seed = c(42L, 43L),
     id_period_eval_start = 4L
   ),

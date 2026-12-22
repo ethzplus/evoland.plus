@@ -84,7 +84,7 @@ pred_data_available_v <- function(db) {
 #' Predictors in Wide Format
 #'
 #' @description
-#' Fetch the predictors in a wide table for transition modelling, used to create a
+#' Fetch the predictors in a wide table for transition modeling, used to create a
 #' design matrix for both transition model training and feature selection
 #' ([trans_preds_t]). Also used in to fetch the data needed for prediction
 #' ([trans_pot_t()]). A predictor is read from the most specific run that holds it for
@@ -247,7 +247,7 @@ set_pred_coltypes <- function(result, pred_meta_t) {
 #' assume pop. 0. For a factor variable, this could be a base case, e.g. for
 #' different nature reserve types, this could be the "not in a reserve" type.
 #' @param pretty_name opt. Character scalar, friendly name for plots/output
-#' @param description opt. Character scalar. Long description / operationalisation
+#' @param description opt. Character scalar. Long description / operationalization
 #' @param orig_format opt. Character scalar. Original format description
 #' @param sources opt. list of lists: each list containing one `url` and a
 #' `md5sum` field, see [as_pred_meta_t()] and [download_and_verify()]

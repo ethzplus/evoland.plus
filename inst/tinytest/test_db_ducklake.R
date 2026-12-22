@@ -446,7 +446,7 @@ db_split$catalog <- "postgres:dbname=evoland host=catalog.example.org"
 db_split$data_path <- "s3://evoland/lake/"
 expect_equal(backend_extensions(), c("postgres", "httpfs"))
 
-# an unrecognised catalog backend pulls in nothing extra; naming it is left to
+# an unrecognized catalog backend pulls in nothing extra; naming it is left to
 # the caller's `extensions`
 db_split$catalog <- "duckdb:/local/catalog.ddb"
 db_split$data_path <- "/local/lake/"
