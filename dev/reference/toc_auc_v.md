@@ -61,7 +61,7 @@ toc_auc_v(
 
   Named list of integer vectors, the runs of each ensemble, each listed
   once; or an integer vector for a single ensemble. Unnamed ensembles
-  are numbered.
+  are named by their position.
 
 - by_anterior:
 

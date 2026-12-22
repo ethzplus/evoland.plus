@@ -29,8 +29,7 @@ The **skill scores** compare against a reference forecast,
 perfect, negative for worse. The reference is the uniform forecast
 (Murphy 1988): each cell of an anterior class forecasts the observed
 shares of that class's transitions, the cell-wise expectation of placing
-the observed quantity of each transition at random within its class, as
-`figure_of_merit_null` does.
+the observed quantity of each transition at random within its class.
 
 Every run of an ensemble must hold LULC data of its own for
 `id_period_post`, covering every scored cell; a run that does not is an
@@ -79,7 +78,7 @@ brier_score_v(
 
   Named list of integer vectors, the runs of each ensemble, each listed
   once; or an integer vector for a single ensemble. Unnamed ensembles
-  are numbered.
+  are named by their position.
 
 - by_anterior:
 

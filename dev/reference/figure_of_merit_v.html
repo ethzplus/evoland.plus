@@ -3,7 +3,7 @@
 2008). The initial and observed land use is read from a reference run, the simulated land
 use from one or more other runs, each through its own run lineage. A simulated run without
 LULC data of its own for id_period_post inherits its parent's. If that is the observed land
-use, the run scores as perfect.
+use, the run scores as perfect. A run whose lineage has no LULC data for a period is an error.
 Every cell that changed in either the observed or a simulated run is one of:
 hit: observed change, simulated as change to the observed class;
 wrong hit: observed change, simulated as change to another class;
@@ -27,7 +27,7 @@ the ratios from those means rather than averaging the per-run ratios."><meta pro
 2008). The initial and observed land use is read from a reference run, the simulated land
 use from one or more other runs, each through its own run lineage. A simulated run without
 LULC data of its own for id_period_post inherits its parent's. If that is the observed land
-use, the run scores as perfect.
+use, the run scores as perfect. A run whose lineage has no LULC data for a period is an error.
 Every cell that changed in either the observed or a simulated run is one of:
 hit: observed change, simulated as change to the observed class;
 wrong hit: observed change, simulated as change to another class;
@@ -122,7 +122,7 @@ the ratios from those means rather than averaging the per-run ratios."><meta nam
 2008). The initial and observed land use is read from a reference run, the simulated land
 use from one or more other runs, each through its own run lineage. A simulated run without
 LULC data of its own for <code>id_period_post</code> inherits its parent's. If that is the observed land
-use, the run scores as perfect.</p>
+use, the run scores as perfect. A run whose lineage has no LULC data for a period is an error.</p>
 <p>Every cell that changed in either the observed or a simulated run is one of:</p><ul><li><p><strong>hit</strong>: observed change, simulated as change to the observed class;</p></li>
 <li><p><strong>wrong hit</strong>: observed change, simulated as change to another class;</p></li>
 <li><p><strong>miss</strong>: observed change, simulated as persistence;</p></li>

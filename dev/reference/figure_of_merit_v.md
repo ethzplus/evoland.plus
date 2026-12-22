@@ -5,7 +5,8 @@ Compares simulated against observed change with Pontius' figure of merit
 reference run, the simulated land use from one or more other runs, each
 through its own run lineage. A simulated run without LULC data of its
 own for `id_period_post` inherits its parent's. If that is the observed
-land use, the run scores as perfect.
+land use, the run scores as perfect. A run whose lineage has no LULC
+data for a period is an error.
 
 Every cell that changed in either the observed or a simulated run is one
 of:

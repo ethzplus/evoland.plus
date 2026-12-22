@@ -19,7 +19,7 @@ The skill scores compare against a reference forecast, 1 - brier / brier_referen
 0 for no better than the reference, 1 for perfect, negative for worse. The reference is the
 uniform forecast (Murphy 1988): each cell of an anterior class forecasts the observed shares
 of that class's transitions, the cell-wise expectation of placing the observed quantity of
-each transition at random within its class, as figure_of_merit_null does.
+each transition at random within its class.
 Every run of an ensemble must hold LULC data of its own for id_period_post, covering every
 scored cell; a run that does not is an error. The members are read from their own rows of
 lulc_data_t and not through their lineage, through which a run that was never allocated
@@ -44,7 +44,7 @@ The skill scores compare against a reference forecast, 1 - brier / brier_referen
 0 for no better than the reference, 1 for perfect, negative for worse. The reference is the
 uniform forecast (Murphy 1988): each cell of an anterior class forecasts the observed shares
 of that class's transitions, the cell-wise expectation of placing the observed quantity of
-each transition at random within its class, as figure_of_merit_null does.
+each transition at random within its class.
 Every run of an ensemble must hold LULC data of its own for id_period_post, covering every
 scored cell; a run that does not is an error. The members are read from their own rows of
 lulc_data_t and not through their lineage, through which a run that was never allocated
@@ -140,7 +140,7 @@ learners or parameters.</p>
 0 for no better than the reference, 1 for perfect, negative for worse. The reference is the
 uniform forecast (Murphy 1988): each cell of an anterior class forecasts the observed shares
 of that class's transitions, the cell-wise expectation of placing the observed quantity of
-each transition at random within its class, as <code>figure_of_merit_null</code> does.</p>
+each transition at random within its class.</p>
 <p>Every run of an ensemble must hold LULC data of its own for <code>id_period_post</code>, covering every
 scored cell; a run that does not is an error. The members are read from their own rows of
 <a href="lulc_data_t.html">lulc_data_t</a> and not through their lineage, through which a run that was never allocated
@@ -184,7 +184,7 @@ through its lineage.</p>
 
 <dt id="arg-ensembles">ensembles<a class="anchor" aria-label="anchor" href="#arg-ensembles"></a></dt>
 <dd><p>Named list of integer vectors, the runs of each ensemble, each listed once;
-or an integer vector for a single ensemble. Unnamed ensembles are numbered.</p></dd>
+or an integer vector for a single ensemble. Unnamed ensembles are named by their position.</p></dd>
 
 
 <dt id="arg-by-anterior">by_anterior<a class="anchor" aria-label="anchor" href="#arg-by-anterior"></a></dt>

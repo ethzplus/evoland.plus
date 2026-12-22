@@ -82,8 +82,9 @@ with one row per simulated run:
 - `ktransloc`: 1 if the simulated transitions are placed as well as
   their quantities allow.
 
-The kappa values are `NA` where they are undefined, for example where no
-change was observed. Cells without land use in any of the three LULC
+If neither the observed nor the simulated land use changed, all three
+kappa values are `NA`. If only one of them changed, `ktransloc` is `NA`
+and the other two are 0. Cells without land use in any of the three LULC
 datasets are ignored.
 
 ## References

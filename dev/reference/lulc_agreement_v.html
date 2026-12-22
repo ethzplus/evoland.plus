@@ -163,8 +163,8 @@ transition, and <code>ktransloc</code> scores their locations.</p>
 <li><p><code>ksim</code>: Kappa Simulation, <code>ktransition * ktransloc</code>.</p></li>
 <li><p><code>ktransition</code>: 1 if every transition is simulated in its observed quantity.</p></li>
 <li><p><code>ktransloc</code>: 1 if the simulated transitions are placed as well as their quantities allow.</p></li>
-</ul><p>The kappa values are <code>NA</code> where they are undefined, for example where no change was
-observed.
+</ul><p>If neither the observed nor the simulated land use changed, all three kappa values are <code>NA</code>.
+If only one of them changed, <code>ktransloc</code> is <code>NA</code> and the other two are 0.
 Cells without land use in any of the three LULC datasets are ignored.</p>
     </div>
     <div class="section level2">
