@@ -32,8 +32,15 @@ download_and_verify(
 
 ## Value
 
-df_out, Same as df_in but with added column "local_filename", the full
-path of which can be constructed
+`df_in` as a data.table, with the added columns:
+
+- `md5sum_actual`: MD5 checksum of the downloaded file; for a file
+  already in `target_dir`, which is not checked again, the given
+  `md5sum`
+
+- `local_filename`: name of the file
+
+- `local_path`: path to the file, including `target_dir`
 
 ## Functions
 

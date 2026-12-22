@@ -49,7 +49,7 @@ derive_trans_rates_t() finds both for a run."><meta name="robots" content="noind
   <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation"><li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modeling workflow</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -135,7 +135,7 @@ options, see Deriving rates; for <code><a href="https://rdrr.io/r/base/print.htm
 <li><p><code>id_period</code>: Foreign key to <a href="periods_t.html">periods_t</a></p></li>
 <li><p><code>id_trans</code>: Foreign key to <a href="trans_meta_t.html">trans_meta_t</a></p></li>
 <li><p><code>count</code>: Number of transitioning cells for (id_trans, id_period), for reporting only; <code>NA</code> where it depends on the land use the rates are applied to, see <code>derive_trans_rates_t()</code></p></li>
-<li><p><code>rate</code>: Transition rate: count of transitions in (id_trans, id_period) over count of cells of id_lulc_anterior in id_period</p></li>
+<li><p><code>rate</code>: Transition rate: count of transitions in (id_trans, id_period) over number of cells of id_lulc_anterior at the start of id_period</p></li>
 </ul><p><code>trans_rate_areas()</code> returns a data.table with <code>id_lulc</code>, <code>id_period</code> and
 <code>area</code>; <code>id_period</code> is the period whose <em>state</em> the area describes, so the initial state
 carries the last observed period.</p>
@@ -145,8 +145,9 @@ carries the last observed period.</p>
     <p>A run inherits rates per period and transition, see <a href="runs_t.html">runs_t</a>. A transition without a row in
 the run takes the rate of the closest ancestor that has one. To demand no change, store a
 rate of 0.</p>
-<p><code>rate</code> is the quantity of change: <code><a href="allocate.html">allocate()</a></code> changes <code>round(rate * n_anterior)</code> cells of
+<p><code>rate</code> sets the quantity of change: <code><a href="allocate.html">allocate()</a></code> demands <code>round(rate * n_anterior)</code> cells of
 each transition, with <code>n_anterior</code> taken from the anterior land use it allocates from.
+How closely the allocators meet this demand differs, see <code><a href="allocate.html">allocate()</a></code>.
 <code>count</code> is for reporting only: the observed number of transitioning cells for observed
 periods, the planned number for <code>method = "demand"</code>, and <code>NA</code> for <code>method = "trend"</code>, whose
 count depends on the land use the rates will be applied to.</p>

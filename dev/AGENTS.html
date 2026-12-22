@@ -43,7 +43,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation"><li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modeling workflow</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -77,13 +77,13 @@
 <ul><li>
 <code>R/ducklake_db.R</code>, <code>R/ducklake_db_utils.R</code>: generic DuckLake-backed DB layer</li>
 <li>
-<code>R/evoland_db.R</code>, <code>R/evoland_db_util.R</code>, <code>R/evoland_db_views.R</code>: domain DB (inherits ducklake_db) with its table bindings and parameterless views, and the views that take parameters</li>
+<code>R/evoland_db.R</code>, <code>R/evoland_db_util.R</code>, <code>R/evoland_db_views.R</code>: domain DB (inherits ducklake_db) with its table bindings and parameterless views, its helpers, and the views <code><a href="reference/trans_v.html">trans_v()</a></code> and <code><a href="reference/trans_pot_v.html">trans_pot_v()</a></code>; other views that take parameters sit next to their tables</li>
 <li>
 <code>R/*_t.R</code>: table type definitions (<code>as_*_t</code> constructors)</li>
 <li>
 <code>R/util*.R</code>: internal helpers</li>
 <li>
-<code>R/*.R</code> (remaining): domain logic (allocation, filtering, modelling), as functions taking the database first</li>
+<code>R/*.R</code> (remaining): domain logic (allocation, filtering, modeling), as functions taking the database first</li>
 <li>
 <code>src/</code>: Rcpp / C++ code</li>
 <li>
@@ -91,8 +91,7 @@
 <li>
 <code>inst/dinamica_models/</code>: Dinamica EGO models</li>
 <li>
-<code>inst/*.sql</code>: SQL queries, interpolated with <code><a href="https://glue.tidyverse.org/reference/glue_sql.html" class="external-link">glue::glue_sql()</a></code> by <code>$get_query()</code>
-</li>
+<code>inst/*.sql</code>: SQL queries, interpolated with <code><a href="https://glue.tidyverse.org/reference/glue_sql.html" class="external-link">glue::glue_sql()</a></code> by <code>$get_query()</code>, or by <code>$interpolate_sql()</code> for subqueries</li>
 <li>
 <code>data-raw/</code>: raw data and test fixture generation scripts</li>
 <li>

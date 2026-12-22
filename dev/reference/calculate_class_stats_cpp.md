@@ -4,7 +4,7 @@ This function identifies connected components (patches) and calculates:
 
 - Mean patch area
 
-- Standard deviation of patch area
+- Variance of patch area
 
 - Mean patch elongation (based on moments of inertia) NA values in the
   input matrix are treated as background and ignored.

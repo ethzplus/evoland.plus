@@ -111,7 +111,11 @@ rast(x, coords, meta = NULL, ...)
   [pred_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_meta_t.md)
   or
   [trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md).
-  `NULL` leaves the layers as they are without it.
+  `NULL` leaves the layers as they are without it. For
+  [pred_data_t](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
+  and
+  [trans_pot_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_t.md),
+  `meta` cannot be combined with `value_col` or `layer_cols`.
 
 - label_col:
 

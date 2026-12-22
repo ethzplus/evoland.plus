@@ -1,8 +1,8 @@
 # Installing Dinamica EGO
 
-`evoland.plus` uses [Dinamica EGO](https://dinamicaego.com/) as its
-spatial allocation engine. This vignette explains how to install it so
-the package can find and use it.
+[Dinamica EGO](https://dinamicaego.com/) is one of the allocators
+`evoland.plus` can use; it is optional. This vignette explains how to
+install it so the package can find and use it.
 
 ## Platform Support
 
@@ -10,16 +10,14 @@ the package can find and use it.
 >
 > Dinamica EGO is distributed as a **Linux x86 / amd64 AppImage** and a
 > **Windows installer**. It does **not** run on ARM architectures
-> (e.g. Apple Silicon, Raspberry Pi) or on macOS. The Linux AppImage
-> path described in this vignette is well-tested; the Windows installer
-> has **not been tested** with `evoland.plus`.
+> (e.g. Apple Silicon, Raspberry Pi) or on macOS. `evoland.plus` runs
+> only the Linux AppImage, **not** the Windows installation.
 
 If you are on an unsupported platform, you can run Dinamica in a Docker
 image built from
 <https://github.com/ethzplus/rocker-geospatial-dinamica/>. Because
 Dinamica EGO cannot be redistributed, the image is not pre-built; you
-must clone that repository and build it locally. Dinamica is optional:
-the other allocators
+must clone that repository and build it locally. The other allocators
 ([`alloc_clumpy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_clumpy_spec.md),
 [`alloc_greedy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_greedy_spec.md))
 run wherever R does.
@@ -147,9 +145,9 @@ which DinamicaConsole
 You should see the path and Dinamica’s help printed to the terminal.
 From R,
 [`check_dinamica()`](https://ethzplus.github.io/evoland.plus/dev/reference/util_dinamica.md)
-lists anything missing from the steps above; the Dinamica allocators run
-the same check before they start and stop with this list if Dinamica
-cannot run at all:
+lists what it finds missing, though it does not check every step. The
+Dinamica allocator runs the same check before it starts, and stops with
+this list if Dinamica cannot run at all:
 
 ``` r
 

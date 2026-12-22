@@ -4,7 +4,7 @@ Create and validate `coords_t` objects, describing the base set of
 coordinate points upon which your land use model is intended to run.
 Because the coordinates are declared as points, you can describe sparse
 domains (e.g. following polity boundaries) or with arbitrary
-distribution (e.g. square, hexagonal, voronoi, polygon tesselations).
+distribution (e.g. square, hexagonal, voronoi, polygon tessellations).
 
 ## Usage
 

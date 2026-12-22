@@ -75,7 +75,7 @@ A data.table of class "trans_rates_t" with columns:
   applied to, see `derive_trans_rates_t()`
 
 - `rate`: Transition rate: count of transitions in (id_trans, id_period)
-  over count of cells of id_lulc_anterior in id_period
+  over number of cells of id_lulc_anterior at the start of id_period
 
 `trans_rate_areas()` returns a data.table with `id_lulc`, `id_period`
 and `area`; `id_period` is the period whose *state* the area describes,
@@ -88,14 +88,16 @@ A run inherits rates per period and transition, see
 A transition without a row in the run takes the rate of the closest
 ancestor that has one. To demand no change, store a rate of 0.
 
-`rate` is the quantity of change:
+`rate` sets the quantity of change:
 [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
-changes `round(rate * n_anterior)` cells of each transition, with
-`n_anterior` taken from the anterior land use it allocates from. `count`
-is for reporting only: the observed number of transitioning cells for
-observed periods, the planned number for `method = "demand"`, and `NA`
-for `method = "trend"`, whose count depends on the land use the rates
-will be applied to.
+demands `round(rate * n_anterior)` cells of each transition, with
+`n_anterior` taken from the anterior land use it allocates from. How
+closely the allocators meet this demand differs, see
+[`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md).
+`count` is for reporting only: the observed number of transitioning
+cells for observed periods, the planned number for `method = "demand"`,
+and `NA` for `method = "trend"`, whose count depends on the land use the
+rates will be applied to.
 
 ## Methods (by generic)
 

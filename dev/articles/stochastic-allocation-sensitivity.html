@@ -64,7 +64,7 @@
 <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modeling workflow</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -118,7 +118,7 @@
 <li>compare each extrapolated realization to the last observed land use, and</li>
 <li>summarize the results as a <strong>change-frequency heatmap</strong> showing where change happens consistently.</li>
 </ol>
-<p>This is useful whenever you want to distinguish <strong>structurally robust change</strong>, i.e. cells that nearly always switch class.</p>
+<p>This is useful whenever you want to distinguish <strong>structurally robust change</strong>, i.e. cells that nearly always switch class, from change that depends on the random draw.</p>
 </section><section class="level2" data-number="2"><h2 data-number="2" id="setup">
 <span class="header-section-number">2</span> Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
 </h2>
@@ -273,7 +273,7 @@ Added column(s) to `trans_preds_t`: importance (DOUBLE)
 Messages
 </summary><pre>Fitting full models for 4 transitions...
 </pre>
-</details><p>One subtlety is worth calling out, because it is easy to trip over in a stochastic setting. Model fitting does not necessarily produce a usable model for <em>every</em> viable transition: a rare transition can fail to train – for example a <code>classif.rpart</code> tree that never splits, or too few positive cases in the random draw of the synthetic data – in which case its <code>learner_full</code> is left empty (<code>NULL</code>). Such a transition would stay viable yet have no model, and allocation (which predicts a potential for every viable transition) would then abort with <code>No fitted model for viable transition(s): ...</code>. We keep the viable set and the fitted models in lockstep by demoting any transition whose full model did not train, reading the result returned by <code><a href="../reference/trans_models_t.html">fit_full_models()</a></code> directly. The demotion is a row of <code>trans_viability_t</code> for the base run, which every run of the ensemble inherits:</p>
+</details><p>One subtlety is worth calling out, because it is easy to trip over in a stochastic setting. Model fitting does not necessarily produce a usable model for <em>every</em> viable transition: if training stops with an error, for example because the learner does not support missing values, its <code>learner_full</code> is left empty (<code>NULL</code>). Such a transition would stay viable yet have no model, and allocation (which predicts a potential for every viable transition) would then abort with <code>No fitted model for viable transition(s): ...</code>. We keep the viable set and the fitted models in lockstep by demoting any transition whose full model did not train, reading the result returned by <code><a href="../reference/trans_models_t.html">fit_full_models()</a></code> directly. The demotion is a row of <code>trans_viability_t</code> for the base run, which every run of the ensemble inherits:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_viability_t</span> <span class="op">&lt;-</span></span>
@@ -304,8 +304,8 @@ Computed allocation parameters for 4 transitions (id_run=0)
 <span class="header-section-number">6</span> Registering stochastic realizations in <code>runs_t</code>
 <a class="anchor" aria-label="anchor" href="#registering-stochastic-realizations-in-runs_t"></a>
 </h2>
-<p>The central idea of this tutorial is that <strong>each stochastic allocation is a separate run</strong>. We therefore create 30 run records and propagate the same baseline allocation parameters to each run.</p>
-<p>As with all evoland.plus tables, <code>runs_t</code> only ensures a minimum set of columns, so we can add columns when overwriting: a <code>kind</code> that documents the run. <code>runs_t</code> also has two columns that <code><a href="../reference/allocate.html">allocate()</a></code> reads: <code>rng_seed</code> seeds each run’s allocation, and <code>id_period_eval_start</code> is the period a run branches off its parent.</p>
+<p>The central idea of this tutorial is that <strong>each stochastic allocation is a separate run</strong>. We therefore create 30 run records, which all inherit the same baseline allocation parameters.</p>
+<p><code>runs_t</code> only requires a minimum set of columns, so we can add our own: a <code>kind</code> that documents the run. <code>runs_t</code> also has two columns that <code><a href="../reference/allocate.html">allocate()</a></code> reads: <code>rng_seed</code> seeds each run’s allocation, and <code>id_period_eval_start</code> is the period a run branches off its parent.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">runs_new</span> <span class="op">&lt;-</span></span>
@@ -387,7 +387,7 @@ Computed allocation parameters for 4 transitions (id_run=0)
 <div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">change_frequency</span>,</span>
-<span>  main <span class="op">=</span> <span class="st">"Share of runs in which a cell changes class"</span></span>
+<span>  main <span class="op">=</span> <span class="st">"Share of runs with change"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
@@ -399,9 +399,9 @@ Computed allocation parameters for 4 transitions (id_run=0)
 <p>The interpretation is straightforward:</p>
 <ul>
 <li>
-<strong>cooler / lighter cells</strong> are stable under repeated allocation,</li>
+<strong>dark cells</strong> are stable under repeated allocation,</li>
 <li>
-<strong>warmer / darker cells</strong> change consistently and may reflect strong transition potential and/or limited competition, and</li>
+<strong>light (yellow) cells</strong> change in most runs and may reflect strong transition potential and/or limited competition, and</li>
 <li>
 <strong>mid-range cells</strong> reveal locations where several cells compete for a limited transition demand and small stochastic differences decide which ones actually convert.</li>
 </ul>
@@ -439,7 +439,7 @@ Computed allocation parameters for 4 transitions (id_run=0)
 </section><section class="level2" data-number="11"><h2 data-number="11" id="optional-class-specific-consistency-maps">
 <span class="header-section-number">11</span> Optional: class-specific consistency maps<a class="anchor" aria-label="anchor" href="#optional-class-specific-consistency-maps"></a>
 </h2>
-<p>The previous heatmap asked only whether a cell changes at all. You can build more targeted summaries in the same way. For example, with <code>id_lulc_posterior</code>, the next chunk computes the frequency with which a cell becomes <code>urban</code>.</p>
+<p>The previous heatmap asked only whether a cell changes at all. You can build more targeted summaries in the same way. For example, with <code>id_lulc_posterior</code>, the next chunk computes the share of runs in which a cell is <code>urban</code> at the end of the period, including cells that already were.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">urban_frequency</span> <span class="op">&lt;-</span></span>

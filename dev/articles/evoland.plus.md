@@ -56,7 +56,7 @@ flowchart TD
 
     subgraph estimation["4. Prediction + Allocation"]
         direction LR
-        evalmodel["`Evaluate Transition Poten Models @ t`"]
+        evalmodel["`Evaluate Transition Potential Models @ t`"]
         predictions["Transition Potential Maps @ t+1"]
         evalmodel --> predictions
         changes["Allocate projected land use demand <br> (patch / expand)"]
@@ -355,7 +355,7 @@ period `0`.
 [`add_predictor()`](https://ethzplus.github.io/evoland.plus/dev/reference/pred_data_t.md)
 registers each predictor’s metadata and data in one go. The metadata
 holds a `fill_value` used to define what value should be used at a
-coordinate point with no explicit data set - e.g. if a square kilometre
+coordinate point with no explicit data set - e.g. if a square kilometer
 does not have a population count set, we can infer that it should be
 zero.
 
@@ -627,8 +627,8 @@ crossval_scores_v(db)
 ### 3.3 Transition Rates and Allocation Parameters
 
 As a constrained pattern-based model, we need to provide transition
-rates to the DinamicaEGO allocator. In a simple approach, we can
-extrapolate the trend of each transition’s observed rate:
+rates to the allocator. In a simple approach, we can extrapolate the
+trend of each transition’s observed rate:
 
 ``` r
 
@@ -648,11 +648,11 @@ the estimate, write each perturbed set onto an `id_run` of its own, and
 identify the best parametrization. For simplicity, we now just take the
 estimate for granted;
 [`derive_alloc_params_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_params_t.md)
-returns it for the active run, here the base run `id_run=0`.
+estimates it for the run `id_run`, by default the base run 0.
 
 ``` r
 
-db$alloc_params_t <- derive_alloc_params_t(db) # estimated for the active id_run 0
+db$alloc_params_t <- derive_alloc_params_t(db)
 ```
 
 Messages
@@ -738,41 +738,25 @@ lulc_area_v(db, id_run = 1L)
 
 [`trans_rates_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_v.md)
 compares the transition rates the allocation was given, here the
-extrapolated trend, with the rates it realized:
+extrapolated trend for period 4, with the rates it realized:
 
 ``` r
 
-trans_rates_v(db, id_run = 1L)
+trans_rates_v(db, id_run = 1L)[id_period == 4L]
 ```
 
-        id_run id_period id_trans count_demanded rate_demanded count_realized
-         <int>     <int>    <int>          <int>         <num>          <int>
-     1:      1         2        1            143    0.12952899            143
-     2:      1         2        2             15    0.01358696             15
-     3:      1         2        3             13    0.01267057             13
-     4:      1         2        4             27    0.02631579             27
-     5:      1         3        1            111    0.11574557            111
-     6:      1         3        2             16    0.01668405             16
-     7:      1         3        3             22    0.01948627             22
-     8:      1         3        4             29    0.02568645             29
-     9:      1         4        1             NA    0.10325164             88
-    10:      1         4        2             NA    0.02047360             17
-    11:      1         4        3             NA    0.02986086             36
-    12:      1         4        4             NA    0.02507160             30
-        rate_realized
-                <num>
-     1:    0.12952899
-     2:    0.01358696
-     3:    0.01267057
-     4:    0.02631579
-     5:    0.11574557
-     6:    0.01668405
-     7:    0.01948627
-     8:    0.02568645
-     9:    0.10304450
-    10:    0.01990632
-    11:    0.03027754
-    12:    0.02523129
+       id_run id_period id_trans count_demanded rate_demanded count_realized
+        <int>     <int>    <int>          <int>         <num>          <int>
+    1:      1         4        1             NA    0.10325164             88
+    2:      1         4        2             NA    0.02047360             17
+    3:      1         4        3             NA    0.02986086             36
+    4:      1         4        4             NA    0.02507160             30
+       rate_realized
+               <num>
+    1:    0.10304450
+    2:    0.01990632
+    3:    0.03027754
+    4:    0.02523129
 
 ### 4.1 Visualization
 

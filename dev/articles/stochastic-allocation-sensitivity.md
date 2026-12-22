@@ -27,7 +27,8 @@ In this vignette we will:
     where change happens consistently.
 
 This is useful whenever you want to distinguish **structurally robust
-change**, i.e. cells that nearly always switch class.
+change**, i.e. cells that nearly always switch class, from change that
+depends on the random draw.
 
 ## 2 Setup
 
@@ -213,10 +214,9 @@ Messages
 
 One subtlety is worth calling out, because it is easy to trip over in a
 stochastic setting. Model fitting does not necessarily produce a usable
-model for *every* viable transition: a rare transition can fail to train
-– for example a `classif.rpart` tree that never splits, or too few
-positive cases in the random draw of the synthetic data – in which case
-its `learner_full` is left empty (`NULL`). Such a transition would stay
+model for *every* viable transition: if training stops with an error,
+for example because the learner does not support missing values, its
+`learner_full` is left empty (`NULL`). Such a transition would stay
 viable yet have no model, and allocation (which predicts a potential for
 every viable transition) would then abort with
 `No fitted model for viable transition(s): ...`. We keep the viable set
@@ -259,12 +259,11 @@ Messages
 ## 6 Registering stochastic realizations in `runs_t`
 
 The central idea of this tutorial is that **each stochastic allocation
-is a separate run**. We therefore create 30 run records and propagate
-the same baseline allocation parameters to each run.
+is a separate run**. We therefore create 30 run records, which all
+inherit the same baseline allocation parameters.
 
-As with all evoland.plus tables, `runs_t` only ensures a minimum set of
-columns, so we can add columns when overwriting: a `kind` that documents
-the run. `runs_t` also has two columns that
+`runs_t` only requires a minimum set of columns, so we can add our own:
+a `kind` that documents the run. `runs_t` also has two columns that
 [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
 reads: `rng_seed` seeds each run’s allocation, and
 `id_period_eval_start` is the period a run branches off its parent.
@@ -393,7 +392,7 @@ Below we plot it as a heatmap.
 
 plot(
   change_frequency,
-  main = "Share of runs in which a cell changes class"
+  main = "Share of runs with change"
 )
 ```
 
@@ -401,8 +400,8 @@ plot(
 
 The interpretation is straightforward:
 
-- **cooler / lighter cells** are stable under repeated allocation,
-- **warmer / darker cells** change consistently and may reflect strong
+- **dark cells** are stable under repeated allocation,
+- **light (yellow) cells** change in most runs and may reflect strong
   transition potential and/or limited competition, and
 - **mid-range cells** reveal locations where several cells compete for a
   limited transition demand and small stochastic differences decide
@@ -452,8 +451,9 @@ compresses those differences into a robust summary.
 
 The previous heatmap asked only whether a cell changes at all. You can
 build more targeted summaries in the same way. For example, with
-`id_lulc_posterior`, the next chunk computes the frequency with which a
-cell becomes `urban`.
+`id_lulc_posterior`, the next chunk computes the share of runs in which
+a cell is `urban` at the end of the period, including cells that already
+were.
 
 ``` r
 

@@ -21,7 +21,7 @@ config:
 ---
 flowchart LR
     setup["<b>i. Setup</b><br>LULC categorization<br>Spatial domain<br>Temporal domain"]
-    data["<b>ii. Data</b><br>LULC observations<br>Predictors<br>Quantization"]
+    data["<b>ii. Data</b><br>LULC observations<br>Predictors"]
     calibration["<b>iii. Calibration</b><br>Feature selection<br>Transition potential models"]
     allocation["<b>iv. Allocation</b><br>Demand<br>Allocation parameters<br>Stochastic allocation"]
     projection@{shape: doc, label: "LULC data @ t+1"}
@@ -91,7 +91,7 @@ the [development version](https://ethzplus.github.io/evoland.plus/dev/)
   exported function and table, also available in R as `?function_name`.
 - [Design
   rationale](https://github.com/ethzplus/evoland.plus/tree/main/devdocs/design):
-  the modelling workflow, the database schema and the package structure.
+  the modeling workflow, the database schema and the package structure.
 
 ## Contributing
 
@@ -111,7 +111,7 @@ ensuring that your system is set up correctly.
 
 ## License
 
-This project is licensed under the AGPL-3 License - see the
+This project is licensed under the AGPL, version 3 or later - see the
 [LICENSE.md](https://ethzplus.github.io/evoland.plus/dev/LICENSE.md)
 file for details.
 
@@ -122,8 +122,8 @@ The development of this package was funded through Horizon Europe’s
 successor of [Benjamin Black’s](https://github.com/blenback) land use
 model for Switzerland, published at
 <https://github.com/ethzplus/evoland-plus-legacy>, building on that
-modelling effort’s learnings over the years. The [evoland-plus
+modeling effort’s learnings over the years. The [evoland-plus
 HPC](https://ethzplus.github.io/evoland-plus-HPC/) pipeline couples the
-land use model for Switzerland with species distribution modelling and
+land use model for Switzerland with species distribution modeling and
 indicators of nature’s contributions to people for use on high
 performance computing clusters.

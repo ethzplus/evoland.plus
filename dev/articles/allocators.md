@@ -282,10 +282,10 @@ With the tutorial’s parameters, CLUMPY grows patches of about one cell
 and keeps the patches of one transition apart
 (`avoid_aggregation = TRUE`, the default). With patches of 8 cells and
 `avoid_aggregation = FALSE`, patches may touch and merge, which gives
-the largest ones; most stay below 8 cells, because a patch stops growing
-where its anterior class runs out, and the tutorial’s landscape is
-fragmented. Greedy has no patch geometry; its change clumps where cells
-of high or tied potential lie next to each other.
+the largest CLUMPY patches; most stay below 8 cells, because a patch
+stops growing where its anterior class runs out, and the tutorial’s
+landscape is fragmented. Greedy has no patch geometry; its change clumps
+where cells of high or tied potential lie next to each other.
 
 ## Agreement between allocations
 

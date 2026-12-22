@@ -65,7 +65,7 @@
 <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modeling workflow</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -157,7 +157,7 @@ flowchart TD
 
     subgraph estimation["4. Prediction + Allocation"]
         direction LR
-        evalmodel["`Evaluate Transition Poten Models @ t`"]
+        evalmodel["`Evaluate Transition Potential Models @ t`"]
         predictions["Transition Potential Maps @ t+1"]
         evalmodel --&gt; predictions
         changes["Allocate projected land use demand &lt;br&gt; (patch / expand)"]
@@ -394,7 +394,7 @@ Key: &lt;id_coord&gt;
 <span class="header-section-number">2.2</span> Add Predictors and Neighbors<a class="anchor" aria-label="anchor" href="#add-predictors-and-neighbors"></a>
 </h3>
 <p>You have seen above how <a href="../reference/terra_methods.html"><code>extract()</code></a> at a <code>coords_t</code> transforms a <code>SpatRaster</code> into a tabular form. It also accepts <code>SpatVector</code> objects, and the resulting tables need not just be LULC data: we use it to extract the drivers of the synthetic landscape as predictors. Two of them, <code>accessibility</code> and <code>site_quality</code>, drive the change; <code>random_nuisance</code> does not, and a good model should learn to ignore it.</p>
-<p>The drivers do not change over time, so we store them under the static period <code>0</code>. <code><a href="../reference/pred_data_t.html">add_predictor()</a></code> registers each predictor’s metadata and data in one go. The metadata holds a <code>fill_value</code> used to define what value should be used at a coordinate point with no explicit data set - e.g. if a square kilometre does not have a population count set, we can infer that it should be zero.</p>
+<p>The drivers do not change over time, so we store them under the static period <code>0</code>. <code><a href="../reference/pred_data_t.html">add_predictor()</a></code> registers each predictor’s metadata and data in one go. The metadata holds a <code>fill_value</code> used to define what value should be used at a coordinate point with no explicit data set - e.g. if a square kilometer does not have a population count set, we can infer that it should be zero.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">landscape</span><span class="op">$</span><span class="va">drivers</span>, nc <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
@@ -589,16 +589,16 @@ Fitting full models for 4 transitions...
 </section><section class="level2" data-number="3.3"><h3 data-number="3.3" id="transition-rates-and-allocation-parameters">
 <span class="header-section-number">3.3</span> Transition Rates and Allocation Parameters<a class="anchor" aria-label="anchor" href="#transition-rates-and-allocation-parameters"></a>
 </h3>
-<p>As a constrained pattern-based model, we need to provide transition rates to the DinamicaEGO allocator. In a simple approach, we can extrapolate the trend of each transition’s observed rate:</p>
+<p>As a constrained pattern-based model, we need to provide transition rates to the allocator. In a simple approach, we can extrapolate the trend of each transition’s observed rate:</p>
 <div class="cell" data-seed="666">
 <div class="sourceCode cell-code" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_rates_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_rates_t.html">derive_trans_rates_t</a></span><span class="op">(</span><span class="va">db</span>, method <span class="op">=</span> <span class="st">"trend"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>A scenario of class areas or shares to reach would instead use <code>method = "demand"</code>, which solves for the rates that get there within the envelope of the observed ones, see <code><a href="../reference/trans_rates_t.html">?trans_rates_t</a></code>.</p>
-<p>We estimate allocation parameters, which determine the shape and size of new patches, respectively which fraction of converted land use is in new versus expanded patches. This estimation procedure is not unbiased and hence a single estimate may not be enough: normally, we would perturb the estimate, write each perturbed set onto an <code>id_run</code> of its own, and identify the best parametrization. For simplicity, we now just take the estimate for granted; <code><a href="../reference/alloc_params_t.html">derive_alloc_params_t()</a></code> returns it for the active run, here the base run <code>id_run=0</code>.</p>
+<p>We estimate allocation parameters, which determine the shape and size of new patches, respectively which fraction of converted land use is in new versus expanded patches. This estimation procedure is not unbiased and hence a single estimate may not be enough: normally, we would perturb the estimate, write each perturbed set onto an <code>id_run</code> of its own, and identify the best parametrization. For simplicity, we now just take the estimate for granted; <code><a href="../reference/alloc_params_t.html">derive_alloc_params_t()</a></code> estimates it for the run <code>id_run</code>, by default the base run 0.</p>
 <div class="cell" data-seed="666">
 <div class="sourceCode cell-code" id="cb32"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">alloc_params_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alloc_params_t.html">derive_alloc_params_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span> <span class="co"># estimated for the active id_run 0</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">alloc_params_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alloc_params_t.html">derive_alloc_params_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span></code></pre></div>
 </div>
 <details><summary>
 Messages
@@ -667,39 +667,23 @@ Predicting transition 4/4 (id_trans=4)
 16:      1         4       4      70 0.0280</code></pre>
 </div>
 </div>
-<p><code><a href="../reference/trans_rates_v.html">trans_rates_v()</a></code> compares the transition rates the allocation was given, here the extrapolated trend, with the rates it realized:</p>
+<p><code><a href="../reference/trans_rates_v.html">trans_rates_v()</a></code> compares the transition rates the allocation was given, here the extrapolated trend for period 4, with the rates it realized:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb36"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/trans_rates_v.html">trans_rates_v</a></span><span class="op">(</span><span class="va">db</span>, id_run <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/trans_rates_v.html">trans_rates_v</a></span><span class="op">(</span><span class="va">db</span>, id_run <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span><span class="op">[</span><span class="va">id_period</span> <span class="op">==</span> <span class="fl">4L</span><span class="op">]</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>    id_run id_period id_trans count_demanded rate_demanded count_realized
-     &lt;int&gt;     &lt;int&gt;    &lt;int&gt;          &lt;int&gt;         &lt;num&gt;          &lt;int&gt;
- 1:      1         2        1            143    0.12952899            143
- 2:      1         2        2             15    0.01358696             15
- 3:      1         2        3             13    0.01267057             13
- 4:      1         2        4             27    0.02631579             27
- 5:      1         3        1            111    0.11574557            111
- 6:      1         3        2             16    0.01668405             16
- 7:      1         3        3             22    0.01948627             22
- 8:      1         3        4             29    0.02568645             29
- 9:      1         4        1             NA    0.10325164             88
-10:      1         4        2             NA    0.02047360             17
-11:      1         4        3             NA    0.02986086             36
-12:      1         4        4             NA    0.02507160             30
-    rate_realized
-            &lt;num&gt;
- 1:    0.12952899
- 2:    0.01358696
- 3:    0.01267057
- 4:    0.02631579
- 5:    0.11574557
- 6:    0.01668405
- 7:    0.01948627
- 8:    0.02568645
- 9:    0.10304450
-10:    0.01990632
-11:    0.03027754
-12:    0.02523129</code></pre>
+<pre><code>   id_run id_period id_trans count_demanded rate_demanded count_realized
+    &lt;int&gt;     &lt;int&gt;    &lt;int&gt;          &lt;int&gt;         &lt;num&gt;          &lt;int&gt;
+1:      1         4        1             NA    0.10325164             88
+2:      1         4        2             NA    0.02047360             17
+3:      1         4        3             NA    0.02986086             36
+4:      1         4        4             NA    0.02507160             30
+   rate_realized
+           &lt;num&gt;
+1:    0.10304450
+2:    0.01990632
+3:    0.03027754
+4:    0.02523129</code></pre>
 </div>
 </div>
 <section class="level2" data-number="4.1"><h3 data-number="4.1" id="visualization">

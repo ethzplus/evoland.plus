@@ -53,7 +53,7 @@ with the viability resolved for a run, in a column is_viable."><meta name="robot
   <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation"><li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modeling workflow</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -132,7 +132,7 @@ overrides (<code>trans_meta_v()</code>) are read, through its lineage</p></dd>
 <li><p><code>id_lulc_posterior</code>: Foreign key to <a href="lulc_meta_t.html">lulc_meta_t</a>, the class after the transition</p></li>
 <li><p><code>cardinality</code>: How many times this transition was observed</p></li>
 <li><p><code>frequency_rel</code>: Frequency relative to all observed transitions</p></li>
-<li><p><code>frequency_abs</code>: Frequency relative to all coordinate points</p></li>
+<li><p><code>frequency_abs</code>: Frequency relative to all pairs of consecutive observations, changed or not</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

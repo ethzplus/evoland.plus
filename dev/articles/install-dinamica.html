@@ -64,7 +64,7 @@
 <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modeling workflow</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -104,16 +104,16 @@
 
 
 
-    <p><code>evoland.plus</code> uses <a href="https://dinamicaego.com/" class="external-link">Dinamica EGO</a> as its spatial allocation engine. This vignette explains how to install it so the package can find and use it.</p>
+    <p><a href="https://dinamicaego.com/" class="external-link">Dinamica EGO</a> is one of the allocators <code>evoland.plus</code> can use; it is optional. This vignette explains how to install it so the package can find and use it.</p>
 <section class="level2"><h2 id="platform-support">Platform Support<a class="anchor" aria-label="anchor" href="#platform-support"></a>
 </h2>
 <div>
 <blockquote>
 <p><strong>Warning</strong></p>
-<p>Dinamica EGO is distributed as a <strong>Linux x86 / amd64 AppImage</strong> and a <strong>Windows installer</strong>. It does <strong>not</strong> run on ARM architectures (e.g. Apple Silicon, Raspberry Pi) or on macOS. The Linux AppImage path described in this vignette is well-tested; the Windows installer has <strong>not been tested</strong> with <code>evoland.plus</code>.</p>
+<p>Dinamica EGO is distributed as a <strong>Linux x86 / amd64 AppImage</strong> and a <strong>Windows installer</strong>. It does <strong>not</strong> run on ARM architectures (e.g. Apple Silicon, Raspberry Pi) or on macOS. <code>evoland.plus</code> runs only the Linux AppImage, <strong>not</strong> the Windows installation.</p>
 </blockquote>
 </div>
-<p>If you are on an unsupported platform, you can run Dinamica in a Docker image built from <a href="https://github.com/ethzplus/rocker-geospatial-dinamica/" class="external-link uri">https://github.com/ethzplus/rocker-geospatial-dinamica/</a>. Because Dinamica EGO cannot be redistributed, the image is not pre-built; you must clone that repository and build it locally. Dinamica is optional: the other allocators (<code><a href="../reference/alloc_clumpy_spec.html">alloc_clumpy_spec()</a></code>, <code><a href="../reference/alloc_greedy_spec.html">alloc_greedy_spec()</a></code>) run wherever R does.</p>
+<p>If you are on an unsupported platform, you can run Dinamica in a Docker image built from <a href="https://github.com/ethzplus/rocker-geospatial-dinamica/" class="external-link uri">https://github.com/ethzplus/rocker-geospatial-dinamica/</a>. Because Dinamica EGO cannot be redistributed, the image is not pre-built; you must clone that repository and build it locally. The other allocators (<code><a href="../reference/alloc_clumpy_spec.html">alloc_clumpy_spec()</a></code>, <code><a href="../reference/alloc_greedy_spec.html">alloc_greedy_spec()</a></code>) run wherever R does.</p>
 </section><section class="level2"><h2 id="installing-on-linux-x86-amd64">Installing on Linux x86 / amd64<a class="anchor" aria-label="anchor" href="#installing-on-linux-x86-amd64"></a>
 </h2>
 <p>The steps below mirror the <a href="https://github.com/ethzplus/rocker-geospatial-dinamica/blob/main/Dockerfile" class="external-link"><code>Dockerfile</code></a> used to build the official container image.</p>
@@ -176,7 +176,7 @@
 <div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">which</span> DinamicaConsole</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">/opt/dinamica/usr/lib/ld-linux-x86-64.so.2</span> <span class="at">--library-path</span> /opt/dinamica/usr/lib <span class="dt">\</span></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  /opt/dinamica/usr/bin/DinamicaConsole <span class="at">-help</span></span></code></pre></div>
-<p>You should see the path and Dinamica’s help printed to the terminal. From R, <code><a href="../reference/util_dinamica.html">check_dinamica()</a></code> lists anything missing from the steps above; the Dinamica allocators run the same check before they start and stop with this list if Dinamica cannot run at all:</p>
+<p>You should see the path and Dinamica’s help printed to the terminal. From R, <code><a href="../reference/util_dinamica.html">check_dinamica()</a></code> lists what it finds missing, though it does not check every step. The Dinamica allocator runs the same check before it starts, and stops with this list if Dinamica cannot run at all:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ethzplus.github.io/evoland.plus">evoland.plus</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/util_dinamica.html">check_dinamica</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>

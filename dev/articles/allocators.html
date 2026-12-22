@@ -64,7 +64,7 @@
 <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modeling workflow</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -350,7 +350,7 @@ Key: &lt;id_run&gt;
 4:                     Greedy        70   2.442857        25</code></pre>
 </div>
 </div>
-<p>With the tutorial’s parameters, CLUMPY grows patches of about one cell and keeps the patches of one transition apart (<code>avoid_aggregation = TRUE</code>, the default). With patches of 8 cells and <code>avoid_aggregation = FALSE</code>, patches may touch and merge, which gives the largest ones; most stay below 8 cells, because a patch stops growing where its anterior class runs out, and the tutorial’s landscape is fragmented. Greedy has no patch geometry; its change clumps where cells of high or tied potential lie next to each other.</p>
+<p>With the tutorial’s parameters, CLUMPY grows patches of about one cell and keeps the patches of one transition apart (<code>avoid_aggregation = TRUE</code>, the default). With patches of 8 cells and <code>avoid_aggregation = FALSE</code>, patches may touch and merge, which gives the largest CLUMPY patches; most stay below 8 cells, because a patch stops growing where its anterior class runs out, and the tutorial’s landscape is fragmented. Greedy has no patch geometry; its change clumps where cells of high or tied potential lie next to each other.</p>
 </section><section class="section level2"><h2 id="agreement-between-allocations">Agreement between allocations<a class="anchor" aria-label="anchor" href="#agreement-between-allocations"></a>
 </h2>
 <p>Without observed land use for the extrapolated period, the evaluation views can still compare allocations with each other. <code><a href="../reference/figure_of_merit_v.html">figure_of_merit_v()</a></code> takes the greedy run, the deterministic baseline, as reference: <code>hits</code> counts the changed cells that another run changed to the same class, and <code>figure_of_merit_null</code> is the figure of merit expected if the same quantities were placed at random.</p>

@@ -77,7 +77,7 @@ id_lulc_anterior_&amp;lt;id&amp;gt;_id_lulc_posterior_&amp;lt;id&amp;gt;, in pla
   <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation"><li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modeling workflow</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -179,7 +179,8 @@ default, the key columns of <code>x</code> other than <code>id_coord</code>; <co
 
 <dt id="arg-meta">meta<a class="anchor" aria-label="anchor" href="#arg-meta"></a></dt>
 <dd><p>The metadata of <code>x</code>: a <a href="lulc_meta_t.html">lulc_meta_t</a>, <a href="pred_meta_t.html">pred_meta_t</a> or <a href="trans_meta_t.html">trans_meta_t</a>. <code>NULL</code>
-leaves the layers as they are without it.</p></dd>
+leaves the layers as they are without it. For <a href="pred_data_t.html">pred_data_t</a> and <a href="trans_pot_t.html">trans_pot_t</a>, <code>meta</code>
+cannot be combined with <code>value_col</code> or <code>layer_cols</code>.</p></dd>
 
 
 <dt id="arg-label-col">label_col<a class="anchor" aria-label="anchor" href="#arg-label-col"></a></dt>

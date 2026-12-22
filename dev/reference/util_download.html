@@ -45,7 +45,7 @@ retrieving the raw data from an online source and caching it."><meta name="robot
   <ul class="dropdown-menu" aria-labelledby="dropdown-developer-documentation"><li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/README.md">Overview</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Design</h6></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modelling workflow</a></li>
+    <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/workflow.md">Modeling workflow</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/database.md">Data model</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/ethzplus/evoland.plus/blob/develop/devdocs/design/package-structure.md">Package structure</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -105,9 +105,11 @@ retrieved from the <code>sources</code> column of <a href="pred_meta_t.html">pre
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>df_out, Same as df_in but with added column "local_filename", the full path
-of which can be constructed</p>
-    </div>
+    <p><code>df_in</code> as a data.table, with the added columns:</p><ul><li><p><code>md5sum_actual</code>: MD5 checksum of the downloaded file; for a file already in <code>target_dir</code>,
+which is not checked again, the given <code>md5sum</code></p></li>
+<li><p><code>local_filename</code>: name of the file</p></li>
+<li><p><code>local_path</code>: path to the file, including <code>target_dir</code></p></li>
+</ul></div>
     <div class="section level2">
     <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a></h2>
 

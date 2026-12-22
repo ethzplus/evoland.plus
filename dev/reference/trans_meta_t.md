@@ -67,7 +67,8 @@ A data.table of class "trans_meta_t" with columns:
 
 - `frequency_rel`: Frequency relative to all observed transitions
 
-- `frequency_abs`: Frequency relative to all coordinate points
+- `frequency_abs`: Frequency relative to all pairs of consecutive
+  observations, changed or not
 
 ## Details
 
