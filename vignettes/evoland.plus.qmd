@@ -12,7 +12,6 @@ number-sections: true
 ```{r}
 #| label: cleanup
 #| include: false
-# TODO render tables into nice HTML interactive ones
 # make sure we're starting clean
 unlink("firstmodel.evolanddb", recursive = TRUE)
 
@@ -101,7 +100,7 @@ flowchart TD
 
     subgraph estimation["4. Prediction + Allocation"]
         direction LR
-        evalmodel["`Evaluate Transition Poten Models @ t`"]
+        evalmodel["`Evaluate Transition Potential Models @ t`"]
         predictions["Transition Potential Maps @ t+1"]
         evalmodel --> predictions
         changes["Allocate projected land use demand <br> (patch / expand)"]
@@ -303,7 +302,7 @@ Two of them, `accessibility` and `site_quality`, drive the change; `random_nuisa
 
 The drivers do not change over time, so we store them under the static period `0`.
 `add_predictor()` registers each predictor's metadata and data in one go.
-The metadata holds a `fill_value` used to define what value should be used at a coordinate point with no explicit data set - e.g. if a square kilometre does not have a population count set, we can infer that it should be zero.
+The metadata holds a `fill_value` used to define what value should be used at a coordinate point with no explicit data set - e.g. if a square kilometer does not have a population count set, we can infer that it should be zero.
 
 ```{r}
 #| label: add-predictors
@@ -430,7 +429,7 @@ crossval_scores_v(db)
 
 ## Transition Rates and Allocation Parameters
 
-As a constrained pattern-based model, we need to provide transition rates to the DinamicaEGO allocator.
+As a constrained pattern-based model, we need to provide transition rates to the allocator.
 In a simple approach, we can extrapolate the trend of each transition's observed rate:
 
 ```{r}
@@ -444,11 +443,11 @@ A scenario of class areas or shares to reach would instead use `method = "demand
 We estimate allocation parameters, which determine the shape and size of new patches, respectively which fraction of converted land use is in new versus expanded patches.
 This estimation procedure is not unbiased and hence a single estimate may not be enough:
 normally, we would perturb the estimate, write each perturbed set onto an `id_run` of its own, and identify the best parametrization.
-For simplicity, we now just take the estimate for granted; `derive_alloc_params_t()` returns it for the active run, here the base run `id_run=0`.
+For simplicity, we now just take the estimate for granted; `derive_alloc_params_t()` estimates it for the run `id_run`, by default the base run 0.
 
 ```{r}
 #| seed: 666
-db$alloc_params_t <- derive_alloc_params_t(db) # estimated for the active id_run 0
+db$alloc_params_t <- derive_alloc_params_t(db)
 ```
 
 # Prediction + Allocation
@@ -485,11 +484,11 @@ Reading run 1 returns the observed periods it inherits together with the period 
 lulc_area_v(db, id_run = 1L)
 ```
 
-`trans_rates_v()` compares the transition rates the allocation was given, here the extrapolated trend, with the rates it realized:
+`trans_rates_v()` compares the transition rates the allocation was given, here the extrapolated trend for period 4, with the rates it realized:
 
 ```{r}
 #| label: trans-rates-realized
-trans_rates_v(db, id_run = 1L)
+trans_rates_v(db, id_run = 1L)[id_period == 4L]
 ```
 
 ## Visualization

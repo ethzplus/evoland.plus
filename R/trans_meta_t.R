@@ -14,7 +14,7 @@ TRANS_META_T <- table_spec(
     id_lulc_posterior = "Foreign key to [lulc_meta_t], the class after the transition",
     cardinality = "How many times this transition was observed",
     frequency_rel = "Frequency relative to all observed transitions",
-    frequency_abs = "Frequency relative to all coordinate points"
+    frequency_abs = "Frequency relative to all pairs of consecutive observations, changed or not"
   ),
   key_cols = c("id_lulc_anterior", "id_lulc_posterior"),
   alternate_key_cols = "id_trans"

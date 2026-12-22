@@ -44,7 +44,8 @@ column of \code{x} that is neither \code{id_coord} nor in \code{layer_cols}.}
 default, the key columns of \code{x} other than \code{id_coord}; \code{character()} makes one layer.}
 
 \item{meta}{The metadata of \code{x}: a \link{lulc_meta_t}, \link{pred_meta_t} or \link{trans_meta_t}. \code{NULL}
-leaves the layers as they are without it.}
+leaves the layers as they are without it. For \link{pred_data_t} and \link{trans_pot_t}, \code{meta}
+cannot be combined with \code{value_col} or \code{layer_cols}.}
 
 \item{label_col}{Character scalar, the column of a \link{lulc_meta_t} or \link{pred_meta_t} that
 labels the classes or predictors: \code{"pretty_name"} (default) or \code{"name"}. Where it is

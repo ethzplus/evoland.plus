@@ -24,7 +24,7 @@ Keeping this layer generic means it can be tested on its own (`test_db_ducklake.
 
 - an active binding per table (`db$periods_t`), which reads the table on get and validates and commits on assignment; tables that define the model's frame (`coords_t`, `periods_t`) can be written only once, the others are upserted;
 - the views without parameters, as active bindings (`db$lulc_meta_long_v`), see [database.md](database.md#views);
-- the run lineage, through which every read of a run-dependent table is resolved: `$get_read_expr(table_name, id_run)` returns, for each slice of data, the closest ancestor run that has it.
+- reads through the run lineage: `$get_read_expr(table_name, id_run)` reads each slice of a run-scoped table from the closest run in the lineage of `id_run` that holds it. Without `id_run`, it reads the rows of every run as stored.
 
 The `evoland_db` class holds storage, tables and views that read like tables, i.e. are non-parametrized.
 Every interaction with the database more complex than that is an exported function taking the database as its first argument, either defined next to the table it works on (e.g. views with parameters (`pred_wide_v(db, ...)`)) or as one of the workflow steps, from ingesting predictors (`add_predictor(db, ...)`) through fitting models (`fit_full_models(db, ...)`) and predicting transition potentials (`predict_trans_pot(db, ...)`) to allocating (`allocate(db, ...)`).
@@ -51,6 +51,7 @@ The registry `EVOLAND_SCHEMA` (`R/evoland_db.R`) lists every spec.
 `evoland_db` reads from it which tables are run-scoped and how, and `devdocs/er_diagram.R` generates the ER diagram and the column tables of [database.md](database.md) from it; the help pages list the columns from the same specs.
 Because `ducklake_db` reads keys and partitioning from the attributes, the schema is defined in R, one file per table, and `ducklake_db` itself needs no knowledge of it.
 This also leaves room for ad-hoc adaptations in a specific analysis: a table can carry an additional column that is useful in one scenario while keeping the guarantees of the schema, and entirely new tables can be committed with `as_ducklake_db_t()` or even as a plain `data.table`.
+Only the large per-coordinate tables (`coords_t`, `lulc_data_t`, `pred_data_t`, `trans_pot_t`) reject additional columns.
 
 ## Allocation backends
 
@@ -63,7 +64,7 @@ There are three interchangeable allocators:
 - A greedy rank-and-fill allocator (`R/alloc_greedy.R`), which fills each transition's demand with the cells of highest potential. It is deterministic and has no patch geometry, which makes it a useful baseline for the stochastic allocators.
 - [Dinamica EGO](https://dinamicaego.com/) (`R/alloc_dinamica.R`), run as an external process with models in `inst/dinamica_models/`. It is the established reference, but only runs on Linux x86 and is optional.
 
-Each allocator changes `round(rate * n_anterior)` cells per transition, the same quantity for all three.
+All three are given the same demand, `round(rate * n_anterior)` cells per transition; how closely they meet it differs, see `?allocate`.
 
 ## Dependencies
 
@@ -76,6 +77,7 @@ Owing to the complexity of this software, there are quite some dependencies. The
 | `R6`                  | Reference semantics for the database classes                        |
 | `terra`               | Raster and vector I/O and processing                                |
 | `mlr3`, `mlr3filters` | Model fitting, tuning, and feature selection behind one interface   |
+| `mirai`               | Fitting, scoring and allocating on parallel processes               |
 | `qs2`                 | Fast serialization of model objects into blob columns               |
 | `Rcpp`                | C++ for the neighbor search and allocation loops                    |
 | `glue`                | String and SQL interpolation                                        |

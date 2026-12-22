@@ -43,7 +43,7 @@ A data.table of class "trans_rates_t" with columns:
 \item \code{id_period}: Foreign key to \link{periods_t}
 \item \code{id_trans}: Foreign key to \link{trans_meta_t}
 \item \code{count}: Number of transitioning cells for (id_trans, id_period), for reporting only; \code{NA} where it depends on the land use the rates are applied to, see \code{\link[=derive_trans_rates_t]{derive_trans_rates_t()}}
-\item \code{rate}: Transition rate: count of transitions in (id_trans, id_period) over count of cells of id_lulc_anterior in id_period
+\item \code{rate}: Transition rate: count of transitions in (id_trans, id_period) over number of cells of id_lulc_anterior at the start of id_period
 }
 
 \code{trans_rate_areas()} returns a data.table with \code{id_lulc}, \code{id_period} and
@@ -61,8 +61,9 @@ A run inherits rates per period and transition, see \link{runs_t}. A transition 
 the run takes the rate of the closest ancestor that has one. To demand no change, store a
 rate of 0.
 
-\code{rate} is the quantity of change: \code{\link[=allocate]{allocate()}} changes \code{round(rate * n_anterior)} cells of
+\code{rate} sets the quantity of change: \code{\link[=allocate]{allocate()}} demands \code{round(rate * n_anterior)} cells of
 each transition, with \code{n_anterior} taken from the anterior land use it allocates from.
+How closely the allocators meet this demand differs, see \code{\link[=allocate]{allocate()}}.
 \code{count} is for reporting only: the observed number of transitioning cells for observed
 periods, the planned number for \code{method = "demand"}, and \code{NA} for \code{method = "trend"}, whose
 count depends on the land use the rates will be applied to.
