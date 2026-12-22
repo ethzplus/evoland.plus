@@ -298,7 +298,7 @@ constructs.}
       \item{\code{where}}{Character string. Optional WHERE clause for the SQL query (e.g.
 \verb{id_pred in (0,4,5)})}
       \item{\code{limit}}{Integer. Optional limit on number of rows to return.}
-      \item{\code{...}}{Passed to \verb{$get_read_expr()}, e.g. a subclass's own filters.}
+      \item{\code{...}}{Passed to \verb{$get_read_expr()}, e.g. the \code{id_run} that \link{evoland_db} takes.}
     }
     \if{html}{\out{</div>}}
   }

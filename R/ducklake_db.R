@@ -383,7 +383,7 @@ ducklake_db <- R6::R6Class(
     #' @param where Character string. Optional WHERE clause for the SQL query (e.g.
     #' `id_pred in (0,4,5)`)
     #' @param limit Integer. Optional limit on number of rows to return.
-    #' @param ... Passed to `$get_read_expr()`, e.g. a subclass's own filters.
+    #' @param ... Passed to `$get_read_expr()`, e.g. the `id_run` that [evoland_db] takes.
     #'
     #' @return A data.table
     fetch = function(
