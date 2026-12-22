@@ -50,29 +50,24 @@ params <- evoland.plus:::compute_alloc_params_single(
   id_lulc_post = 2L
 )
 
-# Result includes patch_elongation (raw) alongside patch_isometry (Dinamica), which is derived
-# from elongation via isometry_from_elongation()
 expect_equal(
   params[c(
     "mean_patch_size",
     "patch_size_variance",
     "patch_elongation",
-    "patch_isometry",
-    "frac_expander",
-    "frac_patcher"
+    "frac_expander"
   )],
   list(
     mean_patch_size = 3,
     patch_size_variance = NA_real_,
     patch_elongation = 1,
-    patch_isometry = 0,
-    frac_expander = 0.72727272,
-    frac_patcher = 0.27272727
+    frac_expander = 0.72727272
   ),
   tolerance = 1e-06
 )
 
-# Test with no transitions
+# A transition that was not observed has no parameters, so that the period does not enter the
+# average over the periods
 params_empty <- evoland.plus:::compute_alloc_params_single(
   lulc_ant = lulc_ant,
   lulc_post = lulc_ant, # Same raster, no transitions
@@ -80,10 +75,7 @@ params_empty <- evoland.plus:::compute_alloc_params_single(
   id_lulc_post = 2L
 )
 
-expect_equal(params_empty$mean_patch_size, 0)
-expect_equal(params_empty$frac_expander, 0)
-expect_equal(params_empty$frac_patcher, 0)
-expect_true(is.na(params_empty$patch_elongation))
+expect_true(all(is.na(params_empty)))
 
 # Patches are sets of cells connected by their edges (rook adjacency), as the CLUMPY patch
 # grower builds them: two new cells in a row and a third touching them by a corner only are a
@@ -103,8 +95,26 @@ expect_equal(
     lulc_post = lulc_post_corner,
     id_lulc_ant = 1L,
     id_lulc_post = 2L
-  )[c("mean_patch_size", "patch_size_variance", "frac_patcher")],
-  list(mean_patch_size = 1.5, patch_size_variance = 0.5, frac_patcher = 1)
+  )[c("mean_patch_size", "patch_size_variance", "frac_expander")],
+  list(mean_patch_size = 1.5, patch_size_variance = 0.5, frac_expander = 0)
+)
+
+# A new patch counts whole, including the cells whose neighbors all changed too
+lulc_post_block <- lulc_ant
+lulc_post_block[2:4, 8:10] <- 2
+expect_equal(
+  evoland.plus:::compute_alloc_params_single(
+    lulc_ant = lulc_ant,
+    lulc_post = lulc_post_block,
+    id_lulc_ant = 1L,
+    id_lulc_post = 2L
+  ),
+  list(
+    mean_patch_size = 9,
+    patch_size_variance = NA_real_,
+    patch_elongation = 0,
+    frac_expander = 0
+  )
 )
 
 # Square cells with floating point noise in the resolution, as when a raster is rebuilt from

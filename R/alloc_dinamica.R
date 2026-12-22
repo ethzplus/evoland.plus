@@ -6,7 +6,13 @@
 #' Each period's inputs are written to a working directory: the anterior land use, one
 #' probability raster per viable transition (the adjusted potentials), the transition rates, and the
 #' expansion and patcher tables from `alloc_params_t` (`frac_expander`, `mean_patch_size`,
-#' `patch_size_variance`, `patch_isometry`).
+#' `patch_size_variance`, `patch_elongation`). The elongation is converted to Dinamica's isometry
+#' parameter by the curve in Mazy (2022), fig. 3.10.
+#'
+#' A transition without a mean patch size, or with 0 or less, gets patches of one cell; one without
+#' a variance, patches of exactly its mean size, as in [alloc_clumpy_spec()]. One without an
+#' elongation gets an isometry of 1, the middle of Dinamica's range from 0 to 2; one without a
+#' `frac_expander` changes in new patches only.
 #'
 #' [check_dinamica()] runs before anything is predicted or written.
 #'
@@ -25,6 +31,8 @@
 #'   `FALSE`, remove them).
 #'
 #' @return An allocator specification for [allocate()].
+#'
+#' @references Mazy, 2022 (\url{https://theses.hal.science/tel-04382012v1}), Ch. 3.
 #'
 #' @include allocate.R util_dinamica.R
 #' @export
@@ -68,6 +76,48 @@ alloc_dinamica_one_period <- function(ctx, args) {
   ]
 }
 
+#' Dinamica's isometry parameter for a mean patch elongation: linear interpolation of the curve in
+#' Mazy (2022, https://theses.hal.science/tel-04382012v1), fig. 3.10. It falls from 2 (compact)
+#' at an elongation of 0.17 or less to 0 (linear) at 0.34 or more.
+#' @param elongation Numeric vector of elongation values
+#' @param curve Data frame with columns `isometry` and `elongation` defining the mapping curve
+#' @param clamp Logical, whether to clamp values outside the curve range to min/max or to return NA
+#' @noRd
+isometry_from_elongation <- function(
+  elongation,
+  curve = data.frame(
+    # fmt: skip
+    isometry =   c(0.0,  0.25,  0.5,   0.75,  1.0,   1.2,   1.5,   2.0),
+    elongation = c(0.34, 0.334, 0.333, 0.328, 0.320, 0.172, 0.171, 0.17)
+  ),
+  clamp = TRUE
+) {
+  stopifnot(all(c("isometry", "elongation") %in% names(curve)))
+  if (length(elongation) == 0L) {
+    return(numeric())
+  }
+  if (all(is.na(elongation))) {
+    return(rep(NA_real_, length(elongation)))
+  }
+
+  # Invert via interpolation isometry = f(elongation). For approx(), x must be increasing.
+  # Since elongation is (approximately) decreasing with isometry, we sort by elongation.
+  ord <- order(curve$elongation)
+  e_x <- curve$elongation[ord]
+  iso_y <- curve$isometry[ord]
+
+  # Clamping behavior outside the observed e range
+  rule <- if (clamp) 2 else 1 # 2 => clamp to endpoints, 1 => NA outside
+  stats::approx(
+    x = e_x,
+    y = iso_y,
+    xout = elongation,
+    method = "linear",
+    rule = rule,
+    ties = "ordered"
+  )$y
+}
+
 # Write the input files for one Dinamica allocation into work_dir: rates, expansion and
 # patcher tables, anterior land use and one probability map per viable transition. The tables
 # and the probability maps follow the same order of transitions, which is how Dinamica
@@ -76,6 +126,7 @@ write_dinamica_inputs <- function(ctx, work_dir) {
   # one row per viable transition, with its rate and patch parameters
   trans <-
     ctx$alloc_params[ctx$viable_trans[ctx$quota, on = "id_trans"], on = "id_trans"] |>
+    fill_patch_size() |>
     data.table::setorder(id_lulc_anterior, id_lulc_posterior)
 
   trans[, .(`From*` = id_lulc_anterior, `To*` = id_lulc_posterior, Rate = rate)] |>
@@ -85,16 +136,16 @@ write_dinamica_inputs <- function(ctx, work_dir) {
     `From*` = id_lulc_anterior,
     `To*` = id_lulc_posterior,
     # Dinamica cannot do full expansion or full patching, hence constrained to (0, 1)
-    Frac_expander = pmax(1e-6, pmin(1 - 1e-6, frac_expander))
+    Frac_expander = pmax(1e-6, pmin(1 - 1e-6, data.table::fcoalesce(frac_expander, 0)))
   )] |>
     data.table::fwrite(file.path(work_dir, "expansion_table.csv"))
 
   trans[, .(
     `From*` = id_lulc_anterior,
     `To*` = id_lulc_posterior,
-    Mean_Patch_Size = data.table::fcoalesce(mean_patch_size, 1),
-    Patch_Size_Variance = data.table::fcoalesce(patch_size_variance, 0),
-    Patch_Isometry = data.table::fcoalesce(patch_isometry, 1)
+    Mean_Patch_Size = mean_patch_size,
+    Patch_Size_Variance = patch_size_variance,
+    Patch_Isometry = data.table::fcoalesce(isometry_from_elongation(patch_elongation), 1)
   )] |>
     data.table::fwrite(file.path(work_dir, "patcher_table.csv"))
 

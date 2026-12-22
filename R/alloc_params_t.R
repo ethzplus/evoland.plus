@@ -6,9 +6,7 @@ ALLOC_PARAMS_T <- table_spec(
     mean_patch_size = "float",
     patch_size_variance = "float",
     patch_elongation = "float",
-    patch_isometry = "float",
-    frac_expander = "float",
-    frac_patcher = "float"
+    frac_expander = "float"
   ),
   descriptions = c(
     id_run = "Foreign key to [runs_t]",
@@ -23,13 +21,10 @@ ALLOC_PARAMS_T <- table_spec(
       "patch's covariance, from 0 (isometric) to 1 (linear); the raw shape summary from",
       "`calculate_class_stats_cpp()`"
     ),
-    # TODO remove this from table spec into alloc_dinamica_spec
-    patch_isometry = paste(
-      "Dinamica-specific isometry parameter derived from `patch_elongation` via",
-      "`isometry_from_elongation()`"
-    ),
-    frac_expander = "Fraction of transition cells adjacent to existing patches, in \\[0, 1\\]",
-    frac_patcher = "Fraction of transition cells forming new patches, in \\[0, 1\\]"
+    frac_expander = paste(
+      "Fraction of transition cells that touch a patch of the posterior class from before the",
+      "transition, by an edge or a corner, in \\[0, 1\\]; the others form new patches"
+    )
   ),
   key_cols = c("id_run", "id_trans"),
   inherit_by = "id_trans"
@@ -75,48 +70,6 @@ print.alloc_params_t <- function(x, nrow = 10, ...) {
   invisible(x)
 }
 
-
-#' Map patch elongation to Dinamica "isometry" patcher parameter, c.f. fig. 3.10 in Mazy,
-#' 2022 https://theses.hal.science/tel-04382012v1
-#' @param elongation Numeric vector of elongation values
-#' @param curve Data frame with columns `isometry` and `elongation` defining the mapping curve
-#' @param clamp Logical, whether to clamp values outside the curve range to min/max or to return NA
-#' @noRd
-isometry_from_elongation <- function(
-  elongation,
-  curve = data.frame(
-    # fmt: skip
-    isometry =   c(0.0,  0.25,  0.5,   0.75,  1.0,   1.2,   1.5,   2.0),
-    elongation = c(0.34, 0.334, 0.333, 0.328, 0.320, 0.172, 0.171, 0.17)
-  ),
-  clamp = TRUE
-) {
-  stopifnot(all(c("isometry", "elongation") %in% names(curve)))
-  if (length(elongation) == 0L) {
-    return(numeric())
-  }
-  if (all(is.na(elongation))) {
-    return(rep(NA_real_, length(elongation)))
-  }
-
-  # Invert via interpolation isometry = f(elongation). For approx(), x must be increasing.
-  # Since elongation is (approximately) decreasing with isometry, we sort by elongation.
-  ord <- order(curve$elongation)
-  e_x <- curve$elongation[ord]
-  iso_y <- curve$isometry[ord]
-
-  # Clamping behavior outside the observed e range
-  rule <- if (clamp) 2 else 1 # 2 => clamp to endpoints, 1 => NA outside
-  stats::approx(
-    x = e_x,
-    y = iso_y,
-    xout = elongation,
-    method = "linear",
-    rule = rule,
-    ties = "ordered"
-  )$y
-}
-
 #' @describeIn alloc_params_t
 #' Compute allocation parameters for a single transition and period pair.
 #' This is an internal function used by `derive_alloc_params_t`.
@@ -130,9 +83,7 @@ isometry_from_elongation <- function(
 #'   - mean_patch_size: Mean area of patches (cell units)
 #'   - patch_size_variance: Variance of patch area (cell units)
 #'   - patch_elongation: Mean patch elongation (raw, range 0–1)
-#'   - patch_isometry: Dinamica isometry derived from elongation
 #'   - frac_expander: Fraction of transition cells adjacent to old patches in \[0, 1\]
-#'   - frac_patcher: Fraction of transition cells forming new patches in \[0, 1\]
 #'
 #' @noRd
 compute_alloc_params_single <- function(
@@ -157,29 +108,22 @@ compute_alloc_params_single <- function(
     as.integer()
 
   if (is.na(n_trans_cells) || n_trans_cells == 0) {
-    # No transitions occurred - return default values
+    # nothing to estimate from; NA keeps this period out of the average over the periods
     return(list(
-      mean_patch_size = 0,
-      patch_size_variance = 0,
+      mean_patch_size = NA_real_,
+      patch_size_variance = NA_real_,
       patch_elongation = NA_real_,
-      patch_isometry = 0,
-      frac_expander = 0,
-      frac_patcher = 0
+      frac_expander = NA_real_
     ))
   }
 
-  # Identify patches in the anterior period for the posterior LULC class
-  # Then identify transitioned cells that we want to know if they were expanded to as NA
-  post_class_patches <- lulc_ant == id_lulc_post
-  post_class_patches[post_class_patches == 0 & trans_cells == 1] <- NA
-
-  # For each cell that was not yet id_lulc_post, count the neighbors that were already id_lulc_post
+  # For each cell, count the neighbors that were already id_lulc_post. Transition cells count as 0,
+  # not NA: a cell surrounded by them would have no count, and the new patch a hole
   neighbor_count <- terra::focal(
-    post_class_patches,
+    lulc_ant == id_lulc_post,
     w = matrix(1, nrow = 3, ncol = 3), # 3x3 window (8-neighborhood)
     fun = "sum",
-    na.rm = TRUE,
-    na.policy = "only"
+    na.rm = TRUE
   )
 
   # Classify transition cells as expanders or patchers
@@ -189,16 +133,9 @@ compute_alloc_params_single <- function(
   is_patcher <- (trans_cells == 1) & (neighbor_count == 0)
   is_patcher[is_patcher == 0] <- NA # ignore expanders in calculate_class_stats_cpp
 
-  # Calculate percentages
   n_expanders <-
     terra::global(is_expander, "sum", na.rm = TRUE)[1, 1] |>
     as.numeric()
-  n_patchers <-
-    terra::global(is_patcher, "sum", na.rm = TRUE)[1, 1] |>
-    as.numeric()
-
-  frac_expander <- n_expanders / n_trans_cells
-  frac_patcher <- n_patchers / n_trans_cells
 
   # Assuming square cells: get properties/shape of new patches
   trans_patch_stats <-
@@ -209,22 +146,32 @@ compute_alloc_params_single <- function(
     # 2022, App. 3.I.2); by queen adjacency, patches touching by a corner would count as one
     calculate_class_stats_cpp(cellsize = 1, directions = 4L)
 
-  # Raw elongation from patch_stats.cpp; used as-is for CLUMPY (elongation)
-  # and converted to Dinamica isometry via isometry_from_elongation().
-  raw_elongation <- trans_patch_stats$patch_elongation_mean[1]
-
   list(
     mean_patch_size = trans_patch_stats$patch_area_mean[1],
     patch_size_variance = trans_patch_stats$patch_area_variance[1],
-    patch_elongation = raw_elongation,
-    patch_isometry = isometry_from_elongation(raw_elongation),
-    frac_expander = frac_expander,
-    frac_patcher = frac_patcher
+    patch_elongation = trans_patch_stats$patch_elongation_mean[1],
+    frac_expander = n_expanders / n_trans_cells
   )
 }
 
+# Fill in missing patch sizes, by reference, in a table of transitions joined with
+# alloc_params_t: a transition without a mean patch size, or with 0 or less, changes single cells;
+# one observed as a single patch (no variance) has patches of exactly its mean size.
+fill_patch_size <- function(transitions) {
+  transitions[
+    is.na(mean_patch_size) | mean_patch_size <= 0,
+    `:=`(mean_patch_size = 1, patch_size_variance = 0)
+  ][
+    is.na(patch_size_variance),
+    patch_size_variance := 0
+  ]
+}
+
 #' @describeIn alloc_params_t Estimate allocation parameters for each viable transition from
-#' the observed periods, averaged across period pairs, and return them for `id_run`.
+#' the observed periods, averaged across period pairs, and return them for `id_run`. A
+#' transition's average leaves out the period pairs in which it was not observed; a transition
+#' observed in none of them gets `NA` for all parameters, which [alloc_clumpy_spec()] and
+#' [alloc_dinamica_spec()] replace with defaults.
 #' Only the best estimate is returned: how to perturb it, e.g. to probe the sensitivity of an
 #' allocation to patch geometry, is left to the caller, who writes the perturbed sets onto
 #' runs of their own.
@@ -317,9 +264,7 @@ derive_alloc_params_t <- function(db, id_period_post = NULL, id_run = 0L) {
           mean_patch_size = alloc_params$mean_patch_size,
           patch_size_variance = alloc_params$patch_size_variance,
           patch_elongation = alloc_params$patch_elongation,
-          patch_isometry = alloc_params$patch_isometry,
-          frac_expander = alloc_params$frac_expander,
-          frac_patcher = alloc_params$frac_patcher
+          frac_expander = alloc_params$frac_expander
         )
       }
     }
@@ -343,9 +288,7 @@ derive_alloc_params_t <- function(db, id_period_post = NULL, id_run = 0L) {
       mean_patch_size = mean_na(mean_patch_size),
       patch_size_variance = mean_na(patch_size_variance),
       patch_elongation = mean_na(patch_elongation),
-      patch_isometry = mean_na(patch_isometry),
-      frac_expander = mean_na(frac_expander),
-      frac_patcher = mean_na(frac_patcher)
+      frac_expander = mean_na(frac_expander)
     ),
     by = id_trans
   ]

@@ -37,9 +37,7 @@ A data.table of class "alloc_params_t" with columns:
 \item \code{mean_patch_size}: Mean area of new patches (in cell units); a patch is a set of cells connected by their edges (rook adjacency)
 \item \code{patch_size_variance}: Variance of patch area (in cell units)
 \item \code{patch_elongation}: Mean patch elongation, \code{1 - sqrt(lambda_2 / lambda_1)} from the eigenvalues of the patch's covariance, from 0 (isometric) to 1 (linear); the raw shape summary from \code{calculate_class_stats_cpp()}
-\item \code{patch_isometry}: Dinamica-specific isometry parameter derived from \code{patch_elongation} via \code{isometry_from_elongation()}
-\item \code{frac_expander}: Fraction of transition cells adjacent to existing patches, in [0, 1]
-\item \code{frac_patcher}: Fraction of transition cells forming new patches, in [0, 1]
+\item \code{frac_expander}: Fraction of transition cells that touch a patch of the posterior class from before the transition, by an edge or a corner, in [0, 1]; the others form new patches
 }
 }
 \description{
@@ -55,7 +53,10 @@ empty one if \code{x} is missing.
 \section{Functions}{
 \itemize{
 \item \code{derive_alloc_params_t()}: Estimate allocation parameters for each viable transition from
-the observed periods, averaged across period pairs, and return them for \code{id_run}.
+the observed periods, averaged across period pairs, and return them for \code{id_run}. A
+transition's average leaves out the period pairs in which it was not observed; a transition
+observed in none of them gets \code{NA} for all parameters, which \code{\link[=alloc_clumpy_spec]{alloc_clumpy_spec()}} and
+\code{\link[=alloc_dinamica_spec]{alloc_dinamica_spec()}} replace with defaults.
 Only the best estimate is returned: how to perturb it, e.g. to probe the sensitivity of an
 allocation to patch geometry, is left to the caller, who writes the perturbed sets onto
 runs of their own.

@@ -73,8 +73,8 @@ than one patch, or fall short where no cell left can form a patch.
 uPAM reads the patch parameters of each transition from \code{alloc_params_t}: \code{mean_patch_size}
 and \code{patch_size_variance} give the distribution of patch areas in cells (see \code{area_dist}), and
 \code{patch_elongation} the shape that patches grow towards, from 0 (compact) to 1 (linear). A
-transition without a mean patch size gets patches of one cell; one without a variance,
-patches of exactly its mean size; one without an elongation, \code{default_elongation}.
+transition without a mean patch size, or with 0 or less, gets patches of one cell; one without
+a variance, patches of exactly its mean size; one without an elongation, \code{default_elongation}.
 
 The starting cells follow the potentials; the other cells of a patch are chosen among its
 neighbors by potential and shape. The changed cells as a whole therefore follow the

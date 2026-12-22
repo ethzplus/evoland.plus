@@ -30,7 +30,7 @@ dinamica_ctx <- list(
     id_trans = 1L,
     mean_patch_size = 2,
     patch_size_variance = 1,
-    patch_isometry = 1.5,
+    patch_elongation = 0.328,
     frac_expander = 0.5
   ),
   grid = evoland.plus:::coords_grid(grid_coords)
@@ -46,8 +46,15 @@ expect_equal(
   data.table::data.table(`From*` = 1L, `To*` = 2L, Rate = 0.2)
 )
 expect_equal(
-  data.table::fread(file.path(work_dir, "patcher_table.csv"))[["Mean_Patch_Size"]],
-  2
+  data.table::fread(file.path(work_dir, "patcher_table.csv")),
+  data.table::data.table(
+    `From*` = 1L,
+    `To*` = 2L,
+    Mean_Patch_Size = 2L,
+    Patch_Size_Variance = 1L,
+    # the isometry at this elongation on the curve in Mazy (2022), fig. 3.10
+    Patch_Isometry = 0.75
+  )
 )
 expect_equal(
   evoland.plus:::rast_to_grid(dinamica_ctx$grid, terra::rast(file.path(work_dir, "anterior.tif"))),
@@ -56,6 +63,36 @@ expect_equal(
 expect_equal(
   list.files(file.path(work_dir, "probability_map_dir")),
   "001_id_trans_1.tif"
+)
+
+# transitions without parameters (2), or with a mean patch size of 0 (3), change single cells in
+# new patches, as with CLUMPY
+unobserved_ctx <- dinamica_ctx
+unobserved_ctx$viable_trans <- data.table::data.table(
+  id_trans = 2:3,
+  id_lulc_anterior = 1L,
+  id_lulc_posterior = 2:3
+)
+unobserved_ctx$quota <- data.table::data.table(id_trans = 2:3, rate = 0.1)
+unobserved_ctx$potentials <- data.table::CJ(id_trans = 2:3, id_coord = 1:100)[, value := 0.1]
+unobserved_ctx$alloc_params <- data.table::data.table(
+  id_trans = 3L,
+  mean_patch_size = 0,
+  patch_size_variance = 0,
+  patch_elongation = NA_real_,
+  frac_expander = 0
+)
+evoland.plus:::write_dinamica_inputs(unobserved_ctx, work_dir)
+expect_equal(
+  c("expansion_table.csv", "patcher_table.csv") |>
+    lapply(\(file) data.table::fread(file.path(work_dir, file))[, !c("From*", "To*")]) |>
+    do.call(what = cbind),
+  data.table::data.table(
+    Frac_expander = c(1e-6, 1e-6),
+    Mean_Patch_Size = 1L,
+    Patch_Size_Variance = 0L,
+    Patch_Isometry = 1L
+  )
 )
 unlink(work_dir, recursive = TRUE)
 

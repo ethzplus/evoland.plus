@@ -28,8 +28,8 @@
 #' uPAM reads the patch parameters of each transition from `alloc_params_t`: `mean_patch_size`
 #' and `patch_size_variance` give the distribution of patch areas in cells (see `area_dist`), and
 #' `patch_elongation` the shape that patches grow towards, from 0 (compact) to 1 (linear). A
-#' transition without a mean patch size gets patches of one cell; one without a variance,
-#' patches of exactly its mean size; one without an elongation, `default_elongation`.
+#' transition without a mean patch size, or with 0 or less, gets patches of one cell; one without
+#' a variance, patches of exactly its mean size; one without an elongation, `default_elongation`.
 #'
 #' The starting cells follow the potentials; the other cells of a patch are chosen among its
 #' neighbors by potential and shape. The changed cells as a whole therefore follow the
@@ -153,25 +153,16 @@ alloc_clumpy_one_period <- function(ctx, args) {
   message(glue::glue("  CLUMPY method: {method}"))
 
   # The contract of allocate_clumpy_cpp(): a mean patch area above 0, a variance of 0 or more
-  # and a finite elongation. A transition never observed (no mean area, or 0) changes single
-  # cells; one observed as a single patch (no variance) has patches of exactly its mean area.
+  # and a finite elongation.
   transitions <-
-    transitions[,
+    fill_patch_size(transitions)[,
       .(
         id_trans,
         id_lulc_anterior,
         id_lulc_posterior,
         quota,
-        mean_patch_size = data.table::fifelse(
-          is.na(mean_patch_size) | mean_patch_size <= 0,
-          1,
-          mean_patch_size
-        ),
-        patch_size_variance = data.table::fifelse(
-          is.na(mean_patch_size) | mean_patch_size <= 0,
-          0,
-          data.table::fcoalesce(patch_size_variance, 0)
-        ),
+        mean_patch_size,
+        patch_size_variance,
         patch_elongation = data.table::fcoalesce(
           patch_elongation,
           args[["default_elongation"]]
