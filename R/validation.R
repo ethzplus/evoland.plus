@@ -295,7 +295,8 @@ brier_score_v <- function(
 #' It is the area under the Total Operating Characteristic (Pontius and Si 2014), normalized
 #' to the range 0 to 1, and equals the area under the ROC curve (Hanley and McNeil 1982).
 #'
-#' The AUC only looks at the order of the forecasts.
+#' The AUC only looks at the order of the forecasts, and hence at where an ensemble places
+#' change, not at how much it places.
 #' An ensemble that simulates too much or too little change is not penalized for it;
 #' [brier_score_v()] scores both location and quantity.
 #'
