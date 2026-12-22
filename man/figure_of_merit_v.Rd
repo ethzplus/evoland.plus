@@ -9,7 +9,7 @@ figure_of_merit_v(
   id_period_anterior,
   id_period_post,
   id_run_reference,
-  id_run_simulated = 0L,
+  id_run_simulated,
   by_transition = FALSE,
   exclude_id_lulc = integer(0)
 )
@@ -23,8 +23,7 @@ figure_of_merit_v(
 
 \item{id_run_reference}{Integer, run holding the initial and observed LULC data}
 
-\item{id_run_simulated}{Integer vector, runs holding the simulated LULC data; defaults to the
-root run, 0}
+\item{id_run_simulated}{Integer vector, runs holding the simulated LULC data}
 
 \item{by_transition}{Logical; if \code{TRUE}, report per transition instead of overall.}
 
@@ -38,13 +37,17 @@ Overall (\code{by_transition = FALSE}): \code{hits}, \code{wrong_hits}, \code{mi
 (\code{hits} over simulated change) and \code{figure_of_merit_null}. Per transition:
 \code{id_lulc_anterior}, \code{id_lulc_posterior}, the \code{observed} and \code{simulated} cell counts,
 \code{hits}, \code{figure_of_merit} (\code{hits} over the union of observed and simulated change) and
-\code{figure_of_merit_null}. Cells missing from any of the three are ignored.
+\code{figure_of_merit_null}. Cells missing from any of the three are ignored. The ratios are
+\code{NA} where they are undefined, for example where no change was observed or simulated.
 }
 \description{
 Compares simulated against observed change with Pontius' figure of merit (Pontius et al.
 2008). The initial and observed land use is read from a reference run, the simulated land
-use from one or more other runs, each through its own run lineage. Every cell that changed in
-either the observed or a simulated run is one of:
+use from one or more other runs, each through its own run lineage. A simulated run without
+LULC data of its own for \code{id_period_post} inherits its parent's. If that is the observed land
+use, the run scores as perfect.
+
+Every cell that changed in either the observed or a simulated run is one of:
 \itemize{
 \item \strong{hit}: observed change, simulated as change to the observed class;
 \item \strong{wrong hit}: observed change, simulated as change to another class;

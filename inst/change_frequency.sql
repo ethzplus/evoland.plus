@@ -15,7 +15,6 @@ Filters:
 - {id_lulc_posterior}: the class to count, or NULL to count every class but the anterior one
 Ensembles, one element per member run:
 - {ensemble*}: name of the ensemble
-- {ensemble_position*}: position of the ensemble in the order given, for the output
 - {id_run*}: the member run
 Data sources:
 - {runs_read_expr}
@@ -77,13 +76,11 @@ with recursive
   members as (
     select
       unnest([{ensemble*}]) as ensemble,
-      unnest([{ensemble_position*}]::integer[]) as ensemble_position,
       unnest([{id_run*}]::integer[]) as id_run
   ),
   counts as (
     select
       m.ensemble,
-      any_value(m.ensemble_position) as ensemble_position,
       s.id_period as id_period_post,
       s.id_coord,
       count(*) as n_members,
@@ -109,7 +106,3 @@ select
   n_counted / n_members as share
 from
   counts
-order by
-  ensemble_position,
-  id_period_post,
-  id_coord

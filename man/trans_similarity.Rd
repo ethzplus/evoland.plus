@@ -21,7 +21,8 @@ observed and simulated states}
 
 \item{from_class, to_class}{Integer, the classes before and after the transition}
 
-\item{window_size}{Integer, size of the moving window in cells (must be odd). Default 11.}
+\item{window_size}{Integer, size of the moving window in cells (must be odd). Default 11.
+It must not exceed twice the number of rows or columns of the grid.}
 
 \item{use_exp_decay}{Logical, use exponential decay? Default TRUE.}
 

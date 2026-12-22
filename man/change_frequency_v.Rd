@@ -29,9 +29,9 @@ or an integer vector for a single ensemble. Unnamed ensembles are numbered.}
 instead of those that changed it.}
 }
 \value{
-A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per \code{ensemble},
-\code{id_period_post}, \code{id_coord}. \code{n_members} holds the runs of the ensemble
-that hold LULC data of their own for the cell. \code{share} holds the share of
+A \link{ducklake_db_t} table, so that \link[=terra_methods]{terra::rast()} can lay it out, with
+one row per \code{ensemble}, \code{id_period_post}, \code{id_coord}. \code{n_members} holds the runs of the
+ensemble that hold LULC data of their own for the cell. \code{share} holds the share of
 those runs that changed the cell, or put it in \code{id_lulc_posterior}; a share
 of 0 means that no run did. A cell has no row where the share cannot be
 computed: it is missing from the reference run's anterior land use, or no

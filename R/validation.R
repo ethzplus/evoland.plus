@@ -90,8 +90,11 @@ lulc_crosstab_v <- function(
 #' @description
 #' Compares simulated against observed change with Pontius' figure of merit (Pontius et al.
 #' 2008). The initial and observed land use is read from a reference run, the simulated land
-#' use from one or more other runs, each through its own run lineage. Every cell that changed in
-#' either the observed or a simulated run is one of:
+#' use from one or more other runs, each through its own run lineage. A simulated run without
+#' LULC data of its own for `id_period_post` inherits its parent's. If that is the observed land
+#' use, the run scores as perfect.
+#'
+#' Every cell that changed in either the observed or a simulated run is one of:
 #'
 #' - **hit**: observed change, simulated as change to the observed class;
 #' - **wrong hit**: observed change, simulated as change to another class;
@@ -118,8 +121,7 @@ lulc_crosstab_v <- function(
 #' @param id_period_anterior Integer, period of the initial LULC data
 #' @param id_period_post Integer, period of the observed and simulated LULC data
 #' @param id_run_reference Integer, run holding the initial and observed LULC data
-#' @param id_run_simulated Integer vector, runs holding the simulated LULC data; defaults to the
-#'   root run, 0
+#' @param id_run_simulated Integer vector, runs holding the simulated LULC data
 #' @param by_transition Logical; if `TRUE`, report per transition instead of overall.
 #' @param exclude_id_lulc Integer vector of classes; cells whose class in the reference run, at
 #'   `id_period_anterior` or `id_period_post`, is one of them are ignored. Default none.
@@ -130,7 +132,8 @@ lulc_crosstab_v <- function(
 #'   (`hits` over simulated change) and `figure_of_merit_null`. Per transition:
 #'   `id_lulc_anterior`, `id_lulc_posterior`, the `observed` and `simulated` cell counts,
 #'   `hits`, `figure_of_merit` (`hits` over the union of observed and simulated change) and
-#'   `figure_of_merit_null`. Cells missing from any of the three are ignored.
+#'   `figure_of_merit_null`. Cells missing from any of the three are ignored. The ratios are
+#'   `NA` where they are undefined, for example where no change was observed or simulated.
 #'
 #' @references
 #' Pontius, R. G., Boersma, W., Castella, J.-C., et al. (2008). Comparing the input, output, and
@@ -143,7 +146,7 @@ figure_of_merit_v <- function(
   id_period_anterior,
   id_period_post,
   id_run_reference,
-  id_run_simulated = 0L,
+  id_run_simulated,
   by_transition = FALSE,
   exclude_id_lulc = integer(0)
 ) {
@@ -154,19 +157,12 @@ figure_of_merit_v <- function(
     "id_run_simulated must be a non-empty vector of integers" = {
       length(id_run_simulated) >= 1L && is_integerish(id_run_simulated)
     },
+    "by_transition must be TRUE or FALSE" = is_scalar_logical(by_transition),
     "exclude_id_lulc must be a vector of integers" = is_integerish(exclude_id_lulc)
   )
 
   id_run_simulated <- unique(as.integer(id_run_simulated))
   assert_runs_exist(db, c(id_run_reference, id_run_simulated))
-  exclude_filter <- if (length(exclude_id_lulc) > 0L) {
-    db$interpolate_sql(
-      "and a.id_lulc not in ({exclude_id_lulc*}) and o.id_lulc not in ({exclude_id_lulc*})"
-    )
-  } else {
-    DBI::SQL("")
-  }
-
   db$get_query(
     read_sql("figure_of_merit.sql"),
     runs_read_expr = db$get_read_expr("runs_t"),
@@ -181,7 +177,8 @@ figure_of_merit_v <- function(
 #' Compares the simulated with the observed land use at `id_period_post`, using the
 #' disagreement components of Pontius & Millones (2011) and Kappa Simulation (van Vliet et al.
 #' 2011).
-#' The runs are read as in [figure_of_merit_v()].
+#' The runs are read as in [figure_of_merit_v()], so a simulated run that inherits the observed
+#' land use for `id_period_post` scores as perfect.
 #'
 #' The two **disagreements** split the share of cells whose simulated class differs from the
 #' observed one.
@@ -223,7 +220,7 @@ lulc_agreement_v <- function(
   id_period_anterior,
   id_period_post,
   id_run_reference,
-  id_run_simulated = 0L,
+  id_run_simulated,
   exclude_id_lulc = integer(0)
 ) {
   stopifnot(
@@ -448,9 +445,9 @@ toc_auc_v <- function(
 #' @param id_lulc_posterior Integer, optional: count the runs that put a cell in this class,
 #'   instead of those that changed it.
 #'
-#' @return A [data.table::data.table()] with one row per `ensemble`,
-#'   `id_period_post`, `id_coord`. `n_members` holds the runs of the ensemble
-#'   that hold LULC data of their own for the cell. `share` holds the share of
+#' @return A [ducklake_db_t] table, so that [terra::rast()][terra_methods] can lay it out, with
+#'   one row per `ensemble`, `id_period_post`, `id_coord`. `n_members` holds the runs of the
+#'   ensemble that hold LULC data of their own for the cell. `share` holds the share of
 #'   those runs that changed the cell, or put it in `id_lulc_posterior`; a share
 #'   of 0 means that no run did. A cell has no row where the share cannot be
 #'   computed: it is missing from the reference run's anterior land use, or no
@@ -476,18 +473,18 @@ change_frequency_v <- function(
     }
   )
   members <- ensemble_members(ensembles)
-  assert_runs_exist(db, id_run_reference)
+  assert_runs_exist(db, c(id_run_reference, members[["id_run"]]))
 
   db$get_query(
     read_sql("change_frequency.sql"),
     # glue_sql() drops a statement with a NULL value, but writes NA as NULL
     id_lulc_posterior = id_lulc_posterior %||% NA_integer_,
     ensemble = members[["ensemble"]],
-    ensemble_position = members[["ensemble_position"]],
     id_run = members[["id_run"]],
     runs_read_expr = db$get_read_expr("runs_t"),
     lulc_data_read_expr = db$get_read_expr("lulc_data_t")
-  )
+  ) |>
+    as_ducklake_db_t(key_cols = c("ensemble", "id_period_post", "id_coord"))
 }
 
 #' Members of ensembles of runs
@@ -562,6 +559,10 @@ assert_members_cover <- function(coverage, id_period_post) {
 #' near, rather than exactly on, the observed change.
 #'
 #' @details
+#' The land use of every run is read through its lineage. A simulated run without LULC data of
+#' its own for `id_period_post` inherits its parent's. If that is the observed land use, the run
+#' scores as perfect.
+#'
 #' Land use is laid out on the grid of [coords_t], and each period reduced to the cells where
 #' the transition happened. For each cell that changed in one period, its membership in the
 #' other's change is the distance decay to the nearest cell that changed there, within the
@@ -578,8 +579,9 @@ assert_members_cover <- function(coverage, id_period_post) {
 #' @param id_run_reference Integer, run holding the observed land use of both periods; its
 #'   viable transitions are compared
 #' @param id_run_simulated Integer vector, runs holding the simulated land use of
-#'   `id_period_post`; defaults to the root run, 0
+#'   `id_period_post`
 #' @param window_size Integer, size of the moving window in cells (must be odd). Default 11.
+#'   It must not exceed twice the number of rows or columns of the grid.
 #' @param use_exp_decay Logical, use exponential decay? Default TRUE.
 #' @param decay_divisor Numeric, attenuation factor. Default 2.
 #'
@@ -604,8 +606,8 @@ trans_similarity_v <- function(
   id_period_anterior,
   id_period_post,
   id_run_reference,
-  id_run_simulated = 0L,
-  window_size = 11L, # TODO insert warning if domain is too small for window
+  id_run_simulated,
+  window_size = 11L,
   use_exp_decay = TRUE,
   decay_divisor = 2.0
 ) {
@@ -615,16 +617,25 @@ trans_similarity_v <- function(
     "id_run_reference must be a single integer" = is_scalar_integerish(id_run_reference),
     "id_run_simulated must be a non-empty vector of integers" = {
       length(id_run_simulated) >= 1L && is_integerish(id_run_simulated)
-    }
+    },
+    "window_size must be a single integer" = is_scalar_integerish(window_size),
+    "use_exp_decay must be TRUE or FALSE" = is_scalar_logical(use_exp_decay),
+    "decay_divisor must be a single number" = is_scalar_numeric(decay_divisor)
   )
+
+  id_run_simulated <- unique(as.integer(id_run_simulated))
+  assert_runs_exist(db, c(id_run_reference, id_run_simulated))
   coords <- db$coords_minimal
   lulc_rast <- function(id_run, id_period) {
-    db$fetch(
+    lulc <- db$fetch(
       "lulc_data_t",
       where = db$interpolate_sql("id_period = {id_period}"),
       id_run = id_run
-    ) |>
-      as_lulc_data_t() |>
+    )
+    if (nrow(lulc) == 0L) {
+      stop(glue::glue("run {id_run} has no LULC data for period {id_period}"), call. = FALSE)
+    }
+    as_lulc_data_t(lulc) |>
       terra::rast(coords = coords)
   }
   initial <- lulc_rast(id_run_reference, id_period_anterior)

@@ -10,7 +10,7 @@ Filters:
 - {id_period_post}
 - {id_run_reference}: the run holding the initial and observed land use
 - {id_run_simulated*}: the simulated runs
-- {exclude_filter}: empty, or `and` conditions on a (initial) and o (observed) classes
+- {exclude_id_lulc*}: classes whose cells, as initial or observed class, are left out
 Data sources:
 - {runs_read_expr}
 - {lulc_data_read_expr}: every run's own rows, as stored
@@ -98,7 +98,9 @@ with recursive
       inner join simulated s on s.id_coord = a.id_coord
     where
       a.id_period = {id_period_anterior}
-      {exclude_filter}
+      -- an empty exclusion arrives as [NULL], which contains no class
+      and not list_contains([{exclude_id_lulc*}]::integer[], a.id_lulc)
+      and not list_contains([{exclude_id_lulc*}]::integer[], o.id_lulc)
   ),
   n_initial as (
     select
@@ -228,9 +230,9 @@ with recursive
       c.wrong_hits::integer as wrong_hits,
       c.misses::integer as misses,
       c.false_alarms::integer as false_alarms,
-      c.hits / (c.hits + c.wrong_hits + c.misses + c.false_alarms) as figure_of_merit,
-      c.hits / (c.hits + c.wrong_hits + c.misses) as producers_accuracy,
-      c.hits / (c.hits + c.wrong_hits + c.false_alarms) as users_accuracy,
+      c.hits / nullif(c.hits + c.wrong_hits + c.misses + c.false_alarms, 0) as figure_of_merit,
+      c.hits / nullif(c.hits + c.wrong_hits + c.misses, 0) as producers_accuracy,
+      c.hits / nullif(c.hits + c.wrong_hits + c.false_alarms, 0) as users_accuracy,
       n.hits_null / n.union_null as figure_of_merit_null
     from
       components c
