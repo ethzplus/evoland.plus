@@ -42,7 +42,6 @@ A data.table of class "trans_demand_t" with columns:
 \item \code{id_run}: Foreign key to \link{runs_t}
 \item \code{id_period}: Foreign key to \link{periods_t}
 \item \code{id_trans}: Foreign key to \link{trans_meta_t}
-\item \code{count}: Number of transitioning cells for (id_trans, id_period), for reporting only; \code{NA} where it depends on the land use the rates are applied to, see \code{\link[=derive_trans_demand_t]{derive_trans_demand_t()}}
 \item \code{rate}: Transition rate: count of transitions in (id_trans, id_period) over number of cells of id_lulc_anterior at the start of id_period
 }
 
@@ -58,16 +57,14 @@ observed rates, which a hindcast is asked to reproduce.
 \code{\link[=derive_trans_demand_t]{derive_trans_demand_t()}} finds the rates of both for a run.
 }
 \details{
-A run inherits rates per period and transition, see \link{runs_t}. A transition without a row in
-the run takes the rate of the closest ancestor that has one. To demand no change, store a
-rate of 0.
+A run inherits rates per period and transition, see \link{runs_t}. A rate of 0 demands that the
+transition does not happen. Without a row, a transition takes the rate of the closest ancestor
+that has one, and does not happen if there is none.
 
-\code{rate} sets the quantity of change: \code{\link[=allocate]{allocate()}} demands \code{round(rate * n_anterior)} cells of
-each transition, with \code{n_anterior} taken from the anterior land use it allocates from.
-How closely the allocators meet this demand differs, see \code{\link[=allocate]{allocate()}}.
-\code{count} is for reporting only: the observed number of transitioning cells for observed
-periods, the planned number for \code{method = "targets"}, and \code{NA} for \code{method = "trend"}, whose
-count depends on the land use the rates will be applied to.
+\code{rate} sets the quantity of change: \code{\link[=allocate]{allocate()}} demands \code{rate * n_anterior} cells of each
+transition, in whole cells, with \code{n_anterior} taken from the anterior land use it allocates
+from. \code{\link[=trans_rates_v]{trans_rates_v()}} returns the demanded cells of a run, next to the ones it changed.
+How closely the allocators meet the demand differs, see \code{\link[=allocate]{allocate()}}.
 }
 \section{Methods (by generic)}{
 \itemize{
@@ -78,7 +75,7 @@ count depends on the land use the rates will be applied to.
 \itemize{
 \item \code{trans_rate_areas()}: Replay the committed rates of a run's extrapolated periods
 forward from its last observed land use, to recover the class areas they imply.
-Transitions without a rate, or not viable for the run, are implied to be zero, so the
+Transitions without a row, or not viable for the run, are implied to be zero, so the
 residual \code{1 - sum(rate)} of each class persists. This is what makes a solved trajectory
 recoverable from a \link{trans_demand_t} alone, and therefore comparable against the areas an
 allocation run actually realized.
@@ -89,22 +86,26 @@ allocation run actually realized.
 \code{derive_trans_demand_t()} returns the rates of a run, ready to commit. The observed rates
 are, per period and transition, the share of the cells of \code{id_lulc_anterior} that turned
 into \code{id_lulc_posterior}, in the observed periods of the run's land use, which is simulated
-where the run has allocated them, see \link{runs_t}. \code{method} chooses whether and how the
-extrapolated periods get rates too:
+where the run has allocated them, see \link{runs_t}. A transition of \link{trans_meta_t} that did not
+happen in a period gets a rate of 0. It gets no row if its anterior class had no cells, as the
+rate is undefined then. \code{method} chooses whether and how the extrapolated periods get rates
+too:
 \itemize{
 \item \code{"observed"}: the observed rates only.
 \item \code{"trend"}: the observed rates, and a trend for the extrapolated periods.
 Per transition, the logit of the rate is regressed on the mid date of the period, which
 keeps the extrapolated rates between 0 and 1.
-Periods in which a transition did not happen are left out of its regression.
+Periods in which a transition did not happen are left out of its regression, and a
+transition that never happened gets a rate of 0. One without an observed rate gets no row.
 If the extrapolated outflows of a class sum above 1, they are scaled down to sum to 1.
 The regressions take no scenario.
 \item \code{"targets"}: the observed rates, and the rates a linear program finds to take the
 landscape from its last observed state to class \code{targets} over the extrapolated
 periods, staying within the envelope of observed rates where the targets allow; see
-\link{trans_rates_solver}. The solver's diagnostics, how far it departed from the targets and
-from observed history, are attached to the result as the attribute \code{"diagnostics"} (see
-\code{diagnostics} in \link{trans_rate_lp}). Committing the rates discards them.
+\link{trans_rates_solver}. Transitions it does not need or the run disallows get a rate of 0. The
+solver's diagnostics, how far it departed from the targets and from observed history, are
+attached to the result as the attribute \code{"diagnostics"} (see \code{diagnostics} in
+\link{trans_rate_lp}). Committing the rates discards them.
 }
 
 Rates are per period, not per year. \code{"observed"} and \code{"trend"} do not rescale them,

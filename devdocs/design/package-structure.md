@@ -64,7 +64,7 @@ There are three interchangeable allocators:
 - A greedy rank-and-fill allocator (`R/alloc_greedy.R`), which fills each transition's demand with the cells of highest potential. It is deterministic and has no patch geometry, which makes it a useful baseline for the stochastic allocators.
 - [Dinamica EGO](https://dinamicaego.com/) (`R/alloc_dinamica.R`), run as an external process with models in `inst/dinamica_models/`. It is the established reference, but only runs on Linux x86 and is optional.
 
-All three are given the same demand, `round(rate * n_anterior)` cells per transition; how closely they meet it differs, see `?allocate`.
+All three are given the same demand, `rate * n_anterior` cells per transition, rounded per anterior class; how closely they meet it differs, see `?allocate`.
 
 ## Dependencies
 

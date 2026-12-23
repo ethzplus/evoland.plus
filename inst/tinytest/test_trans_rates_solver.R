@@ -1,9 +1,11 @@
 library(tinytest)
 
-# Rates compound multiplicatively, so rescaling to a shorter period is not a division.
-expect_equal(evoland.plus:::rescale_trans_rate(0.1, 10, 10), 0.1)
-expect_equal(evoland.plus:::rescale_trans_rate(1 - 0.9^2, 10, 5), 0.1)
-expect_equal(evoland.plus:::rescale_trans_rate(0.81, 10, 5, is_persistence = TRUE), 0.9)
+# Persistence compounds, 0.4 per year here, and the transitions out of the class share the rest
+# in proportion to their rates.
+expect_equal(
+  evoland.plus:::rescale_trans_rate(c(0.4, 0.2), 1, 10),
+  c(2, 1) / 3 * (1 - 0.4^10)
+)
 
 periods <-
   data.table::rowwiseDT(
@@ -31,12 +33,12 @@ trans_meta <-
 
 obs_rates <-
   data.table::rowwiseDT(
-    id_run=, id_period=, id_trans=, count=,      rate=, # nolint
-    0,       2,          1,         NA_integer_, 0.05,
-    0,       2,          2,         NA_integer_, 0.02,
-    0,       3,          1,         NA_integer_, 0.07,
-    0,       3,          2,         NA_integer_, 0.02,
-    0,       3,          3,         NA_integer_, 0.04
+    id_run=, id_period=, id_trans=, rate=, # nolint
+    0,       2,          1,         0.05,
+    0,       2,          2,         0.02,
+    0,       3,          1,         0.07,
+    0,       3,          2,         0.02,
+    0,       3,          3,         0.04
   ) |>
   as_trans_demand_t()
 
@@ -52,11 +54,11 @@ bounds <-
 bounds_ref <- data.table::fread(
   text = "
     id_trans id_lulc_anterior id_lulc_posterior is_viable   min_rate   max_rate   ref_rate
-          NA                1                 1      TRUE 0.93000924 0.94999333 0.93995349
-           1                1                 2      TRUE 0.05000667 0.06999076 0.06004651
-           2                2                 1      TRUE 0.01999729 0.02000271 0.02000000
-          NA                2                 2      TRUE 0.94000796 0.97999729 0.95981520
-           3                2                 3      TRUE 0.00000000 0.03999464 0.02018096
+          NA                1                 1      TRUE 0.93000924 0.94999333 0.94000128
+           1                1                 2      TRUE 0.05000667 0.06999076 0.05999872
+           2                2                 1      TRUE 0.01999735 0.02000271 0.02000003
+          NA                2                 2      TRUE 0.94000796 0.97999729 0.96000263
+           3                2                 3      TRUE 0.00000000 0.03999469 0.01999735
            4                3                 1     FALSE 0.00000000 0.00000000 0.00000000
           NA                3                 3      TRUE 1.00000000 1.00000000 1.00000000
   "
@@ -214,7 +216,8 @@ expect_inherits(rates_t, "trans_demand_t")
 expect_equal(unique(rates_t[["id_run"]]), 11L)
 expect_equal(sort(unique(rates_t[["id_period"]])), c(4L, 5L))
 expect_false(any(is.na(rates_t[["id_trans"]])))
-expect_true(all(rates_t[["id_trans"]] %in% trans_meta[is_viable == TRUE, id_trans]))
+# the non-viable transition gets explicit zeros
+expect_equal(rates_t[id_trans == 4L, rate], c(0, 0))
 
 # The area trajectory has to be recoverable from the demand table alone, otherwise realized
 # areas cannot be compared against the ones the solver promised.

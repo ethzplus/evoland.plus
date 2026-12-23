@@ -78,7 +78,7 @@ db$runs_t
 
 The tutorial estimated patches of about one cell from its data.
 Run 3 gets allocation parameters of its own, which override the base run's: patches of 8 cells on average, with a standard deviation of 4 cells.
-On the 50 x 50 grid, the smallest transition demands 17 cells, so much larger patches would leave it one or two patches, and overshoot its demand by up to one of them.
+On the 50 x 50 grid, the smallest transition demands 18 cells, so much larger patches would leave it one or two patches, and overshoot its demand by up to one of them.
 
 ```{r}
 #| label: larger-patches
@@ -172,38 +172,27 @@ Run again, greedy gives the same land use, and CLUMPY with the same seed does to
 
 # How much changes
 
-The demanded quantity of each transition is `round(rate * n_anterior)` cells, see `?allocate`.
-Against it, the cells each allocation changed, from `lulc_crosstab_v()`:
+For each transition, `trans_rates_v()` returns the cells a run was asked to change, see `?allocate`, and the cells it changed.
+All runs allocate from the same observed land use, so they share one demand:
 
 ```{r}
 #| label: quantities
-demanded <-
-  db$trans_demand_t[id_period == id_period_post][
-    trans_meta_v(db),
-    on = "id_trans",
-    nomatch = NULL
-  ][
-    db$fetch("lulc_data_t", where = glue::glue("id_period = {id_period_ant}"))[,
-      .(n_anterior = .N),
-      by = .(id_lulc_anterior = id_lulc)
-    ],
-    on = "id_lulc_anterior",
-    nomatch = NULL
-  ][, .(id_lulc_anterior, id_lulc_posterior, demanded = round(rate * n_anterior))]
-
-runs$id_run |>
-  lapply(\(run) {
-    lulc_crosstab_v(db, id_period_ant, id_period_post, id_run_anterior = run)[,
-      description := runs[id_run == run, description]
-    ]
-  }) |>
-  rbindlist() |>
-  dcast(id_lulc_anterior + id_lulc_posterior ~ description, value.var = "n_cells") |>
-  merge(demanded, by = c("id_lulc_anterior", "id_lulc_posterior"))
+trans_rates_v(db, runs$id_run)[id_period == id_period_post][
+  trans_meta_v(db)[, .(id_trans, id_lulc_anterior, id_lulc_posterior)],
+  on = "id_trans"
+][
+  runs,
+  on = "id_run"
+] |>
+  dcast(
+    id_lulc_anterior + id_lulc_posterior + count_demanded ~ description,
+    value.var = "count_realized"
+  )
 ```
 
 Greedy and the one-cell CLUMPY runs meet the demand exactly.
 With patches of 8 cells, CLUMPY grows patches until the demand is used up, so it exceeds the demand by less than the last patch; `?alloc_clumpy_spec` lists the warnings it gives where it falls short.
+Dinamica EGO rounds the cells of each transition itself and then changes one cell less in most transitions, a known issue described in `?alloc_dinamica_spec`.
 
 # Patches
 

@@ -60,8 +60,8 @@ The method is chosen per period from the patch parameters in \code{alloc_params_
 \itemize{
 \item \strong{uSAM} (unbiased simple allocation method) where every transition changes single cells,
 with a \code{mean_patch_size} of 1 and a \code{patch_size_variance} of 0 or missing. Every cell of an
-anterior class changes with its potential. The quantity of change, \code{round(rate * n_anterior)} cells (see \code{\link[=allocate]{allocate()}}), is met on average: the number of changed cells
-varies between realizations.
+anterior class changes with its potential. The demanded quantity of change (see
+\code{\link[=allocate]{allocate()}}) is met on average: the number of changed cells varies between realizations.
 \item \strong{uPAM} (unbiased patch allocation method) otherwise. Change is allocated in patches, each
 grown from a starting cell drawn at random in proportion to the potentials, until each
 transition's quantity of change is reached. The changed cells reach it and exceed it by less

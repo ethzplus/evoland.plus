@@ -58,6 +58,8 @@ utils::globalVariables(c(
   "classes",
   "context_run",
   "count",
+  "count_demanded",
+  "count_realized",
   "crossval_predictions",
   "data_path", # set on mirai daemons by map_evoland()
   "description",
@@ -125,7 +127,8 @@ utils::globalVariables(c(
   "quota",
   "rank_trans",
   "rate",
-  "rate_annual",
+  "rate_demanded",
+  "rate_realized",
   "reachable",
   "read_only", # set on mirai daemons by map_evoland()
   "rng_seed",

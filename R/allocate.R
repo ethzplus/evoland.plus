@@ -58,9 +58,13 @@
 #'   context, which is built once for all such branches.
 #'
 #' The demanded quantity of change is, for each transition viable in the run (see
-#' [trans_viability_t]), `round(rate * n_anterior)` cells, where `rate` is the transition's
+#' [trans_viability_t]), `rate * n_anterior` cells, where `rate` is the transition's
 #' rate in `trans_demand_t` for the posterior period and `n_anterior` the number of cells of its
 #' anterior class in the anterior land use. Transitions without a rate change no cells.
+#' The quantities are rounded to whole cells per anterior class, so that its transitions never
+#' demand more cells than it has: together they demand `round(sum(rate) * n_anterior)` cells.
+#' Each gets its quantity rounded down, and the cells left over go to the transitions with the
+#' largest fractions, among equal fractions to the lowest `id_trans`.
 #' Dinamica EGO is given the rates and computes the quantity itself.
 #'
 #' Allocation stops with an error if the potentials of a transition cannot meet its demand.
@@ -69,7 +73,15 @@
 #'
 #' How closely the allocated land use meets the demand depends on the allocator: the
 #' greedy allocator meets it exactly where enough candidate cells exist, CLUMPY's uSAM on
-#' average and its uPAM to within a patch, see [alloc_clumpy_spec()].
+#' average and its uPAM to within a patch, see [alloc_clumpy_spec()]. Dinamica EGO tends to fall
+#' one cell short per transition, see [alloc_dinamica_spec()].
+#'
+#' The rates are not adjusted when an allocator misses the demand: the next period applies its
+#' rates to the land use the run actually has. A gap that persists points at the transition
+#' potentials. To diagnose it, compare the demanded and realized cells per transition in
+#' [trans_rates_v()], and the class areas of the run in [lulc_area_v()] with those of
+#' [trans_rate_areas()], which the run would have if it had met its rates exactly in every
+#' period since the last observed one.
 #'
 #' @param db An [evoland_db] instance.
 #' @param id_periods Integer vector of contiguous posterior period IDs to simulate.
@@ -415,16 +427,16 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
 
   # one quantity of change for every allocator: the rate's share of the anterior class
   quota <-
-    rates[viable_trans, on = "id_trans"][
-      anterior[, .(n_anterior = .N), by = .(id_lulc_anterior = id_lulc)],
+    anterior[, .(n_anterior = .N), by = .(id_lulc_anterior = id_lulc)][
+      rates[viable_trans, on = "id_trans"],
       on = "id_lulc_anterior"
-    ][
-      viable_trans[, .(id_trans)],
-      on = "id_trans"
     ][, `:=`(
       rate = data.table::fcoalesce(rate, 0),
       n_anterior = data.table::fcoalesce(n_anterior, 0L)
-    )][, .(id_trans, rate, n_anterior, quota = as.integer(round(rate * n_anterior)))]
+    )][,
+      quota := quota_cells(rate, n_anterior, id_trans),
+      by = id_lulc_anterior
+    ][, .(id_trans, rate, n_anterior, quota)]
 
   potentials <- trans_pot_v(
     db,
@@ -479,6 +491,20 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
     # million of them
     grid = db$cached("coords_grid", coords_grid(db$coords_minimal), tables = "coords_t")
   )
+}
+
+# The whole cells that the rates of all transitions out of one anterior class demand from its
+# `n_anterior` cells, by largest remainder: the class loses round(sum(rate) * n_anterior) cells,
+# so never more than it has; each transition gets its share rounded down, and the cells left
+# over go to the largest remainders, among equal ones to the lowest id_trans. A transition
+# without a rate gets NA and takes no part.
+quota_cells <- function(rate, n_anterior, id_trans) {
+  cells <- rate * n_anterior
+  whole <- floor(cells)
+  n_left <- round(sum(cells, na.rm = TRUE)) - sum(whole, na.rm = TRUE)
+  rounded_up <- order(whole - cells, id_trans, na.last = NA)[seq_len(n_left)]
+  whole[rounded_up] <- whole[rounded_up] + 1
+  as.integer(whole)
 }
 
 #' Allocator specifications

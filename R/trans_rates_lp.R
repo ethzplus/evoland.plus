@@ -588,7 +588,7 @@ trans_rate_lp <- R6::R6Class(
     },
 
     #' @description trans_demand_t The solved rates as a [trans_demand_t] for the indicated `id_run`.
-    #' Persistence and non-viable transitions are dropped.
+    #' Persistence is dropped, and non-viable transitions get a rate of 0.
     #' @param id_run Integerish id_run to attach to this table
     trans_demand_t = function(id_run) {
       flows <- private$solved_flows()
@@ -602,8 +602,13 @@ trans_rate_lp <- R6::R6Class(
 
       as_trans_demand_t(
         flows[
-          is_viable == TRUE & !is.na(id_trans),
-          .(id_run = as.integer(id_run), id_period, id_trans, count, rate)
+          !is.na(id_trans),
+          .(
+            id_run = as.integer(id_run),
+            id_period,
+            id_trans,
+            rate = data.table::fifelse(is_viable, rate, 0)
+          )
         ]
       )
     }

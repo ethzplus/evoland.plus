@@ -6,8 +6,8 @@
 #'
 #' The model works in three unit layers: scenario targets may be given as a share of the landscape
 #' (grid-independent), the LP itself is solved in shares and reported in cells (readable
-#' diagnostics), and the result is returned as a [trans_demand_t] for the caller to commit, with
-#' both a `rate` (what [trans_pot_v()] and the allocators read) and a `count` of cells.
+#' diagnostics), and the result is returned as a [trans_demand_t] of rates for the caller to
+#' commit.
 #'
 #' The program is built and solved by the [trans_rate_lp] class; build one directly to inspect
 #' the program, or to solve from inputs that are not in a database. Decision variables are the
@@ -43,10 +43,10 @@ NULL
 
 #' @describeIn trans_rates_solver Derive per-transition minimum and maximum rate bounds
 #' from the observed rates of a run, for the transitions of [trans_meta_v()] with the run's
-#' viability. Rates are annualized before the minimum and maximum are taken and then
-#' re-inflated to the length of an extrapolated period, because observed periods are
-#' typically irregular. Transitions without a rate in a given period count as a rate of 0
-#' for that period, not as missing -- otherwise `min_rate` is biased upward.
+#' viability. The rates of each observed period are rescaled to the length of an extrapolated
+#' period before the minimum and maximum are taken, because observed periods are typically
+#' irregular. Transitions whose anterior class has no cells in a period count as a
+#' rate of 0 for that period, as those that did not happen do.
 #'
 #' @param db An [evoland_db] instance
 #' @param id_run Integer; the run whose land use, rates and viability are read, through its
@@ -156,7 +156,7 @@ rate_bounds <- function(obs_rates, periods, trans_meta, include_persistence = TR
       .(id_trans, id_period, rate),
       on = c("id_trans", "id_period")
     ][
-      # if not observed: no transitions happened
+      # no row where the anterior class is empty: no transitions happened
       is.na(rate),
       rate := 0
     ][
@@ -172,11 +172,13 @@ rate_bounds <- function(obs_rates, periods, trans_meta, include_persistence = TR
         id_lulc_posterior,
         is_viable,
         rate,
-        period_length_y,
-        is_persistence = FALSE
+        period_length_y
       ),
       on = "id_period",
       nomatch = NULL
+    ][,
+      rate := rescale_trans_rate(rate, period_length_y[1L], extrap_step_years),
+      by = .(id_lulc_anterior, id_period)
     ]
 
   if (include_persistence) {
@@ -186,22 +188,19 @@ rate_bounds <- function(obs_rates, periods, trans_meta, include_persistence = TR
         rate = 1 - sum(rate),
         id_trans = NA_integer_,
         is_viable = TRUE,
-        is_persistence = TRUE,
         id_lulc_posterior = id_lulc_anterior
       ),
-      by = .(id_lulc_anterior, id_period, period_length_y)
+      by = .(id_lulc_anterior, id_period)
     ]
     rates <- rbind(rates, persistence, use.names = TRUE, fill = TRUE)
   }
 
   bounds <-
     rates[,
-      rate_annual := rescale_trans_rate(rate, period_length_y, 1, is_persistence)
-    ][,
       .(
-        min_rate = rescale_trans_rate(min(rate_annual), 1, extrap_step_years, is_persistence[1L]),
-        max_rate = rescale_trans_rate(max(rate_annual), 1, extrap_step_years, is_persistence[1L]),
-        ref_rate = rescale_trans_rate(mean(rate_annual), 1, extrap_step_years, is_persistence[1L])
+        min_rate = min(rate),
+        max_rate = max(rate),
+        ref_rate = mean(rate)
       ),
       by = .(id_trans, id_lulc_anterior, id_lulc_posterior, is_viable)
     ][
@@ -211,24 +210,24 @@ rate_bounds <- function(obs_rates, periods, trans_meta, include_persistence = TR
   bounds
 }
 
-#' @describeIn trans_rate_inputs Rescale a transition rate between period lengths.
-#' Transition rates are survival-style quantities: the complement `1 - rate` compounds
-#' multiplicatively, so a rate observed over 12 years is not comparable to one over 10.
-#' Persistence (a class staying itself) is the complement of the total outflow and
-#' therefore compounds directly.
+#' @describeIn trans_rate_inputs Rescale the transition rates out of one class between period
+#' lengths. The share of the class that persists, `1 - sum(rate)`, compounds over time, so a
+#' rate observed over 12 years is not comparable to one over 10. The rest of the class is
+#' divided among the transitions in proportion to their rates, so that the rescaled rates and
+#' the persistence still sum to 1.
 #'
-#' @param rate Numeric vector of rates in `[0, 1]`.
+#' @param rate Numeric vector, the rates of all transitions out of one class in one period.
 #' @param from_years,to_years Period lengths in years.
-#' @param is_persistence Logical, `TRUE` for `i -> i` rates.
 #' @return `rescale_trans_rate()` returns rates on the `to_years` scale.
 #' @keywords internal
-rescale_trans_rate <- function(rate, from_years, to_years, is_persistence = FALSE) {
-  exponent <- to_years / from_years
-  data.table::fifelse(
-    is_persistence,
-    rate^exponent,
-    1 - (1 - rate)^exponent
-  )
+rescale_trans_rate <- function(rate, from_years, to_years) {
+  outflow <- sum(rate)
+  if (outflow == 0) {
+    return(rate)
+  }
+  # rates of a class that changes entirely can sum to just above 1
+  persistence <- max(0, 1 - outflow)
+  rate / outflow * (1 - persistence^(to_years / from_years))
 }
 
 #' @describeIn trans_rate_inputs Normalize elicited trajectory shape labels.

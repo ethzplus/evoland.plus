@@ -491,6 +491,8 @@ lulc_area_v(db, id_run = 1L)
 trans_rates_v(db, id_run = 1L)[id_period == 4L]
 ```
 
+Where an allocator misses the demand, the rates of later periods are not adjusted; a gap that persists points at the transition potentials, see `?allocate`.
+
 ## Visualization
 
 Finally, we lay the observed and simulated land use of run 1 out as a `SpatRaster` to visualize it.

@@ -1,7 +1,9 @@
 /*
 The transition rates each run demands, next to the ones realized in its land use, per period
-and transition. Each run reads trans_demand_t and lulc_data_t through its lineage: per period
-and transition, respectively per period, the rows of the nearest run that holds them.
+and transition. Each run reads trans_demand_t, trans_viability_t and lulc_data_t through its
+lineage: per period and transition, per transition and per period, respectively, the rows of the
+nearest run that holds them. trans_rates_v() computes the demanded cells from id_lulc_anterior,
+is_viable and n_anterior, the cells of the anterior class at the start of the period.
 
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
@@ -9,6 +11,7 @@ Filters:
 Data sources:
 - {runs_read_expr}
 - {trans_demand_read_expr}, {lulc_data_read_expr}: every run's own rows, as stored
+- {trans_viability_read_expr}: every run's own rows, as stored
 - {trans_meta_read_expr}
 */
 with recursive
@@ -49,16 +52,18 @@ with recursive
       s.id_period,
       s.id_trans
   ),
-  demanded as (
+  -- per requested run and transition, whether the nearest run that says so allows it
+  viability as (
     select
-      n.id_run_origin as id_run,
-      t.id_period,
-      t.id_trans,
-      t.count,
-      t.rate
+      l.id_run_origin as id_run,
+      s.id_trans,
+      arg_min(s.is_viable, l.inheritance_distance) as is_viable
     from
-      {trans_demand_read_expr} t
-      inner join nearest_trans_demand n using (id_run, id_period, id_trans)
+      lineage l
+      inner join {trans_viability_read_expr} s using (id_run)
+    group by
+      l.id_run_origin,
+      s.id_trans
   ),
   -- per requested run and period, the nearest run of its lineage that holds land use for it
   nearest_lulc as (
@@ -80,6 +85,45 @@ with recursive
     group by
       l.id_run_origin,
       s.id_period
+  ),
+  -- counted once per stored period, however many runs inherit it
+  stored_counts as (
+    select
+      t.id_run,
+      t.id_period,
+      t.id_lulc,
+      count(*)::integer as n_cells
+    from
+      {lulc_data_read_expr} t
+      semi join nearest_lulc using (id_run, id_period)
+    group by
+      t.id_run,
+      t.id_period,
+      t.id_lulc
+  ),
+  demanded as (
+    select
+      n.id_run_origin as id_run,
+      t.id_period,
+      t.id_trans,
+      m.id_lulc_anterior,
+      coalesce(v.is_viable, true) as is_viable,
+      -- null without land use at the start of the period
+      case
+        when l.id_run is not null then coalesce(c.n_cells, 0)
+      end as n_anterior,
+      t.rate
+    from
+      {trans_demand_read_expr} t
+      inner join nearest_trans_demand n using (id_run, id_period, id_trans)
+      inner join {trans_meta_read_expr} m using (id_trans)
+      left join viability v on v.id_run = n.id_run_origin
+      and v.id_trans = t.id_trans
+      left join nearest_lulc l on l.id_run_origin = n.id_run_origin
+      and l.id_period = t.id_period - 1
+      left join stored_counts c on c.id_run = l.id_run
+      and c.id_period = l.id_period
+      and c.id_lulc = m.id_lulc_anterior
   ),
   -- the runs that store the land use of each period and of the period before
   consecutive_lulc as (
@@ -124,21 +168,6 @@ with recursive
       ant.id_lulc,
       post.id_lulc
   ),
-  stored_anterior as (
-    select
-      id_period,
-      id_run_anterior,
-      id_run_post,
-      id_lulc_anterior,
-      sum(n_cells) as n_anterior
-    from
-      stored_flows
-    group by
-      id_period,
-      id_run_anterior,
-      id_run_post,
-      id_lulc_anterior
-  ),
   -- every transition whose anterior class has cells, at 0 if it did not happen
   realized as (
     select
@@ -146,11 +175,12 @@ with recursive
       c.id_period,
       m.id_trans,
       coalesce(f.n_cells, 0)::integer as count,
-      coalesce(f.n_cells / nullif(a.n_anterior, 0), 0) as rate
+      coalesce(f.n_cells / a.n_cells, 0) as rate
     from
       consecutive_lulc c
-      inner join stored_anterior a using (id_period, id_run_anterior, id_run_post)
-      inner join {trans_meta_read_expr} m using (id_lulc_anterior)
+      inner join stored_counts a on a.id_run = c.id_run_anterior
+      and a.id_period = c.id_period - 1
+      inner join {trans_meta_read_expr} m on m.id_lulc_anterior = a.id_lulc
       left join stored_flows f on f.id_period = c.id_period
       and f.id_run_anterior = c.id_run_anterior
       and f.id_run_post = c.id_run_post
@@ -161,7 +191,9 @@ select
   id_run,
   id_period,
   id_trans,
-  d.count as count_demanded,
+  d.id_lulc_anterior,
+  d.is_viable,
+  d.n_anterior,
   d.rate as rate_demanded,
   r.count as count_realized,
   r.rate as rate_realized
@@ -169,7 +201,7 @@ from
   demanded d
   full join realized r using (id_run, id_period, id_trans)
 where
-  -- a transition that was neither demanded nor happened is left out
+  -- a transition that neither has a demand, which may be 0, nor happened is left out
   d.id_trans is not null
   or r.count > 0
 order by

@@ -138,9 +138,13 @@ context, which is built once for all such branches.
 }
 
 The demanded quantity of change is, for each transition viable in the run (see
-\link{trans_viability_t}), \code{round(rate * n_anterior)} cells, where \code{rate} is the transition's
+\link{trans_viability_t}), \code{rate * n_anterior} cells, where \code{rate} is the transition's
 rate in \code{trans_demand_t} for the posterior period and \code{n_anterior} the number of cells of its
 anterior class in the anterior land use. Transitions without a rate change no cells.
+The quantities are rounded to whole cells per anterior class, so that its transitions never
+demand more cells than it has: together they demand \code{round(sum(rate) * n_anterior)} cells.
+Each gets its quantity rounded down, and the cells left over go to the transitions with the
+largest fractions, among equal fractions to the lowest \code{id_trans}.
 Dinamica EGO is given the rates and computes the quantity itself.
 
 Allocation stops with an error if the potentials of a transition cannot meet its demand.
@@ -149,6 +153,14 @@ fewer cells than the transition demands; see \code{\link[=trans_pot_v]{trans_pot
 
 How closely the allocated land use meets the demand depends on the allocator: the
 greedy allocator meets it exactly where enough candidate cells exist, CLUMPY's uSAM on
-average and its uPAM to within a patch, see \code{\link[=alloc_clumpy_spec]{alloc_clumpy_spec()}}.
+average and its uPAM to within a patch, see \code{\link[=alloc_clumpy_spec]{alloc_clumpy_spec()}}. Dinamica EGO tends to fall
+one cell short per transition, see \code{\link[=alloc_dinamica_spec]{alloc_dinamica_spec()}}.
+
+The rates are not adjusted when an allocator misses the demand: the next period applies its
+rates to the land use the run actually has. A gap that persists points at the transition
+potentials. To diagnose it, compare the demanded and realized cells per transition in
+\code{\link[=trans_rates_v]{trans_rates_v()}}, and the class areas of the run in \code{\link[=lulc_area_v]{lulc_area_v()}} with those of
+\code{\link[=trans_rate_areas]{trans_rate_areas()}}, which the run would have if it had met its rates exactly in every
+period since the last observed one.
 }
 

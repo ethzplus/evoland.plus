@@ -14,12 +14,16 @@ The rates and land use of each run are read through its lineage.}
 }
 \value{
 A \code{\link[data.table:data.table]{data.table::data.table()}} with one row per run, period and transition that was
-demanded or happened. In observed periods the run did not allocate, both rates are the
-observed ones.
+demanded, also at a rate of 0, or happened. In observed periods the run did not allocate, both
+rates are the observed ones.
 \itemize{
 \item \code{id_run}, \code{id_period}, \code{id_trans}
-\item \code{count_demanded}, \code{rate_demanded}: \code{count} and \code{rate} from \link{trans_demand_t}, \code{NA} if the
-run has no demand for the transition in that period.
+\item \code{count_demanded}: the cells \code{\link[=allocate]{allocate()}} demands for that rate, from the land use the run
+itself has at the start of the period; \code{NA} if there is none.
+A transition the run disallows (see \link{trans_viability_t}) keeps its demand here, although
+\code{\link[=allocate]{allocate()}} skips it.
+\item \code{rate_demanded}: \code{rate} from \link{trans_demand_t}.
+Both are \code{NA} if the run has no demand for the transition in that period.
 \item \code{count_realized}, \code{rate_realized}: counted from the land use.
 0 if the transition did not happen, \code{NA} if it cannot be counted because the anterior
 class has no cells or the period has no land use.

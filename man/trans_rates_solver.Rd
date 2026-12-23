@@ -36,8 +36,8 @@ functions here are its diagnostics, which take their inputs from a run in the sa
 \details{
 The model works in three unit layers: scenario targets may be given as a share of the landscape
 (grid-independent), the LP itself is solved in shares and reported in cells (readable
-diagnostics), and the result is returned as a \link{trans_demand_t} for the caller to commit, with
-both a \code{rate} (what \code{\link[=trans_pot_v]{trans_pot_v()}} and the allocators read) and a \code{count} of cells.
+diagnostics), and the result is returned as a \link{trans_demand_t} of rates for the caller to
+commit.
 
 The program is built and solved by the \link{trans_rate_lp} class; build one directly to inspect
 the program, or to solve from inputs that are not in a database. Decision variables are the
@@ -52,10 +52,10 @@ are not ignored.
 \itemize{
 \item \code{trans_rate_bounds()}: Derive per-transition minimum and maximum rate bounds
 from the observed rates of a run, for the transitions of \code{\link[=trans_meta_v]{trans_meta_v()}} with the run's
-viability. Rates are annualized before the minimum and maximum are taken and then
-re-inflated to the length of an extrapolated period, because observed periods are
-typically irregular. Transitions without a rate in a given period count as a rate of 0
-for that period, not as missing -- otherwise \code{min_rate} is biased upward.
+viability. The rates of each observed period are rescaled to the length of an extrapolated
+period before the minimum and maximum are taken, because observed periods are typically
+irregular. Transitions whose anterior class has no cells in a period count as a
+rate of 0 for that period, as those that did not happen do.
 
 \item \code{trans_rate_reachability()}: Reachability precheck: the areas each class can attain at
 each extrapolated period under mass balance and \emph{hard} historic maximum rates, ignoring

@@ -14,22 +14,27 @@ periods <-
 
 obs_rates <-
   data.table::rowwiseDT(
-    id_run=, id_period=, id_trans=, count=,      rate=, # nolint
+    id_run=, id_period=, id_trans=, rate=, n_anterior=, # nolint
     # a linear trend would reach 1.3 and 1.7
-    0,       1,          1,         NA_integer_, 0.5,
-    0,       2,          1,         NA_integer_, 0.9,
+    0,       1,          1,         0.5,   10,
+    0,       2,          1,         0.9,   10,
     # same anterior class as id_trans 1, together above 1 when extrapolated
-    0,       1,          2,         NA_integer_, 0.4,
-    0,       2,          2,         NA_integer_, 0.1,
+    0,       1,          2,         0.4,   10,
+    0,       2,          2,         0.1,   10,
     # another anterior class
-    0,       1,          3,         NA_integer_, 0.1,
-    0,       2,          3,         NA_integer_, 0.2,
+    0,       1,          3,         0.1,   10,
+    0,       2,          3,         0.2,   10,
+    # left out of the regression: a single rate is carried forward
+    0,       1,          4,         0,     10,
+    0,       2,          4,         0.3,   10,
+    # never happened
+    0,       1,          5,         0,     10,
+    0,       2,          5,         0,     10,
     # single observation of a whole class changing
-    1,       1,          1,         4L,          1
-  ) |>
-  as_trans_demand_t()
+    1,       1,          1,         1,     4
+  )
 
-trans_meta <- data.table::data.table(id_trans = 1:3, id_lulc_anterior = c(1L, 1L, 2L))
+trans_meta <- data.table::data.table(id_trans = 1:5, id_lulc_anterior = c(1L, 1L, 2L, 2L, 2L))
 
 extrap_rates <- evoland.plus:::extrapolate_trans_rates(obs_rates, periods, trans_meta)
 
@@ -43,14 +48,14 @@ outflow_1 <- logit_trend(0.5, 0.9) + logit_trend(0.4, 0.1)
 
 expected_extrap_rates <-
   data.table::data.table(
-    id_run = c(0, 0, 0, 0, 0, 0, 1, 1),
-    id_period = c(3, 4, 3, 4, 3, 4, 3, 4),
-    id_trans = c(1, 1, 2, 2, 3, 3, 1, 1),
-    count = NA_integer_,
+    id_run = rep(c(0, 1), c(10, 2)),
+    id_period = rep(3:4, 6),
+    id_trans = c(rep(1:5, each = 2), 1, 1),
     rate = c(
       logit_trend(0.5, 0.9) / outflow_1,
       logit_trend(0.4, 0.1) / outflow_1,
       logit_trend(0.1, 0.2),
+      rep(c(0.3, 0), each = 2),
       rep((4 + 0.5) / (4 + 1), 2)
     )
   ) |>

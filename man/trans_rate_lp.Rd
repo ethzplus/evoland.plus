@@ -476,7 +476,7 @@ checking that the targets are not grossly beyond what history supports.
 \if{latex}{\out{\hypertarget{method-trans_rate_lp-trans_demand_t}{}}}
 \subsection{\code{trans_rate_lp$trans_demand_t()}}{
   trans_demand_t The solved rates as a \link{trans_demand_t} for the indicated \code{id_run}.
-Persistence and non-viable transitions are dropped.
+Persistence is dropped, and non-viable transitions get a rate of 0.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{trans_rate_lp$trans_demand_t(id_run)}

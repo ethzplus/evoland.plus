@@ -512,20 +512,27 @@ expect_equal(changes_by_trans(lulc_of(21L, 4L)), ctx_21$quota[, .(id_trans, N = 
 
 # trans_rates_v(): the observed periods realize their demand; in period 4, both runs realize
 # their quota, and run 20 none of the disallowed transition it still demands
+n_anterior <- lulc_area_v(db, 0L)[
+  viable,
+  .(id_period = id_period + 1L, id_trans, n_cells),
+  on = .(id_lulc = id_lulc_anterior)
+]
 expected_rates <- function(id_run, quota) {
-  db$trans_demand_t[,
+  db$trans_demand_t[n_anterior, on = c("id_period", "id_trans"), nomatch = NULL][
+    order(id_period, id_trans),
     .(
       id_run = ..id_run,
       id_period,
       id_trans,
-      count_demanded = count,
+      count_demanded = as.integer(round(rate * n_cells)),
       rate_demanded = rate,
-      count_realized = count,
+      count_realized = round(rate * n_cells),
       rate_realized = rate
     )
   ][
     quota[viable, on = "id_trans", .(id_period = 4L, id_trans, quota, n_anterior)],
     `:=`(
+      count_demanded = data.table::fcoalesce(i.quota, count_demanded),
       count_realized = data.table::fcoalesce(i.quota, 0L),
       rate_realized = data.table::fcoalesce(i.quota / i.n_anterior, 0)
     ),
@@ -561,8 +568,52 @@ expect_equal(
 )
 
 # --------------------------------------------------------------------------
+# the quota is rounded per anterior class: run 24 demands 10.6 + 20.7 cells of class 1, which
+# rounded one by one would be 32 of 31.3, and twice 10.5 cells of class 2
+# --------------------------------------------------------------------------
+db$runs_t <- as_runs_t(rbind(
+  db$runs_t,
+  data.table::data.table(id_run = 24L, parent_id_run = 0L, description = "demand of its own"),
+  fill = TRUE
+))
+n_period_3 <- lulc_of(0L, 3L)[, .N, keyby = id_lulc][["N"]]
+db$trans_demand_t <- as_trans_demand_t(data.table::data.table(
+  id_run = 24L,
+  id_period = 4L,
+  id_trans = 1:4,
+  rate = c(10.6, 20.7, 10.5, 10.5) / n_period_3[c(1, 1, 2, 2)]
+))
+expect_equal(
+  evoland.plus:::allocation_context(db, 4L, 24L, 1L)$quota[["quota"]],
+  c(10L, 21L, 11L, 10L)
+)
+expect_equal(trans_rates_v(db, 24L)[id_period == 4L, count_demanded], c(10L, 21L, 11L, 10L))
+# equal fractions go to the lowest id_trans; a transition without a rate takes no part
+expect_equal(
+  evoland.plus:::quota_cells(c(0.5, NA, 0.5), 21L, id_trans = c(3L, 2L, 1L)),
+  c(10L, NA, 11L)
+)
+# run 24 without the change from class 1 to 3 in period 3 observes a rate of 0, which keeps it
+# from inheriting run 0's rate
+db$lulc_data_t <- as_lulc_data_t(
+  lulc_of(0L, 3L)[
+    lulc_of(0L, 2L),
+    .(
+      id_run = 24L,
+      id_coord,
+      id_lulc = data.table::fifelse(i.id_lulc == 1L & id_lulc == 3L, 1L, id_lulc)
+    ),
+    on = "id_coord"
+  ][, id_period := 3L]
+)
+expect_equal(
+  derive_trans_demand_t(db, id_run = 24L)[id_period == 3L & id_trans == 2L, rate],
+  0
+)
+
+# --------------------------------------------------------------------------
 # potentials that cannot meet the demand: run 30 holds its own potentials of period 4, those of
-# transition 1 (quota 34) first on 10 cells only, then on none
+# transition 1 (quota 35) first on 10 cells only, then on none
 # --------------------------------------------------------------------------
 db$runs_t <- as_runs_t(rbind(
   db$runs_t,
@@ -589,10 +640,10 @@ db$trans_pot_t <- as_trans_pot_t(potentials_30[
   id_trans == 1L,
   value := as.numeric(id_coord %in% trans_1_cells[1:10])
 ])
-expect_error(alloc_unreachable(), "id_trans 1: 34 cells demanded, 10 reachable")
+expect_error(alloc_unreachable(), "id_trans 1: 35 cells demanded, 10 reachable")
 # no cell with a positive potential reaches nothing
 db$trans_pot_t <- as_trans_pot_t(potentials_30[id_trans == 1L, value := 0])
-expect_error(alloc_unreachable(), "id_trans 1: 34 cells demanded, 0 reachable")
+expect_error(alloc_unreachable(), "id_trans 1: 35 cells demanded, 0 reachable")
 
 # --------------------------------------------------------------------------
 # Argument checks

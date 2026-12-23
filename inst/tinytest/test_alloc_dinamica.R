@@ -109,8 +109,9 @@ if (getOption("evoland.plus.dinamica_fallback")) {
 }
 expect_equal(dinamica_posterior$id_coord, 1:100)
 expect_true(all(dinamica_posterior$id_lulc %in% 1:2))
-# Dinamica changes the rate's share of the anterior class, 0.2 * 100 cells; the fallback
-# copies the anterior land use
+# Dinamica changes the rate's share of the anterior class, 0.2 * 100 cells, but only because
+# frac_expander splits them evenly: most splits lose a cell, see ?alloc_dinamica_spec. The
+# fallback copies the anterior land use
 expect_equal(
   sum(dinamica_posterior$id_lulc == 2L),
   if (getOption("evoland.plus.dinamica_fallback")) 0L else 20L

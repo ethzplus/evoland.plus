@@ -24,6 +24,13 @@
 #' reproducible: as of Dinamica 8.14.1, the same inputs give a different allocation on each
 #' run. evoland.plus does not pass these options.
 #'
+#' @section Known issue:
+#' Dinamica EGO (observed with 8.14.1) changes one cell less than demanded in most transitions, so
+#' a transition that demands a single cell changes none. Judging by its outputs,
+#' `CalcChangeMatrix` turns each rate into whole cells, `ModulateChangeMatrix` splits them into a
+#' part for the expander and one for the patcher by `frac_expander`, and both parts lose their
+#' fraction. The demand is met where both parts are whole numbers.
+#'
 #' @param work_dir Character or `NULL`; directory under which each period gets its own working
 #'   directory, `run_<id_run>_period_<id_period_post>`. `NULL` (default) uses a temporary
 #'   directory.
