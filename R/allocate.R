@@ -434,7 +434,7 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
       rate = data.table::fcoalesce(rate, 0),
       n_anterior = data.table::fcoalesce(n_anterior, 0L)
     )][,
-      quota := quota_cells(rate, n_anterior),
+      quota := quota_cells(rate, n_anterior, id_trans),
       by = id_lulc_anterior
     ][, .(id_trans, rate, n_anterior, quota)]
 
@@ -496,12 +496,15 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
 # The whole cells that the rates of all transitions out of one anterior class demand from its
 # `n_anterior` cells, by largest remainder: the class loses round(sum(rate) * n_anterior) cells,
 # so never more than it has; each transition gets its share rounded down, and the cells left
-# over go to the largest remainders, among equal ones to the first.
-quota_cells <- function(rate, n_anterior) {
+# over go to the largest remainders, among equal ones to the lowest id_trans. A transition
+# without a rate gets NA and takes no part.
+quota_cells <- function(rate, n_anterior, id_trans) {
   cells <- rate * n_anterior
   whole <- floor(cells)
-  n_left <- round(sum(cells)) - sum(whole)
-  as.integer(whole + (rank(whole - cells, ties.method = "first") <= n_left))
+  n_left <- round(sum(cells, na.rm = TRUE)) - sum(whole, na.rm = TRUE)
+  rounded_up <- order(whole - cells, id_trans, na.last = NA)[seq_len(n_left)]
+  whole[rounded_up] <- whole[rounded_up] + 1
+  as.integer(whole)
 }
 
 #' Allocator specifications

@@ -207,7 +207,7 @@ trans_rates_v <- function(db, id_run = NULL) {
     all_runs = is.null(id_run)
   )[,
     # allocate() rounds over the transitions the run allows, so the others are kept apart
-    count_demanded := quota_cells(rate_demanded, n_anterior),
+    count_demanded := quota_cells(rate_demanded, n_anterior, id_trans),
     by = .(id_run, id_period, id_lulc_anterior, is_viable)
   ][, .(
     id_run,

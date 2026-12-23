@@ -588,6 +588,11 @@ expect_equal(
   c(10L, 21L, 11L, 10L)
 )
 expect_equal(trans_rates_v(db, 24L)[id_period == 4L, count_demanded], c(10L, 21L, 11L, 10L))
+# equal fractions go to the lowest id_trans; a transition without a rate takes no part
+expect_equal(
+  evoland.plus:::quota_cells(c(0.5, NA, 0.5), 21L, id_trans = c(3L, 2L, 1L)),
+  c(10L, NA, 11L)
+)
 # run 24 without the change from class 1 to 3 in period 3 observes a rate of 0, which keeps it
 # from inheriting run 0's rate
 db$lulc_data_t <- as_lulc_data_t(
