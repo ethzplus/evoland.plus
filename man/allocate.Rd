@@ -44,8 +44,9 @@ model for prediction, see \code{\link[=predict_trans_pot]{predict_trans_pot()}}.
 reads its anterior land use, demand and allocation parameters through its lineage, and its
 allocated land use is written under it. For \code{allocate_one_period()}, several runs must
 share their ancestor \code{potentials_ancestor} generations up, and are all allocated on the
-context read under that ancestor: their own anterior land use, transition viability, rates
-and allocation parameters are not read.}
+context read under that ancestor. It is an error if one of them, or a run between it and
+that ancestor, holds anterior land use, transition viability, rates of the period or
+allocation parameters of its own. Allocate such runs one at a time, or with \code{allocate()}.}
 
 \item{force_predict}{Logical; if \code{TRUE}, predict the transition potentials even if
 \code{trans_pot_t} already holds them for that run and the period. With \code{FALSE}, allocating a

@@ -93,8 +93,9 @@
 #'   reads its anterior land use, demand and allocation parameters through its lineage, and its
 #'   allocated land use is written under it. For `allocate_one_period()`, several runs must
 #'   share their ancestor `potentials_ancestor` generations up, and are all allocated on the
-#'   context read under that ancestor: their own anterior land use, transition viability, rates
-#'   and allocation parameters are not read.
+#'   context read under that ancestor. It is an error if one of them, or a run between it and
+#'   that ancestor, holds anterior land use, transition viability, rates of the period or
+#'   allocation parameters of its own. Allocate such runs one at a time, or with `allocate()`.
 #' @param potentials_ancestor Integer; how many generations up the lineage of `id_run` to
 #'   take the transition potentials from: `0` (default) the run itself, `1` its parent, `2` its
 #'   grandparent. They are predicted under that run if missing. Use `1` to let sibling runs
@@ -238,11 +239,8 @@ allocate_one_period <- function(
   id_run <- as.integer(id_run)
 
   # the run potentials_ancestor generations up the lineage, the run itself for 0
-  potentials_run <- vapply(
-    id_run,
-    function(run) get_lineage(runs, run)[potentials_ancestor + 1L],
-    integer(1L)
-  )
+  lineages <- lapply(id_run, get_lineage, runs_t = runs)
+  potentials_run <- vapply(lineages, `[`, integer(1L), potentials_ancestor + 1L)
   if (anyNA(potentials_run)) {
     stop(
       glue::glue(
@@ -258,6 +256,10 @@ allocate_one_period <- function(
       length(potentials_run) == 1L
     }
   )
+  if (length(id_run) > 1L) {
+    below_ancestor <- unique(unlist(lapply(lineages, `[`, seq_len(potentials_ancestor))))
+    assert_no_own_context(db, id_period_post, below_ancestor, context_run = potentials_run)
+  }
 
   predict_trans_pot(
     db,
@@ -293,6 +295,31 @@ assert_no_root_runs <- function(runs, id_run) {
       glue::glue(
         "Cannot allocate into root runs: {toString(roots)}. A root run is intended to ",
         "hold observed LULC data; allocate into a child run, see ?runs_t"
+      ),
+      call. = FALSE
+    )
+  }
+}
+
+# Errors if runs hold rows of their own that the allocation context of `context_run`, their
+# ancestor, ignores; see inst/own_context_rows.sql
+assert_no_own_context <- function(db, id_period_post, id_run, context_run) {
+  own_rows <- db$get_query(
+    read_sql("own_context_rows.sql"),
+    lulc_read_expr = own_rows_read_expr(db, "lulc_data_t"),
+    demand_read_expr = own_rows_read_expr(db, "trans_demand_t"),
+    params_read_expr = own_rows_read_expr(db, "alloc_params_t"),
+    viability_read_expr = own_rows_read_expr(db, "trans_viability_t")
+  )
+  if (nrow(own_rows) > 0L) {
+    holders <- own_rows[, .(runs = toString(id_run)), by = table_name]
+    stop(
+      glue::glue(
+        "Cannot allocate period {id_period_post} of several runs on the context of run ",
+        "{context_run}, which ignores rows that runs hold themselves:\n",
+        "{paste(glue::glue_data(holders, '  {table_name}: runs {runs}'), collapse = '\n')}\n",
+        "  Allocate the runs one at a time, or with allocate()",
+        .trim = FALSE
       ),
       call. = FALSE
     )
