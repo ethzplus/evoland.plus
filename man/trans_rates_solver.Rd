@@ -30,13 +30,13 @@ diagonal), \code{id_lulc_anterior}, \code{id_lulc_posterior}, \code{min_rate}, \
 }
 \description{
 A coupled linear program that derives per-transition flows from per-class area targets:
-\code{derive_trans_rates_t(method = "demand")}, see \link{trans_rates_t} for when to choose it. The
+\code{derive_trans_demand_t(method = "targets")}, see \link{trans_demand_t} for when to choose it. The
 functions here are its diagnostics, which take their inputs from a run in the same way.
 }
 \details{
 The model works in three unit layers: scenario targets may be given as a share of the landscape
 (grid-independent), the LP itself is solved in shares and reported in cells (readable
-diagnostics), and the result is returned as a \link{trans_rates_t} for the caller to commit, with
+diagnostics), and the result is returned as a \link{trans_demand_t} for the caller to commit, with
 both a \code{rate} (what \code{\link[=trans_pot_v]{trans_pot_v()}} and the allocators read) and a \code{count} of cells.
 
 The program is built and solved by the \link{trans_rate_lp} class; build one directly to inspect
@@ -68,7 +68,7 @@ transition has ever moved faster than it historically did?".
 
 Elicited scenario targets are normative and routinely lie outside the envelope of
 observed transition rates. \code{\link[=trans_rate_reachability]{trans_rate_reachability()}} quantifies this without needing a
-target, and \code{method = "demand"} runs it as a precheck: it \emph{reports} how far outside
+target, and \code{method = "targets"} runs it as a precheck: it \emph{reports} how far outside
 history each target is and only fails on gross violations (see \code{max_reachability_ratio}).
 A solver that does not report how far outside history it went is actively misleading, so
 the diagnostics are attached to the rates it returns, not printed as debug output.
@@ -83,10 +83,10 @@ linear.
 
 \code{lpSolve} is a \emph{suggested} dependency, because most of evoland.plus never solves a linear
 program: \code{\link[=trans_rate_bounds]{trans_rate_bounds()}} and \code{\link[=trans_rate_areas]{trans_rate_areas()}} work without it, while
-\code{\link[=trans_rate_reachability]{trans_rate_reachability()}} and \code{method = "demand"} need it installed and say so if it is
+\code{\link[=trans_rate_reachability]{trans_rate_reachability()}} and \code{method = "targets"} need it installed and say so if it is
 missing.
 }
 
 \seealso{
-\link{trans_rate_lp}, \link{trans_rates_t}, \link{trans_meta_t}, \link{periods_t}
+\link{trans_rate_lp}, \link{trans_demand_t}, \link{trans_meta_t}, \link{periods_t}
 }

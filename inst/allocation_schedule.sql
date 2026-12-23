@@ -17,7 +17,7 @@ Data sources, each read as stored, i.e. every run's own rows:
 - {pred_read_expr}: pred_data_t
 - {models_read_expr}: trans_models_t
 - {pot_read_expr}: trans_pot_t
-- {rates_read_expr}: trans_rates_t
+- {demand_read_expr}: trans_demand_t
 - {params_read_expr}: alloc_params_t
 - {viability_read_expr}: trans_viability_t
 */
@@ -103,7 +103,7 @@ with
           select
             1
           from
-            {rates_read_expr} r
+            {demand_read_expr} r
           where
             r.id_run = s.id_run
             and r.id_period = s.id_period

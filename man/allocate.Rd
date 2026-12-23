@@ -139,7 +139,7 @@ context, which is built once for all such branches.
 
 The demanded quantity of change is, for each transition viable in the run (see
 \link{trans_viability_t}), \code{round(rate * n_anterior)} cells, where \code{rate} is the transition's
-rate in \code{trans_rates_t} for the posterior period and \code{n_anterior} the number of cells of its
+rate in \code{trans_demand_t} for the posterior period and \code{n_anterior} the number of cells of its
 anterior class in the anterior land use. Transitions without a rate change no cells.
 Dinamica EGO is given the rates and computes the quantity itself.
 

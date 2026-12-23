@@ -35,7 +35,7 @@ Grouped by the [workflow](workflow.md) phase that writes them:
   - `trans_preds_t`: which predictors each transition's model may use
   - `trans_models_t`: fitted transition potential models and their scores
 - Allocation
-  - `trans_rates_t`: transition rates per period, observed or demanded
+  - `trans_demand_t`: demanded change per period and transition, as a rate
   - `trans_pot_t`: predicted transition potentials per coordinate
   - `alloc_params_t`: patch size and shape parameters per transition
 - Bookkeeping
@@ -105,6 +105,13 @@ erDiagram
         int rng_seed
         int id_period_eval_start
     }
+    trans_demand_t {
+        int id_run PK, FK
+        int id_period PK, FK
+        int id_trans PK, FK
+        int count
+        float rate
+    }
     trans_meta_t {
         int id_trans UK
         int id_lulc_anterior PK, FK
@@ -136,13 +143,6 @@ erDiagram
         int id_trans PK, FK
         bool is_selected
     }
-    trans_rates_t {
-        int id_run PK, FK
-        int id_period PK, FK
-        int id_trans PK, FK
-        int count
-        float rate
-    }
     trans_viability_t {
         int id_run PK, FK
         int id_trans PK, FK
@@ -160,6 +160,9 @@ erDiagram
     pred_data_t }o--|| pred_meta_t : "id_pred"
     pred_data_t }o--|| coords_t : "id_coord"
     runs_t }o--o| runs_t : "parent_id_run"
+    trans_demand_t }o--|| runs_t : "id_run"
+    trans_demand_t }o--|| periods_t : "id_period"
+    trans_demand_t }o--|| trans_meta_t : "id_trans"
     trans_meta_t }o--|| lulc_meta_t : "id_lulc_anterior"
     trans_meta_t }o--|| lulc_meta_t : "id_lulc_posterior"
     trans_models_t }o--|| runs_t : "id_run"
@@ -171,9 +174,6 @@ erDiagram
     trans_preds_t }o--|| runs_t : "id_run"
     trans_preds_t }o--|| pred_meta_t : "id_pred"
     trans_preds_t }o--|| trans_meta_t : "id_trans"
-    trans_rates_t }o--|| runs_t : "id_run"
-    trans_rates_t }o--|| periods_t : "id_period"
-    trans_rates_t }o--|| trans_meta_t : "id_trans"
     trans_viability_t }o--|| runs_t : "id_run"
     trans_viability_t }o--|| trans_meta_t : "id_trans"
 ```
@@ -380,23 +380,24 @@ By making the selection an explicit field instead of simply dropping the `id_tra
 |            | is_selected | bool | Whether the models of the transition use the predictor |
 <!-- END GENERATED COLUMNS trans_preds_t -->
 
-### `trans_rates_t`
+### `trans_demand_t`
 
-Transition rates per transition and period.
-Rates are not probabilities: for observed periods they describe the change that happened, and for extrapolated periods they prescribe how much change allocation has to produce.
+The change a run demands, per period and transition.
+It is stored as a rate, the share of the anterior class's cells that `allocate()` is asked to change in the period, and not as a probability.
+The rows of observed periods hold the observed rates, which a hindcast is asked to reproduce.
 
-<!-- BEGIN GENERATED COLUMNS trans_rates_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
-| uniqueness | colname   | type  | description                                                                                                                                                               |
-| ---------- | --------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| \*         | id_run    | int   | Foreign key to `runs_t`                                                                                                                                                   |
-| \*         | id_period | int   | Foreign key to `periods_t`                                                                                                                                                |
-| \*         | id_trans  | int   | Foreign key to `trans_meta_t`                                                                                                                                             |
-|            | count     | int   | Number of transitioning cells for (id_trans, id_period), for reporting only; `NA` where it depends on the land use the rates are applied to, see `derive_trans_rates_t()` |
-|            | rate      | float | Transition rate: count of transitions in (id_trans, id_period) over number of cells of id_lulc_anterior at the start of id_period                                         |
-<!-- END GENERATED COLUMNS trans_rates_t -->
+<!-- BEGIN GENERATED COLUMNS trans_demand_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
+| uniqueness | colname   | type  | description                                                                                                                                                                |
+| ---------- | --------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| \*         | id_run    | int   | Foreign key to `runs_t`                                                                                                                                                    |
+| \*         | id_period | int   | Foreign key to `periods_t`                                                                                                                                                 |
+| \*         | id_trans  | int   | Foreign key to `trans_meta_t`                                                                                                                                              |
+|            | count     | int   | Number of transitioning cells for (id_trans, id_period), for reporting only; `NA` where it depends on the land use the rates are applied to, see `derive_trans_demand_t()` |
+|            | rate      | float | Transition rate: count of transitions in (id_trans, id_period) over number of cells of id_lulc_anterior at the start of id_period                                          |
+<!-- END GENERATED COLUMNS trans_demand_t -->
 
-`derive_trans_rates_t()` returns the observed rates of a run.
-With `method = "trend"` it adds rates for the extrapolated periods from a linear regression on the logit of the observed ones, and with `method = "demand"` from a linear program that takes target class shares or areas and yields a constrained optimal set of rates (see `trans_rate_lp`).
+`derive_trans_demand_t()` returns the observed rates of a run.
+With `method = "trend"` it adds rates for the extrapolated periods from a linear regression on the logit of the observed ones, and with `method = "targets"` from a linear program that takes target class shares or areas and yields a constrained optimal set of rates (see `trans_rate_lp`).
 
 ### `trans_models_t`
 

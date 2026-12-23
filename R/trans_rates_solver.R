@@ -1,12 +1,12 @@
 #' Demand-driven transition rate solver
 #'
 #' A coupled linear program that derives per-transition flows from per-class area targets:
-#' `derive_trans_rates_t(method = "demand")`, see [trans_rates_t] for when to choose it. The
+#' `derive_trans_demand_t(method = "targets")`, see [trans_demand_t] for when to choose it. The
 #' functions here are its diagnostics, which take their inputs from a run in the same way.
 #'
 #' The model works in three unit layers: scenario targets may be given as a share of the landscape
 #' (grid-independent), the LP itself is solved in shares and reported in cells (readable
-#' diagnostics), and the result is returned as a [trans_rates_t] for the caller to commit, with
+#' diagnostics), and the result is returned as a [trans_demand_t] for the caller to commit, with
 #' both a `rate` (what [trans_pot_v()] and the allocators read) and a `count` of cells.
 #'
 #' The program is built and solved by the [trans_rate_lp] class; build one directly to inspect
@@ -21,7 +21,7 @@
 #' @section Reachability:
 #' Elicited scenario targets are normative and routinely lie outside the envelope of
 #' observed transition rates. [trans_rate_reachability()] quantifies this without needing a
-#' target, and `method = "demand"` runs it as a precheck: it *reports* how far outside
+#' target, and `method = "targets"` runs it as a precheck: it *reports* how far outside
 #' history each target is and only fails on gross violations (see `max_reachability_ratio`).
 #' A solver that does not report how far outside history it went is actively misleading, so
 #' the diagnostics are attached to the rates it returns, not printed as debug output.
@@ -34,11 +34,11 @@
 #'
 #' `lpSolve` is a *suggested* dependency, because most of evoland.plus never solves a linear
 #' program: [trans_rate_bounds()] and [trans_rate_areas()] work without it, while
-#' [trans_rate_reachability()] and `method = "demand"` need it installed and say so if it is
+#' [trans_rate_reachability()] and `method = "targets"` need it installed and say so if it is
 #' missing.
 #'
 #' @name trans_rates_solver
-#' @seealso [trans_rate_lp], [trans_rates_t], [trans_meta_t], [periods_t]
+#' @seealso [trans_rate_lp], [trans_demand_t], [trans_meta_t], [periods_t]
 NULL
 
 #' @describeIn trans_rates_solver Derive per-transition minimum and maximum rate bounds
@@ -60,7 +60,7 @@ NULL
 #' @export
 trans_rate_bounds <- function(db, id_run = 0L, include_persistence = TRUE) {
   rate_bounds(
-    derive_trans_rates_t(db, id_run),
+    derive_trans_demand_t(db, id_run),
     db$periods_t,
     trans_meta_v(db, id_run),
     include_persistence
@@ -78,7 +78,7 @@ trans_rate_bounds <- function(db, id_run = 0L, include_persistence = TRUE) {
 #' @export
 trans_rate_reachability <- function(db, id_run = 0L) {
   periods <- db$periods_t
-  trans_rate_program(db, id_run, periods, derive_trans_rates_t(db, id_run))$reachability
+  trans_rate_program(db, id_run, periods, derive_trans_demand_t(db, id_run))$reachability
 }
 
 # The demand program of a run: from its land use in the last observed period, bounded by its
@@ -113,14 +113,14 @@ NULL
 
 #' @describeIn trans_rate_inputs The rate bounds of [trans_rate_bounds()], from tables.
 #'
-#' @param obs_rates A [trans_rates_t] table of observed rates for a single `id_run`.
+#' @param obs_rates A [trans_demand_t] table of observed rates for a single `id_run`.
 #' @param periods A [periods_t] table, used for the true period lengths.
 #' @param trans_meta A [trans_meta_t] table with `is_viable`, defining the full set of
 #' transitions and their viability.
 #' @inheritParams trans_rate_bounds
 rate_bounds <- function(obs_rates, periods, trans_meta, include_persistence = TRUE) {
   stopifnot(
-    inherits(obs_rates, "trans_rates_t"),
+    inherits(obs_rates, "trans_demand_t"),
     inherits(periods, "periods_t"),
     inherits(trans_meta, "trans_meta_t"),
     "trans_meta needs an is_viable column, e.g. from trans_meta_v(db)" = {

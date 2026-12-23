@@ -11,7 +11,7 @@ trans_pot_v(db, id_period_post, id_run = 0L, id_run_trans_pot = id_run)
 
 \item{id_period_post}{Integer posterior period ID.}
 
-\item{id_run}{Integer; the run whose demand (\code{trans_rates_t}) the potentials are scaled to.}
+\item{id_run}{Integer; the run whose demand (\code{trans_demand_t}) the potentials are scaled to.}
 
 \item{id_run_trans_pot}{Integer; the run whose raw potentials are read, by default the same.}
 }
@@ -26,7 +26,7 @@ section 2.5):
 \enumerate{
 \item Column scaling: each transition's raw potentials are multiplied by
 \code{rate / mean_potential}, so that their mean matches the target transition rate from
-\link{trans_rates_t}.
+\link{trans_demand_t}.
 \item Row closure: where the column-scaled probabilities of a coordinate point sum to more
 than 1, all of its values are divided by that sum. The implicit "no-change" probability
 is 1 minus the sum of the stored values.

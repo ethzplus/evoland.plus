@@ -38,7 +38,7 @@ obs_rates <-
     0,       3,          2,         NA_integer_, 0.02,
     0,       3,          3,         NA_integer_, 0.04
   ) |>
-  as_trans_rates_t()
+  as_trans_demand_t()
 
 bounds <-
   evoland.plus:::rate_bounds(obs_rates, periods, trans_meta) |>
@@ -113,7 +113,7 @@ lulc_data <-
   ) |>
   as_lulc_data_t()
 
-# The program behind derive_trans_rates_t(method = "demand"), on tables
+# The program behind derive_trans_demand_t(method = "targets"), on tables
 solve_lp <- function(targets, shapes = NULL, ...) {
   trans_rate_lp$new(
     lulc_data = lulc_data,
@@ -209,14 +209,14 @@ expect_error(
 )
 
 # One demand solution is usually written to several runs.
-rates_t <- area_solution$trans_rates_t(11)
-expect_inherits(rates_t, "trans_rates_t")
+rates_t <- area_solution$trans_demand_t(11)
+expect_inherits(rates_t, "trans_demand_t")
 expect_equal(unique(rates_t[["id_run"]]), 11L)
 expect_equal(sort(unique(rates_t[["id_period"]])), c(4L, 5L))
 expect_false(any(is.na(rates_t[["id_trans"]])))
 expect_true(all(rates_t[["id_trans"]] %in% trans_meta[is_viable == TRUE, id_trans]))
 
-# The area trajectory has to be recoverable from the rate table alone, otherwise realized
+# The area trajectory has to be recoverable from the demand table alone, otherwise realized
 # areas cannot be compared against the ones the solver promised.
 expect_equal(
   evoland.plus:::replay_trans_rates(lulc_data, rates_t, trans_meta),

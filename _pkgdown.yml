@@ -86,7 +86,7 @@ reference:
   - title: Allocation
     desc: How much land changes in each period, and where.
     contents:
-      - trans_rates_t
+      - trans_demand_t
       - trans_rates_v
       - trans_rates_solver
       - trans_rate_lp

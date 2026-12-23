@@ -27,7 +27,7 @@ obs_rates <-
     # single observation of a whole class changing
     1,       1,          1,         4L,          1
   ) |>
-  as_trans_rates_t()
+  as_trans_demand_t()
 
 trans_meta <- data.table::data.table(id_trans = 1:3, id_lulc_anterior = c(1L, 1L, 2L))
 
@@ -54,11 +54,11 @@ expected_extrap_rates <-
       rep((4 + 0.5) / (4 + 1), 2)
     )
   ) |>
-  as_trans_rates_t()
+  as_trans_demand_t()
 
 expect_true(all(outflow_1 > 1))
 expect_equal(extrap_rates, expected_extrap_rates)
 expect_error(
-  as_trans_rates_t(list(id_run = 0, id_period = 1, id_trans = 1, rate = 1.1)),
+  as_trans_demand_t(list(id_run = 0, id_period = 1, id_trans = 1, rate = 1.1)),
   "not within \\[0, 1\\]"
 )

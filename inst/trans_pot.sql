@@ -10,7 +10,7 @@ Filters:
 - {id_run}: the run whose rates the potentials are scaled to
 Data sources:
 - {runs_read_expr}
-- {trans_pot_read_expr}, {trans_rates_read_expr}: every run's own rows, as stored
+- {trans_pot_read_expr}, {trans_demand_read_expr}: every run's own rows, as stored
 */
 with recursive
   -- each requested run as id_run_origin, with itself and its ancestors as id_run
@@ -61,7 +61,7 @@ with recursive
       s.id_period_post
   ),
   -- per transition, the nearest run of the lineage of id_run that holds a rate
-  nearest_trans_rates as (
+  nearest_trans_demand as (
     select
       s.id_period,
       s.id_trans,
@@ -74,7 +74,7 @@ with recursive
           id_period,
           id_trans
         from
-          {trans_rates_read_expr}
+          {trans_demand_read_expr}
         where
           id_period = {id_period_post}
       ) s using (id_run)
@@ -103,8 +103,8 @@ with recursive
           r.id_trans,
           r.rate
         from
-          {trans_rates_read_expr} r
-          semi join nearest_trans_rates using (id_run, id_period, id_trans)
+          {trans_demand_read_expr} r
+          semi join nearest_trans_demand using (id_run, id_period, id_trans)
         where
           r.id_period = {id_period_post}
       ) r using (id_trans)

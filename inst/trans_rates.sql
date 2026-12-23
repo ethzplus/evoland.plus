@@ -1,6 +1,6 @@
 /*
 The transition rates each run demands, next to the ones realized in its land use, per period
-and transition. Each run reads trans_rates_t and lulc_data_t through its lineage: per period
+and transition. Each run reads trans_demand_t and lulc_data_t through its lineage: per period
 and transition, respectively per period, the rows of the nearest run that holds them.
 
 Interpolated by `ducklake_db$get_query()`, requiring
@@ -8,7 +8,7 @@ Filters:
 - {all_runs}: true to read every run, else the runs {id_run*}
 Data sources:
 - {runs_read_expr}
-- {trans_rates_read_expr}, {lulc_data_read_expr}: every run's own rows, as stored
+- {trans_demand_read_expr}, {lulc_data_read_expr}: every run's own rows, as stored
 - {trans_meta_read_expr}
 */
 with recursive
@@ -35,7 +35,7 @@ with recursive
       inner join lineage l on r.id_run = l.parent_id_run
   ),
   -- per requested run, period and transition, the nearest run of its lineage that holds a rate
-  nearest_trans_rates as (
+  nearest_trans_demand as (
     select
       l.id_run_origin,
       s.id_period,
@@ -43,7 +43,7 @@ with recursive
       arg_min(s.id_run, l.inheritance_distance) as id_run
     from
       lineage l
-      inner join {trans_rates_read_expr} s using (id_run)
+      inner join {trans_demand_read_expr} s using (id_run)
     group by
       l.id_run_origin,
       s.id_period,
@@ -57,8 +57,8 @@ with recursive
       t.count,
       t.rate
     from
-      {trans_rates_read_expr} t
-      inner join nearest_trans_rates n using (id_run, id_period, id_trans)
+      {trans_demand_read_expr} t
+      inner join nearest_trans_demand n using (id_run, id_period, id_trans)
   ),
   -- per requested run and period, the nearest run of its lineage that holds land use for it
   nearest_lulc as (

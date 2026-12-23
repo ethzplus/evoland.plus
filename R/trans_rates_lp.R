@@ -17,7 +17,7 @@
 #'
 #' # Periods
 #'
-#' Following [trans_rates_t], the flows of period `p` take the landscape from its state at
+#' Following [trans_demand_t], the flows of period `p` take the landscape from its state at
 #' `p - 1` to its state at `p`. Area variables therefore exist at the anchor period -- the
 #' last observed one -- and at every extrapolated period, while flow variables exist at the
 #' extrapolated periods only.
@@ -71,7 +71,7 @@
 #' solver$solve()
 #' solver$areas
 #'
-#' @seealso [trans_rates_solver], [lp_problem], [trans_rates_t]
+#' @seealso [trans_rates_solver], [lp_problem], [trans_demand_t]
 #' @export
 trans_rate_lp <- R6::R6Class(
   classname = "trans_rate_lp",
@@ -587,10 +587,10 @@ trans_rate_lp <- R6::R6Class(
       invisible(self)
     },
 
-    #' @description trans_rates_t The solved rates as a [trans_rates_t] for the indicated `id_run`.
+    #' @description trans_demand_t The solved rates as a [trans_demand_t] for the indicated `id_run`.
     #' Persistence and non-viable transitions are dropped.
     #' @param id_run Integerish id_run to attach to this table
-    trans_rates_t = function(id_run) {
+    trans_demand_t = function(id_run) {
       flows <- private$solved_flows()
       stopifnot(
         "flow was allocated to non-viable transitions; set forbid_non_viable = TRUE" = flows[
@@ -600,7 +600,7 @@ trans_rate_lp <- R6::R6Class(
           0
       )
 
-      as_trans_rates_t(
+      as_trans_demand_t(
         flows[
           is_viable == TRUE & !is.na(id_trans),
           .(id_run = as.integer(id_run), id_period, id_trans, count, rate)

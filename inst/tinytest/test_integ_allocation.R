@@ -12,7 +12,7 @@ if (!at_home()) {
 source(file.path(system.file("tinytest", package = "evoland.plus"), "helper_testdb.R"))
 db <- make_test_db()
 
-db$trans_rates_t <- derive_trans_rates_t(db, method = "trend")
+db$trans_demand_t <- derive_trans_demand_t(db, method = "trend")
 
 test_learner <- mlr3::lrn("classif.featureless", predict_type = "prob")
 test_measures <- c("classif.auc")
@@ -504,7 +504,7 @@ ctx_21 <- evoland.plus:::allocation_context(db, 4L, 21L, 21L)
 expect_equal(
   ctx_21$quota[id_trans == 2L, quota],
   as.integer(round(
-    db$trans_rates_t[id_run == 0L & id_period == 4L & id_trans == 2L, rate] *
+    db$trans_demand_t[id_run == 0L & id_period == 4L & id_trans == 2L, rate] *
       lulc_of(0L, 3L)[id_lulc == 1L, .N]
   ))
 )
@@ -513,7 +513,7 @@ expect_equal(changes_by_trans(lulc_of(21L, 4L)), ctx_21$quota[, .(id_trans, N = 
 # trans_rates_v(): the observed periods realize their demand; in period 4, both runs realize
 # their quota, and run 20 none of the disallowed transition it still demands
 expected_rates <- function(id_run, quota) {
-  db$trans_rates_t[,
+  db$trans_demand_t[,
     .(
       id_run = ..id_run,
       id_period,
