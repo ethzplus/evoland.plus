@@ -573,7 +573,11 @@ expect_equal(
 # --------------------------------------------------------------------------
 db$runs_t <- as_runs_t(rbind(
   db$runs_t,
-  data.table::data.table(id_run = 24L, parent_id_run = 0L, description = "demand of its own"),
+  data.table::data.table(
+    id_run = 24:25,
+    parent_id_run = c(0L, 24L),
+    description = c("demand of its own", "inherits run 24's demand")
+  ),
   fill = TRUE
 ))
 n_period_3 <- lulc_of(0L, 3L)[, .N, keyby = id_lulc][["N"]]
@@ -609,6 +613,21 @@ db$lulc_data_t <- as_lulc_data_t(
 expect_equal(
   derive_trans_demand_t(db, id_run = 24L)[id_period == 3L & id_trans == 2L, rate],
   0
+)
+
+# the context of run 0 ignores what run 25 inherits from run 24, and run 4 the allocation
+# parameters from run 3; runs 3 and 4 also hold land use of period 4, which it does not read
+expect_error(
+  allocate_one_period(
+    db,
+    id_period_post = 4L,
+    allocator = alloc_greedy_spec(),
+    select_score = "classif.auc",
+    select_maximize = TRUE,
+    id_run = c(4L, 25L),
+    potentials_ancestor = 2L
+  ),
+  "alloc_params_t: runs 3\n  lulc_data_t: runs 24\n  trans_demand_t: runs 24\n  Allocate"
 )
 
 # --------------------------------------------------------------------------
