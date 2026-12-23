@@ -397,7 +397,7 @@ Without a row, a transition takes the rate of the closest ancestor that has one,
 <!-- END GENERATED COLUMNS trans_demand_t -->
 
 `derive_trans_demand_t()` returns the observed rates of a run, with a 0 for a transition that did not happen and no row where its anterior class had no cells.
-With `method = "trend"` it adds rates for the extrapolated periods from a linear regression on the logit of the observed ones, and with `method = "targets"` from a linear program that takes target class shares or areas and yields a constrained optimal set of rates (see `trans_rate_lp`).
+With `method = "trend"` it adds rates for the extrapolated periods from a linear regression on the logit of the observed ones, rescaled for the length of the periods, and with `method = "targets"` from a linear program that takes target class shares or areas and yields a constrained optimal set of rates (see `trans_rate_lp`).
 
 ### `trans_models_t`
 

@@ -52,6 +52,8 @@ TRANS_DEMAND_T <- table_spec(
 #' - `"trend"`: the observed rates, and a trend for the extrapolated periods.
 #'   Per transition, the logit of the rate is regressed on the mid date of the period, which
 #'   keeps the extrapolated rates between 0 and 1.
+#'   The observed rates are rescaled to the mean length of the observed periods for this, and
+#'   the extrapolated rates to the length of their own period.
 #'   Periods in which a transition did not happen are left out of its regression, and a
 #'   transition that never happened gets a rate of 0. One without an observed rate gets no row.
 #'   If the extrapolated outflows of a class sum above 1, they are scaled down to sum to 1.
@@ -64,8 +66,10 @@ TRANS_DEMAND_T <- table_spec(
 #'   attached to the result as the attribute `"diagnostics"` (see `diagnostics` in
 #'   [trans_rate_lp]). Committing the rates discards them.
 #'
-#' Rates are per period, not per year. `"observed"` and `"trend"` do not rescale them,
-#' so rates of periods of unequal length are not comparable.
+#' Rates are per period, not per year, and the rates of observed periods stay as observed. Where
+#' `"trend"` and `"targets"` relate periods of unequal length (`period_length_d` of
+#' [periods_t]), they rescale the rates of each class: the share of the class that persists
+#' compounds over time, and the transitions divide the rest in proportion to their rates.
 #'
 #' The `...` of `method = "targets"` carry the scenario, everything else comes from `db`:
 #'
@@ -236,12 +240,20 @@ extrapolate_trans_rates <- function(obs_rates, periods, trans_meta) {
 
   extrap_mean_dates <- periods[is_extrapolated == TRUE, mean_date]
   extrap_id_periods <- periods[is_extrapolated == TRUE, id_period]
+  # the length all rates are brought to for the regression; the logit is not linear in the
+  # length, so with this one, observed periods of equal length are regressed as observed
+  mean_length_d <-
+    periods[id_period > 0 & is_extrapolated == FALSE, mean(period_length_d, na.rm = TRUE)]
 
   # split into list of subtables
   # fit model for each (id_trans) combination
   # extrapolate
   obs_rates |>
     merge(periods, by = "id_period") |>
+    _[trans_meta, id_lulc_anterior := i.id_lulc_anterior, on = "id_trans"][,
+      rate := rescale_trans_rate(rate, period_length_d[1L], mean_length_d),
+      by = .(id_run, id_period, id_lulc_anterior)
+    ] |>
     split(by = c("id_run", "id_trans")) |>
     lapply(FUN = \(subtable) {
       # the logit of 0 is infinite; the regression is on the periods with change
@@ -268,20 +280,22 @@ extrapolate_trans_rates <- function(obs_rates, periods, trans_meta) {
       }
 
       data.table::data.table(
-        # run and trans are constants
+        # run, trans and anterior class are constants
         id_run = subtable$id_run[1],
         id_trans = subtable$id_trans[1],
+        id_lulc_anterior = subtable$id_lulc_anterior[1],
         id_period = extrap_id_periods,
         rate = stats::plogis(predictions)
       )
     }) |>
     data.table::rbindlist() |>
-    # each rate is below 1, but the outflows of a class may not sum above 1 either
-    _[trans_meta, id_lulc_anterior := i.id_lulc_anterior, on = "id_trans"][,
-      rate := rate / max(1, sum(rate)),
+    # each rate is below 1, but the outflows of a class can sum above 1: rescaling takes this as
+    # the whole class changing, and returns rates that sum to 1 for any length
+    _[periods, period_length_d := i.period_length_d, on = "id_period"][,
+      rate := rescale_trans_rate(rate, mean_length_d, period_length_d[1L]),
       by = .(id_run, id_period, id_lulc_anterior)
     ][,
-      id_lulc_anterior := NULL
+      c("id_lulc_anterior", "period_length_d") := NULL
     ] |>
     as_trans_demand_t()
 }
