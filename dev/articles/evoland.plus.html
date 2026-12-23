@@ -95,7 +95,7 @@
 <code>evoland.plus</code> tutorial</h1>
 
       <p class="author">Jan Hartman</p>
-      <p class="date">2026-12-22</p>
+      <p class="date">2026-12-23</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ethzplus/evoland.plus/blob/develop/vignettes/evoland.plus.qmd" class="external-link"><code>vignettes/evoland.plus.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -592,9 +592,9 @@ Fitting full models for 4 transitions...
 <p>As a constrained pattern-based model, we need to provide transition rates to the allocator. In a simple approach, we can extrapolate the trend of each transition’s observed rate:</p>
 <div class="cell" data-seed="666">
 <div class="sourceCode cell-code" id="cb31"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_rates_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_rates_t.html">derive_trans_rates_t</a></span><span class="op">(</span><span class="va">db</span>, method <span class="op">=</span> <span class="st">"trend"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_demand_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_demand_t.html">derive_trans_demand_t</a></span><span class="op">(</span><span class="va">db</span>, method <span class="op">=</span> <span class="st">"trend"</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>A scenario of class areas or shares to reach would instead use <code>method = "demand"</code>, which solves for the rates that get there within the envelope of the observed ones, see <code><a href="../reference/trans_rates_t.html">?trans_rates_t</a></code>.</p>
+<p>A scenario of class areas or shares to reach would instead use <code>method = "targets"</code>, which solves for the rates that get there within the envelope of the observed ones, see <code><a href="../reference/trans_demand_t.html">?trans_demand_t</a></code>.</p>
 <p>We estimate allocation parameters, which determine the shape and size of new patches, respectively which fraction of converted land use is in new versus expanded patches. This estimation procedure is not unbiased and hence a single estimate may not be enough: normally, we would perturb the estimate, write each perturbed set onto an <code>id_run</code> of its own, and identify the best parametrization. For simplicity, we now just take the estimate for granted; <code><a href="../reference/alloc_params_t.html">derive_alloc_params_t()</a></code> estimates it for the run <code>id_run</code>, by default the base run 0.</p>
 <div class="cell" data-seed="666">
 <div class="sourceCode cell-code" id="cb32"><pre class="downlit sourceCode r">

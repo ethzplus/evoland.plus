@@ -4,7 +4,7 @@ calibrated to the transition demand. This view applies two adjustments (c.f. Maz
 section 2.5):
 Column scaling: each transition's raw potentials are multiplied by
 rate / mean_potential, so that their mean matches the target transition rate from
-trans_rates_t.
+trans_demand_t.
 Row closure: where the column-scaled probabilities of a coordinate point sum to more
 than 1, all of its values are divided by that sum. The implicit &quot;no-change&quot; probability
 is 1 minus the sum of the stored values.
@@ -17,7 +17,7 @@ calibrated to the transition demand. This view applies two adjustments (c.f. Maz
 section 2.5):
 Column scaling: each transition's raw potentials are multiplied by
 rate / mean_potential, so that their mean matches the target transition rate from
-trans_rates_t.
+trans_demand_t.
 Row closure: where the column-scaled probabilities of a coordinate point sum to more
 than 1, all of its values are divided by that sum. The implicit &quot;no-change&quot; probability
 is 1 minus the sum of the stored values.
@@ -100,7 +100,7 @@ The view returns such values as they are; allocate() stops with an error."><meta
 calibrated to the transition demand. This view applies two adjustments (c.f. Mazy, 2022,
 section 2.5):</p><ol><li><p>Column scaling: each transition's raw potentials are multiplied by
 <code>rate / mean_potential</code>, so that their mean matches the target transition rate from
-<a href="trans_rates_t.html">trans_rates_t</a>.</p></li>
+<a href="trans_demand_t.html">trans_demand_t</a>.</p></li>
 <li><p>Row closure: where the column-scaled probabilities of a coordinate point sum to more
 than 1, all of its values are divided by that sum. The implicit "no-change" probability
 is 1 minus the sum of the stored values.</p></li>
@@ -127,7 +127,7 @@ The view returns such values as they are; <code><a href="allocate.html">allocate
 
 
 <dt id="arg-id-run">id_run<a class="anchor" aria-label="anchor" href="#arg-id-run"></a></dt>
-<dd><p>Integer; the run whose demand (<code>trans_rates_t</code>) the potentials are scaled to.</p></dd>
+<dd><p>Integer; the run whose demand (<code>trans_demand_t</code>) the potentials are scaled to.</p></dd>
 
 
 <dt id="arg-id-run-trans-pot">id_run_trans_pot<a class="anchor" aria-label="anchor" href="#arg-id-run-trans-pot"></a></dt>

@@ -198,7 +198,7 @@ The demanded quantity of change is, for each transition viable in the
 run (see
 [trans_viability_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_viability_t.md)),
 `round(rate * n_anterior)` cells, where `rate` is the transition's rate
-in `trans_rates_t` for the posterior period and `n_anterior` the number
+in `trans_demand_t` for the posterior period and `n_anterior` the number
 of cells of its anterior class in the anterior land use. Transitions
 without a rate change no cells. Dinamica EGO is given the rates and
 computes the quantity itself.

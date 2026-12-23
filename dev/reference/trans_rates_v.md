@@ -4,7 +4,7 @@ Compares the transition rates a run was asked to allocate with the rates
 found in its actually allocated land use. Useful to diagnose where
 allocators cannot meet a given demand. The realized rates are counted
 like the observed rates in
-[`derive_trans_rates_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md),
+[`derive_trans_demand_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md),
 but for every period, including the ones the run allocated.
 
 ## Usage
@@ -37,7 +37,7 @@ the observed ones.
 - `id_run`, `id_period`, `id_trans`
 
 - `count_demanded`, `rate_demanded`: `count` and `rate` from
-  [trans_rates_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md),
+  [trans_demand_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md),
   `NA` if the run has no demand for the transition in that period.
 
 - `count_realized`, `rate_realized`: counted from the land use. 0 if the

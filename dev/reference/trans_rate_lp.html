@@ -95,7 +95,7 @@ are in cells, using the number of cells <code>lulc_data</code> holds at the anch
     </div>
     <div class="section level2">
     <h2 id="periods">Periods<a class="anchor" aria-label="anchor" href="#periods"></a></h2>
-    <p>Following <a href="trans_rates_t.html">trans_rates_t</a>, the flows of period <code>p</code> take the landscape from its state at
+    <p>Following <a href="trans_demand_t.html">trans_demand_t</a>, the flows of period <code>p</code> take the landscape from its state at
 <code>p - 1</code> to its state at <code>p</code>. Area variables therefore exist at the anchor period – the
 last observed one – and at every extrapolated period, while flow variables exist at the
 extrapolated periods only.</p>
@@ -113,7 +113,7 @@ which enter a solve and which enter the reachability precheck.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><a href="trans_rates_solver.html">trans_rates_solver</a>, <a href="lp_problem.html">lp_problem</a>, <a href="trans_rates_t.html">trans_rates_t</a></p></div>
+    <div class="dont-index"><p><a href="trans_rates_solver.html">trans_rates_solver</a>, <a href="lp_problem.html">lp_problem</a>, <a href="trans_demand_t.html">trans_demand_t</a></p></div>
     </div>
     <div class="section level2">
     <h2 id="super-class">Super class<a class="anchor" aria-label="anchor" href="#super-class"></a></h2>
@@ -187,7 +187,7 @@ how far outside history it went is actively misleading.</p></dd>
 <li><p><a href="#method-trans_rate_lp-add_fairness"><code>trans_rate_lp$add_fairness()</code></a></p></li>
 <li><p><a href="#method-trans_rate_lp-solve"><code>trans_rate_lp$solve()</code></a></p></li>
 <li><p><a href="#method-trans_rate_lp-print"><code>trans_rate_lp$print()</code></a></p></li>
-<li><p><a href="#method-trans_rate_lp-trans_rates_t"><code>trans_rate_lp$trans_rates_t()</code></a></p></li>
+<li><p><a href="#method-trans_rate_lp-trans_demand_t"><code>trans_rate_lp$trans_demand_t()</code></a></p></li>
 <li><p><a href="#method-trans_rate_lp-clone"><code>trans_rate_lp$clone()</code></a></p></li>
 </ul></div><p><details open><summary>Inherited methods</summary><ul><li><span class="pkg-link" data-pkg="evoland.plus" data-topic="lp_problem" data-id="add_constraints"><a href="lp_problem.html#method-add_constraints"><code>lp_problem$add_constraints()</code></a></span></li>
 </ul></details></p><hr><a id="method-trans_rate_lp-initialize"></a><div class="section">
@@ -508,12 +508,12 @@ checking that the targets are not grossly beyond what history supports.</p><div 
 
 </div>
 
-<p></p><hr><a id="method-trans_rate_lp-trans_rates_t"></a><div class="section">
-<h3 id="trans-rate-lp-trans-rates-t-"><code>trans_rate_lp$trans_rates_t()</code><a class="anchor" aria-label="anchor" href="#trans-rate-lp-trans-rates-t-"></a></h3>
-<p>trans_rates_t The solved rates as a <a href="trans_rates_t.html">trans_rates_t</a> for the indicated <code>id_run</code>.
+<p></p><hr><a id="method-trans_rate_lp-trans_demand_t"></a><div class="section">
+<h3 id="trans-rate-lp-trans-demand-t-"><code>trans_rate_lp$trans_demand_t()</code><a class="anchor" aria-label="anchor" href="#trans-rate-lp-trans-demand-t-"></a></h3>
+<p>trans_demand_t The solved rates as a <a href="trans_demand_t.html">trans_demand_t</a> for the indicated <code>id_run</code>.
 Persistence and non-viable transitions are dropped.</p><div class="section">
 <h4 id="usage-16">Usage<a class="anchor" aria-label="anchor" href="#usage-16"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">trans_rate_lp</span><span class="op">$</span><span class="fu">trans_rates_t</span><span class="op">(</span><span class="va">id_run</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">trans_rate_lp</span><span class="op">$</span><span class="fu">trans_demand_t</span><span class="op">(</span><span class="va">id_run</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id_run</code></dt>

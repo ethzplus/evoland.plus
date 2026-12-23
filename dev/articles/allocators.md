@@ -206,7 +206,7 @@ Against it, the cells each allocation changed, from
 ``` r
 
 demanded <-
-  db$trans_rates_t[id_period == id_period_post][
+  db$trans_demand_t[id_period == id_period_post][
     trans_meta_v(db),
     on = "id_trans",
     nomatch = NULL

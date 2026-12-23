@@ -244,7 +244,7 @@ last observed period, carried forward.
 
 ``` r
 
-db$trans_rates_t <- derive_trans_rates_t(db)[id_period == 3L][, id_period := 4L][]
+db$trans_demand_t <- derive_trans_demand_t(db)[id_period == 3L][, id_period := 4L][]
 db$alloc_params_t <- derive_alloc_params_t(db)
 ```
 

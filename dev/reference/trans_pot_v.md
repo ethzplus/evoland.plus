@@ -9,7 +9,7 @@ demand. This view applies two adjustments (c.f. Mazy, 2022, section
 1.  Column scaling: each transition's raw potentials are multiplied by
     `rate / mean_potential`, so that their mean matches the target
     transition rate from
-    [trans_rates_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md).
+    [trans_demand_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md).
 
 2.  Row closure: where the column-scaled probabilities of a coordinate
     point sum to more than 1, all of its values are divided by that sum.
@@ -42,7 +42,7 @@ trans_pot_v(db, id_period_post, id_run = 0L, id_run_trans_pot = id_run)
 
 - id_run:
 
-  Integer; the run whose demand (`trans_rates_t`) the potentials are
+  Integer; the run whose demand (`trans_demand_t`) the potentials are
   scaled to.
 
 - id_run_trans_pot:

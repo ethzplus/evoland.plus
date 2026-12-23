@@ -93,7 +93,7 @@
       <h1>Choosing an allocator</h1>
 
       <p class="author">Jan Hartman</p>
-      <p class="date">2026-12-22</p>
+      <p class="date">2026-12-23</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ethzplus/evoland.plus/blob/develop/vignettes/allocators.qmd" class="external-link"><code>vignettes/allocators.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -286,7 +286,7 @@ Key: &lt;id_run&gt;
 <div class="cell">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">demanded</span> <span class="op">&lt;-</span></span>
-<span>  <span class="va">db</span><span class="op">$</span><span class="va">trans_rates_t</span><span class="op">[</span><span class="va">id_period</span> <span class="op">==</span> <span class="va">id_period_post</span><span class="op">]</span><span class="op">[</span></span>
+<span>  <span class="va">db</span><span class="op">$</span><span class="va">trans_demand_t</span><span class="op">[</span><span class="va">id_period</span> <span class="op">==</span> <span class="va">id_period_post</span><span class="op">]</span><span class="op">[</span></span>
 <span>    <span class="fu"><a href="../reference/trans_meta_t.html">trans_meta_v</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span>,</span>
 <span>    on <span class="op">=</span> <span class="st">"id_trans"</span>,</span>
 <span>    nomatch <span class="op">=</span> <span class="cn">NULL</span></span>

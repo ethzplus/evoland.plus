@@ -94,7 +94,7 @@
 </h1>
 
       <p class="author">Jan Hartman</p>
-      <p class="date">2026-12-22</p>
+      <p class="date">2026-12-23</p>
 
       <small class="dont-index">Source: <a href="https://github.com/ethzplus/evoland.plus/blob/develop/vignettes/stochastic-allocation-sensitivity.qmd" class="external-link"><code>vignettes/stochastic-allocation-sensitivity.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -289,7 +289,7 @@ Messages
 <p>We prescribe the transition rates (i.e. share of cells to transition from one land use to another) for period 4: the rates observed in the last observed period, carried forward.</p>
 <div class="cell" data-seed="666">
 <div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_rates_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_rates_t.html">derive_trans_rates_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span><span class="op">[</span><span class="va">id_period</span> <span class="op">==</span> <span class="fl">3L</span><span class="op">]</span><span class="op">[</span>, <span class="va">id_period</span> <span class="op">:=</span> <span class="fl">4L</span><span class="op">]</span><span class="op">[</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">trans_demand_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trans_demand_t.html">derive_trans_demand_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span><span class="op">[</span><span class="va">id_period</span> <span class="op">==</span> <span class="fl">3L</span><span class="op">]</span><span class="op">[</span>, <span class="va">id_period</span> <span class="op">:=</span> <span class="fl">4L</span><span class="op">]</span><span class="op">[</span><span class="op">]</span></span>
 <span><span class="va">db</span><span class="op">$</span><span class="va">alloc_params_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alloc_params_t.html">derive_alloc_params_t</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span></code></pre></div>
 </div>
 <details><summary>

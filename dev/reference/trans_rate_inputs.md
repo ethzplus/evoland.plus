@@ -19,7 +19,7 @@ canonical_shapes(shapes)
 - obs_rates:
 
   A
-  [trans_rates_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
+  [trans_demand_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md)
   table of observed rates for a single `id_run`.
 
 - periods:

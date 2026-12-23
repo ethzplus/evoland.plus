@@ -218,11 +218,11 @@ their potential.
 
 How much land changes in each period, and where.
 
-- [`as_trans_rates_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
-  [`derive_trans_rates_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
-  [`print(`*`<trans_rates_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
-  [`trans_rate_areas()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
-  : Create Transition Rates Table
+- [`as_trans_demand_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md)
+  [`derive_trans_demand_t()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md)
+  [`print(`*`<trans_demand_t>`*`)`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md)
+  [`trans_rate_areas()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md)
+  : Create Transition Demand Table
 - [`trans_rates_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_v.md)
   : Demanded and Realized Transition Rates
 - [`trans_rate_bounds()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_solver.md)

@@ -79,10 +79,10 @@ taking the database first, e.g.
   [trans_preds_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_preds_t.md);
   deselect a predictor by setting its `is_selected` to `FALSE`
 
-- `trans_rates_t`:
+- `trans_demand_t`:
 
   Get or upsert
-  [trans_rates_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
+  [trans_demand_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md)
 
 - `trans_models_t`:
 

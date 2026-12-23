@@ -20,7 +20,7 @@ the number of cells `lulc_data` holds at the anchor period.
 ## Periods
 
 Following
-[trans_rates_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md),
+[trans_demand_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md),
 the flows of period `p` take the landscape from its state at `p - 1` to
 its state at `p`. Area variables therefore exist at the anchor period –
 the last observed one – and at every extrapolated period, while flow
@@ -55,7 +55,7 @@ and which enter the reachability precheck.
 
 [trans_rates_solver](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_solver.md),
 [lp_problem](https://ethzplus.github.io/evoland.plus/dev/reference/lp_problem.md),
-[trans_rates_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
+[trans_demand_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md)
 
 ## Super class
 
@@ -144,7 +144,7 @@ and which enter the reachability precheck.
 
 - [`trans_rate_lp$print()`](#method-trans_rate_lp-print)
 
-- [`trans_rate_lp$trans_rates_t()`](#method-trans_rate_lp-trans_rates_t)
+- [`trans_rate_lp$trans_demand_t()`](#method-trans_rate_lp-trans_demand_t)
 
 - [`trans_rate_lp$clone()`](#method-trans_rate_lp-clone)
 
@@ -535,16 +535,16 @@ Print a summary of the program.
 
 ------------------------------------------------------------------------
 
-### `trans_rate_lp$trans_rates_t()`
+### `trans_rate_lp$trans_demand_t()`
 
-trans_rates_t The solved rates as a
-[trans_rates_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
+trans_demand_t The solved rates as a
+[trans_demand_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md)
 for the indicated `id_run`. Persistence and non-viable transitions are
 dropped.
 
 #### Usage
 
-    trans_rate_lp$trans_rates_t(id_run)
+    trans_rate_lp$trans_demand_t(id_run)
 
 #### Arguments
 

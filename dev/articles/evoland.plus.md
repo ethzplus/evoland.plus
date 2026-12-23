@@ -632,13 +632,13 @@ trend of each transition’s observed rate:
 
 ``` r
 
-db$trans_rates_t <- derive_trans_rates_t(db, method = "trend")
+db$trans_demand_t <- derive_trans_demand_t(db, method = "trend")
 ```
 
 A scenario of class areas or shares to reach would instead use
-`method = "demand"`, which solves for the rates that get there within
+`method = "targets"`, which solves for the rates that get there within
 the envelope of the observed ones, see
-[`?trans_rates_t`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md).
+[`?trans_demand_t`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md).
 
 We estimate allocation parameters, which determine the shape and size of
 new patches, respectively which fraction of converted land use is in new

@@ -1,8 +1,8 @@
 # Demand-driven transition rate solver
 
 A coupled linear program that derives per-transition flows from
-per-class area targets: `derive_trans_rates_t(method = "demand")`, see
-[trans_rates_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
+per-class area targets: `derive_trans_demand_t(method = "targets")`, see
+[trans_demand_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md)
 for when to choose it. The functions here are its diagnostics, which
 take their inputs from a run in the same way.
 
@@ -50,7 +50,7 @@ The model works in three unit layers: scenario targets may be given as a
 share of the landscape (grid-independent), the LP itself is solved in
 shares and reported in cells (readable diagnostics), and the result is
 returned as a
-[trans_rates_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
+[trans_demand_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md)
 for the caller to commit, with both a `rate` (what
 [`trans_pot_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_pot_v.md)
 and the allocators read) and a `count` of cells.
@@ -89,7 +89,7 @@ not ignored.
 
 Elicited scenario targets are normative and routinely lie outside the
 envelope of observed transition rates. `trans_rate_reachability()`
-quantifies this without needing a target, and `method = "demand"` runs
+quantifies this without needing a target, and `method = "targets"` runs
 it as a precheck: it *reports* how far outside history each target is
 and only fails on gross violations (see `max_reachability_ratio`). A
 solver that does not report how far outside history it went is actively
@@ -106,13 +106,13 @@ their L1 or minimax equivalents, which are linear.
 
 `lpSolve` is a *suggested* dependency, because most of evoland.plus
 never solves a linear program: `trans_rate_bounds()` and
-[`trans_rate_areas()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md)
+[`trans_rate_areas()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md)
 work without it, while `trans_rate_reachability()` and
-`method = "demand"` need it installed and say so if it is missing.
+`method = "targets"` need it installed and say so if it is missing.
 
 ## See also
 
 [trans_rate_lp](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rate_lp.md),
-[trans_rates_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_t.md),
+[trans_demand_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md),
 [trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md),
 [periods_t](https://ethzplus.github.io/evoland.plus/dev/reference/periods_t.md)
