@@ -102,8 +102,10 @@ allocate_one_period(
   through its lineage, and its allocated land use is written under it.
   For `allocate_one_period()`, several runs must share their ancestor
   `potentials_ancestor` generations up, and are all allocated on the
-  context read under that ancestor: their own anterior land use,
-  transition viability, rates and allocation parameters are not read.
+  context read under that ancestor. It is an error if one of them, or a
+  run between it and that ancestor, holds anterior land use, transition
+  viability, rates of the period or allocation parameters of its own.
+  Allocate such runs one at a time, or with `allocate()`.
 
 - force_predict:
 
