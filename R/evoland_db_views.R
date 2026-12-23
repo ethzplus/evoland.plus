@@ -39,7 +39,7 @@ trans_v <- function(db, id_run = 0L) {
 #'
 #' 1. Column scaling: each transition's raw potentials are multiplied by
 #'    `rate / mean_potential`, so that their mean matches the target transition rate from
-#'    [trans_rates_t].
+#'    [trans_demand_t].
 #' 2. Row closure: where the column-scaled probabilities of a coordinate point sum to more
 #'    than 1, all of its values are divided by that sum. The implicit "no-change" probability
 #'    is 1 minus the sum of the stored values.
@@ -50,7 +50,7 @@ trans_v <- function(db, id_run = 0L) {
 #'
 #' @param db An [evoland_db] instance
 #' @param id_period_post Integer posterior period ID.
-#' @param id_run Integer; the run whose demand (`trans_rates_t`) the potentials are scaled to.
+#' @param id_run Integer; the run whose demand (`trans_demand_t`) the potentials are scaled to.
 #' @param id_run_trans_pot Integer; the run whose raw potentials are read, by default the same.
 #'
 #' @return A [data.table::data.table()] with `id_trans`, `id_coord`, `id_period_post` and
@@ -68,6 +68,6 @@ trans_pot_v <- function(db, id_period_post, id_run = 0L, id_run_trans_pot = id_r
     read_sql("trans_pot.sql"),
     runs_read_expr = db$get_read_expr("runs_t"),
     trans_pot_read_expr = db$get_read_expr("trans_pot_t"),
-    trans_rates_read_expr = db$get_read_expr("trans_rates_t")
+    trans_demand_read_expr = db$get_read_expr("trans_demand_t")
   )
 }

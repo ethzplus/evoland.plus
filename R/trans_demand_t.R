@@ -1,5 +1,5 @@
-TRANS_RATES_T <- table_spec(
-  "trans_rates_t",
+TRANS_DEMAND_T <- table_spec(
+  "trans_demand_t",
   columns = c(
     id_run = "int",
     id_period = "int",
@@ -13,7 +13,7 @@ TRANS_RATES_T <- table_spec(
     id_trans = "Foreign key to [trans_meta_t]",
     count = paste(
       "Number of transitioning cells for (id_trans, id_period), for reporting only; `NA`",
-      "where it depends on the land use the rates are applied to, see [derive_trans_rates_t()]"
+      "where it depends on the land use the rates are applied to, see [derive_trans_demand_t()]"
     ),
     rate = paste(
       "Transition rate: count of transitions in (id_trans, id_period) over number of cells",
@@ -24,12 +24,13 @@ TRANS_RATES_T <- table_spec(
   inherit_by = c("id_period", "id_trans")
 )
 
-#' Create Transition Rates Table
+#' Create Transition Demand Table
 #'
-#' Creates a trans_rates_t table that stores transition rates for each transition type in
-#' each time period. For observed periods, rates describe the change that happened; for
-#' extrapolated periods, they prescribe the change allocation has to produce.
-#' [derive_trans_rates_t()] finds both for a run.
+#' Creates a trans_demand_t table that stores the change a run demands, per period and
+#' transition. A row holds a rate: the share of the cells of the anterior class that
+#' [allocate()] is asked to change in that period. The rows of observed periods hold the
+#' observed rates, which a hindcast is asked to reproduce.
+#' [derive_trans_demand_t()] finds the rates of both for a run.
 #'
 #' A run inherits rates per period and transition, see [runs_t]. A transition without a row in
 #' the run takes the rate of the closest ancestor that has one. To demand no change, store a
@@ -39,11 +40,11 @@ TRANS_RATES_T <- table_spec(
 #' each transition, with `n_anterior` taken from the anterior land use it allocates from.
 #' How closely the allocators meet this demand differs, see [allocate()].
 #' `count` is for reporting only: the observed number of transitioning cells for observed
-#' periods, the planned number for `method = "demand"`, and `NA` for `method = "trend"`, whose
+#' periods, the planned number for `method = "targets"`, and `NA` for `method = "trend"`, whose
 #' count depends on the land use the rates will be applied to.
 #'
 #' @section Deriving rates:
-#' `derive_trans_rates_t()` returns the rates of a run, ready to commit. The observed rates
+#' `derive_trans_demand_t()` returns the rates of a run, ready to commit. The observed rates
 #' are, per period and transition, the share of the cells of `id_lulc_anterior` that turned
 #' into `id_lulc_posterior`, in the observed periods of the run's land use, which is simulated
 #' where the run has allocated them, see [runs_t]. `method` chooses whether and how the
@@ -56,7 +57,7 @@ TRANS_RATES_T <- table_spec(
 #'   Periods in which a transition did not happen are left out of its regression.
 #'   If the extrapolated outflows of a class sum above 1, they are scaled down to sum to 1.
 #'   The regressions take no scenario.
-#' - `"demand"`: the observed rates, and the rates a linear program finds to take the
+#' - `"targets"`: the observed rates, and the rates a linear program finds to take the
 #'   landscape from its last observed state to class `targets` over the extrapolated
 #'   periods, staying within the envelope of observed rates where the targets allow; see
 #'   [trans_rates_solver]. The solver's diagnostics, how far it departed from the targets and
@@ -66,7 +67,7 @@ TRANS_RATES_T <- table_spec(
 #' Rates are per period, not per year. `"observed"` and `"trend"` do not rescale them,
 #' so rates of periods of unequal length are not comparable.
 #'
-#' The `...` of `method = "demand"` carry the scenario, everything else comes from `db`:
+#' The `...` of `method = "targets"` carry the scenario, everything else comes from `db`:
 #'
 #' - `targets`: a data.table with `id_lulc` and either `area` (cells) or `share` (of the
 #'   landscape), for every class of the last observed period.
@@ -77,27 +78,27 @@ TRANS_RATES_T <- table_spec(
 #'
 #' `"observed"` and `"trend"` take no `...`.
 #'
-#' @name trans_rates_t
+#' @name trans_demand_t
 #' @include ducklake_db_utils.R
 #'
 #' @param x A list or data.frame coercible to a data.table
 #'
-#' @eval table_spec_rd(TRANS_RATES_T)
+#' @eval table_spec_rd(TRANS_DEMAND_T)
 #' @export
-as_trans_rates_t <- function(x) {
-  as_table_t(x, TRANS_RATES_T)
+as_trans_demand_t <- function(x) {
+  as_table_t(x, TRANS_DEMAND_T)
 }
 
-#' @rdname trans_rates_t
+#' @rdname trans_demand_t
 #' @param db An [evoland_db] instance
 #' @param id_run Integer; the run whose land use is read, through its lineage, and whose
 #'   `id_run` the rates carry
-#' @param method One of `"observed"`, `"trend"` or `"demand"`, see Deriving rates
+#' @param method One of `"observed"`, `"trend"` or `"targets"`, see Deriving rates
 #' @export
-derive_trans_rates_t <- function(
+derive_trans_demand_t <- function(
   db,
   id_run = 0L,
-  method = c("observed", "trend", "demand"),
+  method = c("observed", "trend", "targets"),
   ...
 ) {
   method <- match.arg(method)
@@ -106,19 +107,19 @@ derive_trans_rates_t <- function(
   observed <-
     observed_trans_rates(db, id_run)[id_period %in% periods[is_extrapolated == FALSE, id_period]]
 
-  if (method != "demand") {
+  if (method != "targets") {
     chkDots(...)
   }
   switch(
     method,
     observed = observed,
     trend = rbind(observed, extrapolate_trans_rates(observed, periods, db$trans_meta_t)) |>
-      as_trans_rates_t(),
-    demand = {
+      as_trans_demand_t(),
+    targets = {
       solver <- trans_rate_program(db, id_run, periods, observed, ...)
       solver$solve()
-      rbind(observed, solver$trans_rates_t(id_run)) |>
-        as_trans_rates_t() |>
+      rbind(observed, solver$trans_demand_t(id_run)) |>
+        as_trans_demand_t() |>
         structure(diagnostics = solver$diagnostics)
     }
   )
@@ -171,7 +172,7 @@ observed_trans_rates <- function(db, id_run) {
     }"
   )
 
-  as_trans_rates_t(result)
+  as_trans_demand_t(result)
 }
 
 #' Demanded and Realized Transition Rates
@@ -180,7 +181,7 @@ observed_trans_rates <- function(db, id_run) {
 #' Compares the transition rates a run was asked to allocate with the rates found
 #' in its actually allocated land use. Useful to diagnose where allocators cannot
 #' meet a given demand. The realized rates are counted like the observed rates in
-#' [derive_trans_rates_t()], but for every period, including the ones the run
+#' [derive_trans_demand_t()], but for every period, including the ones the run
 #' allocated.
 #'
 #' @param db An [evoland_db] instance
@@ -191,7 +192,7 @@ observed_trans_rates <- function(db, id_run) {
 #' demanded or happened. In observed periods the run did not allocate, both rates are the
 #' observed ones.
 #' - `id_run`, `id_period`, `id_trans`
-#' - `count_demanded`, `rate_demanded`: `count` and `rate` from [trans_rates_t], `NA` if the
+#' - `count_demanded`, `rate_demanded`: `count` and `rate` from [trans_demand_t], `NA` if the
 #'   run has no demand for the transition in that period.
 #' - `count_realized`, `rate_realized`: counted from the land use.
 #'   0 if the transition did not happen, `NA` if it cannot be counted because the anterior
@@ -203,7 +204,7 @@ trans_rates_v <- function(db, id_run = NULL) {
   db$get_query(
     read_sql("trans_rates.sql"),
     runs_read_expr = db$get_read_expr("runs_t"),
-    trans_rates_read_expr = db$get_read_expr("trans_rates_t"),
+    trans_demand_read_expr = db$get_read_expr("trans_demand_t"),
     lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
     trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
     all_runs = is.null(id_run)
@@ -212,10 +213,10 @@ trans_rates_v <- function(db, id_run = NULL) {
 
 # The rates of the extrapolated periods of `periods`, from a linear regression of the logit of
 # each id_run's and id_trans' `obs_rates` on the mid date of the period, with `trans_meta`
-# resolving id_trans to its anterior class; see derive_trans_rates_t()
+# resolving id_trans to its anterior class; see derive_trans_demand_t()
 extrapolate_trans_rates <- function(obs_rates, periods, trans_meta) {
   stopifnot(
-    inherits(obs_rates, "trans_rates_t"),
+    inherits(obs_rates, "trans_demand_t"),
     inherits(periods, "periods_t"),
     "no extrapolation periods in periods_t" = {
       nrow(periods[is_extrapolated == TRUE]) > 0
@@ -264,11 +265,11 @@ extrapolate_trans_rates <- function(obs_rates, periods, trans_meta) {
     ][,
       id_lulc_anterior := NULL
     ] |>
-    as_trans_rates_t()
+    as_trans_demand_t()
 }
 
 #' @export
-validate.trans_rates_t <- function(x, ...) {
+validate.trans_demand_t <- function(x, ...) {
   NextMethod()
 
   stopifnot(
@@ -280,12 +281,12 @@ validate.trans_rates_t <- function(x, ...) {
 }
 
 #' @export
-#' @describeIn trans_rates_t Print a trans_rates_t object, passing params to data.table print
+#' @describeIn trans_demand_t Print a trans_demand_t object, passing params to data.table print
 #' @param nrow see [data.table::print.data.table]
-#' @param ... For `derive_trans_rates_t(method = "demand")`, `targets`, `shapes` and solver
+#' @param ... For `derive_trans_demand_t(method = "targets")`, `targets`, `shapes` and solver
 #'   options, see Deriving rates; for `print()`, passed to [data.table::print.data.table]
-print.trans_rates_t <- function(x, nrow = 10, ...) {
-  if (!has_spec_cols(x, TRANS_RATES_T)) {
+print.trans_demand_t <- function(x, nrow = 10, ...) {
+  if (!has_spec_cols(x, TRANS_DEMAND_T)) {
     return(NextMethod())
   }
   if (nrow(x) > 0) {
@@ -294,23 +295,23 @@ print.trans_rates_t <- function(x, nrow = 10, ...) {
     rate_range <- range(x[["rate"]], na.rm = TRUE)
 
     cat(glue::glue(
-      "Transition Rates Table\n",
+      "Transition Demand Table\n",
       "Periods covered: {n_periods}\n",
       "Transition types: {n_trans}\n",
       "Rate range: [{round(rate_range[1], 4)}, {round(rate_range[2], 4)}]\n\n"
     ))
   } else {
-    cat("Transition Rates Table (empty)\n")
+    cat("Transition Demand Table (empty)\n")
   }
   NextMethod(nrow = nrow, ...)
   invisible(x)
 }
 
-#' @describeIn trans_rates_t Replay the committed rates of a run's extrapolated periods
+#' @describeIn trans_demand_t Replay the committed rates of a run's extrapolated periods
 #' forward from its last observed land use, to recover the class areas they imply.
 #' Transitions without a rate, or not viable for the run, are implied to be zero, so the
 #' residual `1 - sum(rate)` of each class persists. This is what makes a solved trajectory
-#' recoverable from a [trans_rates_t] alone, and therefore comparable against the areas an
+#' recoverable from a [trans_demand_t] alone, and therefore comparable against the areas an
 #' allocation run actually realized.
 #'
 #' @return `trans_rate_areas()` returns a data.table with `id_lulc`, `id_period` and
@@ -321,10 +322,10 @@ trans_rate_areas <- function(db, id_run = 0L) {
   periods <- db$periods_t
   rates <-
     db$get_query(
-      "from {db$get_read_expr('trans_rates_t', id_run = id_run)}
+      "from {db$get_read_expr('trans_demand_t', id_run = id_run)}
       where id_period in ({periods[is_extrapolated == TRUE, id_period]*})"
     ) |>
-    as_trans_rates_t()
+    as_trans_demand_t()
   # a run also inherits the rates of transitions it disallows, which allocate() skips
   replay_trans_rates(
     anchor_lulc_data(db, id_run, periods),

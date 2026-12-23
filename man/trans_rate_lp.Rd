@@ -18,7 +18,7 @@ are in cells, using the number of cells \code{lulc_data} holds at the anchor per
 }
 
 \section{Periods}{
-Following \link{trans_rates_t}, the flows of period \code{p} take the landscape from its state at
+Following \link{trans_demand_t}, the flows of period \code{p} take the landscape from its state at
 \code{p - 1} to its state at \code{p}. Area variables therefore exist at the anchor period -- the
 last observed one -- and at every extrapolated period, while flow variables exist at the
 extrapolated periods only.
@@ -74,7 +74,7 @@ solver$areas
 
 }
 \seealso{
-\link{trans_rates_solver}, \link{lp_problem}, \link{trans_rates_t}
+\link{trans_rates_solver}, \link{lp_problem}, \link{trans_demand_t}
 }
 \section{Super class}{
 \code{\link[evoland.plus:lp_problem]{lp_problem}} -> \code{trans_rate_lp}
@@ -128,7 +128,7 @@ how far outside history it went is actively misleading.}
     \item \href{#method-trans_rate_lp-add_fairness}{\code{trans_rate_lp$add_fairness()}}
     \item \href{#method-trans_rate_lp-solve}{\code{trans_rate_lp$solve()}}
     \item \href{#method-trans_rate_lp-print}{\code{trans_rate_lp$print()}}
-    \item \href{#method-trans_rate_lp-trans_rates_t}{\code{trans_rate_lp$trans_rates_t()}}
+    \item \href{#method-trans_rate_lp-trans_demand_t}{\code{trans_rate_lp$trans_demand_t()}}
     \item \href{#method-trans_rate_lp-clone}{\code{trans_rate_lp$clone()}}
   }
 }
@@ -472,14 +472,14 @@ checking that the targets are not grossly beyond what history supports.
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-trans_rate_lp-trans_rates_t"></a>}}
-\if{latex}{\out{\hypertarget{method-trans_rate_lp-trans_rates_t}{}}}
-\subsection{\code{trans_rate_lp$trans_rates_t()}}{
-  trans_rates_t The solved rates as a \link{trans_rates_t} for the indicated \code{id_run}.
+\if{html}{\out{<a id="method-trans_rate_lp-trans_demand_t"></a>}}
+\if{latex}{\out{\hypertarget{method-trans_rate_lp-trans_demand_t}{}}}
+\subsection{\code{trans_rate_lp$trans_demand_t()}}{
+  trans_demand_t The solved rates as a \link{trans_demand_t} for the indicated \code{id_run}.
 Persistence and non-viable transitions are dropped.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{trans_rate_lp$trans_rates_t(id_run)}
+    \preformatted{trans_rate_lp$trans_demand_t(id_run)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{

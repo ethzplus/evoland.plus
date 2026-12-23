@@ -42,7 +42,7 @@ first, e.g. \code{\link[=add_predictor]{add_predictor()}}, \code{\link[=derive_t
     \item{\code{trans_preds_t}}{Get or upsert \link{trans_preds_t}; deselect a predictor by setting
 its \code{is_selected} to \code{FALSE}}
 
-    \item{\code{trans_rates_t}}{Get or upsert \link{trans_rates_t}}
+    \item{\code{trans_demand_t}}{Get or upsert \link{trans_demand_t}}
 
     \item{\code{trans_models_t}}{Get or upsert \link{trans_models_t}}
 

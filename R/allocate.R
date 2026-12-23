@@ -59,7 +59,7 @@
 #'
 #' The demanded quantity of change is, for each transition viable in the run (see
 #' [trans_viability_t]), `round(rate * n_anterior)` cells, where `rate` is the transition's
-#' rate in `trans_rates_t` for the posterior period and `n_anterior` the number of cells of its
+#' rate in `trans_demand_t` for the posterior period and `n_anterior` the number of cells of its
 #' anterior class in the anterior land use. Transitions without a rate change no cells.
 #' Dinamica EGO is given the rates and computes the quantity itself.
 #'
@@ -317,7 +317,7 @@ allocation_schedule <- function(db, id_periods, id_run) {
     pred_read_expr = own_rows_read_expr(db, "pred_data_t"),
     models_read_expr = own_rows_read_expr(db, "trans_models_t"),
     pot_read_expr = own_rows_read_expr(db, "trans_pot_t"),
-    rates_read_expr = own_rows_read_expr(db, "trans_rates_t"),
+    demand_read_expr = own_rows_read_expr(db, "trans_demand_t"),
     params_read_expr = own_rows_read_expr(db, "alloc_params_t"),
     viability_read_expr = own_rows_read_expr(db, "trans_viability_t")
   )
@@ -409,7 +409,7 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
 
   rates <- db$get_query(
     "select id_trans, rate
-     from {db$get_read_expr('trans_rates_t', id_run = id_run)}
+     from {db$get_read_expr('trans_demand_t', id_run = id_run)}
      where id_period = {id_period_post}"
   )
 
@@ -456,7 +456,7 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
       glue::glue(
         "The potentials of period {id_period_post} cannot meet the demand of run {id_run}:\n",
         "{paste(shortfalls, collapse = '\n')}\n",
-        "  Lower the rates in trans_rates_t, or check the potentials with trans_pot_v()",
+        "  Lower the rates in trans_demand_t, or check the potentials with trans_pot_v()",
         .trim = FALSE
       ),
       call. = FALSE

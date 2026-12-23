@@ -17,7 +17,7 @@
 #' @include ducklake_db.R ducklake_db_utils.R alloc_params_t.R coords_t.R lulc_data_t.R
 #' @include lulc_meta_t.R periods_t.R pred_data_t.R pred_meta_t.R
 #' @include runs_t.R trans_meta_t.R trans_models_t.R trans_pot_t.R trans_preds_t.R
-#' @include trans_rates_t.R trans_viability_t.R
+#' @include trans_demand_t.R trans_viability_t.R
 #' @export
 
 evoland_db <- R6::R6Class(
@@ -107,8 +107,8 @@ evoland_db <- R6::R6Class(
     #' @field trans_preds_t Get or upsert [trans_preds_t]; deselect a predictor by setting
     #' its `is_selected` to `FALSE`
     trans_preds_t = create_table_binding("trans_preds_t", "upsert"),
-    #' @field trans_rates_t Get or upsert [trans_rates_t]
-    trans_rates_t = create_table_binding("trans_rates_t", "upsert"),
+    #' @field trans_demand_t Get or upsert [trans_demand_t]
+    trans_demand_t = create_table_binding("trans_demand_t", "upsert"),
     #' @field trans_models_t Get or upsert [trans_models_t]
     trans_models_t = create_table_binding("trans_models_t", "upsert"),
     #' @field alloc_params_t Get or upsert [alloc_params_t]
@@ -206,7 +206,7 @@ EVOLAND_SCHEMA <- list(
   TRANS_MODELS_T,
   TRANS_POT_T,
   TRANS_PREDS_T,
-  TRANS_RATES_T,
+  TRANS_DEMAND_T,
   TRANS_VIABILITY_T
 )
 names(EVOLAND_SCHEMA) <- vapply(EVOLAND_SCHEMA, \(spec) spec[["name"]], character(1))

@@ -14,7 +14,7 @@ rescale_trans_rate(rate, from_years, to_years, is_persistence = FALSE)
 canonical_shapes(shapes)
 }
 \arguments{
-\item{obs_rates}{A \link{trans_rates_t} table of observed rates for a single \code{id_run}.}
+\item{obs_rates}{A \link{trans_demand_t} table of observed rates for a single \code{id_run}.}
 
 \item{periods}{A \link{periods_t} table, used for the true period lengths.}
 
