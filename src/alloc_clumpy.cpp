@@ -14,7 +14,7 @@
 // 1. The problem.  Every cell has an anterior class.  A transition
 //    from class u to class v gives each cell of u a potential, the
 //    probability that the cell changes to v in the period, and a quota, the
-//    cells of u that are to change, round(rate * cells of u), computed in R.
+//    whole number of cells of u that are to change, computed in R.
 //    The allocator draws one posterior land use.  It is unbiased when every cell
 //    changes with a probability proportional to its potential, so that, over
 //    realizations, change falls where the potentials put it.  A cell changes

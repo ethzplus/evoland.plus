@@ -62,9 +62,9 @@ A run inherits rates per period and transition, see \link{runs_t}. A transition 
 the run takes the rate of the closest ancestor that has one. To demand no change, store a
 rate of 0.
 
-\code{rate} sets the quantity of change: \code{\link[=allocate]{allocate()}} demands \code{round(rate * n_anterior)} cells of
-each transition, with \code{n_anterior} taken from the anterior land use it allocates from.
-How closely the allocators meet this demand differs, see \code{\link[=allocate]{allocate()}}.
+\code{rate} sets the quantity of change: \code{\link[=allocate]{allocate()}} demands \code{rate * n_anterior} cells of each
+transition, in whole cells, with \code{n_anterior} taken from the anterior land use it allocates
+from. How closely the allocators meet this demand differs, see \code{\link[=allocate]{allocate()}}.
 \code{count} is for reporting only: the observed number of transitioning cells for observed
 periods, the planned number for \code{method = "targets"}, and \code{NA} for \code{method = "trend"}, whose
 count depends on the land use the rates will be applied to.

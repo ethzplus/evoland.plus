@@ -561,8 +561,29 @@ expect_equal(
 )
 
 # --------------------------------------------------------------------------
+# the quota is rounded per anterior class: run 24 demands 10.6 + 20.7 cells of class 1, which
+# rounded one by one would be 32 of 31.3, and twice 10.5 cells of class 2
+# --------------------------------------------------------------------------
+db$runs_t <- as_runs_t(rbind(
+  db$runs_t,
+  data.table::data.table(id_run = 24L, parent_id_run = 0L, description = "demand of its own"),
+  fill = TRUE
+))
+n_period_3 <- lulc_of(0L, 3L)[, .N, keyby = id_lulc][["N"]]
+db$trans_demand_t <- as_trans_demand_t(data.table::data.table(
+  id_run = 24L,
+  id_period = 4L,
+  id_trans = 1:4,
+  rate = c(10.6, 20.7, 10.5, 10.5) / n_period_3[c(1, 1, 2, 2)]
+))
+expect_equal(
+  evoland.plus:::allocation_context(db, 4L, 24L, 1L)$quota[["quota"]],
+  c(10L, 21L, 11L, 10L)
+)
+
+# --------------------------------------------------------------------------
 # potentials that cannot meet the demand: run 30 holds its own potentials of period 4, those of
-# transition 1 (quota 34) first on 10 cells only, then on none
+# transition 1 (quota 35) first on 10 cells only, then on none
 # --------------------------------------------------------------------------
 db$runs_t <- as_runs_t(rbind(
   db$runs_t,
@@ -589,10 +610,10 @@ db$trans_pot_t <- as_trans_pot_t(potentials_30[
   id_trans == 1L,
   value := as.numeric(id_coord %in% trans_1_cells[1:10])
 ])
-expect_error(alloc_unreachable(), "id_trans 1: 34 cells demanded, 10 reachable")
+expect_error(alloc_unreachable(), "id_trans 1: 35 cells demanded, 10 reachable")
 # no cell with a positive potential reaches nothing
 db$trans_pot_t <- as_trans_pot_t(potentials_30[id_trans == 1L, value := 0])
-expect_error(alloc_unreachable(), "id_trans 1: 34 cells demanded, 0 reachable")
+expect_error(alloc_unreachable(), "id_trans 1: 35 cells demanded, 0 reachable")
 
 # --------------------------------------------------------------------------
 # Argument checks

@@ -58,9 +58,13 @@
 #'   context, which is built once for all such branches.
 #'
 #' The demanded quantity of change is, for each transition viable in the run (see
-#' [trans_viability_t]), `round(rate * n_anterior)` cells, where `rate` is the transition's
+#' [trans_viability_t]), `rate * n_anterior` cells, where `rate` is the transition's
 #' rate in `trans_demand_t` for the posterior period and `n_anterior` the number of cells of its
 #' anterior class in the anterior land use. Transitions without a rate change no cells.
+#' The quantities are rounded to whole cells per anterior class, so that its transitions never
+#' demand more cells than it has: together they demand `round(sum(rate) * n_anterior)` cells.
+#' Each gets its quantity rounded down, and the cells left over go to the transitions with the
+#' largest fractions, among equal fractions to the lowest `id_trans`.
 #' Dinamica EGO is given the rates and computes the quantity itself.
 #'
 #' Allocation stops with an error if the potentials of a transition cannot meet its demand.
@@ -415,16 +419,16 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
 
   # one quantity of change for every allocator: the rate's share of the anterior class
   quota <-
-    rates[viable_trans, on = "id_trans"][
-      anterior[, .(n_anterior = .N), by = .(id_lulc_anterior = id_lulc)],
+    anterior[, .(n_anterior = .N), by = .(id_lulc_anterior = id_lulc)][
+      rates[viable_trans, on = "id_trans"],
       on = "id_lulc_anterior"
-    ][
-      viable_trans[, .(id_trans)],
-      on = "id_trans"
     ][, `:=`(
       rate = data.table::fcoalesce(rate, 0),
       n_anterior = data.table::fcoalesce(n_anterior, 0L)
-    )][, .(id_trans, rate, n_anterior, quota = as.integer(round(rate * n_anterior)))]
+    )][,
+      quota := quota_cells(rate, n_anterior),
+      by = id_lulc_anterior
+    ][, .(id_trans, rate, n_anterior, quota)]
 
   potentials <- trans_pot_v(
     db,
@@ -479,6 +483,17 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
     # million of them
     grid = db$cached("coords_grid", coords_grid(db$coords_minimal), tables = "coords_t")
   )
+}
+
+# The whole cells that the rates of all transitions out of one anterior class demand from its
+# `n_anterior` cells, by largest remainder: the class loses round(sum(rate) * n_anterior) cells,
+# so never more than it has; each transition gets its share rounded down, and the cells left
+# over go to the largest remainders, among equal ones to the first.
+quota_cells <- function(rate, n_anterior) {
+  cells <- rate * n_anterior
+  whole <- floor(cells)
+  n_left <- round(sum(cells)) - sum(whole)
+  as.integer(whole + (rank(whole - cells, ties.method = "first") <= n_left))
 }
 
 #' Allocator specifications

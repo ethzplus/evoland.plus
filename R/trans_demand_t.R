@@ -36,9 +36,9 @@ TRANS_DEMAND_T <- table_spec(
 #' the run takes the rate of the closest ancestor that has one. To demand no change, store a
 #' rate of 0.
 #'
-#' `rate` sets the quantity of change: [allocate()] demands `round(rate * n_anterior)` cells of
-#' each transition, with `n_anterior` taken from the anterior land use it allocates from.
-#' How closely the allocators meet this demand differs, see [allocate()].
+#' `rate` sets the quantity of change: [allocate()] demands `rate * n_anterior` cells of each
+#' transition, in whole cells, with `n_anterior` taken from the anterior land use it allocates
+#' from. How closely the allocators meet this demand differs, see [allocate()].
 #' `count` is for reporting only: the observed number of transitioning cells for observed
 #' periods, the planned number for `method = "targets"`, and `NA` for `method = "trend"`, whose
 #' count depends on the land use the rates will be applied to.
