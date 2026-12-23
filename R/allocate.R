@@ -65,7 +65,6 @@
 #' demand more cells than it has: together they demand `round(sum(rate) * n_anterior)` cells.
 #' Each gets its quantity rounded down, and the cells left over go to the transitions with the
 #' largest fractions, among equal fractions to the lowest `id_trans`.
-#' Dinamica EGO is given the rates and computes the quantity itself.
 #'
 #' Allocation stops with an error if the potentials of a transition cannot meet its demand.
 #' This happens if no cell has a positive potential, or if the potentials are concentrated on
@@ -73,8 +72,8 @@
 #'
 #' How closely the allocated land use meets the demand depends on the allocator: the
 #' greedy allocator meets it exactly where enough candidate cells exist, CLUMPY's uSAM on
-#' average and its uPAM to within a patch, see [alloc_clumpy_spec()]. Dinamica EGO tends to fall
-#' one cell short per transition, see [alloc_dinamica_spec()].
+#' average and its uPAM to within a patch, see [alloc_clumpy_spec()]. Dinamica EGO meets it
+#' unless other transitions take the cells it draws from, see [alloc_dinamica_spec()].
 #'
 #' The rates are not adjusted when an allocator misses the demand: the next period applies its
 #' rates to the land use the run actually has. A gap that persists points at the transition

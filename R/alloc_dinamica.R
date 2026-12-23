@@ -4,10 +4,20 @@
 #' Allocation with [Dinamica EGO](https://dinamicaego.com/)'s expander and patcher
 #' (`AllocateTransitions`), run as an external program, see the `install-dinamica` vignette.
 #' Each period's inputs are written to a working directory: the anterior land use, one
-#' probability raster per viable transition (the adjusted potentials), the transition rates, and the
-#' expansion and patcher tables from `alloc_params_t` (`frac_expander`, `mean_patch_size`,
+#' probability raster per viable transition (the adjusted potentials), the cells to change per
+#' transition, and the patch parameters from `alloc_params_t` (`mean_patch_size`,
 #' `patch_size_variance`, `patch_elongation`). The elongation is converted to Dinamica's isometry
 #' parameter by the curve in Mazy (2022), fig. 3.10.
+#'
+#' Dinamica works on the same demand in whole cells as the other allocators, see [allocate()].
+#' `frac_expander` splits it into the cells the expander changes at the edges of existing patches
+#' and those the patcher changes in new patches. The patcher also takes the cells the expander
+#' could not place. The package computes this split itself, because Dinamica's own split rounds
+#' both parts down and loses a cell.
+#'
+#' The demand of each transition is met unless transitions out of the same class compete for few
+#' cells. Dinamica starts the patches of a transition from its cells of highest potential, ten times
+#' as many as it changes. If other transitions have taken these cells, the transition falls short.
 #'
 #' A transition without a mean patch size, or with 0 or less, gets patches of one cell; one without
 #' a variance, patches of exactly its mean size, as in [alloc_clumpy_spec()]. One without an
@@ -23,13 +33,6 @@
 #' `-disable-parallel-map-load`, `-disable-parallel-steps`), it still does not make a run
 #' reproducible: as of Dinamica 8.14.1, the same inputs give a different allocation on each
 #' run. evoland.plus does not pass these options.
-#'
-#' @section Known issue:
-#' Dinamica EGO (observed with 8.14.1) changes one cell less than demanded in most transitions, so
-#' a transition that demands a single cell changes none. Judging by its outputs,
-#' `CalcChangeMatrix` turns each rate into whole cells, `ModulateChangeMatrix` splits them into a
-#' part for the expander and one for the patcher by `frac_expander`, and both parts lose their
-#' fraction. The demand is met where both parts are whole numbers.
 #'
 #' @param work_dir Character or `NULL`; directory under which each period gets its own working
 #'   directory, `run_<id_run>_period_<id_period_post>`. `NULL` (default) uses a temporary
@@ -125,27 +128,23 @@ isometry_from_elongation <- function(
   )$y
 }
 
-# Write the input files for one Dinamica allocation into work_dir: rates, expansion and
-# patcher tables, anterior land use and one probability map per viable transition. The tables
-# and the probability maps follow the same order of transitions, which is how Dinamica
-# matches them up.
+# Write the input files for one Dinamica allocation into work_dir: the cells to change by the
+# expander and by the patcher, the patch parameters, the anterior land use and one probability
+# map per viable transition. The tables and the probability maps follow the same order of
+# transitions, which is how Dinamica matches them up.
 write_dinamica_inputs <- function(ctx, work_dir) {
-  # one row per viable transition, with its rate and patch parameters
+  # one row per viable transition, with its quota and patch parameters
   trans <-
     ctx$alloc_params[ctx$viable_trans[ctx$quota, on = "id_trans"], on = "id_trans"] |>
     fill_patch_size() |>
     data.table::setorder(id_lulc_anterior, id_lulc_posterior)
 
-  trans[, .(`From*` = id_lulc_anterior, `To*` = id_lulc_posterior, Rate = rate)] |>
-    data.table::fwrite(file.path(work_dir, "trans_rates.csv"))
-
-  trans[, .(
-    `From*` = id_lulc_anterior,
-    `To*` = id_lulc_posterior,
-    # Dinamica cannot do full expansion or full patching, hence constrained to (0, 1)
-    Frac_expander = pmax(1e-6, pmin(1 - 1e-6, data.table::fcoalesce(frac_expander, 0)))
-  )] |>
-    data.table::fwrite(file.path(work_dir, "expansion_table.csv"))
+  # split here, because Dinamica's ModulateChangeMatrix rounds both parts down
+  trans[, n_expander := as.integer(round(quota * data.table::fcoalesce(frac_expander, 0)))]
+  trans[, .(`From*` = id_lulc_anterior, `To*` = id_lulc_posterior, Cells = n_expander)] |>
+    data.table::fwrite(file.path(work_dir, "expander_changes.csv"))
+  trans[, .(`From*` = id_lulc_anterior, `To*` = id_lulc_posterior, Cells = quota - n_expander)] |>
+    data.table::fwrite(file.path(work_dir, "patcher_changes.csv"))
 
   trans[, .(
     `From*` = id_lulc_anterior,
