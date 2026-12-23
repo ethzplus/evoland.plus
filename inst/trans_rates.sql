@@ -201,7 +201,7 @@ from
   demanded d
   full join realized r using (id_run, id_period, id_trans)
 where
-  -- a transition that was neither demanded nor happened is left out
+  -- a transition that neither has a demand, which may be 0, nor happened is left out
   d.id_trans is not null
   or r.count > 0
 order by

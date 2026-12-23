@@ -384,6 +384,8 @@ By making the selection an explicit field instead of simply dropping the `id_tra
 The change a run demands, per period and transition.
 It is stored as a rate, the share of the anterior class's cells that `allocate()` is asked to change in the period, and not as a probability.
 The rows of observed periods hold the observed rates, which a hindcast is asked to reproduce.
+A rate of 0 demands that the transition does not happen.
+Without a row, a transition takes the rate of the closest ancestor that has one, and does not happen if there is none.
 
 <!-- BEGIN GENERATED COLUMNS trans_demand_t: run `Rscript devdocs/er_diagram.R`, do not edit -->
 | uniqueness | colname   | type  | description                                                                                                                       |
@@ -394,7 +396,7 @@ The rows of observed periods hold the observed rates, which a hindcast is asked 
 |            | rate      | float | Transition rate: count of transitions in (id_trans, id_period) over number of cells of id_lulc_anterior at the start of id_period |
 <!-- END GENERATED COLUMNS trans_demand_t -->
 
-`derive_trans_demand_t()` returns the observed rates of a run.
+`derive_trans_demand_t()` returns the observed rates of a run, with a 0 for a transition that did not happen and no row where its anterior class had no cells.
 With `method = "trend"` it adds rates for the extrapolated periods from a linear regression on the logit of the observed ones, and with `method = "targets"` from a linear program that takes target class shares or areas and yields a constrained optimal set of rates (see `trans_rate_lp`).
 
 ### `trans_models_t`

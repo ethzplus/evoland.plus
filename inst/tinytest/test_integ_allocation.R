@@ -588,6 +588,23 @@ expect_equal(
   c(10L, 21L, 11L, 10L)
 )
 expect_equal(trans_rates_v(db, 24L)[id_period == 4L, count_demanded], c(10L, 21L, 11L, 10L))
+# run 24 without the change from class 1 to 3 in period 3 observes a rate of 0, which keeps it
+# from inheriting run 0's rate
+db$lulc_data_t <- as_lulc_data_t(
+  lulc_of(0L, 3L)[
+    lulc_of(0L, 2L),
+    .(
+      id_run = 24L,
+      id_coord,
+      id_lulc = data.table::fifelse(i.id_lulc == 1L & id_lulc == 3L, 1L, id_lulc)
+    ),
+    on = "id_coord"
+  ][, id_period := 3L]
+)
+expect_equal(
+  derive_trans_demand_t(db, id_run = 24L)[id_period == 3L & id_trans == 2L, rate],
+  0
+)
 
 # --------------------------------------------------------------------------
 # potentials that cannot meet the demand: run 30 holds its own potentials of period 4, those of

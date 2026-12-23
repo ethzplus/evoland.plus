@@ -214,7 +214,8 @@ expect_inherits(rates_t, "trans_demand_t")
 expect_equal(unique(rates_t[["id_run"]]), 11L)
 expect_equal(sort(unique(rates_t[["id_period"]])), c(4L, 5L))
 expect_false(any(is.na(rates_t[["id_trans"]])))
-expect_true(all(rates_t[["id_trans"]] %in% trans_meta[is_viable == TRUE, id_trans]))
+# the non-viable transition gets explicit zeros
+expect_equal(rates_t[id_trans == 4L, rate], c(0, 0))
 
 # The area trajectory has to be recoverable from the demand table alone, otherwise realized
 # areas cannot be compared against the ones the solver promised.

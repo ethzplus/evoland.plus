@@ -45,8 +45,8 @@ NULL
 #' from the observed rates of a run, for the transitions of [trans_meta_v()] with the run's
 #' viability. Rates are annualized before the minimum and maximum are taken and then
 #' re-inflated to the length of an extrapolated period, because observed periods are
-#' typically irregular. Transitions without a rate in a given period count as a rate of 0
-#' for that period, not as missing -- otherwise `min_rate` is biased upward.
+#' typically irregular. Transitions whose anterior class has no cells in a period count as a
+#' rate of 0 for that period, as those that did not happen do.
 #'
 #' @param db An [evoland_db] instance
 #' @param id_run Integer; the run whose land use, rates and viability are read, through its
@@ -156,7 +156,7 @@ rate_bounds <- function(obs_rates, periods, trans_meta, include_persistence = TR
       .(id_trans, id_period, rate),
       on = c("id_trans", "id_period")
     ][
-      # if not observed: no transitions happened
+      # no row where the anterior class is empty: no transitions happened
       is.na(rate),
       rate := 0
     ][

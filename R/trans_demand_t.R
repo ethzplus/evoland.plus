@@ -27,9 +27,9 @@ TRANS_DEMAND_T <- table_spec(
 #' observed rates, which a hindcast is asked to reproduce.
 #' [derive_trans_demand_t()] finds the rates of both for a run.
 #'
-#' A run inherits rates per period and transition, see [runs_t]. A transition without a row in
-#' the run takes the rate of the closest ancestor that has one. To demand no change, store a
-#' rate of 0.
+#' A run inherits rates per period and transition, see [runs_t]. A rate of 0 demands that the
+#' transition does not happen. Without a row, a transition takes the rate of the closest ancestor
+#' that has one, and does not happen if there is none.
 #'
 #' `rate` sets the quantity of change: [allocate()] demands `rate * n_anterior` cells of each
 #' transition, in whole cells, with `n_anterior` taken from the anterior land use it allocates
@@ -40,22 +40,26 @@ TRANS_DEMAND_T <- table_spec(
 #' `derive_trans_demand_t()` returns the rates of a run, ready to commit. The observed rates
 #' are, per period and transition, the share of the cells of `id_lulc_anterior` that turned
 #' into `id_lulc_posterior`, in the observed periods of the run's land use, which is simulated
-#' where the run has allocated them, see [runs_t]. `method` chooses whether and how the
-#' extrapolated periods get rates too:
+#' where the run has allocated them, see [runs_t]. A transition of [trans_meta_t] that did not
+#' happen in a period gets a rate of 0. It gets no row if its anterior class had no cells, as the
+#' rate is undefined then. `method` chooses whether and how the extrapolated periods get rates
+#' too:
 #'
 #' - `"observed"`: the observed rates only.
 #' - `"trend"`: the observed rates, and a trend for the extrapolated periods.
 #'   Per transition, the logit of the rate is regressed on the mid date of the period, which
 #'   keeps the extrapolated rates between 0 and 1.
-#'   Periods in which a transition did not happen are left out of its regression.
+#'   Periods in which a transition did not happen are left out of its regression, and a
+#'   transition that never happened gets a rate of 0. One without an observed rate gets no row.
 #'   If the extrapolated outflows of a class sum above 1, they are scaled down to sum to 1.
 #'   The regressions take no scenario.
 #' - `"targets"`: the observed rates, and the rates a linear program finds to take the
 #'   landscape from its last observed state to class `targets` over the extrapolated
 #'   periods, staying within the envelope of observed rates where the targets allow; see
-#'   [trans_rates_solver]. The solver's diagnostics, how far it departed from the targets and
-#'   from observed history, are attached to the result as the attribute `"diagnostics"` (see
-#'   `diagnostics` in [trans_rate_lp]). Committing the rates discards them.
+#'   [trans_rates_solver]. Transitions it does not need or the run disallows get a rate of 0. The
+#'   solver's diagnostics, how far it departed from the targets and from observed history, are
+#'   attached to the result as the attribute `"diagnostics"` (see `diagnostics` in
+#'   [trans_rate_lp]). Committing the rates discards them.
 #'
 #' Rates are per period, not per year. `"observed"` and `"trend"` do not rescale them,
 #' so rates of periods of unequal length are not comparable.
@@ -119,8 +123,8 @@ derive_trans_demand_t <- function(
   )
 }
 
-# The rates realized in the land use of a run's lineage, in every period it covers, with the
-# cells of the anterior class at the start of the period as `n_anterior`
+# The rates realized in the land use of a run's lineage, in every period it covers, of every
+# transition whose anterior class has cells at the start of the period, `n_anterior` of them
 observed_trans_rates <- function(db, id_run) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
   meta_expr <- db$get_read_expr("trans_meta_t")
@@ -151,19 +155,14 @@ observed_trans_rates <- function(db, id_run) {
     )
     select
       {id_run} as id_run,
-      c.id_period,
+      t.id_period,
       m.id_trans,
-      cast(c.n as double) / t.n_anterior as rate,
+      coalesce(c.n, 0) / t.n_anterior as rate,
       t.n_anterior
     from
-      counts c,
-      totals t,
-      {meta_expr} m
-    where
-      c.id_period = t.id_period
-      and c.id_lulc_anterior = t.id_lulc_anterior
-      and c.id_lulc_anterior = m.id_lulc_anterior
-      and c.id_lulc_posterior = m.id_lulc_posterior
+      totals t
+      inner join {meta_expr} m using (id_lulc_anterior)
+      left join counts c using (id_period, id_lulc_anterior, id_lulc_posterior)
     }"
   )
 }
@@ -182,8 +181,8 @@ observed_trans_rates <- function(db, id_run) {
 #'   The rates and land use of each run are read through its lineage.
 #'
 #' @return A [data.table::data.table()] with one row per run, period and transition that was
-#' demanded or happened. In observed periods the run did not allocate, both rates are the
-#' observed ones.
+#' demanded, also at a rate of 0, or happened. In observed periods the run did not allocate, both
+#' rates are the observed ones.
 #' - `id_run`, `id_period`, `id_trans`
 #' - `count_demanded`: the cells [allocate()] demands for that rate, from the land use the run
 #'   itself has at the start of the period; `NA` if there is none.
@@ -242,23 +241,28 @@ extrapolate_trans_rates <- function(obs_rates, periods, trans_meta) {
     merge(periods, by = "id_period") |>
     split(by = c("id_run", "id_trans")) |>
     lapply(FUN = \(subtable) {
-      # a whole class of n cells changing has an infinite logit; (n + 0.5) / (n + 1) is the
-      # usual finite stand-in. No observed rate is 0, because a transition without cells has no
-      # row
-      subtable[
-        rate == 1,
-        rate := (n_anterior + 0.5) / (n_anterior + 1)
-      ]
-      mod <- stats::lm(stats::qlogis(rate) ~ mean_date, data = subtable)
+      # the logit of 0 is infinite; the regression is on the periods with change
+      changed <- subtable[rate > 0]
+      if (nrow(changed) == 0L) {
+        predictions <- -Inf # the logit of a rate of 0
+      } else {
+        # a whole class of n cells changing has an infinite logit too; (n + 0.5) / (n + 1) is
+        # the usual finite stand-in
+        changed[
+          rate == 1,
+          rate := (n_anterior + 0.5) / (n_anterior + 1)
+        ]
+        mod <- stats::lm(stats::qlogis(rate) ~ mean_date, data = changed)
 
-      predictions <-
-        suppressWarnings(stats::predict(
-          # suppress warnings (e.g. if model is rank-deficient, i.e. fit using one observed rate)
-          mod,
-          newdata = data.table::data.table(mean_date = extrap_mean_dates)
-        )) |>
-        unname() |> # drop names
-        c() # concatenation drops attrs (e.g. `non-estim` from predict)
+        predictions <-
+          suppressWarnings(stats::predict(
+            # suppress warnings (e.g. if model is rank-deficient, i.e. fit using one observed rate)
+            mod,
+            newdata = data.table::data.table(mean_date = extrap_mean_dates)
+          )) |>
+          unname() |> # drop names
+          c() # concatenation drops attrs (e.g. `non-estim` from predict)
+      }
 
       data.table::data.table(
         # run and trans are constants
@@ -320,7 +324,7 @@ print.trans_demand_t <- function(x, nrow = 10, ...) {
 
 #' @describeIn trans_demand_t Replay the committed rates of a run's extrapolated periods
 #' forward from its last observed land use, to recover the class areas they imply.
-#' Transitions without a rate, or not viable for the run, are implied to be zero, so the
+#' Transitions without a row, or not viable for the run, are implied to be zero, so the
 #' residual `1 - sum(rate)` of each class persists. This is what makes a solved trajectory
 #' recoverable from a [trans_demand_t] alone, and therefore comparable against the areas an
 #' allocation run actually realized.

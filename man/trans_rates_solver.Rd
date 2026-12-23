@@ -54,8 +54,8 @@ are not ignored.
 from the observed rates of a run, for the transitions of \code{\link[=trans_meta_v]{trans_meta_v()}} with the run's
 viability. Rates are annualized before the minimum and maximum are taken and then
 re-inflated to the length of an extrapolated period, because observed periods are
-typically irregular. Transitions without a rate in a given period count as a rate of 0
-for that period, not as missing -- otherwise \code{min_rate} is biased upward.
+typically irregular. Transitions whose anterior class has no cells in a period count as a
+rate of 0 for that period, as those that did not happen do.
 
 \item \code{trans_rate_reachability()}: Reachability precheck: the areas each class can attain at
 each extrapolated period under mass balance and \emph{hard} historic maximum rates, ignoring
