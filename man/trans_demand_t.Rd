@@ -63,7 +63,10 @@ that has one, and does not happen if there is none.
 
 \code{rate} sets the quantity of change: \code{\link[=allocate]{allocate()}} demands \code{rate * n_anterior} cells of each
 transition, in whole cells, with \code{n_anterior} taken from the anterior land use it allocates
-from. \code{\link[=trans_rates_v]{trans_rates_v()}} returns the demanded cells of a run, next to the ones it changed.
+from. The rates a run reads for the transitions out of one class may not sum above 1, as the
+class would lose more cells than it has: \code{\link[=allocate]{allocate()}} and \code{trans_rate_areas()} stop with an
+error. This can happen if a run holds some rates of a class itself and inherits the others.
+\code{\link[=trans_rates_v]{trans_rates_v()}} returns the demanded cells of a run, next to the ones it changed.
 How closely the allocators meet the demand differs, see \code{\link[=allocate]{allocate()}}.
 }
 \section{Methods (by generic)}{

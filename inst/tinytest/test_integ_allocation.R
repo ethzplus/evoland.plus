@@ -593,6 +593,25 @@ expect_equal(
   evoland.plus:::quota_cells(c(0.5, NA, 0.5), 21L, id_trans = c(3L, 2L, 1L)),
   c(10L, NA, 11L)
 )
+# run 25 demands all of class 1 for transition 1 and inherits run 24's rate of transition 2, which
+# class 1 has no cells left for
+db$runs_t <- as_runs_t(rbind(
+  db$runs_t,
+  data.table::data.table(id_run = 25L, parent_id_run = 24L, description = "too much demand"),
+  fill = TRUE
+))
+db$trans_demand_t <- as_trans_demand_t(
+  data.table::data.table(id_run = 25L, id_period = 4L, id_trans = 1L, rate = 1)
+)
+expect_error(
+  evoland.plus:::allocation_context(db, 4L, 25L, 1L),
+  paste0(
+    "The rates of run 25 out of one class must not sum above 1:\n",
+    "  id_period 4, id_lulc_anterior 1: ",
+    signif(1 + 20.7 / n_period_3[1], 4)
+  ),
+  fixed = TRUE
+)
 # run 24 without the change from class 1 to 3 in period 3 observes a rate of 0, which keeps it
 # from inheriting run 0's rate
 db$lulc_data_t <- as_lulc_data_t(

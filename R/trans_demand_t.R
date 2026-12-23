@@ -33,7 +33,10 @@ TRANS_DEMAND_T <- table_spec(
 #'
 #' `rate` sets the quantity of change: [allocate()] demands `rate * n_anterior` cells of each
 #' transition, in whole cells, with `n_anterior` taken from the anterior land use it allocates
-#' from. [trans_rates_v()] returns the demanded cells of a run, next to the ones it changed.
+#' from. The rates a run reads for the transitions out of one class may not sum above 1, as the
+#' class would lose more cells than it has: [allocate()] and `trans_rate_areas()` stop with an
+#' error. This can happen if a run holds some rates of a class itself and inherits the others.
+#' [trans_rates_v()] returns the demanded cells of a run, next to the ones it changed.
 #' How closely the allocators meet the demand differs, see [allocate()].
 #'
 #' @section Deriving rates:
@@ -187,7 +190,7 @@ observed_trans_rates <- function(db, id_run) {
 #' - `count_demanded`: the cells [allocate()] demands for that rate, from the land use the run
 #'   itself has at the start of the period; `NA` if there is none.
 #'   A transition the run disallows (see [trans_viability_t]) keeps its demand here, although
-#'   [allocate()] skips it.
+#'   [allocate()] skips it, and so do rates of a class that sum above 1, which it refuses.
 #' - `rate_demanded`: `rate` from [trans_demand_t].
 #'   Both are `NA` if the run has no demand for the transition in that period.
 #' - `count_realized`, `rate_realized`: counted from the land use.
@@ -288,7 +291,7 @@ validate.trans_demand_t <- function(x, ...) {
   NextMethod()
 
   stopifnot(
-    # the tolerance replay_trans_rates() allows, for rates a linear program solved for
+    # the tolerance assert_outflow_rates() allows, for rates a linear program solved for
     "rate is not within [0, 1]" = all(x[["rate"]] >= 0 & x[["rate"]] <= 1 + 1e-9, na.rm = TRUE)
   )
 
@@ -342,11 +345,38 @@ trans_rate_areas <- function(db, id_run = 0L) {
     ) |>
     as_trans_demand_t()
   # a run also inherits the rates of transitions it disallows, which allocate() skips
-  replay_trans_rates(
-    anchor_lulc_data(db, id_run, periods),
-    rates,
-    viable_trans_meta(db, id_run = id_run)
-  )
+  viable_trans <- viable_trans_meta(db, id_run = id_run)
+  assert_outflow_rates(rates, viable_trans, id_run)
+  replay_trans_rates(anchor_lulc_data(db, id_run, periods), rates, viable_trans)
+}
+
+# Errors if the rates `id_run` resolves to for the transitions of `trans_meta` sum above 1 for a
+# class in a period, which would take more cells from the class than it has. The rates of a
+# class can come from several runs of the lineage, so no single trans_demand_t shows this. The
+# tolerance absorbs the rounding of the sum, and is far below one cell of any class.
+assert_outflow_rates <- function(rates, trans_meta, id_run) {
+  above <-
+    rates[trans_meta, on = "id_trans", nomatch = NULL][,
+      .(outflow = sum(rate, na.rm = TRUE)),
+      by = .(id_period, id_lulc_anterior)
+    ][
+      outflow > 1 + 1e-9
+    ]
+  if (nrow(above) > 0L) {
+    outflows <- glue::glue_data(
+      above,
+      "  id_period {id_period}, id_lulc_anterior {id_lulc_anterior}: {signif(outflow, 4)}"
+    )
+    stop(
+      glue::glue(
+        "The rates of run {id_run} out of one class must not sum above 1:\n",
+        "{paste(outflows, collapse = '\n')}\n",
+        "  Correct them in trans_demand_t, where a run also inherits rates of its ancestors",
+        .trim = FALSE
+      ),
+      call. = FALSE
+    )
+  }
 }
 
 # The class areas `rates` imply, starting from the last period of `lulc_data`, with
@@ -359,11 +389,6 @@ replay_trans_rates <- function(lulc_data, rates, trans_meta) {
       on = "id_trans",
       nomatch = NULL
     ]
-  stopifnot(
-    "outflow rates sum above 1 for some class and period" = {
-      transitions[, all(sum(rate) <= 1 + 1e-9), by = .(id_lulc_anterior, id_period)][, all(V1)]
-    }
-  )
 
   anchor <- lulc_data[id_period == max(id_period)]
   # a class without cells at the anchor can still gain some

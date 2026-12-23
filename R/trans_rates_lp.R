@@ -1214,7 +1214,8 @@ trans_rate_lp <- R6::R6Class(
     # the solved flows in cells, with the rate they imply and the envelope they sit in
     solved_flows = function() {
       values <- self$values
-      flows <- values[block == "flow"]
+      # the solver meets non-negativity only to its tolerance
+      flows <- values[block == "flow"][, value := pmax(value, 0)]
       flows[
         private$.anterior_area,
         id_var_area := i.id_var_area,
@@ -1244,9 +1245,14 @@ trans_rate_lp <- R6::R6Class(
 
       flows[, `:=`(
         flow = value * private$.total,
-        area_anterior = share_anterior * private$.total,
-        rate = data.table::fifelse(share_anterior > 1e-12, value / share_anterior, 0)
+        area_anterior = share_anterior * private$.total
       )]
+      # as shares of the solved flows, not of the area they sum to: the solver only meets that
+      # closure to its tolerance, which would let the rates of a small class sum above 1
+      flows[,
+        rate := if (sum(value) > 1e-12) value / sum(value) else 0,
+        by = .(id_lulc_anterior, id_period)
+      ]
       flows[, count := round(flow)]
       # measured against the historic envelope itself, not against the margin around it:
       # the margin is a modeling convenience, and on a large class it is a lot of
