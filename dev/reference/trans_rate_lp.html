@@ -511,7 +511,7 @@ checking that the targets are not grossly beyond what history supports.</p><div 
 <p></p><hr><a id="method-trans_rate_lp-trans_demand_t"></a><div class="section">
 <h3 id="trans-rate-lp-trans-demand-t-"><code>trans_rate_lp$trans_demand_t()</code><a class="anchor" aria-label="anchor" href="#trans-rate-lp-trans-demand-t-"></a></h3>
 <p>trans_demand_t The solved rates as a <a href="trans_demand_t.html">trans_demand_t</a> for the indicated <code>id_run</code>.
-Persistence and non-viable transitions are dropped.</p><div class="section">
+Persistence is dropped, and non-viable transitions get a rate of 0.</p><div class="section">
 <h4 id="usage-16">Usage<a class="anchor" aria-label="anchor" href="#usage-16"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">trans_rate_lp</span><span class="op">$</span><span class="fu">trans_demand_t</span><span class="op">(</span><span class="va">id_run</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">

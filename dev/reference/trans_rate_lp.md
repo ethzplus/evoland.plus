@@ -539,8 +539,8 @@ Print a summary of the program.
 
 trans_demand_t The solved rates as a
 [trans_demand_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md)
-for the indicated `id_run`. Persistence and non-viable transitions are
-dropped.
+for the indicated `id_run`. Persistence is dropped, and non-viable
+transitions get a rate of 0.
 
 #### Usage
 

@@ -152,8 +152,8 @@ quantity of change uses fewer bins than this. Ignored for uSAM.</p></dd>
     <h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a></h2>
     <p>The method is chosen per period from the patch parameters in <code>alloc_params_t</code>:</p><ul><li><p><strong>uSAM</strong> (unbiased simple allocation method) where every transition changes single cells,
 with a <code>mean_patch_size</code> of 1 and a <code>patch_size_variance</code> of 0 or missing. Every cell of an
-anterior class changes with its potential. The quantity of change, <code>round(rate * n_anterior)</code> cells (see <code><a href="allocate.html">allocate()</a></code>), is met on average: the number of changed cells
-varies between realizations.</p></li>
+anterior class changes with its potential. The demanded quantity of change (see
+<code><a href="allocate.html">allocate()</a></code>) is met on average: the number of changed cells varies between realizations.</p></li>
 <li><p><strong>uPAM</strong> (unbiased patch allocation method) otherwise. Change is allocated in patches, each
 grown from a starting cell drawn at random in proportion to the potentials, until each
 transition's quantity of change is reached. The changed cells reach it and exceed it by less

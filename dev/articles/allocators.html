@@ -126,7 +126,7 @@
 <td>Quantity of change</td>
 <td>met on average where every transition changes single cells, otherwise to within one patch</td>
 <td>met exactly, unless a transition runs out of cells with a positive potential</td>
-<td>computed by Dinamica EGO from the rates</td>
+<td>met exactly, unless other transitions take the cells of highest potential</td>
 </tr>
 <tr class="even">
 <td>Patch parameters read from <code>alloc_params_t</code>
@@ -194,7 +194,7 @@ Key: &lt;id_run&gt;
 5:                    4</code></pre>
 </div>
 </div>
-<p>The tutorial estimated patches of about one cell from its data. Run 3 gets allocation parameters of its own, which override the base run’s: patches of 8 cells on average, with a standard deviation of 4 cells. On the 50 x 50 grid, the smallest transition demands 17 cells, so much larger patches would leave it one or two patches, and overshoot its demand by up to one of them.</p>
+<p>The tutorial estimated patches of about one cell from its data. Run 3 gets allocation parameters of its own, which override the base run’s: patches of 8 cells on average, with a standard deviation of 4 cells. On the 50 x 50 grid, the smallest transition demands 18 cells, so much larger patches would leave it one or two patches, and overshoot its demand by up to one of them.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">alloc_params_t</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="va">alloc_params_t</span><span class="op">[</span><span class="va">id_run</span> <span class="op">==</span> <span class="fl">0L</span><span class="op">]</span><span class="op">[</span>,</span>
@@ -282,46 +282,34 @@ Key: &lt;id_run&gt;
 <p>With the tutorial’s one-cell patches, CLUMPY scatters the change, and the two seeds place it on different cells. With patches of 8 cells, the same potentials give fewer, compact patches. Greedy puts it into compact fronts, and the strip along the upper edge comes from ties: the tutorial’s models give each transition only a few distinct potentials, greedy breaks ties by <code>id_coord</code>, and <code>id_coord</code> runs row by row from the top. Run again, greedy gives the same land use, and CLUMPY with the same seed does too.</p>
 </section><section class="section level2"><h2 id="how-much-changes">How much changes<a class="anchor" aria-label="anchor" href="#how-much-changes"></a>
 </h2>
-<p>The demanded quantity of each transition is <code>round(rate * n_anterior)</code> cells, see <code><a href="../reference/allocate.html">?allocate</a></code>. Against it, the cells each allocation changed, from <code><a href="../reference/lulc_crosstab_v.html">lulc_crosstab_v()</a></code>:</p>
+<p>For each transition, <code><a href="../reference/trans_rates_v.html">trans_rates_v()</a></code> returns the cells a run was asked to change, see <code><a href="../reference/allocate.html">?allocate</a></code>, and the cells it changed. All runs allocate from the same observed land use, so they share one demand:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">demanded</span> <span class="op">&lt;-</span></span>
-<span>  <span class="va">db</span><span class="op">$</span><span class="va">trans_demand_t</span><span class="op">[</span><span class="va">id_period</span> <span class="op">==</span> <span class="va">id_period_post</span><span class="op">]</span><span class="op">[</span></span>
-<span>    <span class="fu"><a href="../reference/trans_meta_t.html">trans_meta_v</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span>,</span>
-<span>    on <span class="op">=</span> <span class="st">"id_trans"</span>,</span>
-<span>    nomatch <span class="op">=</span> <span class="cn">NULL</span></span>
-<span>  <span class="op">]</span><span class="op">[</span></span>
-<span>    <span class="va">db</span><span class="op">$</span><span class="fu">fetch</span><span class="op">(</span><span class="st">"lulc_data_t"</span>, where <span class="op">=</span> <span class="fu">glue</span><span class="fu">::</span><span class="fu"><a href="https://glue.tidyverse.org/reference/glue.html" class="external-link">glue</a></span><span class="op">(</span><span class="st">"id_period = {id_period_ant}"</span><span class="op">)</span><span class="op">)</span><span class="op">[</span>,</span>
-<span>      <span class="fu">.</span><span class="op">(</span>n_anterior <span class="op">=</span> <span class="va">.N</span><span class="op">)</span>,</span>
-<span>      by <span class="op">=</span> <span class="fu">.</span><span class="op">(</span>id_lulc_anterior <span class="op">=</span> <span class="va">id_lulc</span><span class="op">)</span></span>
-<span>    <span class="op">]</span>,</span>
-<span>    on <span class="op">=</span> <span class="st">"id_lulc_anterior"</span>,</span>
-<span>    nomatch <span class="op">=</span> <span class="cn">NULL</span></span>
-<span>  <span class="op">]</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">id_lulc_anterior</span>, <span class="va">id_lulc_posterior</span>, demanded <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">rate</span> <span class="op">*</span> <span class="va">n_anterior</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
-<span></span>
-<span><span class="va">runs</span><span class="op">$</span><span class="va">id_run</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span>\<span class="op">(</span><span class="va">run</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="../reference/lulc_crosstab_v.html">lulc_crosstab_v</a></span><span class="op">(</span><span class="va">db</span>, <span class="va">id_period_ant</span>, <span class="va">id_period_post</span>, id_run_anterior <span class="op">=</span> <span class="va">run</span><span class="op">)</span><span class="op">[</span>,</span>
-<span>      <span class="va">description</span> <span class="op">:=</span> <span class="va">runs</span><span class="op">[</span><span class="va">id_run</span> <span class="op">==</span> <span class="va">run</span>, <span class="va">description</span><span class="op">]</span></span>
-<span>    <span class="op">]</span></span>
-<span>  <span class="op">}</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">rbindlist</span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">dcast</span><span class="op">(</span><span class="va">id_lulc_anterior</span> <span class="op">+</span> <span class="va">id_lulc_posterior</span> <span class="op">~</span> <span class="va">description</span>, value.var <span class="op">=</span> <span class="st">"n_cells"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">demanded</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id_lulc_anterior"</span>, <span class="st">"id_lulc_posterior"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/trans_rates_v.html">trans_rates_v</a></span><span class="op">(</span><span class="va">db</span>, <span class="va">runs</span><span class="op">$</span><span class="va">id_run</span><span class="op">)</span><span class="op">[</span><span class="va">id_period</span> <span class="op">==</span> <span class="va">id_period_post</span><span class="op">]</span><span class="op">[</span></span>
+<span>  <span class="fu"><a href="../reference/trans_meta_t.html">trans_meta_v</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">id_trans</span>, <span class="va">id_lulc_anterior</span>, <span class="va">id_lulc_posterior</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>  on <span class="op">=</span> <span class="st">"id_trans"</span></span>
+<span><span class="op">]</span><span class="op">[</span></span>
+<span>  <span class="va">runs</span>,</span>
+<span>  on <span class="op">=</span> <span class="st">"id_run"</span></span>
+<span><span class="op">]</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dcast</span><span class="op">(</span></span>
+<span>    <span class="va">id_lulc_anterior</span> <span class="op">+</span> <span class="va">id_lulc_posterior</span> <span class="op">+</span> <span class="va">count_demanded</span> <span class="op">~</span> <span class="va">description</span>,</span>
+<span>    value.var <span class="op">=</span> <span class="st">"count_realized"</span></span>
+<span>  <span class="op">)</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Key: &lt;id_lulc_anterior, id_lulc_posterior&gt;
-   id_lulc_anterior id_lulc_posterior CLUMPY, patches of 8 cells CLUMPY, seed 1
-              &lt;int&gt;             &lt;int&gt;                      &lt;int&gt;          &lt;int&gt;
-1:                1                 2                         88             88
-2:                1                 3                         18             17
-3:                2                 1                         40             36
-4:                2                 3                         41             30
-   CLUMPY, seed 2 Greedy demanded
-            &lt;int&gt;  &lt;int&gt;    &lt;num&gt;
-1:             88     88       88
-2:             17     17       17
-3:             36     36       36
-4:             30     30       30</code></pre>
+<pre><code>Key: &lt;id_lulc_anterior, id_lulc_posterior, count_demanded&gt;
+   id_lulc_anterior id_lulc_posterior count_demanded CLUMPY, patches of 8 cells
+              &lt;int&gt;             &lt;int&gt;          &lt;int&gt;                      &lt;int&gt;
+1:                1                 2             88                         88
+2:                1                 3             18                         18
+3:                2                 1             35                         40
+4:                2                 3             30                         41
+   CLUMPY, seed 1 CLUMPY, seed 2 Greedy
+            &lt;int&gt;          &lt;int&gt;  &lt;int&gt;
+1:             88             88     88
+2:             18             18     18
+3:             35             35     35
+4:             30             30     30</code></pre>
 </div>
 </div>
 <p>Greedy and the one-cell CLUMPY runs meet the demand exactly. With patches of 8 cells, CLUMPY grows patches until the demand is used up, so it exceeds the demand by less than the last patch; <code><a href="../reference/alloc_clumpy_spec.html">?alloc_clumpy_spec</a></code> lists the warnings it gives where it falls short.</p>
@@ -344,10 +332,10 @@ Key: &lt;id_run&gt;
 <div class="cell-output cell-output-stdout">
 <pre><code>                  description n_patches mean_cells max_cells
                        &lt;char&gt;     &lt;int&gt;      &lt;num&gt;     &lt;num&gt;
-1:             CLUMPY, seed 1       170   1.005882         2
-2:             CLUMPY, seed 2       167   1.023952         2
+1:             CLUMPY, seed 1       166   1.030120         2
+2:             CLUMPY, seed 2       168   1.017857         2
 3: CLUMPY, patches of 8 cells        34   5.500000        21
-4:                     Greedy        70   2.442857        25</code></pre>
+4:                     Greedy        69   2.478261        24</code></pre>
 </div>
 </div>
 <p>With the tutorial’s parameters, CLUMPY grows patches of about one cell and keeps the patches of one transition apart (<code>avoid_aggregation = TRUE</code>, the default). With patches of 8 cells and <code>avoid_aggregation = FALSE</code>, patches may touch and merge, which gives the largest CLUMPY patches; most stay below 8 cells, because a patch stops growing where its anterior class runs out, and the tutorial’s landscape is fragmented. Greedy has no patch geometry; its change clumps where cells of high or tied potential lie next to each other.</p>
@@ -366,9 +354,9 @@ Key: &lt;id_run&gt;
 <div class="cell-output cell-output-stdout">
 <pre><code>   id_run  hits figure_of_merit figure_of_merit_null
     &lt;int&gt; &lt;int&gt;           &lt;num&gt;                &lt;num&gt;
-1:      1    48       0.1655172           0.03458001
-2:      2    45       0.1520270           0.03458001
-3:      3    36       0.1118012           0.03428138</code></pre>
+1:      1    43       0.1442953           0.03453698
+2:      2    48       0.1638225           0.03453698
+3:      3    36       0.1118012           0.03425011</code></pre>
 </div>
 </div>
 <p>Each CLUMPY realization shares more change with greedy than random placement would, as CLUMPY changes cells of high potential most often and greedy takes these first, but it shares little: a single realization is one plausible land use, and only an ensemble shows where change is likely. The realization with larger patches shares less, since only a patch’s starting cell is drawn from the potentials, and its other cells follow them only where they vary little over the patch.</p>

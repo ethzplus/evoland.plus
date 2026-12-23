@@ -117,8 +117,8 @@ diagonal), <code>id_lulc_anterior</code>, <code>id_lulc_posterior</code>, <code>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The model works in three unit layers: scenario targets may be given as a share of the landscape
 (grid-independent), the LP itself is solved in shares and reported in cells (readable
-diagnostics), and the result is returned as a <a href="trans_demand_t.html">trans_demand_t</a> for the caller to commit, with
-both a <code>rate</code> (what <code><a href="trans_pot_v.html">trans_pot_v()</a></code> and the allocators read) and a <code>count</code> of cells.</p>
+diagnostics), and the result is returned as a <a href="trans_demand_t.html">trans_demand_t</a> of rates for the caller to
+commit.</p>
 <p>The program is built and solved by the <a href="trans_rate_lp.html">trans_rate_lp</a> class; build one directly to inspect
 the program, or to solve from inputs that are not in a database. Decision variables are the
 per-period flows between classes and the per-period class areas. Constraints are the
@@ -133,10 +133,10 @@ are not ignored.</p>
 
 <ul><li><p><code>trans_rate_bounds()</code>: Derive per-transition minimum and maximum rate bounds
 from the observed rates of a run, for the transitions of <code><a href="trans_meta_t.html">trans_meta_v()</a></code> with the run's
-viability. Rates are annualized before the minimum and maximum are taken and then
-re-inflated to the length of an extrapolated period, because observed periods are
-typically irregular. Transitions without a rate in a given period count as a rate of 0
-for that period, not as missing – otherwise <code>min_rate</code> is biased upward.</p></li>
+viability. The rates of each observed period are rescaled to the length of an extrapolated
+period before the minimum and maximum are taken, because observed periods are typically
+irregular. Transitions whose anterior class has no cells in a period count as a
+rate of 0 for that period, as those that did not happen do.</p></li>
 <li><p><code>trans_rate_reachability()</code>: Reachability precheck: the areas each class can attain at
 each extrapolated period under mass balance and <em>hard</em> historic maximum rates, ignoring
 targets. Persistence is left free and minimum rates are not imposed, which makes this

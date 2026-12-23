@@ -72,10 +72,6 @@ A data.table of class "trans_demand_t" with columns:
 - `id_trans`: Foreign key to
   [trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
 
-- `count`: Number of transitioning cells for (id_trans, id_period), for
-  reporting only; `NA` where it depends on the land use the rates are
-  applied to, see `derive_trans_demand_t()`
-
 - `rate`: Transition rate: count of transitions in (id_trans, id_period)
   over number of cells of id_lulc_anterior at the start of id_period
 
@@ -87,19 +83,18 @@ so the initial state carries the last observed period.
 
 A run inherits rates per period and transition, see
 [runs_t](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md).
-A transition without a row in the run takes the rate of the closest
-ancestor that has one. To demand no change, store a rate of 0.
+A rate of 0 demands that the transition does not happen. Without a row,
+a transition takes the rate of the closest ancestor that has one, and
+does not happen if there is none.
 
 `rate` sets the quantity of change:
 [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
-demands `round(rate * n_anterior)` cells of each transition, with
-`n_anterior` taken from the anterior land use it allocates from. How
-closely the allocators meet this demand differs, see
+demands `rate * n_anterior` cells of each transition, in whole cells,
+with `n_anterior` taken from the anterior land use it allocates from.
+[`trans_rates_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_v.md)
+returns the demanded cells of a run, next to the ones it changed. How
+closely the allocators meet the demand differs, see
 [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md).
-`count` is for reporting only: the observed number of transitioning
-cells for observed periods, the planned number for `method = "targets"`,
-and `NA` for `method = "trend"`, whose count depends on the land use the
-rates will be applied to.
 
 ## Methods (by generic)
 
@@ -110,7 +105,7 @@ rates will be applied to.
 
 - `trans_rate_areas()`: Replay the committed rates of a run's
   extrapolated periods forward from its last observed land use, to
-  recover the class areas they imply. Transitions without a rate, or not
+  recover the class areas they imply. Transitions without a row, or not
   viable for the run, are implied to be zero, so the residual
   `1 - sum(rate)` of each class persists. This is what makes a solved
   trajectory recoverable from a trans_demand_t alone, and therefore
@@ -124,7 +119,11 @@ cells of `id_lulc_anterior` that turned into `id_lulc_posterior`, in the
 observed periods of the run's land use, which is simulated where the run
 has allocated them, see
 [runs_t](https://ethzplus.github.io/evoland.plus/dev/reference/runs_t.md).
-`method` chooses whether and how the extrapolated periods get rates too:
+A transition of
+[trans_meta_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
+that did not happen in a period gets a rate of 0. It gets no row if its
+anterior class had no cells, as the rate is undefined then. `method`
+chooses whether and how the extrapolated periods get rates too:
 
 - `"observed"`: the observed rates only.
 
@@ -132,16 +131,19 @@ has allocated them, see
   periods. Per transition, the logit of the rate is regressed on the mid
   date of the period, which keeps the extrapolated rates between 0
   and 1. Periods in which a transition did not happen are left out of
-  its regression. If the extrapolated outflows of a class sum above 1,
-  they are scaled down to sum to 1. The regressions take no scenario.
+  its regression, and a transition that never happened gets a rate of 0.
+  One without an observed rate gets no row. If the extrapolated outflows
+  of a class sum above 1, they are scaled down to sum to 1. The
+  regressions take no scenario.
 
 - `"targets"`: the observed rates, and the rates a linear program finds
   to take the landscape from its last observed state to class `targets`
   over the extrapolated periods, staying within the envelope of observed
   rates where the targets allow; see
   [trans_rates_solver](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_solver.md).
-  The solver's diagnostics, how far it departed from the targets and
-  from observed history, are attached to the result as the attribute
+  Transitions it does not need or the run disallows get a rate of 0. The
+  solver's diagnostics, how far it departed from the targets and from
+  observed history, are attached to the result as the attribute
   `"diagnostics"` (see `diagnostics` in
   [trans_rate_lp](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rate_lp.md)).
   Committing the rates discards them.

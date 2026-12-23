@@ -4,11 +4,25 @@ Allocation with [Dinamica EGO](https://dinamicaego.com/)'s expander and
 patcher (`AllocateTransitions`), run as an external program, see the
 `install-dinamica` vignette. Each period's inputs are written to a
 working directory: the anterior land use, one probability raster per
-viable transition (the adjusted potentials), the transition rates, and
-the expansion and patcher tables from `alloc_params_t` (`frac_expander`,
-`mean_patch_size`, `patch_size_variance`, `patch_elongation`). The
+viable transition (the adjusted potentials), the cells to change per
+transition, and the patch parameters from `alloc_params_t`
+(`mean_patch_size`, `patch_size_variance`, `patch_elongation`). The
 elongation is converted to Dinamica's isometry parameter by the curve in
 Mazy (2022), fig. 3.10.
+
+Dinamica works on the same demand in whole cells as the other
+allocators, see
+[`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md).
+`frac_expander` splits it into the cells the expander changes at the
+edges of existing patches and those the patcher changes in new patches.
+The patcher also takes the cells the expander could not place. The
+package computes this split itself, because Dinamica's own split rounds
+both parts down and loses a cell.
+
+The demand of each transition is met unless transitions out of the same
+class compete for few cells. Dinamica starts the patches of a transition
+from its cells of highest potential, ten times as many as it changes. If
+other transitions have taken these cells, the transition falls short.
 
 A transition without a mean patch size, or with 0 or less, gets patches
 of one cell; one without a variance, patches of exactly its mean size,

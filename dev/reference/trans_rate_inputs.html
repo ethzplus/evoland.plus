@@ -80,7 +80,7 @@ program itself is in <a href="trans_rate_lp.html">trans_rate_lp</a>.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">rate_bounds</span><span class="op">(</span><span class="va">obs_rates</span>, <span class="va">periods</span>, <span class="va">trans_meta</span>, include_persistence <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">rescale_trans_rate</span><span class="op">(</span><span class="va">rate</span>, <span class="va">from_years</span>, <span class="va">to_years</span>, is_persistence <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu">rescale_trans_rate</span><span class="op">(</span><span class="va">rate</span>, <span class="va">from_years</span>, <span class="va">to_years</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">canonical_shapes</span><span class="op">(</span><span class="va">shapes</span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -109,15 +109,11 @@ transitions and their viability.</p></dd>
 
 
 <dt id="arg-rate">rate<a class="anchor" aria-label="anchor" href="#arg-rate"></a></dt>
-<dd><p>Numeric vector of rates in <code>[0, 1]</code>.</p></dd>
+<dd><p>Numeric vector, the rates of all transitions out of one class in one period.</p></dd>
 
 
 <dt id="arg-from-years-to-years">from_years, to_years<a class="anchor" aria-label="anchor" href="#arg-from-years-to-years"></a></dt>
 <dd><p>Period lengths in years.</p></dd>
-
-
-<dt id="arg-is-persistence">is_persistence<a class="anchor" aria-label="anchor" href="#arg-is-persistence"></a></dt>
-<dd><p>Logical, <code>TRUE</code> for <code>i -&gt; i</code> rates.</p></dd>
 
 
 <dt id="arg-shapes">shapes<a class="anchor" aria-label="anchor" href="#arg-shapes"></a></dt>
@@ -133,11 +129,11 @@ transitions and their viability.</p></dd>
     <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a></h2>
 
 <ul><li><p><code>rate_bounds()</code>: The rate bounds of <code><a href="trans_rates_solver.html">trans_rate_bounds()</a></code>, from tables.</p></li>
-<li><p><code>rescale_trans_rate()</code>: Rescale a transition rate between period lengths.
-Transition rates are survival-style quantities: the complement <code>1 - rate</code> compounds
-multiplicatively, so a rate observed over 12 years is not comparable to one over 10.
-Persistence (a class staying itself) is the complement of the total outflow and
-therefore compounds directly.</p></li>
+<li><p><code>rescale_trans_rate()</code>: Rescale the transition rates out of one class between period
+lengths. The share of the class that persists, <code>1 - sum(rate)</code>, compounds over time, so a
+rate observed over 12 years is not comparable to one over 10. The rest of the class is
+divided among the transitions in proportion to their rates, so that the rescaled rates and
+the persistence still sum to 1.</p></li>
 <li><p><code>canonical_shapes()</code>: Normalize elicited trajectory shape labels.</p></li>
 </ul></div>
 

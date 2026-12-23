@@ -137,7 +137,6 @@ options, see Deriving rates; for <code><a href="https://rdrr.io/r/base/print.htm
     <p>A data.table of class "trans_demand_t" with columns:</p><ul><li><p><code>id_run</code>: Foreign key to <a href="runs_t.html">runs_t</a></p></li>
 <li><p><code>id_period</code>: Foreign key to <a href="periods_t.html">periods_t</a></p></li>
 <li><p><code>id_trans</code>: Foreign key to <a href="trans_meta_t.html">trans_meta_t</a></p></li>
-<li><p><code>count</code>: Number of transitioning cells for (id_trans, id_period), for reporting only; <code>NA</code> where it depends on the land use the rates are applied to, see <code>derive_trans_demand_t()</code></p></li>
 <li><p><code>rate</code>: Transition rate: count of transitions in (id_trans, id_period) over number of cells of id_lulc_anterior at the start of id_period</p></li>
 </ul><p><code>trans_rate_areas()</code> returns a data.table with <code>id_lulc</code>, <code>id_period</code> and
 <code>area</code>; <code>id_period</code> is the period whose <em>state</em> the area describes, so the initial state
@@ -145,15 +144,13 @@ carries the last observed period.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>A run inherits rates per period and transition, see <a href="runs_t.html">runs_t</a>. A transition without a row in
-the run takes the rate of the closest ancestor that has one. To demand no change, store a
-rate of 0.</p>
-<p><code>rate</code> sets the quantity of change: <code><a href="allocate.html">allocate()</a></code> demands <code>round(rate * n_anterior)</code> cells of
-each transition, with <code>n_anterior</code> taken from the anterior land use it allocates from.
-How closely the allocators meet this demand differs, see <code><a href="allocate.html">allocate()</a></code>.
-<code>count</code> is for reporting only: the observed number of transitioning cells for observed
-periods, the planned number for <code>method = "targets"</code>, and <code>NA</code> for <code>method = "trend"</code>, whose
-count depends on the land use the rates will be applied to.</p>
+    <p>A run inherits rates per period and transition, see <a href="runs_t.html">runs_t</a>. A rate of 0 demands that the
+transition does not happen. Without a row, a transition takes the rate of the closest ancestor
+that has one, and does not happen if there is none.</p>
+<p><code>rate</code> sets the quantity of change: <code><a href="allocate.html">allocate()</a></code> demands <code>rate * n_anterior</code> cells of each
+transition, in whole cells, with <code>n_anterior</code> taken from the anterior land use it allocates
+from. <code><a href="trans_rates_v.html">trans_rates_v()</a></code> returns the demanded cells of a run, next to the ones it changed.
+How closely the allocators meet the demand differs, see <code><a href="allocate.html">allocate()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="methods-by-generic-">Methods (by generic)<a class="anchor" aria-label="anchor" href="#methods-by-generic-"></a></h2>
@@ -165,7 +162,7 @@ count depends on the land use the rates will be applied to.</p>
 
 <ul><li><p><code>trans_rate_areas()</code>: Replay the committed rates of a run's extrapolated periods
 forward from its last observed land use, to recover the class areas they imply.
-Transitions without a rate, or not viable for the run, are implied to be zero, so the
+Transitions without a row, or not viable for the run, are implied to be zero, so the
 residual <code>1 - sum(rate)</code> of each class persists. This is what makes a solved trajectory
 recoverable from a trans_demand_t alone, and therefore comparable against the areas an
 allocation run actually realized.</p></li>
@@ -177,20 +174,24 @@ allocation run actually realized.</p></li>
 <p><code>derive_trans_demand_t()</code> returns the rates of a run, ready to commit. The observed rates
 are, per period and transition, the share of the cells of <code>id_lulc_anterior</code> that turned
 into <code>id_lulc_posterior</code>, in the observed periods of the run's land use, which is simulated
-where the run has allocated them, see <a href="runs_t.html">runs_t</a>. <code>method</code> chooses whether and how the
-extrapolated periods get rates too:</p><ul><li><p><code>"observed"</code>: the observed rates only.</p></li>
+where the run has allocated them, see <a href="runs_t.html">runs_t</a>. A transition of <a href="trans_meta_t.html">trans_meta_t</a> that did not
+happen in a period gets a rate of 0. It gets no row if its anterior class had no cells, as the
+rate is undefined then. <code>method</code> chooses whether and how the extrapolated periods get rates
+too:</p><ul><li><p><code>"observed"</code>: the observed rates only.</p></li>
 <li><p><code>"trend"</code>: the observed rates, and a trend for the extrapolated periods.
 Per transition, the logit of the rate is regressed on the mid date of the period, which
 keeps the extrapolated rates between 0 and 1.
-Periods in which a transition did not happen are left out of its regression.
+Periods in which a transition did not happen are left out of its regression, and a
+transition that never happened gets a rate of 0. One without an observed rate gets no row.
 If the extrapolated outflows of a class sum above 1, they are scaled down to sum to 1.
 The regressions take no scenario.</p></li>
 <li><p><code>"targets"</code>: the observed rates, and the rates a linear program finds to take the
 landscape from its last observed state to class <code>targets</code> over the extrapolated
 periods, staying within the envelope of observed rates where the targets allow; see
-<a href="trans_rates_solver.html">trans_rates_solver</a>. The solver's diagnostics, how far it departed from the targets and
-from observed history, are attached to the result as the attribute <code>"diagnostics"</code> (see
-<code>diagnostics</code> in <a href="trans_rate_lp.html">trans_rate_lp</a>). Committing the rates discards them.</p></li>
+<a href="trans_rates_solver.html">trans_rates_solver</a>. Transitions it does not need or the run disallows get a rate of 0. The
+solver's diagnostics, how far it departed from the targets and from observed history, are
+attached to the result as the attribute <code>"diagnostics"</code> (see <code>diagnostics</code> in
+<a href="trans_rate_lp.html">trans_rate_lp</a>). Committing the rates discards them.</p></li>
 </ul><p>Rates are per period, not per year. <code>"observed"</code> and <code>"trend"</code> do not rescale them,
 so rates of periods of unequal length are not comparable.</p>
 <p>The <code>...</code> of <code>method = "targets"</code> carry the scenario, everything else comes from <code>db</code>:</p><ul><li><p><code>targets</code>: a data.table with <code>id_lulc</code> and either <code>area</code> (cells) or <code>share</code> (of the

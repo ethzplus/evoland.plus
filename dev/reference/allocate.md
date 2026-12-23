@@ -197,11 +197,15 @@ In the period it branches off, a run reuses what its parent already has:
 The demanded quantity of change is, for each transition viable in the
 run (see
 [trans_viability_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_viability_t.md)),
-`round(rate * n_anterior)` cells, where `rate` is the transition's rate
-in `trans_demand_t` for the posterior period and `n_anterior` the number
-of cells of its anterior class in the anterior land use. Transitions
-without a rate change no cells. Dinamica EGO is given the rates and
-computes the quantity itself.
+`rate * n_anterior` cells, where `rate` is the transition's rate in
+`trans_demand_t` for the posterior period and `n_anterior` the number of
+cells of its anterior class in the anterior land use. Transitions
+without a rate change no cells. The quantities are rounded to whole
+cells per anterior class, so that its transitions never demand more
+cells than it has: together they demand `round(sum(rate) * n_anterior)`
+cells. Each gets its quantity rounded down, and the cells left over go
+to the transitions with the largest fractions, among equal fractions to
+the lowest `id_trans`.
 
 Allocation stops with an error if the potentials of a transition cannot
 meet its demand. This happens if no cell has a positive potential, or if
@@ -214,3 +218,18 @@ allocator: the greedy allocator meets it exactly where enough candidate
 cells exist, CLUMPY's uSAM on average and its uPAM to within a patch,
 see
 [`alloc_clumpy_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_clumpy_spec.md).
+Dinamica EGO meets it unless other transitions take the cells it draws
+from, see
+[`alloc_dinamica_spec()`](https://ethzplus.github.io/evoland.plus/dev/reference/alloc_dinamica_spec.md).
+
+The rates are not adjusted when an allocator misses the demand: the next
+period applies its rates to the land use the run actually has. A gap
+that persists points at the transition potentials. To diagnose it,
+compare the demanded and realized cells per transition in
+[`trans_rates_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_v.md),
+and the class areas of the run in
+[`lulc_area_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_area_v.md)
+with those of
+[`trans_rate_areas()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md),
+which the run would have if it had met its rates exactly in every period
+since the last observed one.

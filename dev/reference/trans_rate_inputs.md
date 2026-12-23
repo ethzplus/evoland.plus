@@ -9,7 +9,7 @@ is built. The program itself is in
 ``` r
 rate_bounds(obs_rates, periods, trans_meta, include_persistence = TRUE)
 
-rescale_trans_rate(rate, from_years, to_years, is_persistence = FALSE)
+rescale_trans_rate(rate, from_years, to_years)
 
 canonical_shapes(shapes)
 ```
@@ -44,15 +44,12 @@ canonical_shapes(shapes)
 
 - rate:
 
-  Numeric vector of rates in `[0, 1]`.
+  Numeric vector, the rates of all transitions out of one class in one
+  period.
 
 - from_years, to_years:
 
   Period lengths in years.
-
-- is_persistence:
-
-  Logical, `TRUE` for `i -> i` rates.
 
 - shapes:
 
@@ -71,11 +68,11 @@ unset.
   [`trans_rate_bounds()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_solver.md),
   from tables.
 
-- `rescale_trans_rate()`: Rescale a transition rate between period
-  lengths. Transition rates are survival-style quantities: the
-  complement `1 - rate` compounds multiplicatively, so a rate observed
-  over 12 years is not comparable to one over 10. Persistence (a class
-  staying itself) is the complement of the total outflow and therefore
-  compounds directly.
+- `rescale_trans_rate()`: Rescale the transition rates out of one class
+  between period lengths. The share of the class that persists,
+  `1 - sum(rate)`, compounds over time, so a rate observed over 12 years
+  is not comparable to one over 10. The rest of the class is divided
+  among the transitions in proportion to their rates, so that the
+  rescaled rates and the persistence still sum to 1.
 
 - `canonical_shapes()`: Normalize elicited trajectory shape labels.

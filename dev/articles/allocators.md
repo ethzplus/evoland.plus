@@ -41,7 +41,7 @@ depends on the question:
 
 |  | CLUMPY | Greedy | Dinamica EGO |
 |----|----|----|----|
-| Quantity of change | met on average where every transition changes single cells, otherwise to within one patch | met exactly, unless a transition runs out of cells with a positive potential | computed by Dinamica EGO from the rates |
+| Quantity of change | met on average where every transition changes single cells, otherwise to within one patch | met exactly, unless a transition runs out of cells with a positive potential | met exactly, unless other transitions take the cells of highest potential |
 | Patch parameters read from `alloc_params_t` | `mean_patch_size`, `patch_size_variance`, `patch_elongation` | none | `frac_expander`, `mean_patch_size`, `patch_size_variance`, `patch_elongation` |
 | Replay | from the run’s `rng_seed` | not needed | not possible, Dinamica EGO draws its own seed |
 | Needs | nothing beyond the package | nothing beyond the package | [Dinamica EGO](https://ethzplus.github.io/evoland.plus/dev/articles/install-dinamica.md) on Linux x86-64 |
@@ -96,7 +96,7 @@ db$runs_t
 The tutorial estimated patches of about one cell from its data. Run 3
 gets allocation parameters of its own, which override the base run’s:
 patches of 8 cells on average, with a standard deviation of 4 cells. On
-the 50 x 50 grid, the smallest transition demands 17 cells, so much
+the 50 x 50 grid, the smallest transition demands 18 cells, so much
 larger patches would leave it one or two patches, and overshoot its
 demand by up to one of them.
 
@@ -197,52 +197,41 @@ same seed does too.
 
 ## How much changes
 
-The demanded quantity of each transition is `round(rate * n_anterior)`
-cells, see
-[`?allocate`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md).
-Against it, the cells each allocation changed, from
-[`lulc_crosstab_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/lulc_crosstab_v.md):
+For each transition,
+[`trans_rates_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_v.md)
+returns the cells a run was asked to change, see
+[`?allocate`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md),
+and the cells it changed. All runs allocate from the same observed land
+use, so they share one demand:
 
 ``` r
 
-demanded <-
-  db$trans_demand_t[id_period == id_period_post][
-    trans_meta_v(db),
-    on = "id_trans",
-    nomatch = NULL
-  ][
-    db$fetch("lulc_data_t", where = glue::glue("id_period = {id_period_ant}"))[,
-      .(n_anterior = .N),
-      by = .(id_lulc_anterior = id_lulc)
-    ],
-    on = "id_lulc_anterior",
-    nomatch = NULL
-  ][, .(id_lulc_anterior, id_lulc_posterior, demanded = round(rate * n_anterior))]
-
-runs$id_run |>
-  lapply(\(run) {
-    lulc_crosstab_v(db, id_period_ant, id_period_post, id_run_anterior = run)[,
-      description := runs[id_run == run, description]
-    ]
-  }) |>
-  rbindlist() |>
-  dcast(id_lulc_anterior + id_lulc_posterior ~ description, value.var = "n_cells") |>
-  merge(demanded, by = c("id_lulc_anterior", "id_lulc_posterior"))
+trans_rates_v(db, runs$id_run)[id_period == id_period_post][
+  trans_meta_v(db)[, .(id_trans, id_lulc_anterior, id_lulc_posterior)],
+  on = "id_trans"
+][
+  runs,
+  on = "id_run"
+] |>
+  dcast(
+    id_lulc_anterior + id_lulc_posterior + count_demanded ~ description,
+    value.var = "count_realized"
+  )
 ```
 
-    Key: <id_lulc_anterior, id_lulc_posterior>
-       id_lulc_anterior id_lulc_posterior CLUMPY, patches of 8 cells CLUMPY, seed 1
-                  <int>             <int>                      <int>          <int>
-    1:                1                 2                         88             88
-    2:                1                 3                         18             17
-    3:                2                 1                         40             36
-    4:                2                 3                         41             30
-       CLUMPY, seed 2 Greedy demanded
-                <int>  <int>    <num>
-    1:             88     88       88
-    2:             17     17       17
-    3:             36     36       36
-    4:             30     30       30
+    Key: <id_lulc_anterior, id_lulc_posterior, count_demanded>
+       id_lulc_anterior id_lulc_posterior count_demanded CLUMPY, patches of 8 cells
+                  <int>             <int>          <int>                      <int>
+    1:                1                 2             88                         88
+    2:                1                 3             18                         18
+    3:                2                 1             35                         40
+    4:                2                 3             30                         41
+       CLUMPY, seed 1 CLUMPY, seed 2 Greedy
+                <int>          <int>  <int>
+    1:             88             88     88
+    2:             18             18     18
+    3:             35             35     35
+    4:             30             30     30
 
 Greedy and the one-cell CLUMPY runs meet the demand exactly. With
 patches of 8 cells, CLUMPY grows patches until the demand is used up, so
@@ -273,10 +262,10 @@ as.list(changes) |>
 
                       description n_patches mean_cells max_cells
                            <char>     <int>      <num>     <num>
-    1:             CLUMPY, seed 1       170   1.005882         2
-    2:             CLUMPY, seed 2       167   1.023952         2
+    1:             CLUMPY, seed 1       166   1.030120         2
+    2:             CLUMPY, seed 2       168   1.017857         2
     3: CLUMPY, patches of 8 cells        34   5.500000        21
-    4:                     Greedy        70   2.442857        25
+    4:                     Greedy        69   2.478261        24
 
 With the tutorial’s parameters, CLUMPY grows patches of about one cell
 and keeps the patches of one transition apart
@@ -310,9 +299,9 @@ figure_of_merit_v(
 
        id_run  hits figure_of_merit figure_of_merit_null
         <int> <int>           <num>                <num>
-    1:      1    48       0.1655172           0.03458001
-    2:      2    45       0.1520270           0.03458001
-    3:      3    36       0.1118012           0.03428138
+    1:      1    43       0.1442953           0.03453698
+    2:      2    48       0.1638225           0.03453698
+    3:      3    36       0.1118012           0.03425011
 
 Each CLUMPY realization shares more change with greedy than random
 placement would, as CLUMPY changes cells of high potential most often

@@ -731,9 +731,9 @@ lulc_area_v(db, id_run = 1L)
     10:      1         3       2    1189 0.4756
     11:      1         3       3     387 0.1548
     12:      1         3       4      70 0.0280
-    13:      1         4       1     785 0.3140
-    14:      1         4       2    1211 0.4844
-    15:      1         4       3     434 0.1736
+    13:      1         4       1     783 0.3132
+    14:      1         4       2    1212 0.4848
+    15:      1         4       3     435 0.1740
     16:      1         4       4      70 0.0280
 
 [`trans_rates_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_v.md)
@@ -747,16 +747,20 @@ trans_rates_v(db, id_run = 1L)[id_period == 4L]
 
        id_run id_period id_trans count_demanded rate_demanded count_realized
         <int>     <int>    <int>          <int>         <num>          <int>
-    1:      1         4        1             NA    0.10325164             88
-    2:      1         4        2             NA    0.02047360             17
-    3:      1         4        3             NA    0.02986086             36
-    4:      1         4        4             NA    0.02507160             30
+    1:      1         4        1             88    0.10325164             88
+    2:      1         4        2             18    0.02047360             18
+    3:      1         4        3             35    0.02986086             35
+    4:      1         4        4             30    0.02507160             30
        rate_realized
                <num>
     1:    0.10304450
-    2:    0.01990632
-    3:    0.03027754
+    2:    0.02107728
+    3:    0.02943650
     4:    0.02523129
+
+Where an allocator misses the demand, the rates of later periods are not
+adjusted; a gap that persists points at the transition potentials, see
+[`?allocate`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md).
 
 ### 4.1 Visualization
 

@@ -84,9 +84,8 @@ The method is chosen per period from the patch parameters in
 - **uSAM** (unbiased simple allocation method) where every transition
   changes single cells, with a `mean_patch_size` of 1 and a
   `patch_size_variance` of 0 or missing. Every cell of an anterior class
-  changes with its potential. The quantity of change,
-  `round(rate * n_anterior)` cells (see
-  [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)),
+  changes with its potential. The demanded quantity of change (see
+  [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md))
   is met on average: the number of changed cells varies between
   realizations.
 

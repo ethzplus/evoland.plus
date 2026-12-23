@@ -106,10 +106,14 @@ The rates and land use of each run are read through its lineage.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table::data.table()</a></code> with one row per run, period and transition that was
-demanded or happened. In observed periods the run did not allocate, both rates are the
-observed ones.</p><ul><li><p><code>id_run</code>, <code>id_period</code>, <code>id_trans</code></p></li>
-<li><p><code>count_demanded</code>, <code>rate_demanded</code>: <code>count</code> and <code>rate</code> from <a href="trans_demand_t.html">trans_demand_t</a>, <code>NA</code> if the
-run has no demand for the transition in that period.</p></li>
+demanded, also at a rate of 0, or happened. In observed periods the run did not allocate, both
+rates are the observed ones.</p><ul><li><p><code>id_run</code>, <code>id_period</code>, <code>id_trans</code></p></li>
+<li><p><code>count_demanded</code>: the cells <code><a href="allocate.html">allocate()</a></code> demands for that rate, from the land use the run
+itself has at the start of the period; <code>NA</code> if there is none.
+A transition the run disallows (see <a href="trans_viability_t.html">trans_viability_t</a>) keeps its demand here, although
+<code><a href="allocate.html">allocate()</a></code> skips it.</p></li>
+<li><p><code>rate_demanded</code>: <code>rate</code> from <a href="trans_demand_t.html">trans_demand_t</a>.
+Both are <code>NA</code> if the run has no demand for the transition in that period.</p></li>
 <li><p><code>count_realized</code>, <code>rate_realized</code>: counted from the land use.
 0 if the transition did not happen, <code>NA</code> if it cannot be counted because the anterior
 class has no cells or the period has no land use.</p></li>
