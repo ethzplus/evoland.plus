@@ -1,9 +1,11 @@
 library(tinytest)
 
-# Rates compound multiplicatively, so rescaling to a shorter period is not a division.
-expect_equal(evoland.plus:::rescale_trans_rate(0.1, 10, 10), 0.1)
-expect_equal(evoland.plus:::rescale_trans_rate(1 - 0.9^2, 10, 5), 0.1)
-expect_equal(evoland.plus:::rescale_trans_rate(0.81, 10, 5, is_persistence = TRUE), 0.9)
+# Persistence compounds, 0.4 per year here, and the transitions out of the class share the rest
+# in proportion to their rates.
+expect_equal(
+  evoland.plus:::rescale_trans_rate(c(0.4, 0.2), 1, 10),
+  c(2, 1) / 3 * (1 - 0.4^10)
+)
 
 periods <-
   data.table::rowwiseDT(
@@ -52,11 +54,11 @@ bounds <-
 bounds_ref <- data.table::fread(
   text = "
     id_trans id_lulc_anterior id_lulc_posterior is_viable   min_rate   max_rate   ref_rate
-          NA                1                 1      TRUE 0.93000924 0.94999333 0.93995349
-           1                1                 2      TRUE 0.05000667 0.06999076 0.06004651
-           2                2                 1      TRUE 0.01999729 0.02000271 0.02000000
-          NA                2                 2      TRUE 0.94000796 0.97999729 0.95981520
-           3                2                 3      TRUE 0.00000000 0.03999464 0.02018096
+          NA                1                 1      TRUE 0.93000924 0.94999333 0.94000128
+           1                1                 2      TRUE 0.05000667 0.06999076 0.05999872
+           2                2                 1      TRUE 0.01999735 0.02000271 0.02000003
+          NA                2                 2      TRUE 0.94000796 0.97999729 0.96000263
+           3                2                 3      TRUE 0.00000000 0.03999469 0.01999735
            4                3                 1     FALSE 0.00000000 0.00000000 0.00000000
           NA                3                 3      TRUE 1.00000000 1.00000000 1.00000000
   "

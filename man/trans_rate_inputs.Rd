@@ -9,7 +9,7 @@
 \usage{
 rate_bounds(obs_rates, periods, trans_meta, include_persistence = TRUE)
 
-rescale_trans_rate(rate, from_years, to_years, is_persistence = FALSE)
+rescale_trans_rate(rate, from_years, to_years)
 
 canonical_shapes(shapes)
 }
@@ -25,11 +25,9 @@ transitions and their viability.}
 \code{1 - sum(rate)} over all transitions out of \code{i}. The diagonal is not part of
 \link{trans_meta_t} but the LP needs it; without it, persistence is left unbounded.}
 
-\item{rate}{Numeric vector of rates in \verb{[0, 1]}.}
+\item{rate}{Numeric vector, the rates of all transitions out of one class in one period.}
 
 \item{from_years, to_years}{Period lengths in years.}
-
-\item{is_persistence}{Logical, \code{TRUE} for \code{i -> i} rates.}
 
 \item{shapes}{A data.table with \code{id_lulc} and \code{shape}.}
 }
@@ -46,11 +44,11 @@ program itself is in \link{trans_rate_lp}.
 \itemize{
 \item \code{rate_bounds()}: The rate bounds of \code{\link[=trans_rate_bounds]{trans_rate_bounds()}}, from tables.
 
-\item \code{rescale_trans_rate()}: Rescale a transition rate between period lengths.
-Transition rates are survival-style quantities: the complement \code{1 - rate} compounds
-multiplicatively, so a rate observed over 12 years is not comparable to one over 10.
-Persistence (a class staying itself) is the complement of the total outflow and
-therefore compounds directly.
+\item \code{rescale_trans_rate()}: Rescale the transition rates out of one class between period
+lengths. The share of the class that persists, \code{1 - sum(rate)}, compounds over time, so a
+rate observed over 12 years is not comparable to one over 10. The rest of the class is
+divided among the transitions in proportion to their rates, so that the rescaled rates and
+the persistence still sum to 1.
 
 \item \code{canonical_shapes()}: Normalize elicited trajectory shape labels.
 
