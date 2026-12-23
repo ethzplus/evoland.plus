@@ -113,6 +113,7 @@ utils::globalVariables(c(
   "n_cells",
   "n_cells_covered",
   "n_daemons", # set on mirai daemons by map_evoland()
+  "n_expander",
   "n_rows",
   "name",
   "neighbor_relation",

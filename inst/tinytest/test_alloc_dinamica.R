@@ -20,14 +20,22 @@ dinamica_ctx <- list(
   id_period_post = 2L,
   anterior = grid_coords[, .(id_coord, id_lulc = 1L)],
   viable_trans = data.table::data.table(
-    id_trans = 1L,
+    id_trans = 1:2,
     id_lulc_anterior = 1L,
-    id_lulc_posterior = 2L
+    id_lulc_posterior = 2:3
   ),
-  quota = data.table::data.table(id_trans = 1L, rate = 0.2, n_anterior = 100L, quota = 20L),
-  potentials = grid_coords[, .(id_trans = 1L, id_coord, value = 0.2)],
+  # neither quota can be split evenly between expander and patcher
+  quota = data.table::data.table(
+    id_trans = 1:2,
+    rate = c(0.21, 0.01),
+    n_anterior = 100L,
+    quota = c(21L, 1L)
+  ),
+  potentials = data.table::CJ(id_trans = 1:2, id_coord = 1:100)[,
+    value := c(0.21, 0.01)[id_trans]
+  ],
   alloc_params = data.table::data.table(
-    id_trans = 1L,
+    id_trans = 1:2,
     mean_patch_size = 2,
     patch_size_variance = 1,
     patch_elongation = 0.328,
@@ -42,14 +50,18 @@ work_dir <- tempfile("dinamica_inputs_")
 dir.create(work_dir)
 evoland.plus:::write_dinamica_inputs(dinamica_ctx, work_dir)
 expect_equal(
-  data.table::fread(file.path(work_dir, "trans_rates.csv")),
-  data.table::data.table(`From*` = 1L, `To*` = 2L, Rate = 0.2)
+  data.table::fread(file.path(work_dir, "expander_changes.csv")),
+  data.table::data.table(`From*` = 1L, `To*` = 2:3, Cells = c(10L, 0L))
+)
+expect_equal(
+  data.table::fread(file.path(work_dir, "patcher_changes.csv")),
+  data.table::data.table(`From*` = 1L, `To*` = 2:3, Cells = c(11L, 1L))
 )
 expect_equal(
   data.table::fread(file.path(work_dir, "patcher_table.csv")),
   data.table::data.table(
     `From*` = 1L,
-    `To*` = 2L,
+    `To*` = 2:3,
     Mean_Patch_Size = 2L,
     Patch_Size_Variance = 1L,
     # the isometry at this elongation on the curve in Mazy (2022), fig. 3.10
@@ -62,7 +74,7 @@ expect_equal(
 )
 expect_equal(
   list.files(file.path(work_dir, "probability_map_dir")),
-  "001_id_trans_1.tif"
+  c("001_id_trans_1.tif", "002_id_trans_2.tif")
 )
 
 # transitions without parameters (2), or with a mean patch size of 0 (3), change single cells in
@@ -73,7 +85,7 @@ unobserved_ctx$viable_trans <- data.table::data.table(
   id_lulc_anterior = 1L,
   id_lulc_posterior = 2:3
 )
-unobserved_ctx$quota <- data.table::data.table(id_trans = 2:3, rate = 0.1)
+unobserved_ctx$quota <- data.table::data.table(id_trans = 2:3, quota = 10L)
 unobserved_ctx$potentials <- data.table::CJ(id_trans = 2:3, id_coord = 1:100)[, value := 0.1]
 unobserved_ctx$alloc_params <- data.table::data.table(
   id_trans = 3L,
@@ -84,11 +96,11 @@ unobserved_ctx$alloc_params <- data.table::data.table(
 )
 evoland.plus:::write_dinamica_inputs(unobserved_ctx, work_dir)
 expect_equal(
-  c("expansion_table.csv", "patcher_table.csv") |>
+  c("patcher_changes.csv", "patcher_table.csv") |>
     lapply(\(file) data.table::fread(file.path(work_dir, file))[, !c("From*", "To*")]) |>
     do.call(what = cbind),
   data.table::data.table(
-    Frac_expander = c(1e-6, 1e-6),
+    Cells = c(10L, 10L),
     Mean_Patch_Size = 1L,
     Patch_Size_Variance = 0L,
     Patch_Isometry = 1L
@@ -96,8 +108,8 @@ expect_equal(
 )
 unlink(work_dir, recursive = TRUE)
 
-# a whole period: one row per anterior row, only classes 1 and 2, and the temporary working
-# directory is removed
+# a whole period: one row per anterior row, each quota met, and the temporary working directory
+# is removed; the fallback copies the anterior land use
 dirs_before <- list.files(tempdir(), pattern = "^dinamica_")
 if (getOption("evoland.plus.dinamica_fallback")) {
   expect_warning(
@@ -108,12 +120,8 @@ if (getOption("evoland.plus.dinamica_fallback")) {
   dinamica_posterior <- alloc_dinamica_spec()$one_period(dinamica_ctx)
 }
 expect_equal(dinamica_posterior$id_coord, 1:100)
-expect_true(all(dinamica_posterior$id_lulc %in% 1:2))
-# Dinamica changes the rate's share of the anterior class, 0.2 * 100 cells, but only because
-# frac_expander splits them evenly: most splits lose a cell, see ?alloc_dinamica_spec. The
-# fallback copies the anterior land use
 expect_equal(
-  sum(dinamica_posterior$id_lulc == 2L),
-  if (getOption("evoland.plus.dinamica_fallback")) 0L else 20L
+  tabulate(dinamica_posterior$id_lulc, nbins = 3L),
+  if (getOption("evoland.plus.dinamica_fallback")) c(100L, 0L, 0L) else c(78L, 21L, 1L)
 )
 expect_equal(list.files(tempdir(), pattern = "^dinamica_"), dirs_before)

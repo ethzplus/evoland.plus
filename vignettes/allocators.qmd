@@ -46,7 +46,7 @@ Which one to use depends on the question:
 
 |  | CLUMPY | Greedy | Dinamica EGO |
 |---|---|---|---|
-| Quantity of change | met on average where every transition changes single cells, otherwise to within one patch | met exactly, unless a transition runs out of cells with a positive potential | computed by Dinamica EGO from the rates |
+| Quantity of change | met on average where every transition changes single cells, otherwise to within one patch | met exactly, unless a transition runs out of cells with a positive potential | met exactly, unless other transitions take the cells of highest potential |
 | Patch parameters read from `alloc_params_t` | `mean_patch_size`, `patch_size_variance`, `patch_elongation` | none | `frac_expander`, `mean_patch_size`, `patch_size_variance`, `patch_elongation` |
 | Replay | from the run's `rng_seed` | not needed | not possible, Dinamica EGO draws its own seed |
 | Needs | nothing beyond the package | nothing beyond the package | [Dinamica EGO](install-dinamica.html) on Linux x86-64 |
@@ -190,9 +190,8 @@ trans_rates_v(db, runs$id_run)[id_period == id_period_post][
   )
 ```
 
-Greedy and the one-cell CLUMPY runs meet the demand exactly.
+Greedy`r if (has_dinamica) ", Dinamica EGO"` and the one-cell CLUMPY runs meet the demand exactly.
 With patches of 8 cells, CLUMPY grows patches until the demand is used up, so it exceeds the demand by less than the last patch; `?alloc_clumpy_spec` lists the warnings it gives where it falls short.
-Dinamica EGO rounds the cells of each transition itself and then changes one cell less in most transitions, a known issue described in `?alloc_dinamica_spec`.
 
 # Patches
 

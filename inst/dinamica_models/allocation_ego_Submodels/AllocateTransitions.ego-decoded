@@ -2,7 +2,7 @@
 @submodel.name = AllocateTransitions
 @author = Dinamica Team
 @organization = CSR / UFMG
-@submodel.description = Performs transition allocation on a landscape map using Expander and Patcher according to a transition matrix specifying the net rates, a probability map and other parameters defining patch geometry.
+@submodel.description = Performs transition allocation on a landscape map using Expander and Patcher according to change matrices specifying the number of cells to change, a probability map and other parameters defining patch geometry.
 @submodel.group = Simulation
 @showproperties = yes
 @date = 2023-Nov-22 15:03:10
@@ -16,24 +16,23 @@ Script {{
     @submodel.in.constant.order = 1
     landscape := CategoricalMap .UNBOUND;
 
-    // This matrix defines the percentage of total transitions performed by expansion
-    // of existent patches (using Expander operator). The complement of this matrix
-    // defines the percentage of transitions performed by generation of new patches
-    // (using Patcher operator).
+    // The number of cells of each transition to change by expansion of existent patches
+    // (using Expander operator).
     @submodel.in.constant.advanced = no
-    @submodel.in.constant.description = This matrix defines the percentage of total transitions performed by expansion of existent patches (using Expander operator). The complement of this matrix defines the percentage of transitions performed by generation of new patches (using Patcher operator).
-    @submodel.in.constant.name = percentOfTransitionsByExpansion
-    @submodel.in.constant.optional = no
-    @submodel.in.constant.order = 4
-    percentOfTransitionsByExpansion := PercentMatrix .UNBOUND;
-
-    // The transition matrix defining net transition rates.
-    @submodel.in.constant.advanced = no
-    @submodel.in.constant.description = The matrix defining the net rate of each transition.
-    @submodel.in.constant.name = transitionMatrix
+    @submodel.in.constant.description = The number of cells of each transition to change by expansion of existent patches (using Expander operator).
+    @submodel.in.constant.name = expanderChanges
     @submodel.in.constant.optional = no
     @submodel.in.constant.order = 3
-    transitionMatrix := TransitionMatrix .UNBOUND;
+    expanderChanges := ChangeMatrix .UNBOUND;
+
+    // The number of cells of each transition to change by generation of new patches
+    // (using Patcher operator), in addition to those Expander could not change.
+    @submodel.in.constant.advanced = no
+    @submodel.in.constant.description = The number of cells of each transition to change by generation of new patches (using Patcher operator), in addition to those Expander could not change.
+    @submodel.in.constant.name = patcherChanges
+    @submodel.in.constant.optional = no
+    @submodel.in.constant.order = 4
+    patcherChanges := ChangeMatrix .UNBOUND;
 
     // The parameters used to expand existent patches. The parameters are used by
     // Expander operator.
@@ -71,15 +70,6 @@ Script {{
     @submodel.in.constant.order = 7
     printTransitionInfo := BooleanValue .yes;
 
-    // Calculate the quantity of changes to be executed.
-    @collapsed = no
-    _ := Group .none {{
-        transitionRates := CalcChangeMatrix landscape transitionMatrix;
-
-        @alias = split transition rates
-        modulatedChanges complementaryChanges := ModulateChangeMatrix transitionRates percentOfTransitionsByExpansion;
-    }};
-
     // Execute the transition functions.
     @collapsed = no
     _ := Group .none {{
@@ -88,7 +78,7 @@ Script {{
             changedLandscape corrodedProbabilities remainingChanges := Expander {
                 landscape = landscape,
                 probabilities = probabilities,
-                changes = modulatedChanges,
+                changes = expanderChanges,
                 transitionParameters = patchExpansionParameters,
                 neighborWindowLines = 3,
                 neighborWindowColumns = 3,
@@ -96,13 +86,13 @@ Script {{
             };
         }};
 
-        combinedTransitionRates := AddChangeMatrix complementaryChanges remainingChanges;
+        combinedChanges := AddChangeMatrix patcherChanges remainingChanges;
 
         LogPolicy .debug2 printTransitionInfo {{
             landscapePatcher _ _ := Patcher {
                 landscape = changedLandscape,
                 probabilities = corrodedProbabilities,
-                changes = combinedTransitionRates,
+                changes = combinedChanges,
                 transitionParameters = patchGenerationParameters,
                 neighborWindowLines = 3,
                 neighborWindowColumns = 3,
