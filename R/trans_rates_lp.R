@@ -603,7 +603,7 @@ trans_rate_lp <- R6::R6Class(
       as_trans_demand_t(
         flows[
           is_viable == TRUE & !is.na(id_trans),
-          .(id_run = as.integer(id_run), id_period, id_trans, count, rate)
+          .(id_run = as.integer(id_run), id_period, id_trans, rate)
         ]
       )
     }

@@ -512,20 +512,27 @@ expect_equal(changes_by_trans(lulc_of(21L, 4L)), ctx_21$quota[, .(id_trans, N = 
 
 # trans_rates_v(): the observed periods realize their demand; in period 4, both runs realize
 # their quota, and run 20 none of the disallowed transition it still demands
+n_anterior <- lulc_area_v(db, 0L)[
+  viable,
+  .(id_period = id_period + 1L, id_trans, n_cells),
+  on = .(id_lulc = id_lulc_anterior)
+]
 expected_rates <- function(id_run, quota) {
-  db$trans_demand_t[,
+  db$trans_demand_t[n_anterior, on = c("id_period", "id_trans"), nomatch = NULL][
+    order(id_period, id_trans),
     .(
       id_run = ..id_run,
       id_period,
       id_trans,
-      count_demanded = count,
+      count_demanded = as.integer(round(rate * n_cells)),
       rate_demanded = rate,
-      count_realized = count,
+      count_realized = round(rate * n_cells),
       rate_realized = rate
     )
   ][
     quota[viable, on = "id_trans", .(id_period = 4L, id_trans, quota, n_anterior)],
     `:=`(
+      count_demanded = data.table::fcoalesce(i.quota, count_demanded),
       count_realized = data.table::fcoalesce(i.quota, 0L),
       rate_realized = data.table::fcoalesce(i.quota / i.n_anterior, 0)
     ),
@@ -580,6 +587,7 @@ expect_equal(
   evoland.plus:::allocation_context(db, 4L, 24L, 1L)$quota[["quota"]],
   c(10L, 21L, 11L, 10L)
 )
+expect_equal(trans_rates_v(db, 24L)[id_period == 4L, count_demanded], c(10L, 21L, 11L, 10L))
 
 # --------------------------------------------------------------------------
 # potentials that cannot meet the demand: run 30 holds its own potentials of period 4, those of

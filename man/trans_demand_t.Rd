@@ -42,7 +42,6 @@ A data.table of class "trans_demand_t" with columns:
 \item \code{id_run}: Foreign key to \link{runs_t}
 \item \code{id_period}: Foreign key to \link{periods_t}
 \item \code{id_trans}: Foreign key to \link{trans_meta_t}
-\item \code{count}: Number of transitioning cells for (id_trans, id_period), for reporting only; \code{NA} where it depends on the land use the rates are applied to, see \code{\link[=derive_trans_demand_t]{derive_trans_demand_t()}}
 \item \code{rate}: Transition rate: count of transitions in (id_trans, id_period) over number of cells of id_lulc_anterior at the start of id_period
 }
 
@@ -64,10 +63,8 @@ rate of 0.
 
 \code{rate} sets the quantity of change: \code{\link[=allocate]{allocate()}} demands \code{rate * n_anterior} cells of each
 transition, in whole cells, with \code{n_anterior} taken from the anterior land use it allocates
-from. How closely the allocators meet this demand differs, see \code{\link[=allocate]{allocate()}}.
-\code{count} is for reporting only: the observed number of transitioning cells for observed
-periods, the planned number for \code{method = "targets"}, and \code{NA} for \code{method = "trend"}, whose
-count depends on the land use the rates will be applied to.
+from. \code{\link[=trans_rates_v]{trans_rates_v()}} returns the demanded cells of a run, next to the ones it changed.
+How closely the allocators meet the demand differs, see \code{\link[=allocate]{allocate()}}.
 }
 \section{Methods (by generic)}{
 \itemize{

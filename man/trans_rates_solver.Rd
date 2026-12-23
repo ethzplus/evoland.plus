@@ -36,8 +36,8 @@ functions here are its diagnostics, which take their inputs from a run in the sa
 \details{
 The model works in three unit layers: scenario targets may be given as a share of the landscape
 (grid-independent), the LP itself is solved in shares and reported in cells (readable
-diagnostics), and the result is returned as a \link{trans_demand_t} for the caller to commit, with
-both a \code{rate} (what \code{\link[=trans_pot_v]{trans_pot_v()}} and the allocators read) and a \code{count} of cells.
+diagnostics), and the result is returned as a \link{trans_demand_t} of rates for the caller to
+commit.
 
 The program is built and solved by the \link{trans_rate_lp} class; build one directly to inspect
 the program, or to solve from inputs that are not in a database. Decision variables are the

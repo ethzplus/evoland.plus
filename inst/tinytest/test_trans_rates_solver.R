@@ -31,12 +31,12 @@ trans_meta <-
 
 obs_rates <-
   data.table::rowwiseDT(
-    id_run=, id_period=, id_trans=, count=,      rate=, # nolint
-    0,       2,          1,         NA_integer_, 0.05,
-    0,       2,          2,         NA_integer_, 0.02,
-    0,       3,          1,         NA_integer_, 0.07,
-    0,       3,          2,         NA_integer_, 0.02,
-    0,       3,          3,         NA_integer_, 0.04
+    id_run=, id_period=, id_trans=, rate=, # nolint
+    0,       2,          1,         0.05,
+    0,       2,          2,         0.02,
+    0,       3,          1,         0.07,
+    0,       3,          2,         0.02,
+    0,       3,          3,         0.04
   ) |>
   as_trans_demand_t()
 

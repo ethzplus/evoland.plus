@@ -4,17 +4,12 @@ TRANS_DEMAND_T <- table_spec(
     id_run = "int",
     id_period = "int",
     id_trans = "int",
-    count = "int",
     rate = "float"
   ),
   descriptions = c(
     id_run = "Foreign key to [runs_t]",
     id_period = "Foreign key to [periods_t]",
     id_trans = "Foreign key to [trans_meta_t]",
-    count = paste(
-      "Number of transitioning cells for (id_trans, id_period), for reporting only; `NA`",
-      "where it depends on the land use the rates are applied to, see [derive_trans_demand_t()]"
-    ),
     rate = paste(
       "Transition rate: count of transitions in (id_trans, id_period) over number of cells",
       "of id_lulc_anterior at the start of id_period"
@@ -38,10 +33,8 @@ TRANS_DEMAND_T <- table_spec(
 #'
 #' `rate` sets the quantity of change: [allocate()] demands `rate * n_anterior` cells of each
 #' transition, in whole cells, with `n_anterior` taken from the anterior land use it allocates
-#' from. How closely the allocators meet this demand differs, see [allocate()].
-#' `count` is for reporting only: the observed number of transitioning cells for observed
-#' periods, the planned number for `method = "targets"`, and `NA` for `method = "trend"`, whose
-#' count depends on the land use the rates will be applied to.
+#' from. [trans_rates_v()] returns the demanded cells of a run, next to the ones it changed.
+#' How closely the allocators meet the demand differs, see [allocate()].
 #'
 #' @section Deriving rates:
 #' `derive_trans_demand_t()` returns the rates of a run, ready to commit. The observed rates
@@ -104,8 +97,9 @@ derive_trans_demand_t <- function(
   method <- match.arg(method)
   periods <- db$periods_t
   # a run's lineage also holds the land use it allocated, which is not history
-  observed <-
+  history <-
     observed_trans_rates(db, id_run)[id_period %in% periods[is_extrapolated == FALSE, id_period]]
+  observed <- as_trans_demand_t(history[, !"n_anterior"])
 
   if (method != "targets") {
     chkDots(...)
@@ -113,7 +107,7 @@ derive_trans_demand_t <- function(
   switch(
     method,
     observed = observed,
-    trend = rbind(observed, extrapolate_trans_rates(observed, periods, db$trans_meta_t)) |>
+    trend = rbind(observed, extrapolate_trans_rates(history, periods, db$trans_meta_t)) |>
       as_trans_demand_t(),
     targets = {
       solver <- trans_rate_program(db, id_run, periods, observed, ...)
@@ -125,12 +119,13 @@ derive_trans_demand_t <- function(
   )
 }
 
-# The rates realized in the land use of a run's lineage, in every period it covers
+# The rates realized in the land use of a run's lineage, in every period it covers, with the
+# cells of the anterior class at the start of the period as `n_anterior`
 observed_trans_rates <- function(db, id_run) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
   meta_expr <- db$get_read_expr("trans_meta_t")
 
-  result <- db$get_query(
+  db$get_query(
     r"{
     with trans_v as (from {trans_read_expr(db, id_run)}),
     counts as (
@@ -148,7 +143,7 @@ observed_trans_rates <- function(db, id_run) {
       select
         id_period,
         id_lulc_anterior,
-        sum(n) as total
+        sum(n) as n_anterior
       from
         counts
       group by
@@ -158,8 +153,8 @@ observed_trans_rates <- function(db, id_run) {
       {id_run} as id_run,
       c.id_period,
       m.id_trans,
-      c.n as count,
-      cast(c.n as double) / t.total as rate
+      cast(c.n as double) / t.n_anterior as rate,
+      t.n_anterior
     from
       counts c,
       totals t,
@@ -171,8 +166,6 @@ observed_trans_rates <- function(db, id_run) {
       and c.id_lulc_posterior = m.id_lulc_posterior
     }"
   )
-
-  as_trans_demand_t(result)
 }
 
 #' Demanded and Realized Transition Rates
@@ -192,8 +185,12 @@ observed_trans_rates <- function(db, id_run) {
 #' demanded or happened. In observed periods the run did not allocate, both rates are the
 #' observed ones.
 #' - `id_run`, `id_period`, `id_trans`
-#' - `count_demanded`, `rate_demanded`: `count` and `rate` from [trans_demand_t], `NA` if the
-#'   run has no demand for the transition in that period.
+#' - `count_demanded`: the cells [allocate()] demands for that rate, from the land use the run
+#'   itself has at the start of the period; `NA` if there is none.
+#'   A transition the run disallows (see [trans_viability_t]) keeps its demand here, although
+#'   [allocate()] skips it.
+#' - `rate_demanded`: `rate` from [trans_demand_t].
+#'   Both are `NA` if the run has no demand for the transition in that period.
 #' - `count_realized`, `rate_realized`: counted from the land use.
 #'   0 if the transition did not happen, `NA` if it cannot be counted because the anterior
 #'   class has no cells or the period has no land use.
@@ -205,18 +202,30 @@ trans_rates_v <- function(db, id_run = NULL) {
     read_sql("trans_rates.sql"),
     runs_read_expr = db$get_read_expr("runs_t"),
     trans_demand_read_expr = db$get_read_expr("trans_demand_t"),
+    trans_viability_read_expr = trans_viability_read_expr(db),
     lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
     trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
     all_runs = is.null(id_run)
-  )
+  )[,
+    # allocate() rounds over the transitions the run allows, so the others are kept apart
+    count_demanded := quota_cells(rate_demanded, n_anterior),
+    by = .(id_run, id_period, id_lulc_anterior, is_viable)
+  ][, .(
+    id_run,
+    id_period,
+    id_trans,
+    count_demanded,
+    rate_demanded,
+    count_realized,
+    rate_realized
+  )]
 }
 
 # The rates of the extrapolated periods of `periods`, from a linear regression of the logit of
 # each id_run's and id_trans' `obs_rates` on the mid date of the period, with `trans_meta`
-# resolving id_trans to its anterior class; see derive_trans_demand_t()
+# resolving id_trans to its anterior class; see observed_trans_rates(), derive_trans_demand_t()
 extrapolate_trans_rates <- function(obs_rates, periods, trans_meta) {
   stopifnot(
-    inherits(obs_rates, "trans_demand_t"),
     inherits(periods, "periods_t"),
     "no extrapolation periods in periods_t" = {
       nrow(periods[is_extrapolated == TRUE]) > 0
@@ -233,10 +242,13 @@ extrapolate_trans_rates <- function(obs_rates, periods, trans_meta) {
     merge(periods, by = "id_period") |>
     split(by = c("id_run", "id_trans")) |>
     lapply(FUN = \(subtable) {
-      # a whole class changing has an infinite logit; with `count` cells out of `count`,
-      # (count + 0.5) / (count + 1) is the usual finite stand-in. No observed rate is 0,
-      # because a transition without cells has no row
-      subtable[, rate := data.table::fifelse(rate < 1, rate, (count + 0.5) / (count + 1))]
+      # a whole class of n cells changing has an infinite logit; (n + 0.5) / (n + 1) is the
+      # usual finite stand-in. No observed rate is 0, because a transition without cells has no
+      # row
+      subtable[
+        rate == 1,
+        rate := (n_anterior + 0.5) / (n_anterior + 1)
+      ]
       mod <- stats::lm(stats::qlogis(rate) ~ mean_date, data = subtable)
 
       predictions <-
@@ -253,7 +265,6 @@ extrapolate_trans_rates <- function(obs_rates, periods, trans_meta) {
         id_run = subtable$id_run[1],
         id_trans = subtable$id_trans[1],
         id_period = extrap_id_periods,
-        count = NA_integer_,
         rate = stats::plogis(predictions)
       )
     }) |>
