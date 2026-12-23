@@ -83,7 +83,8 @@ trans_rate_lp <- R6::R6Class(
     #'
     #' @param lulc_data A [lulc_data_t] for a single `id_run`. The areas of its last
     #' observed period are the initial state.
-    #' @param bounds Per-transition rate bounds, see [trans_rate_bounds()].
+    #' @param bounds Rate bounds per transition and extrapolated period, see
+    #' [trans_rate_bounds()]. Without an `id_period` column they apply to every period.
     #' @param periods A [periods_t]. Its extrapolated periods are the steps to solve for,
     #' and their lengths set the time scale of the trajectory-shape constraints.
     #' @param targets A data.table with `id_lulc` and either `area` (cells on the same grid
@@ -281,8 +282,11 @@ trans_rate_lp <- R6::R6Class(
     add_forbidden = function() {
       forbidden <-
         private$vars("flow")[
-          private$.transitions[is_forbidden == TRUE, .(id_lulc_anterior, id_lulc_posterior)],
-          on = .(id_lulc_anterior, id_lulc_posterior),
+          private$.transitions[
+            is_forbidden == TRUE,
+            .(id_lulc_anterior, id_lulc_posterior, id_period)
+          ],
+          on = .(id_lulc_anterior, id_lulc_posterior, id_period),
           nomatch = NULL
         ]
 
@@ -623,8 +627,8 @@ trans_rate_lp <- R6::R6Class(
     #' objective weight.
     scenario = function() private$.scenario[],
 
-    #' @field transitions Every ordered pair of classes with its rate bounds, whether it is
-    #' viable, and whether the program forbids it.
+    #' @field transitions Every ordered pair of classes per extrapolated period, with its rate
+    #' bounds, whether it is viable, and whether the program forbids it.
     transitions = function() private$.transitions[],
 
     #' @field steps The extrapolated periods, the state each starts from, and its length.
@@ -876,7 +880,7 @@ trans_rate_lp <- R6::R6Class(
       targets[, .(id_lulc, share_target = area / private$.total)]
     },
 
-    # every ordered pair of classes, whether or not it was ever observed
+    # every ordered pair of classes per period, whether or not it was ever observed
     build_transitions = function(bounds) {
       # id_trans and ref_rate are only needed to write rates out and to prefer the historic
       # pattern; a caller interested in reachability alone need not supply them
@@ -886,7 +890,11 @@ trans_rate_lp <- R6::R6Class(
       }
 
       classes <- private$.scenario[["id_lulc"]]
-      transitions <- data.table::CJ(id_lulc_anterior = classes, id_lulc_posterior = classes)
+      transitions <- data.table::CJ(
+        id_lulc_anterior = classes,
+        id_lulc_posterior = classes,
+        id_period = private$.steps[["id_period"]]
+      )
       transitions[
         bounds,
         `:=`(
@@ -896,7 +904,8 @@ trans_rate_lp <- R6::R6Class(
           ref_rate = as.numeric(i.ref_rate),
           is_viable = i.is_viable
         ),
-        on = .(id_lulc_anterior, id_lulc_posterior)
+        # bounds without id_period apply to every period
+        on = intersect(c("id_lulc_anterior", "id_lulc_posterior", "id_period"), names(bounds))
       ]
 
       transitions[, is_persistence := id_lulc_anterior == id_lulc_posterior]
@@ -967,10 +976,13 @@ trans_rate_lp <- R6::R6Class(
     build_variables = function() {
       enabled <- function(name) private$.blocks[block == name, is_enabled]
       per_step <- function(name) {
-        private$.transitions[,
-          .(block = name, id_period = private$.steps[["id_period"]]),
-          by = .(id_lulc_anterior, id_lulc_posterior, id_trans)
-        ]
+        private$.transitions[, .(
+          block = name,
+          id_lulc_anterior,
+          id_lulc_posterior,
+          id_trans,
+          id_period
+        )]
       }
       per_state <- function(name, id_periods) {
         private$.scenario[, .(block = name, id_period = id_periods), by = id_lulc]
@@ -1021,8 +1033,15 @@ trans_rate_lp <- R6::R6Class(
     # the rate bounds that apply to them
     flow_with_area = function(transitions) {
       flows <- private$vars("flow")[
-        transitions[, .(id_lulc_anterior, id_lulc_posterior, min_rate, max_rate, ref_rate)],
-        on = .(id_lulc_anterior, id_lulc_posterior),
+        transitions[, .(
+          id_lulc_anterior,
+          id_lulc_posterior,
+          id_period,
+          min_rate,
+          max_rate,
+          ref_rate
+        )],
+        on = .(id_lulc_anterior, id_lulc_posterior, id_period),
         nomatch = NULL
       ]
       flows[
@@ -1225,7 +1244,7 @@ trans_rate_lp <- R6::R6Class(
       flows[
         private$.transitions,
         `:=`(is_viable = i.is_viable, min_rate = i.min_rate, max_rate = i.max_rate),
-        on = .(id_lulc_anterior, id_lulc_posterior)
+        on = .(id_lulc_anterior, id_lulc_posterior, id_period)
       ]
 
       if (private$.blocks[block == "rate_bounds", is_enabled]) {
