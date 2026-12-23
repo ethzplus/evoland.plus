@@ -194,7 +194,8 @@ observed_trans_rates <- function(db, id_run) {
 #' - `count_demanded`: the cells [allocate()] demands for that rate, from the land use the run
 #'   itself has at the start of the period; `NA` if there is none.
 #'   A transition the run disallows (see [trans_viability_t]) keeps its demand here, although
-#'   [allocate()] skips it, and so do rates of a class that sum above 1, which it refuses.
+#'   [allocate()] skips it. Rates of a class that sum above 1 demand more cells here than the
+#'   class has, and [allocate()] refuses them.
 #' - `rate_demanded`: `rate` from [trans_demand_t].
 #'   Both are `NA` if the run has no demand for the transition in that period.
 #' - `count_realized`, `rate_realized`: counted from the land use.
