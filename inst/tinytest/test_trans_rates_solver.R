@@ -65,14 +65,14 @@ bounds_ref <- data.table::fread(
 )
 expect_equal(bounds_ref, bounds[id_period == 4L, !"id_period"])
 
-# the bounds of an extrapolated period are for its own length: here, the first is 7.5 years
+# the bounds of an extrapolated period are for its own length: here 7.5 and 10 years
 irregular_periods <-
   data.table::copy(periods)[
     id_period == 4L,
     end_date := as.Date("2024-12-31")
   ][
     id_period == 5L,
-    `:=`(start_date = as.Date("2025-01-01"), end_date = as.Date("2034-12-31"))
+    `:=`(start_date = as.Date("2025-01-01"), end_date = as.Date("2039-12-31"))
   ] |>
   as_periods_t()
 expect_equal(
