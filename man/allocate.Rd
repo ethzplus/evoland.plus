@@ -153,6 +153,14 @@ fewer cells than the transition demands; see \code{\link[=trans_pot_v]{trans_pot
 
 How closely the allocated land use meets the demand depends on the allocator: the
 greedy allocator meets it exactly where enough candidate cells exist, CLUMPY's uSAM on
-average and its uPAM to within a patch, see \code{\link[=alloc_clumpy_spec]{alloc_clumpy_spec()}}.
+average and its uPAM to within a patch, see \code{\link[=alloc_clumpy_spec]{alloc_clumpy_spec()}}. Dinamica EGO tends to fall
+one cell short per transition, see \code{\link[=alloc_dinamica_spec]{alloc_dinamica_spec()}}.
+
+The rates are not adjusted when an allocator misses the demand: the next period applies its
+rates to the land use the run actually has. A gap that persists points at the transition
+potentials. To diagnose it, compare the demanded and realized cells per transition in
+\code{\link[=trans_rates_v]{trans_rates_v()}}, and the class areas of the run in \code{\link[=lulc_area_v]{lulc_area_v()}} with those of
+\code{\link[=trans_rate_areas]{trans_rate_areas()}}, which the run would have if it had met its rates exactly in every
+period since the last observed one.
 }
 

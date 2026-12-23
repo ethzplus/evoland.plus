@@ -73,7 +73,15 @@
 #'
 #' How closely the allocated land use meets the demand depends on the allocator: the
 #' greedy allocator meets it exactly where enough candidate cells exist, CLUMPY's uSAM on
-#' average and its uPAM to within a patch, see [alloc_clumpy_spec()].
+#' average and its uPAM to within a patch, see [alloc_clumpy_spec()]. Dinamica EGO tends to fall
+#' one cell short per transition, see [alloc_dinamica_spec()].
+#'
+#' The rates are not adjusted when an allocator misses the demand: the next period applies its
+#' rates to the land use the run actually has. A gap that persists points at the transition
+#' potentials. To diagnose it, compare the demanded and realized cells per transition in
+#' [trans_rates_v()], and the class areas of the run in [lulc_area_v()] with those of
+#' [trans_rate_areas()], which the run would have if it had met its rates exactly in every
+#' period since the last observed one.
 #'
 #' @param db An [evoland_db] instance.
 #' @param id_periods Integer vector of contiguous posterior period IDs to simulate.

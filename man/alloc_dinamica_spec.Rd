@@ -41,6 +41,15 @@ Together with running single-threaded (\code{-processors=1}, \code{-disable-para
 reproducible: as of Dinamica 8.14.1, the same inputs give a different allocation on each
 run. evoland.plus does not pass these options.
 }
+\section{Known issue}{
+
+Dinamica EGO (observed with 8.14.1) changes one cell less than demanded in most transitions, so
+a transition that demands a single cell changes none. Judging by its outputs,
+\code{CalcChangeMatrix} turns each rate into whole cells, \code{ModulateChangeMatrix} splits them into a
+part for the expander and one for the patcher by \code{frac_expander}, and both parts lose their
+fraction. The demand is met where both parts are whole numbers.
+}
+
 \references{
 Mazy, 2022 (\url{https://theses.hal.science/tel-04382012v1}), Ch. 3.
 }
