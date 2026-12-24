@@ -343,15 +343,7 @@ allocation_schedule <- function(db, id_periods, id_run) {
     read_sql("allocation_schedule.sql"),
     id_run = id_run,
     id_period_first = min(id_periods),
-    id_period_last = max(id_periods),
-    runs_read_expr = db$get_read_expr("runs_t"),
-    lulc_read_expr = db$get_read_expr("lulc_data_t"),
-    pred_read_expr = db$get_read_expr("pred_data_t"),
-    models_read_expr = db$get_read_expr("trans_models_t"),
-    pot_read_expr = db$get_read_expr("trans_pot_t"),
-    demand_read_expr = db$get_read_expr("trans_demand_t"),
-    params_read_expr = db$get_read_expr("alloc_params_t"),
-    viability_read_expr = db$get_read_expr("trans_viability_t")
+    id_period_last = max(id_periods)
   )
 }
 
