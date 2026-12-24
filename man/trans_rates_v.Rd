@@ -21,7 +21,8 @@ rates are the observed ones.
 \item \code{count_demanded}: the cells \code{\link[=allocate]{allocate()}} demands for that rate, from the land use the run
 itself has at the start of the period; \code{NA} if there is none.
 A transition the run disallows (see \link{trans_viability_t}) keeps its demand here, although
-\code{\link[=allocate]{allocate()}} skips it.
+\code{\link[=allocate]{allocate()}} skips it. Rates of a class that sum above 1 demand more cells here than the
+class has, and \code{\link[=allocate]{allocate()}} refuses them.
 \item \code{rate_demanded}: \code{rate} from \link{trans_demand_t}.
 Both are \code{NA} if the run has no demand for the transition in that period.
 \item \code{count_realized}, \code{rate_realized}: counted from the land use.

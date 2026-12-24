@@ -88,8 +88,8 @@ each takes part in.}
     \item{\code{scenario}}{Per class: the initial and target areas, the elicited shape and the
 objective weight.}
 
-    \item{\code{transitions}}{Every ordered pair of classes with its rate bounds, whether it is
-viable, and whether the program forbids it.}
+    \item{\code{transitions}}{Every ordered pair of classes per extrapolated period, with its rate
+bounds, whether it is viable, and whether the program forbids it.}
 
     \item{\code{steps}}{The extrapolated periods, the state each starts from, and its length.}
 
@@ -171,7 +171,8 @@ Constraint blocks are added immediately, so the object is ready to solve.
     \describe{
       \item{\code{lulc_data}}{A \link{lulc_data_t} for a single \code{id_run}. The areas of its last
 observed period are the initial state.}
-      \item{\code{bounds}}{Per-transition rate bounds, see \code{\link[=trans_rate_bounds]{trans_rate_bounds()}}.}
+      \item{\code{bounds}}{Rate bounds per transition and extrapolated period, see
+\code{\link[=trans_rate_bounds]{trans_rate_bounds()}}. Without an \code{id_period} column they apply to every period.}
       \item{\code{periods}}{A \link{periods_t}. Its extrapolated periods are the steps to solve for,
 and their lengths set the time scale of the trajectory-shape constraints.}
       \item{\code{targets}}{A data.table with \code{id_lulc} and either \code{area} (cells on the same grid

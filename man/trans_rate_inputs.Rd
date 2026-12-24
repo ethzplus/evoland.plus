@@ -9,7 +9,7 @@
 \usage{
 rate_bounds(obs_rates, periods, trans_meta, include_persistence = TRUE)
 
-rescale_trans_rate(rate, from_years, to_years)
+rescale_trans_rate(rate, from_length, to_length)
 
 canonical_shapes(shapes)
 }
@@ -27,12 +27,12 @@ transitions and their viability.}
 
 \item{rate}{Numeric vector, the rates of all transitions out of one class in one period.}
 
-\item{from_years, to_years}{Period lengths in years.}
+\item{from_length, to_length}{Period lengths, in the same unit.}
 
 \item{shapes}{A data.table with \code{id_lulc} and \code{shape}.}
 }
 \value{
-\code{rescale_trans_rate()} returns rates on the \code{to_years} scale.
+\code{rescale_trans_rate()} returns rates for a period of \code{to_length}.
 
 \code{canonical_shapes()} returns \code{shapes} with canonical labels, \code{NA} where unset.
 }

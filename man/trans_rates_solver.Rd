@@ -22,8 +22,9 @@ lineage}
 }
 \value{
 \code{trans_rate_bounds()} returns a data.table with \code{id_trans} (\code{NA} on the
-diagonal), \code{id_lulc_anterior}, \code{id_lulc_posterior}, \code{min_rate}, \code{max_rate}, \code{ref_rate}
-(the historic mean, for the optional historic-preference term) and \code{is_viable}.
+diagonal), \code{id_lulc_anterior}, \code{id_lulc_posterior}, \code{id_period} (the extrapolated period the
+bounds apply to), \code{is_viable}, \code{min_rate}, \code{max_rate} and \code{ref_rate} (the historic mean, for
+the optional historic-preference term).
 
 \code{trans_rate_reachability()} returns a data.table with \code{id_lulc}, \code{id_period},
 \code{area_init}, \code{area_min} and \code{area_max}, in cells.
@@ -50,12 +51,12 @@ are not ignored.
 }
 \section{Functions}{
 \itemize{
-\item \code{trans_rate_bounds()}: Derive per-transition minimum and maximum rate bounds
-from the observed rates of a run, for the transitions of \code{\link[=trans_meta_v]{trans_meta_v()}} with the run's
-viability. The rates of each observed period are rescaled to the length of an extrapolated
-period before the minimum and maximum are taken, because observed periods are typically
-irregular. Transitions whose anterior class has no cells in a period count as a
-rate of 0 for that period, as those that did not happen do.
+\item \code{trans_rate_bounds()}: Derive minimum and maximum rate bounds per transition and
+extrapolated period from the observed rates of a run, for the transitions of
+\code{\link[=trans_meta_v]{trans_meta_v()}} with the run's viability. The rates of each observed period are rescaled to
+the length of the extrapolated period before the minimum and maximum are taken. Transitions
+whose anterior class has no cells in a period count as a rate of 0 for that period, as those
+that did not happen do.
 
 \item \code{trans_rate_reachability()}: Reachability precheck: the areas each class can attain at
 each extrapolated period under mass balance and \emph{hard} historic maximum rates, ignoring

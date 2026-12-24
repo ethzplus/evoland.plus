@@ -53,17 +53,39 @@ bounds <-
 # class 3 was never observed transitioning, so it persists entirely
 bounds_ref <- data.table::fread(
   text = "
-    id_trans id_lulc_anterior id_lulc_posterior is_viable   min_rate   max_rate   ref_rate
-          NA                1                 1      TRUE 0.93000924 0.94999333 0.94000128
-           1                1                 2      TRUE 0.05000667 0.06999076 0.05999872
-           2                2                 1      TRUE 0.01999735 0.02000271 0.02000003
-          NA                2                 2      TRUE 0.94000796 0.97999729 0.96000263
-           3                2                 3      TRUE 0.00000000 0.03999469 0.01999735
-           4                3                 1     FALSE 0.00000000 0.00000000 0.00000000
-          NA                3                 3      TRUE 1.00000000 1.00000000 1.00000000
+    id_trans id_lulc_anterior id_lulc_posterior is_viable     min_rate     max_rate     ref_rate
+          NA                1                 1      TRUE 0.9300184756 0.9500000000 0.9400092378
+           1                1                 2      TRUE 0.0500000000 0.0699815244 0.0599907622
+           2                2                 1      TRUE 0.0199946926 0.0200000000 0.0199973463
+          NA                2                 2      TRUE 0.9400159221 0.9800000000 0.9600079610
+           3                2                 3      TRUE 0.0000000000 0.0399893853 0.0199946926
+           4                3                 1     FALSE 0.0000000000 0.0000000000 0.0000000000
+          NA                3                 3      TRUE 1.0000000000 1.0000000000 1.0000000000
   "
 )
-expect_equal(bounds_ref, bounds)
+expect_equal(bounds_ref, bounds[id_period == 4L, !"id_period"])
+
+# the bounds of an extrapolated period are for its own length: here 7.5 and 10 years
+irregular_periods <-
+  data.table::copy(periods)[
+    id_period == 4L,
+    end_date := as.Date("2024-12-31")
+  ][
+    id_period == 5L,
+    `:=`(start_date = as.Date("2025-01-01"), end_date = as.Date("2039-12-31"))
+  ] |>
+  as_periods_t()
+expect_equal(
+  evoland.plus:::rate_bounds(obs_rates, irregular_periods, trans_meta)[
+    id_trans == 1L,
+    max_rate
+  ],
+  irregular_periods[
+    is_extrapolated == TRUE,
+    # 0.07 in period 3
+    1 - (1 - 0.07)^(period_length_d / irregular_periods[id_period == 3L, period_length_d])
+  ]
+)
 
 # Everything above works on tables alone; everything below builds a program.
 if (!requireNamespace("lpSolve", quietly = TRUE)) {

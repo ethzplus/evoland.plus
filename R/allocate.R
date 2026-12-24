@@ -446,10 +446,11 @@ allocation_context <- function(db, id_period_post, id_run, potentials_run) {
   stopifnot("No viable transitions found" = nrow(viable_trans) > 0L)
 
   rates <- db$get_query(
-    "select id_trans, rate
+    "select id_period, id_trans, rate
      from {db$get_read_expr('trans_demand_t', id_run = id_run)}
      where id_period = {id_period_post}"
   )
+  assert_outflow_rates(rates, viable_trans, id_run)
 
   # one quantity of change for every allocator: the rate's share of the anterior class
   quota <-
