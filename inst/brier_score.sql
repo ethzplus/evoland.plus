@@ -28,101 +28,38 @@ Ensembles, one element per member run:
 - {ensemble*}: name of the ensemble
 - {ensemble_position*}: position of the ensemble in the order given, for the output
 - {id_run*}: the member run
-Data sources:
-- {runs_read_expr}
-- {trans_meta_read_expr}
-- {trans_viability_read_expr}, {lulc_data_read_expr}: every run's own rows, as stored
 Output:
 - {`result`}: "coverage", "overall" or "per_anterior"
 */
-with recursive
-  -- each requested run as id_run_origin, with itself and its ancestors as id_run
-  lineage as (
-    select
-      id_run as id_run_origin,
-      id_run,
-      parent_id_run,
-      0 as inheritance_distance
-    from
-      {runs_read_expr}
-    where
-      id_run in ({id_run_reference})
-    union all
-    select
-      l.id_run_origin,
-      r.id_run,
-      r.parent_id_run,
-      l.inheritance_distance + 1 as inheritance_distance
-    from
-      {runs_read_expr} r
-      inner join lineage l on r.id_run = l.parent_id_run
-  ),
-  -- per transition, the nearest run of the lineage that sets its viability
-  nearest_viability as (
-    select
-      s.id_trans,
-      arg_min(s.id_run, l.inheritance_distance) as id_run
-    from
-      lineage l
-      inner join (
-        select distinct
-          id_run,
-          id_trans
-        from
-          {trans_viability_read_expr}
-      ) s using (id_run)
-    group by
-      s.id_trans
-  ),
+with
   -- the transitions the run models; a transition without a viability row is viable
   viable_trans as (
     select
       m.id_trans,
       m.id_lulc_anterior
     from
-      {trans_meta_read_expr} m
+      dl_db.trans_meta_t m
       left join (
         select
-          v.id_trans,
-          v.is_viable
+          id_trans,
+          is_viable
         from
-          {trans_viability_read_expr} v
-          semi join nearest_viability using (id_run, id_trans)
+          dl_db.trans_viability_resolved_v
+        where
+          id_run_origin = {id_run_reference}
       ) v using (id_trans)
     where
       coalesce(v.is_viable, true)
-  ),
-  -- per period, the nearest run of the lineage that holds land use for it
-  nearest_lulc as (
-    select
-      s.id_period,
-      arg_min(s.id_run, l.inheritance_distance) as id_run
-    from
-      lineage l
-      inner join (
-        select distinct
-          id_run,
-          id_period
-        from
-          {lulc_data_read_expr}
-          -- keeps the scan from reading every run's files
-          semi join lineage using (id_run)
-        where
-          id_period in ({id_period_anterior}, {id_period_post})
-      ) s using (id_run)
-    group by
-      s.id_period
   ),
   -- the anterior and observed land use of the reference run
   reference_lulc as (
     select
       t.*
     from
-      {lulc_data_read_expr} t
-      semi join nearest_lulc using (id_run, id_period)
+      dl_db.lulc_data_resolved_v t
     where
-      -- restated, so that the scan reads these periods only
-      t.id_period in ({id_period_anterior}, {id_period_post})
+      t.id_run_origin = {id_run_reference}
+      and t.id_period in ({id_period_anterior}, {id_period_post})
   ),
   members as (
     select
@@ -172,7 +109,7 @@ with recursive
       s.id_lulc
     from
       members m
-      inner join {lulc_data_read_expr} s on s.id_run = m.id_run
+      inner join dl_db.lulc_data_t s on s.id_run = m.id_run
       and s.id_period = {id_period_post}
   ),
   coverage as (
@@ -194,7 +131,7 @@ with recursive
         from
           members
       ) r
-      left join {lulc_data_read_expr} s on s.id_run = r.id_run
+      left join dl_db.lulc_data_t s on s.id_run = r.id_run
       and s.id_period = {id_period_post}
       left join cells c on c.id_coord = s.id_coord
     group by
