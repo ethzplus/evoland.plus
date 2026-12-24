@@ -11,80 +11,30 @@ Filters:
 - {id_run_reference}: the run holding the initial and observed land use
 - {id_run_simulated*}: the simulated runs
 - {exclude_id_lulc*}: classes whose cells, as initial or observed class, are left out
-Data sources:
-- {runs_read_expr}
-- {lulc_data_read_expr}: every run's own rows, as stored
 Output:
 - {`result`}: "overall" or "per_transition"
 */
-with recursive
-  -- each requested run as id_run_origin, with itself and its ancestors as id_run
-  lineage as (
-    select
-      id_run as id_run_origin,
-      id_run,
-      parent_id_run,
-      0 as inheritance_distance
-    from
-      {runs_read_expr}
-    where
-      id_run in ({id_run_reference}, {id_run_simulated*})
-    union all
-    select
-      l.id_run_origin,
-      r.id_run,
-      r.parent_id_run,
-      l.inheritance_distance + 1 as inheritance_distance
-    from
-      {runs_read_expr} r
-      inner join lineage l on r.id_run = l.parent_id_run
-  ),
-  -- per requested run and period, the nearest run of its lineage that holds land use for it
-  nearest_lulc as (
-    select
-      l.id_run_origin,
-      s.id_period,
-      arg_min(s.id_run, l.inheritance_distance) as id_run
-    from
-      lineage l
-      inner join (
-        select distinct
-          id_run,
-          id_period
-        from
-          {lulc_data_read_expr}
-          -- keeps the scan from reading every run's files
-          semi join lineage using (id_run)
-        where
-          id_period in ({id_period_anterior}, {id_period_post})
-      ) s using (id_run)
-    group by
-      l.id_run_origin,
-      s.id_period
-  ),
+with
   reference as (
     select
       t.id_coord,
       t.id_period,
       t.id_lulc
     from
-      {lulc_data_read_expr} t
-      inner join nearest_lulc n using (id_run, id_period)
+      dl_db.lulc_data_resolved_v t
     where
-      n.id_run_origin = {id_run_reference}
-      -- restated, so that the scan reads these periods only
+      t.id_run_origin = {id_run_reference}
       and t.id_period in ({id_period_anterior}, {id_period_post})
   ),
   simulated as (
     select
-      n.id_run_origin as id_run,
+      t.id_run_origin as id_run,
       t.id_coord,
       t.id_lulc
     from
-      {lulc_data_read_expr} t
-      inner join nearest_lulc n using (id_run, id_period)
+      dl_db.lulc_data_resolved_v t
     where
-      n.id_run_origin in ({id_run_simulated*})
+      t.id_run_origin in ({id_run_simulated*})
       and t.id_period = {id_period_post}
   ),
   cells as (

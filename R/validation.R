@@ -154,8 +154,6 @@ figure_of_merit_v <- function(
   assert_lulc_exists(db, id_run_simulated, id_period_post)
   db$get_query(
     read_sql("figure_of_merit.sql"),
-    runs_read_expr = db$get_read_expr("runs_t"),
-    lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
     result = if (by_transition) "per_transition" else "overall"
   )
 }
