@@ -961,8 +961,13 @@ ducklake_db <- R6::R6Class(
       self$execute("delete from dl_db.{`table_name`} {where_clause}")
     },
 
-    # Create an empty table from its columns, named by their DuckDB types
+    # Create an empty table, if it does not exist, from its DuckDB types, named by column.
+    # Not with `if not exists`, after which the partitioning and metadata of an existing table
+    # would still be overwritten
     create_table = function(table_name, sql_types, partition_cols = NULL, metadata = list()) {
+      if (table_name %in% self$list_tables(include_internal = TRUE)) {
+        return(invisible(NULL))
+      }
       columns <- glue::glue_sql_collapse(
         self$interpolate_sql("{`names(sql_types)`} {DBI::SQL(sql_types)}"),
         sep = ", "
