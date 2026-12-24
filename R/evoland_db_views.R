@@ -3,11 +3,7 @@
 trans_read_expr <- function(self, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
   assert_runs_exist(self, id_run)
-  self$interpolate_sql(
-    read_sql("trans_read.sql"),
-    runs_read_expr = self$get_read_expr("runs_t"),
-    lulc_data_read_expr = self$get_read_expr("lulc_data_t")
-  )
+  self$interpolate_sql(read_sql("trans_read.sql"))
 }
 
 #' Land Use Transitions
