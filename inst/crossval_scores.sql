@@ -6,9 +6,6 @@ Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
 - {all_runs}: true to read the models of every run, else those of {id_run*}
 - {all_trans}: true to read the models of every transition, else those of {id_trans*}
-Data sources:
-- {trans_models_read_expr}: trans_models_t as stored
-- {trans_meta_read_expr}: trans_meta_t
 */
 select
   m.id_run,
@@ -19,8 +16,8 @@ select
   s.entry.key as measure,
   s.entry.value::double as score
 from
-  {trans_models_read_expr} m
-  join {trans_meta_read_expr} t using (id_trans)
+  dl_db.trans_models_t m
+  join dl_db.trans_meta_t t using (id_trans)
   left join lateral unnest(map_entries(m.crossval_score)) as s (entry) on true
 where
   ({all_runs} or m.id_run in ({id_run*}))

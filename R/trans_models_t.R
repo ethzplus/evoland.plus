@@ -676,8 +676,6 @@ crossval_scores_v <- function(db, id_run = NULL, id_trans = NULL) {
   )
   db$get_query(
     read_sql("crossval_scores.sql"),
-    trans_models_read_expr = db$get_read_expr("trans_models_t"),
-    trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
     all_runs = is.null(id_run),
     all_trans = is.null(id_trans)
   )
