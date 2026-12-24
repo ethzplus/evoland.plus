@@ -8,83 +8,19 @@ is_viable and n_anterior, the cells of the anterior class at the start of the pe
 Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
 - {all_runs}: true to read every run, else the runs {id_run*}
-Data sources:
-- {runs_read_expr}
-- {trans_demand_read_expr}, {lulc_data_read_expr}: every run's own rows, as stored
-- {trans_viability_read_expr}: every run's own rows, as stored
-- {trans_meta_read_expr}
 */
-with recursive
-  -- each requested run as id_run_origin, with itself and its ancestors as id_run
-  lineage as (
-    select
-      id_run as id_run_origin,
-      id_run,
-      parent_id_run,
-      0 as inheritance_distance
-    from
-      {runs_read_expr}
-    where
-      {all_runs}
-      or id_run in ({id_run*})
-    union all
-    select
-      l.id_run_origin,
-      r.id_run,
-      r.parent_id_run,
-      l.inheritance_distance + 1 as inheritance_distance
-    from
-      {runs_read_expr} r
-      inner join lineage l on r.id_run = l.parent_id_run
-  ),
-  -- per requested run, period and transition, the nearest run of its lineage that holds a rate
-  nearest_trans_demand as (
-    select
-      l.id_run_origin,
-      s.id_period,
-      s.id_trans,
-      arg_min(s.id_run, l.inheritance_distance) as id_run
-    from
-      lineage l
-      inner join {trans_demand_read_expr} s using (id_run)
-    group by
-      l.id_run_origin,
-      s.id_period,
-      s.id_trans
-  ),
-  -- per requested run and transition, whether the nearest run that says so allows it
-  viability as (
-    select
-      l.id_run_origin as id_run,
-      s.id_trans,
-      arg_min(s.is_viable, l.inheritance_distance) as is_viable
-    from
-      lineage l
-      inner join {trans_viability_read_expr} s using (id_run)
-    group by
-      l.id_run_origin,
-      s.id_trans
-  ),
+with
   -- per requested run and period, the nearest run of its lineage that holds land use for it
   nearest_lulc as (
     select
-      l.id_run_origin,
-      s.id_period,
-      arg_min(s.id_run, l.inheritance_distance) as id_run
+      id_run_origin,
+      id_period,
+      id_run
     from
-      lineage l
-      inner join (
-        select distinct
-          id_run,
-          id_period
-        from
-          {lulc_data_read_expr}
-          -- keeps the scan from reading every run's files
-          semi join lineage using (id_run)
-      ) s using (id_run)
-    group by
-      l.id_run_origin,
-      s.id_period
+      dl_db.lulc_data_nearest_v
+    where
+      {all_runs}
+      or id_run_origin in ({id_run*})
   ),
   -- counted once per stored period, however many runs inherit it
   stored_counts as (
@@ -94,7 +30,7 @@ with recursive
       t.id_lulc,
       count(*)::integer as n_cells
     from
-      {lulc_data_read_expr} t
+      dl_db.lulc_data_t t
       semi join nearest_lulc using (id_run, id_period)
     group by
       t.id_run,
@@ -103,7 +39,7 @@ with recursive
   ),
   demanded as (
     select
-      n.id_run_origin as id_run,
+      t.id_run_origin as id_run,
       t.id_period,
       t.id_trans,
       m.id_lulc_anterior,
@@ -114,16 +50,18 @@ with recursive
       end as n_anterior,
       t.rate
     from
-      {trans_demand_read_expr} t
-      inner join nearest_trans_demand n using (id_run, id_period, id_trans)
-      inner join {trans_meta_read_expr} m using (id_trans)
-      left join viability v on v.id_run = n.id_run_origin
+      dl_db.trans_demand_resolved_v t
+      inner join dl_db.trans_meta_t m using (id_trans)
+      left join dl_db.trans_viability_resolved_v v on v.id_run_origin = t.id_run_origin
       and v.id_trans = t.id_trans
-      left join nearest_lulc l on l.id_run_origin = n.id_run_origin
+      left join nearest_lulc l on l.id_run_origin = t.id_run_origin
       and l.id_period = t.id_period - 1
       left join stored_counts c on c.id_run = l.id_run
       and c.id_period = l.id_period
       and c.id_lulc = m.id_lulc_anterior
+    where
+      {all_runs}
+      or t.id_run_origin in ({id_run*})
   ),
   -- the runs that store the land use of each period and of the period before
   consecutive_lulc as (
@@ -155,10 +93,10 @@ with recursive
         from
           consecutive_lulc
       ) c
-      inner join {lulc_data_read_expr} ant on ant.id_run = c.id_run_anterior
+      inner join dl_db.lulc_data_t ant on ant.id_run = c.id_run_anterior
       and ant.id_period = c.id_period - 1
       -- left join: a class whose cells all lack land use in id_period still realizes a rate of 0
-      left join {lulc_data_read_expr} post on post.id_run = c.id_run_post
+      left join dl_db.lulc_data_t post on post.id_run = c.id_run_post
       and post.id_period = c.id_period
       and post.id_coord = ant.id_coord
     group by
@@ -180,7 +118,7 @@ with recursive
       consecutive_lulc c
       inner join stored_counts a on a.id_run = c.id_run_anterior
       and a.id_period = c.id_period - 1
-      inner join {trans_meta_read_expr} m on m.id_lulc_anterior = a.id_lulc
+      inner join dl_db.trans_meta_t m on m.id_lulc_anterior = a.id_lulc
       left join stored_flows f on f.id_period = c.id_period
       and f.id_run_anterior = c.id_run_anterior
       and f.id_run_post = c.id_run_post
