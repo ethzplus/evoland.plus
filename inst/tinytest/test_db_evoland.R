@@ -930,3 +930,44 @@ expect_true(all(run_13[["is_selected"]]))
 expect_equal(db$row_count("trans_preds_t", where = "id_run = 13"), 10L)
 db$trans_preds_t <- run_13
 expect_true(all(db$fetch("trans_preds_t", where = "id_run = 13")[["is_selected"]]))
+
+# --------------------------------------------------------------------------
+# index of slices: every write above kept it up to date
+# --------------------------------------------------------------------------
+expect_equal(nrow(stale_slices_v(db)), 0L)
+lulc_slices <- function() {
+  db$get_query(
+    "select id_run, id_period from dl_db.lulc_data_slices_t where id_run >= 90 order by all"
+  )
+}
+two_cells <- function(id_run) {
+  as_lulc_data_t(data.table::data.table(
+    id_run = id_run,
+    id_coord = 1:2,
+    id_lulc = 1L,
+    id_period = 1L
+  ))
+}
+for (id_run in 90:91) {
+  db$lulc_data_t <- two_cells(id_run)
+}
+expect_equal(lulc_slices(), data.table::data.table(id_run = 90:91, id_period = 1L))
+# a slice stays indexed until its last row is gone, so that the run inherits it again
+db$delete_from("lulc_data_t", "id_run >= 90 and id_coord = 1")
+expect_equal(nrow(lulc_slices()), 2L)
+db$delete_from("lulc_data_t", "id_run = 90")
+expect_equal(lulc_slices()[["id_run"]], 91L)
+# SQL that bypasses the package leaves the index behind
+db$execute(
+  "insert into dl_db.lulc_data_t by name select 92 as id_run, 1 as id_coord, 1 as id_lulc, 1 as id_period"
+)
+db$execute("delete from dl_db.lulc_data_t where id_run = 91")
+expect_equal(
+  stale_slices_v(db)[, .(table_name, problem, id_run, id_period)],
+  data.table::data.table(
+    table_name = "lulc_data_t",
+    problem = c("no data", "not indexed"),
+    id_run = 91:92,
+    id_period = 1L
+  )
+)

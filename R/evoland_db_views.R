@@ -71,3 +71,41 @@ trans_pot_v <- function(db, id_period_post, id_run = 0L, id_run_trans_pot = id_r
     trans_demand_read_expr = db$get_read_expr("trans_demand_t")
   )
 }
+
+#' Check the Index of Slices
+#'
+#' @description
+#' For the large tables ([lulc_data_t], [pred_data_t], [trans_pot_t]), the database keeps an
+#' index of the slices each run holds, e.g. `lulc_data_slices_t`, and reads through the lineage
+#' of a run rely on it. Everything written with [evoland_db] keeps it up to date. SQL that
+#' writes to these tables directly, here or in another program, has to write the index too, in
+#' the same transaction: a slice that is not indexed is not read, and a run whose indexed slice
+#' has no data reads nothing instead of its ancestor's.
+#'
+#' `stale_slices_v()` finds such slices. It scans the data of every run.
+#'
+#' @param db An [evoland_db] instance
+#'
+#' @return A [data.table::data.table()] with one row per slice that differs, none if the index
+#'   is up to date: `table_name`; `problem`, either `"not indexed"` or `"no data"`; `id_run`;
+#'   and the columns that form a slice of any of the tables, `NA` where they do not apply.
+#' @export
+stale_slices_v <- function(db) {
+  indexed <- Filter(\(spec) spec[["index_slices"]], EVOLAND_SCHEMA)
+  per_table <- lapply(indexed, function(spec) {
+    cols <- c("id_run", spec[["inherit_by"]])
+    db$interpolate_sql(
+      "select
+         {spec[['name']]} as table_name,
+         case when is_indexed then 'no data' else 'not indexed' end as problem,
+         {`cols`*}
+       from (select distinct {`cols`*}, true as has_data from {db$get_read_expr(spec[['name']])})
+       full join (
+         select distinct {`cols`*}, true as is_indexed
+         from {db$get_read_expr(slices_table_name(spec[['name']]))}
+       ) using ({`cols`*})
+       where has_data is null or is_indexed is null"
+    )
+  })
+  db$get_query("{glue::glue_sql_collapse(per_table, sep = ' union all by name ')} order by all")
+}

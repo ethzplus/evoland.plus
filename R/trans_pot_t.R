@@ -17,6 +17,7 @@ TRANS_POT_T <- table_spec(
   key_cols = c("id_run", "id_trans", "id_period_post", "id_coord"),
   partition_cols = "id_run",
   inherit_by = c("id_trans", "id_period_post"),
+  index_slices = TRUE,
   allow_extra_cols = FALSE
 )
 

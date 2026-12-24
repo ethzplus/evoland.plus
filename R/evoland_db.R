@@ -194,15 +194,19 @@ evoland_db <- R6::R6Class(
     # Creates the tables of EVOLAND_SCHEMA that are missing, and the base run, so that queries
     # can rely on every table and its column types from the start
     declare_schema = function() {
+      # by table, the columns of its index of slices
+      indexed <- lapply(EVOLAND_SCHEMA, \(spec) private$slice_cols(spec[["name"]])) |>
+        Filter(length, x = _)
       # the usual case, which needs no transaction
-      if (all(names(EVOLAND_SCHEMA) %in% self$list_tables())) {
+      declared <- c(names(EVOLAND_SCHEMA), slices_table_name(names(indexed)))
+      if (all(declared %in% self$list_tables(include_internal = TRUE))) {
         return(invisible(NULL))
       }
 
       # one snapshot; a retry after another process declared the schema finds nothing missing
       self$transaction({
-        missing_tables <- setdiff(names(EVOLAND_SCHEMA), self$list_tables())
-        for (spec in EVOLAND_SCHEMA[missing_tables]) {
+        missing_tables <- setdiff(declared, self$list_tables(include_internal = TRUE))
+        for (spec in EVOLAND_SCHEMA[names(EVOLAND_SCHEMA) %in% missing_tables]) {
           private$create_table(
             spec[["name"]],
             table_spec_sql_types(spec),
@@ -210,11 +214,81 @@ evoland_db <- R6::R6Class(
             metadata = table_spec_metadata(spec)
           )
         }
+        for (table_name in names(indexed)[slices_table_name(names(indexed)) %in% missing_tables]) {
+          cols <- indexed[[table_name]]
+          private$create_table(
+            slices_table_name(table_name),
+            table_spec_sql_types(EVOLAND_SCHEMA[[table_name]])[cols]
+          )
+        }
         if ("runs_t" %in% missing_tables) {
           self$commit(as_runs_t(), "runs_t", method = "upsert")
         }
       })
       invisible(NULL)
+    },
+
+    internal_tables = function() {
+      indexed <- Filter(\(spec) spec[["index_slices"]], EVOLAND_SCHEMA)
+      c(super$internal_tables(), slices_table_name(names(indexed)))
+    },
+
+    ### Slice Index ----
+    # Which slices each run holds, one row per run and slice, for the tables with
+    # `index_slices`. It is written in the transaction that writes the data. A row only states
+    # what its own run holds, never what another run inherits from it: a run registered at the
+    # same time by another process would not be seen, and its row would be wrong from then on.
+
+    # The columns of the index of a table, NULL for a table without one
+    slice_cols = function(table_name) {
+      spec <- EVOLAND_SCHEMA[[table_name]]
+      if (isTRUE(spec[["index_slices"]])) c("id_run", spec[["inherit_by"]])
+    },
+
+    on_commit = function(table_name, method) {
+      cols <- private$slice_cols(table_name)
+      if (is.null(cols)) {
+        return(invisible(NULL))
+      }
+      slices_table <- slices_table_name(table_name)
+      if (method == "overwrite") {
+        self$execute("delete from dl_db.{`slices_table`}")
+      }
+      # only inserts, as concurrent inserts into one table do not conflict; two processes
+      # writing the same new slice leave two equal rows, which readers have to tolerate
+      self$execute(
+        "insert into dl_db.{`slices_table`} by name
+         select distinct {`cols`*} from new_data_v
+         anti join dl_db.{`slices_table`} using ({`cols`*})"
+      )
+    },
+
+    delete_rows = function(table_name, where_clause) {
+      cols <- private$slice_cols(table_name)
+      if (is.null(cols)) {
+        return(super$delete_rows(table_name, where_clause))
+      }
+      slices_table <- slices_table_name(table_name)
+      self$transaction({
+        self$execute(
+          "create or replace temp table touched_slices as
+           select distinct {`cols`*} from dl_db.{`table_name`} {where_clause}"
+        )
+        n_deleted <- super$delete_rows(table_name, where_clause)
+        # a run must not hold on to an emptied slice, or it no longer inherits it
+        self$execute(
+          "delete from dl_db.{`slices_table`}
+           where ({`cols`*}) in (
+             select ({`cols`*})
+             from touched_slices
+             anti join (
+               select distinct {`cols`*}
+               from dl_db.{`table_name`} semi join touched_slices using ({`cols`*})
+             ) using ({`cols`*})
+           )"
+        )
+        n_deleted
+      })
     }
   )
 )

@@ -349,6 +349,8 @@ create_table_binding <- function(
 #'   documentation.
 #' @param inherit_by `NULL` for a table that is not run-scoped; otherwise the columns
 #'   besides `id_run` that form one slice of inheritance through the run lineage.
+#' @param index_slices If `TRUE`, [evoland_db] keeps an index of the slices each run holds, in
+#'   the table `slices_table_name()`. For tables too large to be scanned for them on each read.
 #' @param optional_cols Like `columns`, for columns that are cast when present but not added.
 #' @param levels Named list, factor column to its levels.
 #' @param list_types Named character vector, the DuckDB type of every `"list"` column.
@@ -362,6 +364,7 @@ table_spec <- function(
   alternate_key_cols = NULL,
   partition_cols = NULL,
   inherit_by = NULL,
+  index_slices = FALSE,
   optional_cols = NULL,
   levels = list(),
   list_types = NULL,
@@ -376,6 +379,7 @@ table_spec <- function(
       names(descriptions),
       names(c(columns, optional_cols))
     ),
+    "only a table with inherit_by has slices to index" = !index_slices || length(inherit_by),
     "keys, partitions and inherit_by must be columns" = all(
       c(key_cols, alternate_key_cols, partition_cols, inherit_by) %in% names(columns)
     )
@@ -392,6 +396,7 @@ table_spec <- function(
       partition_cols = partition_cols,
       map_cols = if (length(map_cols)) map_cols,
       inherit_by = inherit_by,
+      index_slices = index_slices,
       levels = levels,
       list_types = list_types,
       allow_extra_cols = allow_extra_cols
@@ -461,6 +466,11 @@ table_spec_sql_types <- function(spec) {
   names(sql_types) <- names(spec[["columns"]])
   sql_types[names(spec[["list_types"]])] <- spec[["list_types"]]
   sql_types
+}
+
+#' @describeIn ducklake_db_utils The name of the table that indexes the slices of `table_name`.
+slices_table_name <- function(table_name) {
+  sub("_t$", "_slices_t", table_name)
 }
 
 #' @describeIn ducklake_db_utils The metadata that a table built by [as_table_t()] carries, as

@@ -17,6 +17,7 @@ PRED_DATA_T <- table_spec(
   key_cols = c("id_run", "id_period", "id_pred", "id_coord"),
   partition_cols = c("id_run", "id_period"),
   inherit_by = c("id_period", "id_pred"),
+  index_slices = TRUE,
   allow_extra_cols = FALSE
 )
 
