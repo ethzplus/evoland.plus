@@ -256,7 +256,6 @@ Three kinds of views resolve the lineage in SQL, for every run at once, so that 
 For instance, `from lulc_data_resolved_v where id_run_origin = 3 and id_period = 4` is the land use of run 3 in period 4, whichever run it is stored under.
 The last two exist for each run-scoped table, with the `_t` of its name replaced.
 They are generated from the specifications and stored in the catalog when the tables are created, so SQL written outside the package can use them too, and DuckDB plans them as part of the query that reads them.
-`$get_read_expr(table_name, id_run)`, and with it `$fetch(table_name, id_run = )`, reads a run without ancestors from the table directly and every other run from the view.
 A query that counts or joins stored rows for many runs should read `<table>_nearest_v` and scan the table once per stored slice instead, as `inst/lulc_area.sql` does.
 
 The resolution is computed on each read rather than stored.
