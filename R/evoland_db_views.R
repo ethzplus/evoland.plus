@@ -60,12 +60,7 @@ trans_pot_v <- function(db, id_period_post, id_run = 0L, id_run_trans_pot = id_r
   )
 
   assert_runs_exist(db, c(id_run, id_run_trans_pot))
-  db$get_query(
-    read_sql("trans_pot.sql"),
-    runs_read_expr = db$get_read_expr("runs_t"),
-    trans_pot_read_expr = db$get_read_expr("trans_pot_t"),
-    trans_demand_read_expr = db$get_read_expr("trans_demand_t")
-  )
+  db$get_query(read_sql("trans_pot.sql"))
 }
 
 #' Check the Index of Slices
