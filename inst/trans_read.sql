@@ -57,7 +57,9 @@ Data sources:
         t.*
       from
         {lulc_data_read_expr} t
-        semi join nearest_lulc using (id_run, id_period)
+        -- an inner join, as nearest_lulc holds a period once: a semi join can leave DuckDB
+        -- scanning files of runs outside the lineage
+        inner join nearest_lulc using (id_run, id_period)
     )
   select
     curr.id_period,
