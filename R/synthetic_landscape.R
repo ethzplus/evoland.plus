@@ -43,11 +43,19 @@
 #' @param xmin,ymin Numeric, the grid's lower left corner in the units of `crs`.
 #' @param crs Character, the grid's coordinate reference system, passed to [terra::rast()]
 #'
-#' @return A list of two [terra::SpatRaster]s on the same grid:
+#' @return A list of two [terra::SpatRaster]s on the same grid and a [data.table::data.table()]:
 #'   - `lulc`: one layer per period, named `id_period=1`, `id_period=2`, ..., holding the
 #'     class of each cell;
 #'   - `drivers`: the layers `accessibility`, `site_quality` and `random_nuisance`, in
-#'     \[0, 1\].
+#'     \[0, 1\];
+#'   - `probabilities`: the true probability of every transition a cell could make, for scoring
+#'     potentials and simulated land use against the process instead of one outcome of it. One
+#'     row per period, cell and transition:
+#'     - `id_period`: the period the transition leads to, from 2 on
+#'     - `cell`: 1-based cell number in the rasters, see [terra::cellFromXY()]
+#'     - `id_lulc_anterior`, `id_lulc_posterior`: the classes before and after
+#'     - `probability`: the probability the land use of `id_period` was drawn with. A cell keeps
+#'       its class with 1 minus the sum of its probabilities. Urban and lake cells never change and have no rows.
 #'
 #' @examples
 #' set.seed(1)
@@ -83,9 +91,11 @@ synthetic_landscape <- function(
 
   drivers <- synthetic_drivers(template)
   maps <- list(synthetic_initial_map(template, drivers))
+  probabilities <- list()
   # not 2:n_periods, which counts down for a single period
   for (i in seq_len(n_periods)[-1L]) {
-    maps[[i]] <- synthetic_step(maps[[i - 1L]], drivers)
+    probabilities[[i]] <- synthetic_probabilities(maps[[i - 1L]], drivers)[, id_period := i]
+    maps[[i]] <- synthetic_step(maps[[i - 1L]], probabilities[[i]])
   }
 
   list(
@@ -93,6 +103,16 @@ synthetic_landscape <- function(
     drivers = stats::setNames(
       terra::rast(drivers),
       c("accessibility", "site_quality", "random_nuisance")
+    ),
+    probabilities = rbind(
+      data.table::data.table(
+        id_period = integer(),
+        cell = integer(),
+        id_lulc_anterior = integer(),
+        id_lulc_posterior = integer(),
+        probability = numeric()
+      ),
+      data.table::rbindlist(probabilities)[, !"lower"]
     )
   )
 }
@@ -141,36 +161,46 @@ synthetic_initial_map <- function(template, drivers) {
   )
 }
 
-# the per-period probability of each transition, in the order synthetic_step() draws them
-synthetic_transitions <- function(map, drivers) {
+# The probability of each transition a cell of `map` could make in the next period, in the order
+# the transitions are drawn. `lower` is the sum of the probabilities before it in the same cell;
+# a probability is capped at what they leave.
+synthetic_probabilities <- function(map, drivers) {
   share <- function(class) terra::focal(map == class, w = 5, fun = mean, na.rm = TRUE)
-  plogis_rast <- function(x) 1 / (1 + exp(-x))
-  acc <- drivers$accessibility
-  sq <- drivers$site_quality
+  acc <- drivers[["accessibility"]]
+  sq <- drivers[["site_quality"]]
+  anterior <- terra::values(map, mat = FALSE)
+
+  transition <- function(from, to, logit) {
+    cell <- which(anterior == from)
+    data.table::data.table(
+      cell = cell,
+      id_lulc_anterior = from,
+      id_lulc_posterior = to,
+      probability = stats::plogis(terra::values(logit, mat = FALSE)[cell])
+    )
+  }
 
   list(
-    list(from = 2, to = 3, p = plogis_rast(-5.5 + 7 * share(3) + 3 * acc)),
-    list(from = 1, to = 3, p = plogis_rast(-7 + 6 * share(3) + 3 * acc)),
-    list(from = 1, to = 2, p = plogis_rast(-5 + 4 * sq + 3 * share(2))),
-    list(from = 2, to = 1, p = plogis_rast(-6 + 4 * (1 - sq) * (1 - acc) + 3 * share(1)))
-  )
+    transition(2L, 3L, -5.5 + 7 * share(3) + 3 * acc),
+    transition(1L, 3L, -7 + 6 * share(3) + 3 * acc),
+    transition(1L, 2L, -5 + 4 * sq + 3 * share(2)),
+    transition(2L, 1L, -6 + 4 * (1 - sq) * (1 - acc) + 3 * share(1))
+  ) |>
+    data.table::rbindlist() |>
+    _[,
+      lower := pmin(1, cumsum(c(0, probability[-.N]))),
+      by = cell
+    ][,
+      probability := pmin(probability, 1 - lower)
+    ]
 }
 
 # One period of the process: a single uniform draw per cell is compared against the
 # cumulative probabilities of its class's transitions, so a cell changes at most once
-synthetic_step <- function(map, drivers) {
-  anterior <- terra::values(map, mat = FALSE)
-  posterior <- anterior
-  draw <- stats::runif(length(anterior))
-  cumulative <- numeric(length(anterior))
-
-  for (transition in synthetic_transitions(map, drivers)) {
-    p <- terra::values(transition$p, mat = FALSE)
-    at_risk <- anterior == transition$from
-    flips <- at_risk & draw >= cumulative & draw < cumulative + p & posterior == anterior
-    posterior[flips] <- transition$to
-    cumulative[at_risk] <- cumulative[at_risk] + p[at_risk]
-  }
-
+synthetic_step <- function(map, probabilities) {
+  posterior <- terra::values(map, mat = FALSE)
+  draw <- stats::runif(length(posterior))
+  changes <- probabilities[draw[cell] >= lower & draw[cell] < lower + probability]
+  posterior[changes[["cell"]]] <- changes[["id_lulc_posterior"]]
   terra::setValues(map, posterior)
 }
