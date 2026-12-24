@@ -15,7 +15,8 @@ LULC_META_T <- table_spec(
     src_classes = "List of the source class IDs that are aggregated into this class"
   ),
   key_cols = "name",
-  alternate_key_cols = "id_lulc"
+  alternate_key_cols = "id_lulc",
+  list_types = c(src_classes = "integer[]")
 )
 
 #' Create LULC Metadata Table

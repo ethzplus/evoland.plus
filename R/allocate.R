@@ -306,10 +306,10 @@ assert_no_root_runs <- function(runs, id_run) {
 assert_no_own_context <- function(db, id_period_post, id_run, context_run) {
   own_rows <- db$get_query(
     read_sql("own_context_rows.sql"),
-    lulc_read_expr = own_rows_read_expr(db, "lulc_data_t"),
-    demand_read_expr = own_rows_read_expr(db, "trans_demand_t"),
-    params_read_expr = own_rows_read_expr(db, "alloc_params_t"),
-    viability_read_expr = own_rows_read_expr(db, "trans_viability_t")
+    lulc_read_expr = db$get_read_expr("lulc_data_t"),
+    demand_read_expr = db$get_read_expr("trans_demand_t"),
+    params_read_expr = db$get_read_expr("alloc_params_t"),
+    viability_read_expr = db$get_read_expr("trans_viability_t")
   )
   if (nrow(own_rows) > 0L) {
     holders <- own_rows[, .(runs = toString(id_run)), by = table_name]
@@ -351,25 +351,13 @@ allocation_schedule <- function(db, id_periods, id_run) {
     id_period_first = min(id_periods),
     id_period_last = max(id_periods),
     runs_read_expr = db$get_read_expr("runs_t"),
-    lulc_read_expr = own_rows_read_expr(db, "lulc_data_t"),
-    pred_read_expr = own_rows_read_expr(db, "pred_data_t"),
-    models_read_expr = own_rows_read_expr(db, "trans_models_t"),
-    pot_read_expr = own_rows_read_expr(db, "trans_pot_t"),
-    demand_read_expr = own_rows_read_expr(db, "trans_demand_t"),
-    params_read_expr = own_rows_read_expr(db, "alloc_params_t"),
-    viability_read_expr = own_rows_read_expr(db, "trans_viability_t")
-  )
-}
-
-# Every run's own rows of a table, as stored; an empty stand-in for a table that does not exist
-# yet, e.g. trans_pot_t before the first prediction
-own_rows_read_expr <- function(db, table_name) {
-  if (table_name %in% db$list_tables()) {
-    return(db$get_read_expr(table_name))
-  }
-  DBI::SQL(
-    "(select null::integer as id_run, null::integer as id_period,
-      null::integer as id_period_post where false)"
+    lulc_read_expr = db$get_read_expr("lulc_data_t"),
+    pred_read_expr = db$get_read_expr("pred_data_t"),
+    models_read_expr = db$get_read_expr("trans_models_t"),
+    pot_read_expr = db$get_read_expr("trans_pot_t"),
+    demand_read_expr = db$get_read_expr("trans_demand_t"),
+    params_read_expr = db$get_read_expr("alloc_params_t"),
+    viability_read_expr = db$get_read_expr("trans_viability_t")
   )
 }
 

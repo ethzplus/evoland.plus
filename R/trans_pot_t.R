@@ -270,10 +270,6 @@ predict_trans_pot <- function(
 # its own. Sharing potentials is explicit, by predicting under the run that shares them (see
 # `potentials_ancestor` in allocate_one_period()).
 .predicted_trans <- function(self, id_period_post, id_run) {
-  if (!"trans_pot_t" %in% self$list_tables()) {
-    return(integer(0))
-  }
-
   self$get_query(
     "select distinct id_trans
      from dl_db.trans_pot_t

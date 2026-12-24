@@ -6,21 +6,16 @@ source(file.path(system.file("tinytest", package = "evoland.plus"), "helper_test
 expect_silent(db <- make_test_db())
 expect_inherits(db, c("evoland_db", "ducklake_db"))
 expect_stdout(print(db, subheaders = "a subheader"), "<evoland_db> Object(.|\n)*a subheader")
-expect_identical(
-  db$list_tables(),
-  c(
-    "alloc_params_t",
-    "coords_t",
-    "lulc_data_t",
-    "lulc_meta_t",
-    "periods_t",
-    "pred_data_t",
-    "pred_meta_t",
-    "runs_t",
-    "trans_meta_t",
-    "trans_preds_t",
-    "trans_viability_t"
-  )
+# opening a database creates every table, with the types of its list columns although no model
+# has been written yet
+expect_identical(db$list_tables(), sort(names(evoland.plus:::EVOLAND_SCHEMA)))
+expect_equal(
+  db$get_query(
+    "select data_type from duckdb_columns()
+     where database_name = 'dl_db' and table_name = 'trans_models_t' and column_name = 'learner_full'",
+    as_atomic = TRUE
+  ),
+  "BLOB"
 )
 
 # pred_data_available_v() has a row per stored predictor, period and run in each run's lineage
