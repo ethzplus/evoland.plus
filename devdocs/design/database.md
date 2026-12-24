@@ -264,8 +264,9 @@ For the tables that are too large to be scanned for their slices on each read (`
 Its rows only state what a run holds itself.
 Storing what a run _inherits_ would be wrong as soon as one process registers a child run while another writes to the parent: neither sees the other's rows, and both commits succeed.
 It would hardly be faster either: with 81 runs and 426 million rows of land use, reading one period takes 0.1 s through the view and 0.07 s with a stored resolution, against 0.3 s if the slices are scanned from the data.
-New slices are inserted rather than merged, because concurrent inserts into one table do not conflict in DuckLake while updates do; two processes writing the same slice can thus leave two equal rows.
-DuckLake has neither triggers nor constraints, so SQL that writes to these tables without the package has to write the index as well; `stale_slices_v()` finds slices where it did not.
+The index adds no conflicts between processes that write at the same time; those over the data itself are detected as without it, and the slower process repeats its commit.
+DuckLake has neither triggers nor constraints, so SQL that writes to these tables without the package has to write the index as well.
+`stale_slices_v()` finds slices where it did not, and `$checkpoint()` corrects the index.
 
 Users add columns to `runs_t` to document how a run was made (allocator, model selection, anything else); the package does not record these itself.
 `rng_seed` and `id_period_eval_start`, `NA` where unset and not inherited, are read by `allocate()`.

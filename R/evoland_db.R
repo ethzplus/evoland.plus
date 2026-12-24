@@ -78,6 +78,17 @@ evoland_db <- R6::R6Class(
       get_evoland_db_read_expr(self, super, table_name, id_run)
     },
 
+    #' @description
+    #' Run DuckLake's `CHECKPOINT`, see [ducklake_db]. First brings the index of slices back in
+    #' line with the data, for SQL that wrote to a table without it, see [stale_slices_v()].
+    #' @return Snapshot counts before and after, invisibly
+    checkpoint = function() {
+      for (spec in Filter(\(spec) spec[["index_slices"]], EVOLAND_SCHEMA)) {
+        private$repair_slices(spec[["name"]])
+      }
+      super$checkpoint()
+    },
+
     #' @description Print method for evoland_db
     #' @param ... passed to super$print
     print = function(...) {
@@ -278,21 +289,40 @@ evoland_db <- R6::R6Class(
     },
 
     on_commit = function(table_name, method) {
-      cols <- private$slice_cols(table_name)
-      if (is.null(cols)) {
+      if (is.null(private$slice_cols(table_name))) {
         return(invisible(NULL))
       }
-      slices_table <- slices_table_name(table_name)
       if (method == "overwrite") {
-        self$execute("delete from dl_db.{`slices_table`}")
+        self$execute("delete from dl_db.{`slices_table_name(table_name)`}")
       }
-      # only inserts, as concurrent inserts into one table do not conflict; two processes
-      # writing the same new slice leave two equal rows, which readers have to tolerate
+      private$insert_slices(table_name, DBI::SQL("new_data_v"))
+    },
+
+    # Only inserts, as concurrent inserts into one table do not conflict; two processes that
+    # append to the same new slice leave two equal rows, which readers have to tolerate
+    insert_slices = function(table_name, source) {
+      cols <- private$slice_cols(table_name)
+      slices_table <- slices_table_name(table_name)
       self$execute(
         "insert into dl_db.{`slices_table`} by name
-         select distinct {`cols`*} from new_data_v
+         select distinct {`cols`*} from {source}
          anti join dl_db.{`slices_table`} using ({`cols`*})"
       )
+    },
+
+    repair_slices = function(table_name) {
+      cols <- private$slice_cols(table_name)
+      self$transaction({
+        self$execute(
+          "create or replace temp table held_slices as
+           select distinct {`cols`*} from dl_db.{`table_name`}"
+        )
+        self$execute(
+          "delete from dl_db.{`slices_table_name(table_name)`}
+           where ({`cols`*}) not in (select ({`cols`*}) from held_slices)"
+        )
+        private$insert_slices(table_name, DBI::SQL("held_slices"))
+      })
     },
 
     delete_rows = function(table_name, where_clause) {

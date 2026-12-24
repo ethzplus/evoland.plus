@@ -72,6 +72,7 @@ Use \code{\link[=trans_pot_v]{trans_pot_v()}} for allocation-ready values.}
   \itemize{
     \item \href{#method-evoland_db-initialize}{\code{evoland_db$new()}}
     \item \href{#method-evoland_db-get_read_expr}{\code{evoland_db$get_read_expr()}}
+    \item \href{#method-evoland_db-checkpoint}{\code{evoland_db$checkpoint()}}
     \item \href{#method-evoland_db-print}{\code{evoland_db$print()}}
     \item \href{#method-evoland_db-clone}{\code{evoland_db$clone()}}
   }
@@ -79,7 +80,6 @@ Use \code{\link[=trans_pot_v]{trans_pot_v()}} for allocation-ready values.}
 \if{html}{\out{<details><summary>Inherited methods</summary>
 <ul>
   <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="cached"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-cached'><code>ducklake_db$cached()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="checkpoint"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-checkpoint'><code>ducklake_db$checkpoint()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="commit"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-commit'><code>ducklake_db$commit()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="delete_from"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-delete_from'><code>ducklake_db$delete_from()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="evoland.plus" data-topic="ducklake_db" data-id="execute"><a href='../../evoland.plus/html/ducklake_db.html#method-ducklake_db-execute'><code>ducklake_db$execute()</code></a></span></li>
@@ -156,6 +156,22 @@ of every run as stored. \verb{$fetch()} passes its \code{id_run} on to this meth
   }
   \subsection{Returns}{
     Character string SQL expression (a composable subquery)
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-evoland_db-checkpoint"></a>}}
+\if{latex}{\out{\hypertarget{method-evoland_db-checkpoint}{}}}
+\subsection{\code{evoland_db$checkpoint()}}{
+  Run DuckLake's \code{CHECKPOINT}, see \link{ducklake_db}. First brings the index of slices back in
+line with the data, for SQL that wrote to a table without it, see \code{\link[=stale_slices_v]{stale_slices_v()}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{evoland_db$checkpoint()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Snapshot counts before and after, invisibly
   }
 }
 
