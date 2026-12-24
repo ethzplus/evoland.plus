@@ -191,22 +191,40 @@ evoland_db <- R6::R6Class(
 
   ## Private Methods ----
   private = list(
-    # Creates the tables of EVOLAND_SCHEMA that are missing, and the base run, so that queries
-    # can rely on every table and its column types from the start
+    # Creates what the database lacks of the tables of EVOLAND_SCHEMA, their indexes of slices,
+    # the views that read them through the run lineage, and the base run, so that queries can
+    # rely on every table and its column types from the start
     declare_schema = function() {
-      # by table, the columns of its index of slices
-      indexed <- lapply(EVOLAND_SCHEMA, \(spec) private$slice_cols(spec[["name"]])) |>
-        Filter(length, x = _)
+      run_scoped <- Filter(\(spec) length(spec[["inherit_by"]]), EVOLAND_SCHEMA)
+      indexed <- Filter(\(spec) spec[["index_slices"]], EVOLAND_SCHEMA)
+      missing_relations <- function() {
+        c(
+          names(EVOLAND_SCHEMA),
+          slices_table_name(names(indexed)),
+          "runs_lineage_v",
+          lineage_view_name(names(run_scoped), "nearest"),
+          lineage_view_name(names(run_scoped), "resolved")
+        ) |>
+          setdiff(self$get_query(
+            "select table_name from information_schema.tables where table_catalog = 'dl_db'",
+            as_atomic = TRUE
+          ))
+      }
       # the usual case, which needs no transaction
-      declared <- c(names(EVOLAND_SCHEMA), slices_table_name(names(indexed)))
-      if (all(declared %in% self$list_tables(include_internal = TRUE))) {
+      if (length(missing_relations()) == 0L) {
         return(invisible(NULL))
       }
 
       # one snapshot; a retry after another process declared the schema finds nothing missing
       self$transaction({
-        missing_tables <- setdiff(declared, self$list_tables(include_internal = TRUE))
-        for (spec in EVOLAND_SCHEMA[names(EVOLAND_SCHEMA) %in% missing_tables]) {
+        to_create <- missing_relations()
+        create_view <- function(view_name, query) {
+          if (view_name %in% to_create) {
+            self$execute("create view dl_db.{`view_name`} as {query}")
+          }
+        }
+
+        for (spec in EVOLAND_SCHEMA[names(EVOLAND_SCHEMA) %in% to_create]) {
           private$create_table(
             spec[["name"]],
             table_spec_sql_types(spec),
@@ -214,14 +232,32 @@ evoland_db <- R6::R6Class(
             metadata = table_spec_metadata(spec)
           )
         }
-        for (table_name in names(indexed)[slices_table_name(names(indexed)) %in% missing_tables]) {
-          cols <- indexed[[table_name]]
+        for (spec in indexed[slices_table_name(names(indexed)) %in% to_create]) {
           private$create_table(
-            slices_table_name(table_name),
-            table_spec_sql_types(EVOLAND_SCHEMA[[table_name]])[cols]
+            slices_table_name(spec[["name"]]),
+            table_spec_sql_types(spec)[private$slice_cols(spec[["name"]])]
           )
         }
-        if ("runs_t" %in% missing_tables) {
+        create_view("runs_lineage_v", DBI::SQL(read_sql("runs_lineage_v.sql")))
+        for (spec in run_scoped) {
+          table_name <- spec[["name"]]
+          nearest_view <- lineage_view_name(table_name, "nearest")
+          slices_table <- if (spec[["index_slices"]]) slices_table_name(table_name) else table_name
+          create_view(
+            nearest_view,
+            nearest_sql(self, self$get_read_expr(slices_table), spec[["inherit_by"]])
+          )
+          create_view(
+            lineage_view_name(table_name, "resolved"),
+            resolved_sql(
+              self,
+              self$get_read_expr(table_name),
+              self$get_read_expr(nearest_view),
+              spec[["inherit_by"]]
+            )
+          )
+        }
+        if ("runs_t" %in% to_create) {
           self$commit(as_runs_t(), "runs_t", method = "upsert")
         }
       })
