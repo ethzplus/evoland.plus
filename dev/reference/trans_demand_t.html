@@ -149,7 +149,10 @@ transition does not happen. Without a row, a transition takes the rate of the cl
 that has one, and does not happen if there is none.</p>
 <p><code>rate</code> sets the quantity of change: <code><a href="allocate.html">allocate()</a></code> demands <code>rate * n_anterior</code> cells of each
 transition, in whole cells, with <code>n_anterior</code> taken from the anterior land use it allocates
-from. <code><a href="trans_rates_v.html">trans_rates_v()</a></code> returns the demanded cells of a run, next to the ones it changed.
+from. The rates a run reads for the transitions out of one class may not sum above 1, as the
+class would lose more cells than it has: <code><a href="allocate.html">allocate()</a></code> and <code>trans_rate_areas()</code> stop with an
+error. This can happen if a run holds some rates of a class itself and inherits the others.
+<code><a href="trans_rates_v.html">trans_rates_v()</a></code> returns the demanded cells of a run, next to the ones it changed.
 How closely the allocators meet the demand differs, see <code><a href="allocate.html">allocate()</a></code>.</p>
     </div>
     <div class="section level2">
@@ -181,6 +184,8 @@ too:</p><ul><li><p><code>"observed"</code>: the observed rates only.</p></li>
 <li><p><code>"trend"</code>: the observed rates, and a trend for the extrapolated periods.
 Per transition, the logit of the rate is regressed on the mid date of the period, which
 keeps the extrapolated rates between 0 and 1.
+The observed rates are rescaled to the mean length of the observed periods for this, and
+the extrapolated rates to the length of their own period.
 Periods in which a transition did not happen are left out of its regression, and a
 transition that never happened gets a rate of 0. One without an observed rate gets no row.
 If the extrapolated outflows of a class sum above 1, they are scaled down to sum to 1.
@@ -192,8 +197,10 @@ periods, staying within the envelope of observed rates where the targets allow; 
 solver's diagnostics, how far it departed from the targets and from observed history, are
 attached to the result as the attribute <code>"diagnostics"</code> (see <code>diagnostics</code> in
 <a href="trans_rate_lp.html">trans_rate_lp</a>). Committing the rates discards them.</p></li>
-</ul><p>Rates are per period, not per year. <code>"observed"</code> and <code>"trend"</code> do not rescale them,
-so rates of periods of unequal length are not comparable.</p>
+</ul><p>Rates are per period, not per year, and the rates of observed periods stay as observed. Where
+<code>"trend"</code> and <code>"targets"</code> relate periods of unequal length (<code>period_length_d</code> of
+<a href="periods_t.html">periods_t</a>), they rescale the rates of each class: the share of the class that persists
+compounds over time, and the transitions divide the rest in proportion to their rates.</p>
 <p>The <code>...</code> of <code>method = "targets"</code> carry the scenario, everything else comes from <code>db</code>:</p><ul><li><p><code>targets</code>: a data.table with <code>id_lulc</code> and either <code>area</code> (cells) or <code>share</code> (of the
 landscape), for every class of the last observed period.</p></li>
 <li><p><code>shapes</code>: a data.table with <code>id_lulc</code> and <code>shape</code>, the elicited trajectory per class;

@@ -91,6 +91,11 @@ does not happen if there is none.
 [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
 demands `rate * n_anterior` cells of each transition, in whole cells,
 with `n_anterior` taken from the anterior land use it allocates from.
+The rates a run reads for the transitions out of one class may not sum
+above 1, as the class would lose more cells than it has:
+[`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
+and `trans_rate_areas()` stop with an error. This can happen if a run
+holds some rates of a class itself and inherits the others.
 [`trans_rates_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_v.md)
 returns the demanded cells of a run, next to the ones it changed. How
 closely the allocators meet the demand differs, see
@@ -130,11 +135,13 @@ chooses whether and how the extrapolated periods get rates too:
 - `"trend"`: the observed rates, and a trend for the extrapolated
   periods. Per transition, the logit of the rate is regressed on the mid
   date of the period, which keeps the extrapolated rates between 0
-  and 1. Periods in which a transition did not happen are left out of
-  its regression, and a transition that never happened gets a rate of 0.
-  One without an observed rate gets no row. If the extrapolated outflows
-  of a class sum above 1, they are scaled down to sum to 1. The
-  regressions take no scenario.
+  and 1. The observed rates are rescaled to the mean length of the
+  observed periods for this, and the extrapolated rates to the length of
+  their own period. Periods in which a transition did not happen are
+  left out of its regression, and a transition that never happened gets
+  a rate of 0. One without an observed rate gets no row. If the
+  extrapolated outflows of a class sum above 1, they are scaled down to
+  sum to 1. The regressions take no scenario.
 
 - `"targets"`: the observed rates, and the rates a linear program finds
   to take the landscape from its last observed state to class `targets`
@@ -148,8 +155,13 @@ chooses whether and how the extrapolated periods get rates too:
   [trans_rate_lp](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rate_lp.md)).
   Committing the rates discards them.
 
-Rates are per period, not per year. `"observed"` and `"trend"` do not
-rescale them, so rates of periods of unequal length are not comparable.
+Rates are per period, not per year, and the rates of observed periods
+stay as observed. Where `"trend"` and `"targets"` relate periods of
+unequal length (`period_length_d` of
+[periods_t](https://ethzplus.github.io/evoland.plus/dev/reference/periods_t.md)),
+they rescale the rates of each class: the share of the class that
+persists compounds over time, and the transitions divide the rest in
+proportion to their rates.
 
 The `...` of `method = "targets"` carry the scenario, everything else
 comes from `db`:

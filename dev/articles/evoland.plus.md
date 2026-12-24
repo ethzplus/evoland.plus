@@ -747,10 +747,10 @@ trans_rates_v(db, id_run = 1L)[id_period == 4L]
 
        id_run id_period id_trans count_demanded rate_demanded count_realized
         <int>     <int>    <int>          <int>         <num>          <int>
-    1:      1         4        1             88    0.10325164             88
-    2:      1         4        2             18    0.02047360             18
-    3:      1         4        3             35    0.02986086             35
-    4:      1         4        4             30    0.02507160             30
+    1:      1         4        1             88    0.10330502             88
+    2:      1         4        2             18    0.02048399             18
+    3:      1         4        3             35    0.02987668             35
+    4:      1         4        4             30    0.02508502             30
        rate_realized
                <num>
     1:    0.10304450

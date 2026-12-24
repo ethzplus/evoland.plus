@@ -132,8 +132,8 @@ objective weight.</p></dd>
 
 
     <dt><code>transitions</code></dt>
-<dd><p>Every ordered pair of classes with its rate bounds, whether it is
-viable, and whether the program forbids it.</p></dd>
+<dd><p>Every ordered pair of classes per extrapolated period, with its rate
+bounds, whether it is viable, and whether the program forbids it.</p></dd>
 
 
     <dt><code>steps</code></dt>
@@ -221,7 +221,8 @@ Constraint blocks are added immediately, so the object is ready to solve.</p><di
 observed period are the initial state.</p></dd>
 
       <dt><code>bounds</code></dt>
-<dd><p>Per-transition rate bounds, see <code><a href="trans_rates_solver.html">trans_rate_bounds()</a></code>.</p></dd>
+<dd><p>Rate bounds per transition and extrapolated period, see
+<code><a href="trans_rates_solver.html">trans_rate_bounds()</a></code>. Without an <code>id_period</code> column they apply to every period.</p></dd>
 
       <dt><code>periods</code></dt>
 <dd><p>A <a href="periods_t.html">periods_t</a>. Its extrapolated periods are the steps to solve for,

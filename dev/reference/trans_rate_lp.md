@@ -76,8 +76,8 @@ and which enter the reachability precheck.
 
 - `transitions`:
 
-  Every ordered pair of classes with its rate bounds, whether it is
-  viable, and whether the program forbids it.
+  Every ordered pair of classes per extrapolated period, with its rate
+  bounds, whether it is viable, and whether the program forbids it.
 
 - `steps`:
 
@@ -193,8 +193,9 @@ solve.
 
 - `bounds`:
 
-  Per-transition rate bounds, see
+  Rate bounds per transition and extrapolated period, see
   [`trans_rate_bounds()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_rates_solver.md).
+  Without an `id_period` column they apply to every period.
 
 - `periods`:
 

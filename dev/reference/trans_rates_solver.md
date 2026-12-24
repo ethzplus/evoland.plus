@@ -37,9 +37,10 @@ trans_rate_reachability(db, id_run = 0L)
 ## Value
 
 `trans_rate_bounds()` returns a data.table with `id_trans` (`NA` on the
-diagonal), `id_lulc_anterior`, `id_lulc_posterior`, `min_rate`,
-`max_rate`, `ref_rate` (the historic mean, for the optional
-historic-preference term) and `is_viable`.
+diagonal), `id_lulc_anterior`, `id_lulc_posterior`, `id_period` (the
+extrapolated period the bounds apply to), `is_viable`, `min_rate`,
+`max_rate` and `ref_rate` (the historic mean, for the optional
+historic-preference term).
 
 `trans_rate_reachability()` returns a data.table with `id_lulc`,
 `id_period`, `area_init`, `area_min` and `area_max`, in cells.
@@ -67,14 +68,15 @@ not ignored.
 
 ## Functions
 
-- `trans_rate_bounds()`: Derive per-transition minimum and maximum rate
-  bounds from the observed rates of a run, for the transitions of
+- `trans_rate_bounds()`: Derive minimum and maximum rate bounds per
+  transition and extrapolated period from the observed rates of a run,
+  for the transitions of
   [`trans_meta_v()`](https://ethzplus.github.io/evoland.plus/dev/reference/trans_meta_t.md)
   with the run's viability. The rates of each observed period are
-  rescaled to the length of an extrapolated period before the minimum
-  and maximum are taken, because observed periods are typically
-  irregular. Transitions whose anterior class has no cells in a period
-  count as a rate of 0 for that period, as those that did not happen do.
+  rescaled to the length of the extrapolated period before the minimum
+  and maximum are taken. Transitions whose anterior class has no cells
+  in a period count as a rate of 0 for that period, as those that did
+  not happen do.
 
 - `trans_rate_reachability()`: Reachability precheck: the areas each
   class can attain at each extrapolated period under mass balance and

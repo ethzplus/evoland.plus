@@ -44,7 +44,10 @@ both rates are the observed ones.
   [trans_viability_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_viability_t.md))
   keeps its demand here, although
   [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
-  skips it.
+  skips it. Rates of a class that sum above 1 demand more cells here
+  than the class has, and
+  [`allocate()`](https://ethzplus.github.io/evoland.plus/dev/reference/allocate.md)
+  refuses them.
 
 - `rate_demanded`: `rate` from
   [trans_demand_t](https://ethzplus.github.io/evoland.plus/dev/reference/trans_demand_t.md).

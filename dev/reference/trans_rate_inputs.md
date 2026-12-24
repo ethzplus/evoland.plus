@@ -9,7 +9,7 @@ is built. The program itself is in
 ``` r
 rate_bounds(obs_rates, periods, trans_meta, include_persistence = TRUE)
 
-rescale_trans_rate(rate, from_years, to_years)
+rescale_trans_rate(rate, from_length, to_length)
 
 canonical_shapes(shapes)
 ```
@@ -47,9 +47,9 @@ canonical_shapes(shapes)
   Numeric vector, the rates of all transitions out of one class in one
   period.
 
-- from_years, to_years:
+- from_length, to_length:
 
-  Period lengths in years.
+  Period lengths, in the same unit.
 
 - shapes:
 
@@ -57,7 +57,7 @@ canonical_shapes(shapes)
 
 ## Value
 
-`rescale_trans_rate()` returns rates on the `to_years` scale.
+`rescale_trans_rate()` returns rates for a period of `to_length`.
 
 `canonical_shapes()` returns `shapes` with canonical labels, `NA` where
 unset.
