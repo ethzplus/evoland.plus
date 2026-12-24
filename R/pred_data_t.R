@@ -159,7 +159,7 @@ pred_wide_v <- function(db, id_period_anterior, id_trans = NULL, id_pred = NULL,
       read_sql("pred_wide.sql"),
       runs_read_expr = db$get_read_expr("runs_t"),
       trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
-      trans_viability_read_expr = trans_viability_read_expr(db),
+      trans_viability_read_expr = db$get_read_expr("trans_viability_t"),
       lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
       pred_data_read_expr = db$get_read_expr("pred_data_t"),
       all_trans = is.null(id_trans),
@@ -287,12 +287,10 @@ add_predictor <- function(
   invisible(db$transaction({
     # a predictor that already exists keeps its id_pred: pred_meta_t is upserted on name,
     # which leaves the id unchanged, so the data must go under that same id
-    id_pred <- if ("pred_meta_t" %in% db$list_tables()) {
-      db$get_query(
-        "select id_pred from dl_db.pred_meta_t where name = {name}",
-        as_atomic = TRUE
-      )
-    }
+    id_pred <- db$get_query(
+      "select id_pred from dl_db.pred_meta_t where name = {name}",
+      as_atomic = TRUE
+    )
     if (length(id_pred) == 0L) {
       id_pred <- db$next_id("pred_meta_t", "id_pred")
     }

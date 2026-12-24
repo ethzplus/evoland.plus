@@ -121,15 +121,10 @@ print.trans_meta_t <- function(x, nrow = 10, ...) {
 # trans_meta_t with is_viable resolved for `id_run`: the row in trans_viability_t of the
 # closest run in the lineage that has one; a transition without any is viable
 trans_meta_read_expr <- function(self, id_run) {
-  viability_read_expr <- if ("trans_viability_t" %in% self$list_tables()) {
-    self$get_read_expr("trans_viability_t", id_run = id_run)
-  } else {
-    trans_viability_read_expr(self)
-  }
   self$interpolate_sql(
     "(select m.*, coalesce(v.is_viable, true) as is_viable
       from {self$get_read_expr('trans_meta_t')} m
-      left join {viability_read_expr} v using (id_trans))"
+      left join {self$get_read_expr('trans_viability_t', id_run = id_run)} v using (id_trans))"
   )
 }
 
@@ -142,18 +137,6 @@ trans_meta_v <- function(db, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
   db$get_query("from {trans_meta_read_expr(db, id_run)} order by id_trans") |>
     as_trans_meta_t()
-}
-
-# Every run's own rows of trans_viability_t, as stored; an empty stand-in before the first
-# override
-trans_viability_read_expr <- function(db) {
-  if ("trans_viability_t" %in% db$list_tables()) {
-    return(db$get_read_expr("trans_viability_t"))
-  }
-  DBI::SQL(
-    "(select null::integer as id_run, null::integer as id_trans, null::boolean as is_viable
-      where false)"
-  )
 }
 
 # The viable rows of trans_meta_read_expr(), optionally narrowed to `id_trans`

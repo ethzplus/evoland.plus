@@ -11,6 +11,8 @@
 \alias{create_table_binding}
 \alias{table_spec}
 \alias{as_table_t}
+\alias{table_spec_sql_types}
+\alias{table_spec_metadata}
 \alias{has_spec_cols}
 \alias{table_spec_rd}
 \title{DuckLake database utility functions}
@@ -42,10 +44,15 @@ table_spec(
   inherit_by = NULL,
   optional_cols = NULL,
   levels = list(),
+  list_types = NULL,
   allow_extra_cols = TRUE
 )
 
 as_table_t(x, spec, derive = NULL)
+
+table_spec_sql_types(spec)
+
+table_spec_metadata(spec)
 
 has_spec_cols(x, spec)
 
@@ -68,7 +75,7 @@ table_spec_rd(spec)
 
 \item{mode}{The mode of the binding, which determines the behavior when
 committing data. Options are: "write_once" (default, only allows writing if
-table doesn't exist), "upsert", "append", and "overwrite".}
+the table holds no rows), "upsert", "append", and "overwrite".}
 
 \item{name}{The table name, which is also the class of its objects.}
 
@@ -100,6 +107,8 @@ besides \code{id_run} that form one slice of inheritance through the run lineage
 \item{optional_cols}{Like \code{columns}, for columns that are cast when present but not added.}
 
 \item{levels}{Named list, factor column to its levels.}
+
+\item{list_types}{Named character vector, the DuckDB type of every \code{"list"} column.}
 
 \item{allow_extra_cols}{If \code{FALSE}, columns not declared are rejected.}
 
@@ -143,6 +152,12 @@ to fetch or commit data to that table. The active binding either returns the tab
 \item \code{as_table_t()}: Coerce \code{x} (or, if missing, an empty table) to the table
 \code{spec} declares: cast every column, add the missing ones as \code{NA} (\code{NULL} for list
 columns), apply \code{derive}, set the column order and finish with \code{\link[=as_ducklake_db_t]{as_ducklake_db_t()}}.
+
+\item \code{table_spec_sql_types()}: The DuckDB type of every column \code{spec} declares, apart from
+optional ones, named by column.
+
+\item \code{table_spec_metadata()}: The metadata that a table built by \code{\link[=as_table_t]{as_table_t()}} carries, as
+\link{ducklake_db} stores it.
 
 \item \code{has_spec_cols()}: Whether \code{x} still has every column \code{spec} declares, apart from
 optional ones. data.table keeps the class of a table derived with \code{[}, so a print method

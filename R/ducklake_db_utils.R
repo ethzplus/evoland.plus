@@ -259,7 +259,7 @@ kv_df_to_list <- function(x) {
 #' @param table_name The name of the table to bind to.
 #' @param mode The mode of the binding, which determines the behavior when
 #' committing data. Options are: "write_once" (default, only allows writing if
-#' table doesn't exist), "upsert", "append", and "overwrite".
+#' the table holds no rows), "upsert", "append", and "overwrite".
 create_table_binding <- function(
   table_name,
   mode = c("write_once", "upsert", "append", "overwrite")
@@ -317,7 +317,7 @@ create_table_binding <- function(
       }
 
       if (md == "write_once") {
-        if (tbl %in% self$list_tables()) {
+        if (self$row_count(tbl) > 0L) {
           warning(
             glue::glue(
               "Table '{tbl}' is write-once! Delete manually and write ",
@@ -328,6 +328,7 @@ create_table_binding <- function(
           )
           return(NULL)
         }
+        # replaces the metadata of rows that were deleted, such as the extent of coords_t
         md <- "overwrite"
       }
 
@@ -350,6 +351,7 @@ create_table_binding <- function(
 #'   besides `id_run` that form one slice of inheritance through the run lineage.
 #' @param optional_cols Like `columns`, for columns that are cast when present but not added.
 #' @param levels Named list, factor column to its levels.
+#' @param list_types Named character vector, the DuckDB type of every `"list"` column.
 #' @param allow_extra_cols If `FALSE`, columns not declared are rejected.
 #' @inheritParams as_ducklake_db_t
 table_spec <- function(
@@ -362,9 +364,14 @@ table_spec <- function(
   inherit_by = NULL,
   optional_cols = NULL,
   levels = list(),
+  list_types = NULL,
   allow_extra_cols = TRUE
 ) {
   stopifnot(
+    "list_types must name every list column" = setequal(
+      names(list_types),
+      names(columns)[columns == "list"]
+    ),
     "descriptions must name every column" = setequal(
       names(descriptions),
       names(c(columns, optional_cols))
@@ -386,6 +393,7 @@ table_spec <- function(
       map_cols = if (length(map_cols)) map_cols,
       inherit_by = inherit_by,
       levels = levels,
+      list_types = list_types,
       allow_extra_cols = allow_extra_cols
     ),
     class = "table_spec"
@@ -435,6 +443,31 @@ as_table_t <- function(x, spec, derive = NULL) {
     map_cols = spec[["map_cols"]],
     partition_cols = spec[["partition_cols"]]
   )
+}
+
+#' @describeIn ducklake_db_utils The DuckDB type of every column `spec` declares, apart from
+#' optional ones, named by column.
+table_spec_sql_types <- function(spec) {
+  sql_types <- c(
+    int = "integer",
+    float = "double",
+    bool = "boolean",
+    char = "varchar",
+    date = "date",
+    # DuckLake has no ENUM type
+    factor = "varchar",
+    map = "map(varchar, varchar)"
+  )[spec[["columns"]]]
+  names(sql_types) <- names(spec[["columns"]])
+  sql_types[names(spec[["list_types"]])] <- spec[["list_types"]]
+  sql_types
+}
+
+#' @describeIn ducklake_db_utils The metadata that a table built by [as_table_t()] carries, as
+#' [ducklake_db] stores it.
+table_spec_metadata <- function(spec) {
+  attrs <- c("key_cols", "alternate_key_cols", "map_cols", "partition_cols", "inherit_by")
+  c(Filter(length, unclass(spec)[attrs]), ducklake_db_t_class = spec[["name"]])
 }
 
 #' @describeIn ducklake_db_utils Whether `x` still has every column `spec` declares, apart from

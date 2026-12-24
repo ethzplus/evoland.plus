@@ -42,7 +42,8 @@ TRANS_MODELS_T <- table_spec(
   ),
   key_cols = c("id_run", "id_trans", "learner_id"),
   partition_cols = "id_run",
-  inherit_by = "id_trans"
+  inherit_by = "id_trans",
+  list_types = c(learner_spec = "blob", crossval_predictions = "blob", learner_full = "blob")
 )
 
 #' Transition Models Table

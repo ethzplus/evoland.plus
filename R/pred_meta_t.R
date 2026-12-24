@@ -49,7 +49,11 @@ PRED_META_T <- table_spec(
   ),
   key_cols = "name",
   alternate_key_cols = "id_pred",
-  levels = list(data_type = PRED_DATA_TYPES)
+  levels = list(data_type = PRED_DATA_TYPES),
+  list_types = c(
+    sources = "struct(url varchar, md5sum varchar)[]",
+    factor_levels = "varchar[]"
+  )
 )
 
 #' Create Predictor Metadata Table

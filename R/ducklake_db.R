@@ -951,6 +951,25 @@ ducklake_db <- R6::R6Class(
 
     ### Commit Methods ----
 
+    # Create an empty table from its columns, named by their DuckDB types
+    create_table = function(table_name, sql_types, partition_cols = NULL, metadata = list()) {
+      columns <- glue::glue_sql_collapse(
+        self$interpolate_sql("{`names(sql_types)`} {DBI::SQL(sql_types)}"),
+        sep = ", "
+      )
+      self$execute("create table dl_db.{`table_name`} ({columns})")
+      private$partition_table(table_name, partition_cols)
+      private$write_metadata(table_name, metadata)
+    },
+
+    partition_table = function(table_name, partition_cols) {
+      if (length(partition_cols)) {
+        self$execute(
+          "alter table dl_db.{`table_name`} set partitioned by ({`partition_cols`*})"
+        )
+      }
+    },
+
     # commit_overwrite also used if table is missing
     commit_overwrite = function(table_name, specs, replace = TRUE) {
       # only an explicit overwrite replaces: two writers can both find the table
@@ -961,7 +980,6 @@ ducklake_db <- R6::R6Class(
       } else {
         DBI::SQL("create table if not exists")
       }
-      partition_cols <- specs[["partition_cols"]]
 
       # concurrent readers observe the state _before_ the overwrite is committed
       self$transaction({
@@ -969,12 +987,7 @@ ducklake_db <- R6::R6Class(
         self$execute(
           "{create_expr} dl_db.{`table_name`} as from new_data_v limit 0"
         )
-        if (length(partition_cols)) {
-          self$execute(
-            "alter table dl_db.{`table_name`} set partitioned by ({`partition_cols`*})"
-          )
-        }
-
+        private$partition_table(table_name, specs[["partition_cols"]])
         self$execute("insert into dl_db.{`table_name`} by name (from new_data_v)")
       })
     },

@@ -209,7 +209,7 @@ trans_rates_v <- function(db, id_run = NULL) {
     read_sql("trans_rates.sql"),
     runs_read_expr = db$get_read_expr("runs_t"),
     trans_demand_read_expr = db$get_read_expr("trans_demand_t"),
-    trans_viability_read_expr = trans_viability_read_expr(db),
+    trans_viability_read_expr = db$get_read_expr("trans_viability_t"),
     lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
     trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
     all_runs = is.null(id_run)

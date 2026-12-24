@@ -97,7 +97,8 @@ Use \code{\link[=trans_pot_v]{trans_pot_v()}} for allocation-ready values.}
 \if{html}{\out{<a id="method-evoland_db-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-evoland_db-initialize}{}}}
 \subsection{\code{evoland_db$new()}}{
-  Initialize a new evoland_db object
+  Initialize a new evoland_db object. Unless it is read-only, creates the tables that the
+database does not have yet, empty, and the base run.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{evoland_db$new(
@@ -117,8 +118,8 @@ Use \code{\link[=trans_pot_v]{trans_pot_v()}} for allocation-ready values.}
     \describe{
       \item{\code{path}}{Character. Path to the data folder; may be omitted
 when both \code{catalog} and \code{data_path} are given, see \link{ducklake_db}.}
-      \item{\code{read_only}}{Logical. If TRUE, the catalog is attached read-only and the base run
-is not created.}
+      \item{\code{read_only}}{Logical. If TRUE, the catalog is attached read-only and nothing is
+created.}
       \item{\code{catalog}}{Character. DuckLake catalog connection, see \link{ducklake_db}.}
       \item{\code{data_path}}{Character. DuckLake data files location, see \link{ducklake_db}.}
       \item{\code{sqlite_journal_mode}}{Character. Journal mode for a SQLite catalog, see \link{ducklake_db}.}

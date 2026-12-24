@@ -27,11 +27,12 @@ evoland_db <- R6::R6Class(
   ## Public Methods ----
   public = list(
     #' @description
-    #' Initialize a new evoland_db object
+    #' Initialize a new evoland_db object. Unless it is read-only, creates the tables that the
+    #' database does not have yet, empty, and the base run.
     #' @param path Character. Path to the data folder; may be omitted
     #' when both `catalog` and `data_path` are given, see [ducklake_db].
-    #' @param read_only Logical. If TRUE, the catalog is attached read-only and the base run
-    #' is not created.
+    #' @param read_only Logical. If TRUE, the catalog is attached read-only and nothing is
+    #' created.
     #' @param catalog Character. DuckLake catalog connection, see [ducklake_db].
     #' @param data_path Character. DuckLake data files location, see [ducklake_db].
     #' @param sqlite_journal_mode Character. Journal mode for a SQLite catalog, see [ducklake_db].
@@ -59,10 +60,8 @@ evoland_db <- R6::R6Class(
         delete_older_than = delete_older_than,
         binding_timeout = binding_timeout
       )
-      # only when missing: upserting the base run would reset its rng_seed and
-      # id_period_eval_start each time the database is opened
-      if (!read_only && self$row_count("runs_t", where = "id_run = 0") == 0L) {
-        self$commit(as_runs_t(), "runs_t", method = "upsert")
+      if (!read_only) {
+        private$declare_schema()
       }
       invisible(self)
     },
@@ -187,6 +186,35 @@ evoland_db <- R6::R6Class(
         data.table::setattr("ymin", metadata[["ymin"]]) |>
         data.table::setattr("ymax", metadata[["ymax"]]) |>
         data.table::setattr("resolution", metadata[["resolution"]])
+    }
+  ),
+
+  ## Private Methods ----
+  private = list(
+    # Creates the tables of EVOLAND_SCHEMA that are missing, and the base run, so that queries
+    # can rely on every table and its column types from the start
+    declare_schema = function() {
+      # the usual case, which needs no transaction
+      if (all(names(EVOLAND_SCHEMA) %in% self$list_tables())) {
+        return(invisible(NULL))
+      }
+
+      # one snapshot; a retry after another process declared the schema finds nothing missing
+      self$transaction({
+        missing_tables <- setdiff(names(EVOLAND_SCHEMA), self$list_tables())
+        for (spec in EVOLAND_SCHEMA[missing_tables]) {
+          private$create_table(
+            spec[["name"]],
+            table_spec_sql_types(spec),
+            partition_cols = spec[["partition_cols"]],
+            metadata = table_spec_metadata(spec)
+          )
+        }
+        if ("runs_t" %in% missing_tables) {
+          self$commit(as_runs_t(), "runs_t", method = "upsert")
+        }
+      })
+      invisible(NULL)
     }
   )
 )
