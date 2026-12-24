@@ -304,13 +304,7 @@ assert_no_root_runs <- function(runs, id_run) {
 # Errors if runs hold rows of their own that the allocation context of `context_run`, their
 # ancestor, ignores; see inst/own_context_rows.sql
 assert_no_own_context <- function(db, id_period_post, id_run, context_run) {
-  own_rows <- db$get_query(
-    read_sql("own_context_rows.sql"),
-    lulc_read_expr = db$get_read_expr("lulc_data_t"),
-    demand_read_expr = db$get_read_expr("trans_demand_t"),
-    params_read_expr = db$get_read_expr("alloc_params_t"),
-    viability_read_expr = db$get_read_expr("trans_viability_t")
-  )
+  own_rows <- db$get_query(read_sql("own_context_rows.sql"))
   if (nrow(own_rows) > 0L) {
     holders <- own_rows[, .(runs = toString(id_run)), by = table_name]
     stop(
