@@ -458,9 +458,7 @@ change_frequency_v <- function(
     # glue_sql() drops a statement with a NULL value, but writes NA as NULL
     id_lulc_posterior = id_lulc_posterior %||% NA_integer_,
     ensemble = members[["ensemble"]],
-    id_run = members[["id_run"]],
-    runs_read_expr = db$get_read_expr("runs_t"),
-    lulc_data_read_expr = db$get_read_expr("lulc_data_t")
+    id_run = members[["id_run"]]
   ) |>
     as_ducklake_db_t(key_cols = c("ensemble", "id_period_post", "id_coord"))
 }
