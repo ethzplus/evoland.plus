@@ -199,10 +199,9 @@ evoland_db <- R6::R6Class(
         return(invisible(NULL))
       }
 
-      # one snapshot; a retry after another process declared the schema finds nothing missing
+      # one snapshot; a retry after another process declared the schema creates nothing
       self$transaction({
-        missing_tables <- setdiff(names(EVOLAND_SCHEMA), self$list_tables())
-        for (spec in EVOLAND_SCHEMA[missing_tables]) {
+        for (spec in EVOLAND_SCHEMA) {
           private$create_table(
             spec[["name"]],
             table_spec_sql_types(spec),
@@ -210,7 +209,9 @@ evoland_db <- R6::R6Class(
             metadata = table_spec_metadata(spec)
           )
         }
-        if ("runs_t" %in% missing_tables) {
+        # only when missing: upserting the base run would reset its rng_seed and
+        # id_period_eval_start
+        if (self$row_count("runs_t", where = "id_run = 0") == 0L) {
           self$commit(as_runs_t(), "runs_t", method = "upsert")
         }
       })
