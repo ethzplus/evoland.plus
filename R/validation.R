@@ -507,16 +507,14 @@ ensemble_members <- function(ensembles) {
 #' @return `NULL`, invisibly
 #' @keywords internal
 assert_lulc_exists <- function(db, id_run, id_period) {
-  runs <- assert_runs_exist(db, id_run)
-  lineages <- lapply(id_run, get_lineage, runs_t = runs)
-  lulc_periods <- db$get_query(
-    "select distinct id_run, id_period
-    from {db$get_read_expr('lulc_data_t')}
-    where id_run in ({unique(unlist(lineages))*}) and id_period in ({id_period*})"
+  assert_runs_exist(db, id_run)
+  id_run <- unique(id_run)
+  held <- db$get_query(
+    "select id_run_origin, id_period from dl_db.lulc_data_nearest_v
+     where id_run_origin in ({id_run*}) and id_period in ({id_period*})"
   )
   for (period in id_period) {
-    holders <- lulc_periods[["id_run"]][lulc_periods[["id_period"]] == period]
-    without_lulc <- id_run[!vapply(lineages, \(lineage) any(lineage %in% holders), logical(1))]
+    without_lulc <- setdiff(id_run, held[id_period == period, id_run_origin])
     if (length(without_lulc) > 0L) {
       stop(
         glue::glue("runs {toString(without_lulc)} have no LULC data for period {period}"),
