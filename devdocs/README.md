@@ -7,6 +7,7 @@ It lives in the repository so that it is versioned and reviewed together with th
   - [workflow.md](design/workflow.md): the modeling workflow the package implements
   - [database.md](design/database.md): the data model, table by table
   - [package-structure.md](design/package-structure.md): classes, files and dependencies
+  - [lineage-resolution.md](design/lineage-resolution.md): research note on faster and simpler reads through run lineages
 - [`style/`](style/): conventions for writing code and prose. Start at [style/README.md](style/README.md).
   - [r.md](style/r.md), [cpp.md](style/cpp.md), [sql.md](style/sql.md), [prose.md](style/prose.md)
 
