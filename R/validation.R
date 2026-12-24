@@ -70,11 +70,7 @@ lulc_crosstab_v <- function(
 
   assert_lulc_exists(db, id_run_anterior, id_period_anterior)
   assert_lulc_exists(db, id_run_post, id_period_post)
-  db$get_query(
-    read_sql("lulc_crosstab.sql"),
-    runs_read_expr = db$get_read_expr("runs_t"),
-    lulc_data_read_expr = db$get_read_expr("lulc_data_t")
-  )
+  db$get_query(read_sql("lulc_crosstab.sql"))
 }
 
 #' Figure of merit of simulated land use change
