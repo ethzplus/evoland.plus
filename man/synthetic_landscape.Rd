@@ -40,7 +40,8 @@ row per period, cell and transition:
 \item \code{cell}: 1-based cell number in the rasters, see \code{\link[terra:cellFromXY]{terra::cellFromXY()}}
 \item \code{id_lulc_anterior}, \code{id_lulc_posterior}: the classes before and after
 \item \code{probability}: the probability the land use of \code{id_period} was drawn with. A cell keeps
-its class with 1 minus the sum of its probabilities. Urban and lake cells never change and have no rows.
+its class with 1 minus the sum of its probabilities. Urban and lake cells never change
+and have no rows.
 }
 }
 }

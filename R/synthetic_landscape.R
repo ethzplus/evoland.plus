@@ -55,7 +55,8 @@
 #'     - `cell`: 1-based cell number in the rasters, see [terra::cellFromXY()]
 #'     - `id_lulc_anterior`, `id_lulc_posterior`: the classes before and after
 #'     - `probability`: the probability the land use of `id_period` was drawn with. A cell keeps
-#'       its class with 1 minus the sum of its probabilities. Urban and lake cells never change and have no rows.
+#'       its class with 1 minus the sum of its probabilities. Urban and lake cells never change
+#'       and have no rows.
 #'
 #' @examples
 #' set.seed(1)
@@ -91,11 +92,25 @@ synthetic_landscape <- function(
 
   drivers <- synthetic_drivers(template)
   maps <- list(synthetic_initial_map(template, drivers))
-  probabilities <- list()
+  # the first period follows no step, so that a single one leaves the empty table
+  probabilities <- list(data.table::data.table(
+    id_period = integer(),
+    cell = integer(),
+    id_lulc_anterior = integer(),
+    id_lulc_posterior = integer(),
+    probability = numeric()
+  ))
   # not 2:n_periods, which counts down for a single period
   for (i in seq_len(n_periods)[-1L]) {
-    probabilities[[i]] <- synthetic_probabilities(maps[[i - 1L]], drivers)[, id_period := i]
-    maps[[i]] <- synthetic_step(maps[[i - 1L]], probabilities[[i]])
+    step <- synthetic_probabilities(maps[[i - 1L]], drivers)
+    maps[[i]] <- synthetic_step(maps[[i - 1L]], step)
+    probabilities[[i]] <- step[, .(
+      id_period = i,
+      cell,
+      id_lulc_anterior,
+      id_lulc_posterior,
+      probability
+    )]
   }
 
   list(
@@ -104,16 +119,7 @@ synthetic_landscape <- function(
       terra::rast(drivers),
       c("accessibility", "site_quality", "random_nuisance")
     ),
-    probabilities = rbind(
-      data.table::data.table(
-        id_period = integer(),
-        cell = integer(),
-        id_lulc_anterior = integer(),
-        id_lulc_posterior = integer(),
-        probability = numeric()
-      ),
-      data.table::rbindlist(probabilities)[, !"lower"]
-    )
+    probabilities = data.table::rbindlist(probabilities)
   )
 }
 
