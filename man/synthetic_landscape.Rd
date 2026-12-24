@@ -26,12 +26,23 @@ steps of the process.}
 \item{crs}{Character, the grid's coordinate reference system, passed to \code{\link[terra:rast]{terra::rast()}}}
 }
 \value{
-A list of two \link[terra:SpatRaster]{terra::SpatRaster}s on the same grid:
+A list of two \link[terra:SpatRaster]{terra::SpatRaster}s on the same grid and a \code{\link[data.table:data.table]{data.table::data.table()}}:
 \itemize{
 \item \code{lulc}: one layer per period, named \code{id_period=1}, \code{id_period=2}, ..., holding the
 class of each cell;
 \item \code{drivers}: the layers \code{accessibility}, \code{site_quality} and \code{random_nuisance}, in
-[0, 1].
+[0, 1];
+\item \code{probabilities}: the true probability of every transition a cell could make, for scoring
+potentials and simulated land use against the process instead of one outcome of it. One
+row per period, cell and transition:
+\itemize{
+\item \code{id_period}: the period the transition leads to, from 2 on
+\item \code{cell}: 1-based cell number in the rasters, see \code{\link[terra:cellFromXY]{terra::cellFromXY()}}
+\item \code{id_lulc_anterior}, \code{id_lulc_posterior}: the classes before and after
+\item \code{probability}: the probability the land use of \code{id_period} was drawn with. A cell keeps
+its class with 1 minus the sum of its probabilities. Urban and lake cells never change
+and have no rows.
+}
 }
 }
 \description{
