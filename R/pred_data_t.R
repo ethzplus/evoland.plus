@@ -158,11 +158,6 @@ pred_wide_v <- function(db, id_period_anterior, id_trans = NULL, id_pred = NULL,
   result <-
     db$get_query(
       read_sql("pred_wide.sql"),
-      runs_read_expr = db$get_read_expr("runs_t"),
-      trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
-      trans_viability_read_expr = db$get_read_expr("trans_viability_t"),
-      lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
-      pred_data_read_expr = db$get_read_expr("pred_data_t"),
       all_trans = is.null(id_trans),
       id_period_anterior = id_period_anterior,
       id_period_posterior = id_period_anterior + 1L,
