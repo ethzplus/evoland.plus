@@ -62,5 +62,7 @@ Output: the columns of the table
     t.*
   from
     {table_read_expr} t
-    semi join nearest using (id_run, {`inherit_by`*})
+    -- an inner join, as nearest holds a slice once: through a semi join, a filter outside this
+    -- subquery leaves DuckDB scanning files of runs outside the lineage
+    inner join nearest using (id_run, {`inherit_by`*})
 )
