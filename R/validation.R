@@ -223,11 +223,7 @@ lulc_agreement_v <- function(
   id_run_simulated <- unique(as.integer(id_run_simulated))
   assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
   assert_lulc_exists(db, id_run_simulated, id_period_post)
-  db$get_query(
-    read_sql("lulc_agreement.sql"),
-    runs_read_expr = db$get_read_expr("runs_t"),
-    lulc_data_read_expr = db$get_read_expr("lulc_data_t")
-  )
+  db$get_query(read_sql("lulc_agreement.sql"))
 }
 
 #' Brier score of ensembles of simulated land use
