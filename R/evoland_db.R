@@ -197,34 +197,25 @@ evoland_db <- R6::R6Class(
     declare_schema = function() {
       run_scoped <- Filter(\(spec) length(spec[["inherit_by"]]), EVOLAND_SCHEMA)
       indexed <- Filter(\(spec) spec[["index_slices"]], EVOLAND_SCHEMA)
-      missing_relations <- function() {
-        c(
-          names(EVOLAND_SCHEMA),
-          slices_table_name(names(indexed)),
-          "runs_lineage_v",
-          lineage_view_name(names(run_scoped), "nearest"),
-          lineage_view_name(names(run_scoped), "resolved")
-        ) |>
-          setdiff(self$get_query(
-            "select table_name from information_schema.tables where table_catalog = 'dl_db'",
-            as_atomic = TRUE
-          ))
-      }
+      declared <- c(
+        names(EVOLAND_SCHEMA),
+        slices_table_name(names(indexed)),
+        "runs_lineage_v",
+        lineage_view_name(names(run_scoped), "nearest"),
+        lineage_view_name(names(run_scoped), "resolved")
+      )
+      existing <- self$get_query(
+        "select table_name from information_schema.tables where table_catalog = 'dl_db'",
+        as_atomic = TRUE
+      )
       # the usual case, which needs no transaction
-      if (length(missing_relations()) == 0L) {
+      if (all(declared %in% existing)) {
         return(invisible(NULL))
       }
 
-      # one snapshot; a retry after another process declared the schema finds nothing missing
+      # one snapshot; a retry after another process declared the schema creates nothing
       self$transaction({
-        to_create <- missing_relations()
-        create_view <- function(view_name, query) {
-          if (view_name %in% to_create) {
-            self$execute("create view dl_db.{`view_name`} as {query}")
-          }
-        }
-
-        for (spec in EVOLAND_SCHEMA[names(EVOLAND_SCHEMA) %in% to_create]) {
+        for (spec in EVOLAND_SCHEMA) {
           private$create_table(
             spec[["name"]],
             table_spec_sql_types(spec),
@@ -232,11 +223,14 @@ evoland_db <- R6::R6Class(
             metadata = table_spec_metadata(spec)
           )
         }
-        for (spec in indexed[slices_table_name(names(indexed)) %in% to_create]) {
+        for (spec in indexed) {
           private$create_table(
             slices_table_name(spec[["name"]]),
             table_spec_sql_types(spec)[private$slice_cols(spec[["name"]])]
           )
+        }
+        create_view <- function(view_name, query) {
+          self$execute("create view if not exists dl_db.{`view_name`} as {query}")
         }
         create_view("runs_lineage_v", DBI::SQL(read_sql("runs_lineage_v.sql")))
         for (spec in run_scoped) {
@@ -257,7 +251,9 @@ evoland_db <- R6::R6Class(
             )
           )
         }
-        if ("runs_t" %in% to_create) {
+        # only when missing: upserting the base run would reset its rng_seed and
+        # id_period_eval_start
+        if (self$row_count("runs_t", where = "id_run = 0") == 0L) {
           self$commit(as_runs_t(), "runs_t", method = "upsert")
         }
       })
