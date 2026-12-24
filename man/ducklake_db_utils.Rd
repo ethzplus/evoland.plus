@@ -12,6 +12,7 @@
 \alias{table_spec}
 \alias{as_table_t}
 \alias{table_spec_sql_types}
+\alias{slices_table_name}
 \alias{table_spec_metadata}
 \alias{has_spec_cols}
 \alias{table_spec_rd}
@@ -42,6 +43,7 @@ table_spec(
   alternate_key_cols = NULL,
   partition_cols = NULL,
   inherit_by = NULL,
+  index_slices = FALSE,
   optional_cols = NULL,
   levels = list(),
   list_types = NULL,
@@ -51,6 +53,8 @@ table_spec(
 as_table_t(x, spec, derive = NULL)
 
 table_spec_sql_types(spec)
+
+slices_table_name(table_name)
 
 table_spec_metadata(spec)
 
@@ -104,6 +108,9 @@ hive style partitioning of the data files.}
 \item{inherit_by}{\code{NULL} for a table that is not run-scoped; otherwise the columns
 besides \code{id_run} that form one slice of inheritance through the run lineage.}
 
+\item{index_slices}{If \code{TRUE}, \link{evoland_db} keeps an index of the slices each run holds, in
+the table \code{slices_table_name()}. For tables too large to be scanned for them on each read.}
+
 \item{optional_cols}{Like \code{columns}, for columns that are cast when present but not added.}
 
 \item{levels}{Named list, factor column to its levels.}
@@ -155,6 +162,8 @@ columns), apply \code{derive}, set the column order and finish with \code{\link[
 
 \item \code{table_spec_sql_types()}: The DuckDB type of every column \code{spec} declares, apart from
 optional ones, named by column.
+
+\item \code{slices_table_name()}: The name of the table that indexes the slices of \code{table_name}.
 
 \item \code{table_spec_metadata()}: The metadata that a table built by \code{\link[=as_table_t]{as_table_t()}} carries, as
 \link{ducklake_db} stores it.

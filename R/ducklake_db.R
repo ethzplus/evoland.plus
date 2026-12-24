@@ -19,10 +19,6 @@ REMOTE_URI_PREFIX <- "^(s3|gcs|r2|az|abfss?|https?)://"
 # rather than a data file.
 ID_ALLOC_TABLE <- "ducklake_db_id_alloc"
 
-# Tables this class keeps for itself, which `$list_tables()` hides unless
-# asked, so that they are not mistaken for a caller's data
-INTERNAL_TABLES <- ID_ALLOC_TABLE
-
 collapse_path_separators <- function(path) {
   scheme <- sub(paste0("^((", substring(REMOTE_URI_PREFIX, 2L), ")?).*$"), "\\1", path)
   paste0(scheme, gsub("/{2,}", "/", substring(path, nchar(scheme) + 1L)))
@@ -379,7 +375,7 @@ ducklake_db <- R6::R6Class(
         as_atomic = TRUE
       )
 
-      if (include_internal) tables else setdiff(tables, INTERNAL_TABLES)
+      if (include_internal) tables else setdiff(tables, private$internal_tables())
     },
 
     #' @description
@@ -457,7 +453,7 @@ ducklake_db <- R6::R6Class(
 
       where_clause <- if (is.null(where)) DBI::SQL("") else DBI::SQL(paste("where", where))
 
-      self$execute("delete from dl_db.{`table_name`} {where_clause}")
+      private$delete_rows(table_name, where_clause)
     },
 
     #' @description
@@ -537,6 +533,8 @@ ducklake_db <- R6::R6Class(
         } else {
           private$commit_upsert(table_name, all_new_cols, specs, validated_cols)
         }
+
+        private$on_commit(table_name, method)
 
         # `create or replace` drops the comment, so an overwrite always rewrites it
         private$write_metadata(table_name, metadata, current = stored)
@@ -894,6 +892,10 @@ ducklake_db <- R6::R6Class(
     # whether a transaction() is open on this connection
     in_transaction = FALSE,
 
+    # Tables this class keeps for itself, which `$list_tables()` hides unless asked, so that
+    # they are not mistaken for a caller's data
+    internal_tables = function() ID_ALLOC_TABLE,
+
     # values kept by cached(), by key
     cache = list(),
 
@@ -950,6 +952,14 @@ ducklake_db <- R6::R6Class(
     },
 
     ### Commit Methods ----
+
+    # For subclasses: runs in the transaction of each commit, once `new_data_v` is written
+    on_commit = function(table_name, method) invisible(NULL),
+
+    # For subclasses: carries out `$delete_from()`; `where_clause` is SQL, possibly empty
+    delete_rows = function(table_name, where_clause) {
+      self$execute("delete from dl_db.{`table_name`} {where_clause}")
+    },
 
     # Create an empty table, if it does not exist, from its DuckDB types, named by column.
     # Not with `if not exists`, after which the partitioning and metadata of an existing table

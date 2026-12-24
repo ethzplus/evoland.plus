@@ -249,6 +249,14 @@ An expensive query resolves the lineage once, at its top, in SQL: a recursive `l
 The slice scan of a table partitioned by `id_run` also takes a `semi join lineage using (id_run)`: without it, DuckLake reads every run's files, and the scan grows with the number of runs stored.
 A single table read through one run's lineage, `$get_read_expr(table_name, id_run)` and with it `$fetch(table_name, id_run = )`, is the same pattern as a subquery, `inst/lineage_read.sql`, and reads a run without ancestors directly; a small lookup may combine several of these, each resolving the lineage again.
 
+For the tables that are too large to be scanned for their slices on each read (`lulc_data_t`, `pred_data_t` and `trans_pot_t`, those with `index_slices` in their specification), an index lists the slices each run holds: `lulc_data_slices_t` has a row per `id_run` and `id_period`.
+`$commit()` and `$delete_from()` write it in the transaction that writes the data.
+Its rows only state what a run holds itself.
+Storing what a run _inherits_ would be wrong as soon as one process registers a child run while another writes to the parent: neither sees the other's rows, and both commits succeed.
+The index adds no conflicts between processes that write at the same time; those over the data itself are detected as without it, and the slower process repeats its commit.
+DuckLake has neither triggers nor constraints, so SQL that writes to these tables without the package has to write the index as well.
+`stale_slices_v()` finds slices where it did not, and `$checkpoint()` corrects the index.
+
 Users add columns to `runs_t` to document how a run was made (allocator, model selection, anything else); the package does not record these itself.
 `rng_seed` and `id_period_eval_start`, `NA` where unset and not inherited, are read by `allocate()`.
 Given several runs, `allocate()` goes period by period, each for every run that has reached its `id_period_eval_start`, so that a branch finds the land use of the run it branches off.
@@ -516,6 +524,7 @@ These functions read each run through its lineage, except in two cases:
 | `toc_auc_v(db, ...)`                            | How well ensembles rank the cells by where change was observed, as the AUC.                                                                                                 |
 | `change_frequency_v(db, ...)`                   | Per cell, the share of an ensemble's runs that changed its land use.                                                                                                        |
 | `trans_similarity_v(db, ...)`                   | Fuzzy similarity of simulated and observed change, per run and transition.                                                                                                  |
+| `stale_slices_v(db)`                            | Slices whose index disagrees with the data, after writes that bypassed the package.                                                                                         |
 | `coords_minimal`, `extent`                      | `coords_t` reduced to `id_coord`, `lon`, `lat` with grid metadata, and its extent as a `terra::SpatExtent`.                                                                 |
 
 Views longer than a few lines live as SQL in `inst/*.sql`; see [../style/sql.md](../style/sql.md).

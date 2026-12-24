@@ -116,3 +116,4 @@ reference:
       - ducklake_db
       - as_ducklake_db_t
       - runs_t
+      - stale_slices_v

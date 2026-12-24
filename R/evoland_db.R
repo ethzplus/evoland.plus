@@ -78,6 +78,17 @@ evoland_db <- R6::R6Class(
       get_evoland_db_read_expr(self, super, table_name, id_run)
     },
 
+    #' @description
+    #' Run DuckLake's `CHECKPOINT`, see [ducklake_db]. First brings the index of slices back in
+    #' line with the data, for SQL that wrote to a table without it, see [stale_slices_v()].
+    #' @return Snapshot counts before and after, invisibly
+    checkpoint = function() {
+      for (spec in Filter(\(spec) spec[["index_slices"]], EVOLAND_SCHEMA)) {
+        private$repair_slices(spec[["name"]])
+      }
+      super$checkpoint()
+    },
+
     #' @description Print method for evoland_db
     #' @param ... passed to super$print
     print = function(...) {
@@ -194,8 +205,12 @@ evoland_db <- R6::R6Class(
     # Creates the tables of EVOLAND_SCHEMA that are missing, and the base run, so that queries
     # can rely on every table and its column types from the start
     declare_schema = function() {
+      # by table, the columns of its index of slices
+      indexed <- lapply(EVOLAND_SCHEMA, \(spec) private$slice_cols(spec[["name"]])) |>
+        Filter(length, x = _)
       # the usual case, which needs no transaction
-      if (all(names(EVOLAND_SCHEMA) %in% self$list_tables())) {
+      declared <- c(names(EVOLAND_SCHEMA), slices_table_name(names(indexed)))
+      if (all(declared %in% self$list_tables(include_internal = TRUE))) {
         return(invisible(NULL))
       }
 
@@ -209,6 +224,12 @@ evoland_db <- R6::R6Class(
             metadata = table_spec_metadata(spec)
           )
         }
+        for (table_name in names(indexed)) {
+          private$create_table(
+            slices_table_name(table_name),
+            table_spec_sql_types(EVOLAND_SCHEMA[[table_name]])[indexed[[table_name]]]
+          )
+        }
         # only when missing: upserting the base run would reset its rng_seed and
         # id_period_eval_start
         if (self$row_count("runs_t", where = "id_run = 0") == 0L) {
@@ -216,6 +237,88 @@ evoland_db <- R6::R6Class(
         }
       })
       invisible(NULL)
+    },
+
+    internal_tables = function() {
+      indexed <- Filter(\(spec) spec[["index_slices"]], EVOLAND_SCHEMA)
+      c(super$internal_tables(), slices_table_name(names(indexed)))
+    },
+
+    ### Slice Index ----
+    # Which slices each run holds, one row per run and slice, for the tables with
+    # `index_slices`. It is written in the transaction that writes the data. A row only states
+    # what its own run holds, never what another run inherits from it: a run registered at the
+    # same time by another process would not be seen, and its row would be wrong from then on.
+
+    # The columns of the index of a table, NULL for a table without one
+    slice_cols = function(table_name) {
+      spec <- EVOLAND_SCHEMA[[table_name]]
+      if (isTRUE(spec[["index_slices"]])) c("id_run", spec[["inherit_by"]])
+    },
+
+    on_commit = function(table_name, method) {
+      if (is.null(private$slice_cols(table_name))) {
+        return(invisible(NULL))
+      }
+      if (method == "overwrite") {
+        self$execute("delete from dl_db.{`slices_table_name(table_name)`}")
+      }
+      private$insert_slices(table_name, DBI::SQL("new_data_v"))
+    },
+
+    # Only inserts, as concurrent inserts into one table do not conflict; two processes that
+    # append to the same new slice leave two equal rows, which readers have to tolerate
+    insert_slices = function(table_name, source) {
+      cols <- private$slice_cols(table_name)
+      slices_table <- slices_table_name(table_name)
+      self$execute(
+        "insert into dl_db.{`slices_table`} by name
+         select distinct {`cols`*} from {source}
+         anti join dl_db.{`slices_table`} using ({`cols`*})"
+      )
+    },
+
+    repair_slices = function(table_name) {
+      cols <- private$slice_cols(table_name)
+      self$transaction({
+        self$execute(
+          "create or replace temp table held_slices as
+           select distinct {`cols`*} from dl_db.{`table_name`}"
+        )
+        self$execute(
+          "delete from dl_db.{`slices_table_name(table_name)`}
+           where ({`cols`*}) not in (select ({`cols`*}) from held_slices)"
+        )
+        private$insert_slices(table_name, DBI::SQL("held_slices"))
+      })
+    },
+
+    delete_rows = function(table_name, where_clause) {
+      cols <- private$slice_cols(table_name)
+      if (is.null(cols)) {
+        return(super$delete_rows(table_name, where_clause))
+      }
+      slices_table <- slices_table_name(table_name)
+      self$transaction({
+        self$execute(
+          "create or replace temp table touched_slices as
+           select distinct {`cols`*} from dl_db.{`table_name`} {where_clause}"
+        )
+        n_deleted <- super$delete_rows(table_name, where_clause)
+        # a run must not hold on to an emptied slice, or it no longer inherits it
+        self$execute(
+          "delete from dl_db.{`slices_table`}
+           where ({`cols`*}) in (
+             select ({`cols`*})
+             from touched_slices
+             anti join (
+               select distinct {`cols`*}
+               from dl_db.{`table_name`} semi join touched_slices using ({`cols`*})
+             ) using ({`cols`*})
+           )"
+        )
+        n_deleted
+      })
     }
   )
 )

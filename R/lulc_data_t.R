@@ -11,6 +11,7 @@ LULC_DATA_T <- table_spec(
   partition_cols = "id_run",
   # run-scoped: read through the lineage, one slice per period
   inherit_by = "id_period",
+  index_slices = TRUE,
   allow_extra_cols = FALSE
 )
 
