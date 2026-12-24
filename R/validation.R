@@ -400,10 +400,6 @@ toc_auc_v <- function(
       ensemble = members[["ensemble"]],
       ensemble_position = members[["ensemble_position"]],
       id_run = members[["id_run"]],
-      runs_read_expr = db$get_read_expr("runs_t"),
-      trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
-      trans_viability_read_expr = db$get_read_expr("trans_viability_t"),
-      lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
       result = result
     )
   }
