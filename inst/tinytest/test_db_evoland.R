@@ -971,3 +971,7 @@ expect_equal(
     id_period = 1L
   )
 )
+# a checkpoint brings the index back in line
+db$checkpoint()
+expect_equal(nrow(stale_slices_v(db)), 0L)
+expect_equal(lulc_slices()[["id_run"]], 92L)

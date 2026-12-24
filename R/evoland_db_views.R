@@ -82,7 +82,8 @@ trans_pot_v <- function(db, id_period_post, id_run = 0L, id_run_trans_pot = id_r
 #' the same transaction: a slice that is not indexed is not read, and a run whose indexed slice
 #' has no data reads nothing instead of its ancestor's.
 #'
-#' `stale_slices_v()` finds such slices. It scans the data of every run.
+#' `stale_slices_v()` finds such slices, and `db$checkpoint()` corrects the index for them. Both
+#' scan the data of every run.
 #'
 #' @param db An [evoland_db] instance
 #'

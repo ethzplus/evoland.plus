@@ -22,5 +22,6 @@ writes to these tables directly, here or in another program, has to write the in
 the same transaction: a slice that is not indexed is not read, and a run whose indexed slice
 has no data reads nothing instead of its ancestor's.
 
-\code{stale_slices_v()} finds such slices. It scans the data of every run.
+\code{stale_slices_v()} finds such slices, and \code{db$checkpoint()} corrects the index for them. Both
+scan the data of every run.
 }
