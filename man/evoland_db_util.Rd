@@ -26,7 +26,7 @@ Factored out utility functions and methods specifically used in conjunction with
 \section{Functions}{
 \itemize{
 \item \code{get_evoland_db_read_expr()}: Gets the read expression for a given table as one run reads it
-through its lineage, see \code{inst/lineage_read.sql}: per slice of the table, the rows of the
+through its lineage, see \code{inst/resolved_v.sql}: per slice of the table, the rows of the
 closest run in the lineage that holds it. Whether a table is run-scoped, and which columns
 form one slice, is the \code{inherit_by} of its \code{table_spec()} in \code{EVOLAND_SCHEMA}; a table that
 is not in the registry is run-scoped if its stored metadata carries \code{inherit_by}. A table

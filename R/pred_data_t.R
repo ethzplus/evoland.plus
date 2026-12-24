@@ -78,13 +78,7 @@ print.pred_data_t <- function(x, nrow = 10, ...) {
 #' @export
 #' @param db An [evoland_db] instance
 pred_data_available_v <- function(db) {
-  db$get_query(
-    read_sql("pred_data_present.sql"),
-    pred_data_read_expr = db$get_read_expr("pred_data_t"),
-    periods_read_expr = db$get_read_expr("periods_t"),
-    pred_meta_read_expr = db$get_read_expr("pred_meta_t"),
-    runs_read_expr = db$get_read_expr("runs_t")
-  )
+  db$get_query(read_sql("pred_data_present.sql"))
 }
 
 #' Predictors in Wide Format
@@ -158,11 +152,6 @@ pred_wide_v <- function(db, id_period_anterior, id_trans = NULL, id_pred = NULL,
   result <-
     db$get_query(
       read_sql("pred_wide.sql"),
-      runs_read_expr = db$get_read_expr("runs_t"),
-      trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
-      trans_viability_read_expr = db$get_read_expr("trans_viability_t"),
-      lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
-      pred_data_read_expr = db$get_read_expr("pred_data_t"),
       all_trans = is.null(id_trans),
       id_period_anterior = id_period_anterior,
       id_period_posterior = id_period_anterior + 1L,

@@ -3,11 +3,7 @@
 trans_read_expr <- function(self, id_run = 0L) {
   stopifnot("id_run must be a single integer" = is_scalar_integerish(id_run))
   assert_runs_exist(self, id_run)
-  self$interpolate_sql(
-    read_sql("trans_read.sql"),
-    runs_read_expr = self$get_read_expr("runs_t"),
-    lulc_data_read_expr = self$get_read_expr("lulc_data_t")
-  )
+  self$interpolate_sql(read_sql("trans_read.sql"))
 }
 
 #' Land Use Transitions
@@ -64,12 +60,7 @@ trans_pot_v <- function(db, id_period_post, id_run = 0L, id_run_trans_pot = id_r
   )
 
   assert_runs_exist(db, c(id_run, id_run_trans_pot))
-  db$get_query(
-    read_sql("trans_pot.sql"),
-    runs_read_expr = db$get_read_expr("runs_t"),
-    trans_pot_read_expr = db$get_read_expr("trans_pot_t"),
-    trans_demand_read_expr = db$get_read_expr("trans_demand_t")
-  )
+  db$get_query(read_sql("trans_pot.sql"))
 }
 
 #' Check the Index of Slices

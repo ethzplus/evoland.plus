@@ -646,13 +646,11 @@ trans_models_v <- function(db, id_run = NULL, id_trans = NULL, cols = NULL) {
       read_sql("trans_models.sql")
     } else {
       "select {`cols`*}
-       from {trans_models_read_expr}
+       from dl_db.trans_models_t
        where ({all_runs} or id_run in ({id_run*}))
          and ({all_trans} or id_trans in ({id_trans*}))
        order by id_run, id_trans, learner_id"
     },
-    trans_models_read_expr = db$get_read_expr("trans_models_t"),
-    runs_read_expr = db$get_read_expr("runs_t"),
     all_runs = is.null(id_run),
     all_trans = is.null(id_trans)
   )
@@ -678,8 +676,6 @@ crossval_scores_v <- function(db, id_run = NULL, id_trans = NULL) {
   )
   db$get_query(
     read_sql("crossval_scores.sql"),
-    trans_models_read_expr = db$get_read_expr("trans_models_t"),
-    trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
     all_runs = is.null(id_run),
     all_trans = is.null(id_trans)
   )

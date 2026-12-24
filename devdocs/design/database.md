@@ -11,7 +11,8 @@ DuckLake was chosen over plain Parquet files because it gives atomic writes and 
 It supports no constraints, keys, or indexes so `ducklake_db$commit()` enforces key uniqueness itself.
 Each table is declared once, as a `table_spec()` next to its `as_*_t()` constructor: its columns and their types, its keys, partitioning and map columns, and whether and how it is inherited along the run lineage.
 The constructor, the reads through the lineage, the column lists in the help pages and the tables in this document are derived from that declaration; the registry of all of them is `EVOLAND_SCHEMA`.
-Opening a database for writing creates the tables it does not have yet, so a query can rely on every table being there, with its declared column types, before anything is written to it.
+Opening a database for writing creates the tables it does not have yet, and the views that read them through the run lineage, so a query can rely on every table being there, with its declared column types, before anything is written to it.
+Changing a specification or a view does not change databases that already hold it.
 The keys, partitioning, map columns and inheritance of each table are also stored in the catalog as the table's comment, one `key: "value1", "value2"` line each, so that other tools can read them.
 An append or upsert that brings columns a table does not have adds them (`alter table ... add column`, which only touches the catalog; existing rows read `NULL`).
 For the large per-coordinate tables (`coords_t`, `lulc_data_t`, `pred_data_t`, `trans_pot_t`), `as_table_t()` rejects undeclared columns, to keep those tables lean.
@@ -244,15 +245,25 @@ Predictor data is sparse: a point left out of the run's slice of `pred_data_t` g
 Which columns form a slice is declared per table, as the `inherit_by` of its specification: `id_period` for `lulc_data_t`, the pair of `id_period` and `id_pred` for `pred_data_t`, and so on.
 Where a predictor has no data for a period, `pred_wide_v()` uses its static period 0, and `pred_data_available_v()` counts it as present.
 `$fetch()` does not fall back to period 0, and neither do reads of other tables.
-An expensive query resolves the lineage once, at its top, in SQL: a recursive `lineage` CTE over `runs_t` pairs each requested run (`id_run_origin`) with itself and its ancestors (`id_run`) at their `inheritance_distance`, and for each run-scoped table it reads, a `nearest_<table>` CTE picks per slice the run with the smallest distance that holds it, with `arg_min()`; the table's rows are then read with a `semi join` on that CTE.
-`inst/pred_wide.sql` is the pattern to copy, with the query's own filters written into the slice scan so that they reach the stored data; the canonical `lineage` CTE is the same text in every file.
-The slice scan of a table partitioned by `id_run` also takes a `semi join lineage using (id_run)`: without it, DuckLake reads every run's files, and the scan grows with the number of runs stored.
-A single table read through one run's lineage, `$get_read_expr(table_name, id_run)` and with it `$fetch(table_name, id_run = )`, is the same pattern as a subquery, `inst/lineage_read.sql`, and reads a run without ancestors directly; a small lookup may combine several of these, each resolving the lineage again.
+Three kinds of views resolve the lineage in SQL, for every run at once, so that a query only has to filter them by `id_run_origin`, the run that reads:
 
+| View                 | One row per                                                        | Query                     |
+| -------------------- | ------------------------------------------------------------------ | ------------------------- |
+| `runs_lineage_v`     | run and ancestor, itself included, with the `inheritance_distance` | `inst/runs_lineage_v.sql` |
+| `<table>_nearest_v`  | run and slice, with the run that holds the slice as `id_run`       | `inst/nearest_v.sql`      |
+| `<table>_resolved_v` | run and row of the table, as the run reads it                      | `inst/resolved_v.sql`     |
+
+For instance, `from lulc_data_resolved_v where id_run_origin = 3 and id_period = 4` is the land use of run 3 in period 4, whichever run it is stored under.
+The last two exist for each run-scoped table, with the `_t` of its name replaced.
+They are generated from the specifications and stored in the catalog when the tables are created, so SQL written outside the package can use them too, and DuckDB plans them as part of the query that reads them.
+A query that counts or joins stored rows for many runs should read `<table>_nearest_v` and scan the table once per stored slice instead, as `inst/lulc_area.sql` does.
+
+The resolution is computed on each read rather than stored.
 For the tables that are too large to be scanned for their slices on each read (`lulc_data_t`, `pred_data_t` and `trans_pot_t`, those with `index_slices` in their specification), an index lists the slices each run holds: `lulc_data_slices_t` has a row per `id_run` and `id_period`.
 `$commit()` and `$delete_from()` write it in the transaction that writes the data.
 Its rows only state what a run holds itself.
 Storing what a run _inherits_ would be wrong as soon as one process registers a child run while another writes to the parent: neither sees the other's rows, and both commits succeed.
+It would hardly be faster either: with 81 runs and 426 million rows of land use, reading one period takes 0.1 s through the view and 0.07 s with a stored resolution, against 0.3 s if the slices are scanned from the data.
 The index adds no conflicts between processes that write at the same time; those over the data itself are detected as without it, and the slower process repeats its commit.
 DuckLake has neither triggers nor constraints, so SQL that writes to these tables without the package has to write the index as well.
 `stale_slices_v()` finds slices where it did not, and `$checkpoint()` corrects the index.
@@ -496,6 +507,7 @@ It is partitioned by `id_run`.
 ## Views
 
 Views are computed on demand and not stored.
+The views below are read from R; those that resolve the run lineage are part of the catalog, see [`runs_t`](#runs_t).
 A view without parameters is an active binding of `evoland_db` (`db$lulc_meta_long_v`); a view with parameters is a function taking the database first (`trans_v(db, id_run)`).
 These functions read each run through its lineage, except in two cases:
 

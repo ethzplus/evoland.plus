@@ -70,11 +70,7 @@ lulc_crosstab_v <- function(
 
   assert_lulc_exists(db, id_run_anterior, id_period_anterior)
   assert_lulc_exists(db, id_run_post, id_period_post)
-  db$get_query(
-    read_sql("lulc_crosstab.sql"),
-    runs_read_expr = db$get_read_expr("runs_t"),
-    lulc_data_read_expr = db$get_read_expr("lulc_data_t")
-  )
+  db$get_query(read_sql("lulc_crosstab.sql"))
 }
 
 #' Figure of merit of simulated land use change
@@ -158,8 +154,6 @@ figure_of_merit_v <- function(
   assert_lulc_exists(db, id_run_simulated, id_period_post)
   db$get_query(
     read_sql("figure_of_merit.sql"),
-    runs_read_expr = db$get_read_expr("runs_t"),
-    lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
     result = if (by_transition) "per_transition" else "overall"
   )
 }
@@ -229,11 +223,7 @@ lulc_agreement_v <- function(
   id_run_simulated <- unique(as.integer(id_run_simulated))
   assert_lulc_exists(db, id_run_reference, c(id_period_anterior, id_period_post))
   assert_lulc_exists(db, id_run_simulated, id_period_post)
-  db$get_query(
-    read_sql("lulc_agreement.sql"),
-    runs_read_expr = db$get_read_expr("runs_t"),
-    lulc_data_read_expr = db$get_read_expr("lulc_data_t")
-  )
+  db$get_query(read_sql("lulc_agreement.sql"))
 }
 
 #' Brier score of ensembles of simulated land use
@@ -331,10 +321,6 @@ brier_score_v <- function(
       ensemble = members[["ensemble"]],
       ensemble_position = members[["ensemble_position"]],
       id_run = members[["id_run"]],
-      runs_read_expr = db$get_read_expr("runs_t"),
-      trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
-      trans_viability_read_expr = db$get_read_expr("trans_viability_t"),
-      lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
       result = result
     )
   }
@@ -414,10 +400,6 @@ toc_auc_v <- function(
       ensemble = members[["ensemble"]],
       ensemble_position = members[["ensemble_position"]],
       id_run = members[["id_run"]],
-      runs_read_expr = db$get_read_expr("runs_t"),
-      trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
-      trans_viability_read_expr = db$get_read_expr("trans_viability_t"),
-      lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
       result = result
     )
   }
@@ -476,9 +458,7 @@ change_frequency_v <- function(
     # glue_sql() drops a statement with a NULL value, but writes NA as NULL
     id_lulc_posterior = id_lulc_posterior %||% NA_integer_,
     ensemble = members[["ensemble"]],
-    id_run = members[["id_run"]],
-    runs_read_expr = db$get_read_expr("runs_t"),
-    lulc_data_read_expr = db$get_read_expr("lulc_data_t")
+    id_run = members[["id_run"]]
   ) |>
     as_ducklake_db_t(key_cols = c("ensemble", "id_period_post", "id_coord"))
 }
@@ -527,16 +507,14 @@ ensemble_members <- function(ensembles) {
 #' @return `NULL`, invisibly
 #' @keywords internal
 assert_lulc_exists <- function(db, id_run, id_period) {
-  runs <- assert_runs_exist(db, id_run)
-  lineages <- lapply(id_run, get_lineage, runs_t = runs)
-  lulc_periods <- db$get_query(
-    "select distinct id_run, id_period
-    from {db$get_read_expr('lulc_data_t')}
-    where id_run in ({unique(unlist(lineages))*}) and id_period in ({id_period*})"
+  assert_runs_exist(db, id_run)
+  id_run <- unique(id_run)
+  held <- db$get_query(
+    "select id_run_origin, id_period from dl_db.lulc_data_nearest_v
+     where id_run_origin in ({id_run*}) and id_period in ({id_period*})"
   )
   for (period in id_period) {
-    holders <- lulc_periods[["id_run"]][lulc_periods[["id_period"]] == period]
-    without_lulc <- id_run[!vapply(lineages, \(lineage) any(lineage %in% holders), logical(1))]
+    without_lulc <- setdiff(id_run, held[id_period == period, id_run_origin])
     if (length(without_lulc) > 0L) {
       stop(
         glue::glue("runs {toString(without_lulc)} have no LULC data for period {period}"),

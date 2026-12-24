@@ -11,15 +11,6 @@ Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
 - {id_run*}: the runs to allocate
 - {id_period_first}, {id_period_last}: the first and last of the requested periods
-Data sources, each read as stored, i.e. every run's own rows:
-- {runs_read_expr}: runs_t
-- {lulc_read_expr}: lulc_data_t
-- {pred_read_expr}: pred_data_t
-- {models_read_expr}: trans_models_t
-- {pot_read_expr}: trans_pot_t
-- {demand_read_expr}: trans_demand_t
-- {params_read_expr}: alloc_params_t
-- {viability_read_expr}: trans_viability_t
 */
 with
   runs as (
@@ -33,7 +24,7 @@ with
         coalesce(id_period_eval_start, {id_period_first})
       ) as id_period_start
     from
-      {runs_read_expr}
+      dl_db.runs_t
     where
       id_run in ({id_run*})
   ),
@@ -57,7 +48,7 @@ with
           select
             1
           from
-            {lulc_read_expr} l
+            dl_db.lulc_data_slices_t l
           where
             l.id_run = s.id_run
             and l.id_period = s.id_period - 1
@@ -66,7 +57,7 @@ with
           select
             1
           from
-            {pred_read_expr} p
+            dl_db.pred_data_slices_t p
           where
             p.id_run = s.id_run
             and p.id_period < s.id_period
@@ -75,7 +66,7 @@ with
           select
             1
           from
-            {models_read_expr} m
+            dl_db.trans_models_t m
           where
             m.id_run = s.id_run
         )
@@ -83,7 +74,7 @@ with
           select
             1
           from
-            {pot_read_expr} t
+            dl_db.trans_pot_slices_t t
           where
             t.id_run = s.id_run
             and t.id_period_post = s.id_period
@@ -93,7 +84,7 @@ with
           select
             1
           from
-            {viability_read_expr} v
+            dl_db.trans_viability_t v
           where
             v.id_run = s.id_run
         )
@@ -103,7 +94,7 @@ with
           select
             1
           from
-            {demand_read_expr} r
+            dl_db.trans_demand_t r
           where
             r.id_run = s.id_run
             and r.id_period = s.id_period
@@ -112,7 +103,7 @@ with
           select
             1
           from
-            {params_read_expr} a
+            dl_db.alloc_params_t a
           where
             a.id_run = s.id_run
         )

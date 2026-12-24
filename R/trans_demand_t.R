@@ -207,11 +207,6 @@ trans_rates_v <- function(db, id_run = NULL) {
   assert_runs_exist(db, id_run)
   db$get_query(
     read_sql("trans_rates.sql"),
-    runs_read_expr = db$get_read_expr("runs_t"),
-    trans_demand_read_expr = db$get_read_expr("trans_demand_t"),
-    trans_viability_read_expr = db$get_read_expr("trans_viability_t"),
-    lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
-    trans_meta_read_expr = db$get_read_expr("trans_meta_t"),
     all_runs = is.null(id_run)
   )[,
     # allocate() rounds over the transitions the run allows, so the others are kept apart

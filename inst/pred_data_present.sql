@@ -16,57 +16,31 @@ or if data exists for id_pred, id_run in period 0
 - origin_run_has_data
 whether data is present for the given predictor and origin run, separated by
 extrapolation status
-
-meant to be run with glue for interpolation, requiring
-data sources:
-- {pred_data_read_expr}
-- {periods_read_expr}
-- {pred_meta_read_expr}
-- {runs_read_expr}
 */
-with recursive
+with
   data_present as (
     select distinct
       id_run,
       id_pred,
       id_period
     from
-      {pred_data_read_expr}
+      dl_db.pred_data_slices_t
   ),
   periods_present as (
     select
       id_period,
       is_extrapolated
     from
-      {periods_read_expr}
+      dl_db.periods_t
   ),
   meta_present as (
     select
       id_pred
     from
-      {pred_meta_read_expr}
+      dl_db.pred_meta_t
     where
       -- neighbor predictors are computed from lulc_data_t, never stored
       neighbor_relation['id_lulc'] is null
-  ),
-  -- each run as id_run_origin, with itself and its ancestors as id_run
-  lineage as (
-    select
-      id_run as id_run_origin,
-      id_run,
-      parent_id_run,
-      0 as inheritance_distance
-    from
-      {runs_read_expr}
-    union all
-    select
-      l.id_run_origin,
-      r.id_run,
-      r.parent_id_run,
-      l.inheritance_distance + 1 as inheritance_distance
-    from
-      {runs_read_expr} r
-      inner join lineage l on r.id_run = l.parent_id_run
   ),
   base as (
     select
@@ -80,7 +54,7 @@ with recursive
       (d0.id_run is not null) as has_static_data -- there is data for this id_pred and id_run in period 0
     from
       periods_present p
-      cross join lineage l
+      cross join dl_db.runs_lineage_v l
       cross join meta_present m
       left join data_present d on d.id_run = l.id_run
       and d.id_pred = m.id_pred

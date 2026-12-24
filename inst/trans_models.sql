@@ -7,60 +7,22 @@ Interpolated by `ducklake_db$get_query()`, requiring
 Filters:
 - {all_runs}: true to read the models of every run, else those of {id_run*}
 - {all_trans}: true to read the models of every transition, else those of {id_trans*}
-Data sources:
-- {trans_models_read_expr}: trans_models_t as stored
-- {runs_read_expr}: runs_t
 */
-with recursive
-  lineage as (
-    select
-      id_run as id_run_origin,
-      id_run,
-      parent_id_run,
-      0 as inheritance_distance
-    from
-      {runs_read_expr}
-    union all
-    select
-      l.id_run_origin,
-      r.id_run,
-      r.parent_id_run,
-      l.inheritance_distance + 1 as inheritance_distance
-    from
-      {runs_read_expr} r
-      join lineage l on r.id_run = l.parent_id_run
-  ),
-  present as (
-    select distinct
-      id_run,
-      id_trans
-    from
-      {trans_models_read_expr}
-  ),
-  nearest as (
-    select
-      l.id_run_origin,
-      p.id_trans,
-      arg_min(p.id_run, l.inheritance_distance) as id_run
-    from
-      lineage l
-      join present p using (id_run)
-    group by all
-  ),
+with
   users as (
     select
       id_run,
       id_trans,
       list(id_run_origin order by id_run_origin) as id_run_users
     from
-      nearest
+      dl_db.trans_models_nearest_v
     group by all
   )
 select
   m.*,
   u.id_run_users
 from
-  {trans_models_read_expr} m
+  dl_db.trans_models_t m
   left join users u using (id_run, id_trans)
 where
   ({all_runs} or m.id_run in ({id_run*}))

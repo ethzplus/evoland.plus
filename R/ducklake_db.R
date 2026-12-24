@@ -370,7 +370,7 @@ ducklake_db <- R6::R6Class(
     list_tables = function(include_internal = FALSE) {
       tables <- self$get_query(
         "select table_name from information_schema.tables
-         where table_catalog = 'dl_db'
+         where table_catalog = 'dl_db' and table_type = 'BASE TABLE'
          order by table_name",
         as_atomic = TRUE
       )

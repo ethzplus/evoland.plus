@@ -8,7 +8,7 @@
 NULL
 
 #' @describeIn evoland_db_util Gets the read expression for a given table as one run reads it
-#' through its lineage, see `inst/lineage_read.sql`: per slice of the table, the rows of the
+#' through its lineage, see `inst/resolved_v.sql`: per slice of the table, the rows of the
 #' closest run in the lineage that holds it. Whether a table is run-scoped, and which columns
 #' form one slice, is the `inherit_by` of its `table_spec()` in `EVOLAND_SCHEMA`; a table that
 #' is not in the registry is run-scoped if its stored metadata carries `inherit_by`. A table
@@ -23,7 +23,8 @@ get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
   if (is.null(id_run)) {
     return(table_read_expr)
   }
-  inherit_by <- if (table_name %in% names(EVOLAND_SCHEMA)) {
+  is_registered <- table_name %in% names(EVOLAND_SCHEMA)
+  inherit_by <- if (is_registered) {
     EVOLAND_SCHEMA[[table_name]][["inherit_by"]]
   } else {
     self$get_table_metadata(table_name)[["inherit_by"]]
@@ -38,11 +39,33 @@ get_evoland_db_read_expr <- function(self, super, table_name, id_run) {
   if (is.na(runs[["parent_id_run"]][runs[["id_run"]] == id_run])) {
     return(self$interpolate_sql("(from {table_read_expr} where id_run = {id_run})"))
   }
+
+  resolved_read_expr <- if (is_registered) {
+    super$get_read_expr(lineage_view_name(table_name, "resolved"))
+  } else {
+    # the views only exist for the tables of the schema
+    nearest_read_expr <- self$interpolate_sql("({nearest_sql(self, table_read_expr, inherit_by)})")
+    self$interpolate_sql(
+      "({resolved_sql(self, table_read_expr, nearest_read_expr, inherit_by)})"
+    )
+  }
   self$interpolate_sql(
-    read_sql("lineage_read.sql"),
-    id_run = as.integer(id_run),
-    runs_read_expr = super$get_read_expr("runs_t")
+    "(select * exclude (id_run_origin) from {resolved_read_expr} where id_run_origin = {id_run})"
   )
+}
+
+# The name of a view that reads a run-scoped table through the lineage: `kind` is "nearest", for
+# inst/nearest_v.sql, or "resolved", for inst/resolved_v.sql
+lineage_view_name <- function(table_name, kind) {
+  sub("_t$", paste0("_", kind, "_v"), table_name)
+}
+
+nearest_sql <- function(db, slices_read_expr, inherit_by) {
+  db$interpolate_sql(read_sql("nearest_v.sql"))
+}
+
+resolved_sql <- function(db, table_read_expr, nearest_read_expr, inherit_by) {
+  db$interpolate_sql(read_sql("resolved_v.sql"))
 }
 
 # Errors on runs that are not in runs_t, whose lineage a query would silently read as empty;

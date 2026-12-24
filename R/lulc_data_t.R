@@ -86,10 +86,5 @@ print.lulc_data_t <- function(x, nrow = 10, ...) {
 lulc_area_v <- function(db, id_run = NULL) {
   stopifnot("id_run must be NULL or integers" = is.null(id_run) || is_integerish(id_run))
   assert_runs_exist(db, id_run)
-  db$get_query(
-    read_sql("lulc_area.sql"),
-    runs_read_expr = db$get_read_expr("runs_t"),
-    lulc_data_read_expr = db$get_read_expr("lulc_data_t"),
-    all_runs = is.null(id_run)
-  )
+  db$get_query(read_sql("lulc_area.sql"), all_runs = is.null(id_run))
 }
